@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Scenario 1: Repeated Failed Logons &gt; Motaw3</title>
+    <title>Repeated Failed Logons &gt; Motaw3</title>
     <meta name="description" content="Repeated failed logons end to end: simulate password guessing from Kali against Win10, detect and triage it in Splunk, walk the endpoint DFIR artifacts, and map the scenario to NIST 800-61.">
-    <link rel="preload" href="style.css?v=9" as="style">
-    <link rel="stylesheet" href="style.css?v=9">
+    <link rel="preload" href="style.css?v=10" as="style">
+    <link rel="stylesheet" href="style.css?v=10">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -24,19 +24,13 @@
 .post-content ol{padding-left:1.5rem;margin-bottom:1.5rem;color:var(--text-secondary)}
 .toc{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius);padding:1rem 1.5rem;margin:1.5rem 0}
 .toc ol{margin:.5rem 0 0;padding-left:1.5rem}
-.post-content .note{border-left:3px solid var(--accent-yellow);padding:.75rem 1rem;background:var(--bg-card);border-radius:var(--radius-sm)}
+.post-content .note{border-left:3px solid var(--accent-yellow);padding:.75rem 1rem;background:var(--bg-card);border-radius:var(--radius-sm);margin:1rem 0}
 .post-content .badge{display:inline-flex}
-[dir=rtl] .post-content ul,[dir=rtl] .post-content ol:not([dir=ltr]){padding-left:0;padding-right:1.5rem}
-[dir=rtl] .post-content h2::before{content:"# "}
-.post-content h2{font-family:var(--font-mono);color:var(--text-primary);margin:2.5rem 0 1rem;font-size:1.5rem}
-.post-content h2::before{content:"# ";color:var(--accent-cyan)}
 .post-content h4{font-family:var(--font-mono);color:var(--text-primary);margin:1.75rem 0 .6rem;font-size:1.05rem}
 .post-content h5{font-family:var(--font-mono);color:var(--text-secondary);margin:1.5rem 0 .5rem;font-size:.95rem}
 .post-content ul{padding-left:1.5rem;margin-bottom:1.5rem;color:var(--text-secondary)}
 .post-content blockquote{border-left:3px solid var(--accent-cyan);padding:.75rem 1rem;background:var(--bg-card);border-radius:var(--radius-sm);margin:1rem 0;color:var(--text-secondary)}
-.post-content table{width:100%;border-collapse:collapse;font-size:.9rem}
-.post-content td,.post-content th{border:1px solid var(--border-color);padding:.5rem .75rem;text-align:left;vertical-align:top}
-.post-content .note{margin:1rem 0}
+.post-content .note>:last-child{margin-bottom:0}
 </style>
 </head>
 <body>
@@ -60,47 +54,48 @@
     <main>
         <article class="container">
             <header class="post-header">
-                <h1 class="mono">Scenario 1: Repeated Failed Logons</h1>
+                <h1 class="mono">Repeated Failed Logons</h1>
                 <p class="post-meta mono">2026-11-28 &middot; Motaw3 &middot; SOC / Splunk / DFIR / incident response</p>
             </header>
             <div class="post-content">
+<figure class="figure"><img src="assets/logons/blog-hero-logons.jpg" alt="Cover: repeated failed logons, MITRE T1110.001 and T1110.003, over the Splunk, Win10 and Kali lab hosts"></figure>
 <nav class="toc" dir="ltr"><strong>Contents</strong><ol><li><a href="#phase0">Phase 0: Preparation (do this before attacking)</a></li><li><a href="#phase1">Phase 1: Simulation</a></li><li><a href="#phase2">Phase 2: SOC detection and triage in Splunk</a></li><li><a href="#phase3">Phase 3: Endpoint DFIR on Win10</a></li><li><a href="#phase4">Phase 4: IR cycle mapped to this scenario (NIST 800-61)</a></li></ol></nav>
 <p><strong>Lab:</strong> Splunk <code>192.168.1.3</code> · Win10 <code>192.168.1.4</code> · Kali <code>192.168.1.5</code></p>
 <figure class="figure"><img src="assets/logons/img00.jpg" alt="" loading="lazy"></figure>
-<h2 id="phase0"><span style="color:#f85149">Phase 0: Preparation (do this before attacking)</span></h2>
-<h3><strong>1. Confirm Windows is logging failures</strong> (admin PowerShell on Win10):</h3>
-<pre><code class="lang-powershell">auditpol /set /subcategory:&quot;Logon&quot; /success:enable /failure:enable
+<h2 id="phase0">Phase 0: Preparation (do this before attacking)</h2>
+<h3>1. Confirm Windows is logging failures (admin PowerShell on Win10):</h3>
+<pre dir="ltr"><code class="lang-powershell">auditpol /set /subcategory:&quot;Logon&quot; /success:enable /failure:enable
 auditpol /set /subcategory:&quot;Credential Validation&quot; /success:enable /failure:enable
 auditpol /set /subcategory:&quot;Account Lockout&quot; /failure:enable
 net accounts    # note the lockout threshold</code></pre>
 <p>If the lockout threshold is below your planned attempts, you will trigger <span>4740</span>. Either keep attempts under it or test lockout deliberately in a later run.</p>
 <figure class="figure"><img src="assets/logons/img01.jpg" alt="The threshold value here is never, which means the account will not be locked automatically, regardless of how many incorrect password attempts occur, because the lockout threshold is disabled." loading="lazy"><figcaption>Figure 1. The threshold value here is never, which means the account will not be locked automatically, regardless of how many incorrect password attempts occur, because the lockout threshold is disabled.</figcaption></figure>
-<p><span style="color:#f0883e">SOC tip:</span> If the threshold were set to <code>3</code>, for example, three failed login attempts within the observation window could trigger an account lockout, depending on the applicable policy.</p>
+<p>SOC tip: If the threshold were set to <code>3</code>, for example, three failed login attempts within the observation window could trigger an account lockout, depending on the applicable policy.</p>
 <p>Configure it using an elevated PowerShell as follows:</p>
-<pre><code class="lang-powershell">net accounts /lockoutthreshold:3</code></pre>
+<pre dir="ltr"><code class="lang-powershell">net accounts /lockoutthreshold:3</code></pre>
 <figure class="figure"><img src="assets/logons/img02.jpg" alt="As we see here, the threshold value becomes 3, and this is what we want" loading="lazy"><figcaption>Figure 2. As we see here, the threshold value becomes 3, and this is what we want</figcaption></figure>
-<h3><strong>2. Create lab-only accounts:</strong></h3>
-<pre><code class="lang-powershell">net user lab_user &quot;Lab-Pass-123!&quot; /add
+<h3>2. Create lab-only accounts:</h3>
+<pre dir="ltr"><code class="lang-powershell">net user lab_user &quot;Lab-Pass-123!&quot; /add
 net user lab_admin &quot;Lab-Pass-456!&quot; /add
 net localgroup Administrators lab_admin /add</code></pre>
 <figure class="figure"><img src="assets/logons/img03.jpg" alt="lab_user is standard or DefaultAccountas in the screenshot, and lab_admin is privileged. This lets us answer the analyst question “is the account privileged?” with evidence (4672 and group membership). These commands generate 4720 and 4732 events, so note the timestamp and exclude them from your analysis." loading="lazy"><figcaption>Figure 3. <code>lab_user</code> is standard or DefaultAccountas in the screenshot, and <code>lab_admin</code> is privileged. This lets us answer the analyst question “is the account privileged?” with evidence (<span>4672 </span>and group membership). These commands generate <span>4720 </span>and <span>4732 </span>events, so note the timestamp and exclude them from your analysis. <br></figcaption></figure>
 <div class="note"><p>If you want to see what kind of logs and events the last step does, there are several ways :</p>
-<h4><span style="color:#f85149">1- </span><span style="color:#f85149;text-decoration:underline">As a SOC Analyst</span></h4>
-<h5><span style="color:#58a6ff">A - XmlWinEventLog: </span>detecting local account creation via Windows Event Logs</h5>
+<h4>1- As a SOC Analyst</h4>
+<h5>A - XmlWinEventLog: detecting local account creation via Windows Event Logs</h5>
 <p>You have the Splunk SIEM; search for spl in the Security event log with the EventCodes that I mentioned earlier, and you will get a good overview of what the logs look like as follows →</p>
 <figure class="figure"><img src="assets/logons/img04.jpg" alt="I sorted them by time so you can see the events in chronological order. As we executed the commands in PowerShell, the events were detected. Lab_user account got created and then added to Users group, Also user Lab_admin account got created and added to Users group then added to Administrators group as we exactly did." loading="lazy"><figcaption>Figure 4. I sorted them by time so you can see the events in chronological order. As we executed the commands in PowerShell, the events were detected. Lab_user account got created and then added to Users group, Also user Lab_admin account got created and added to Users group then added to Administrators group as we exactly did.</figcaption></figure>
 <p>This is how you detect such an activity using the <code>XmlWinEventLog </code>sourcetype, and this is the authoritative source because the Security Event Log is purpose-built to record account management. There are other ways to detect such activities, but they’re much weaker and noisier substitutes. <code>WinRegistry</code> and <code>WinNetMon</code> can give you <strong>corroborating signals</strong>, not a reliable primary detection, since user creation isn’t their primary job.</p>
-<h5><span style="color:#58a6ff">B - WinRegistry:</span> detecting local account creation via SAM hive</h5>
+<h5>B - WinRegistry: detecting local account creation via SAM hive</h5>
 <p>Local accounts (<code>net user /add</code>, <code>New-LocalUser</code>) are physically stored in the <strong>SAM registry hive</strong>. When Sysmon or the Windows TA monitors registry activity, a new local user often shows up as a registry object creation under:</p>
-<pre><code class="lang-plain text">HKLM\SAM\SAM\Domain\Account\Users\Names\&lt;username&gt;
+<pre dir="ltr"><code class="lang-plain text">HKLM\SAM\SAM\Domain\Account\Users\Names\&lt;username&gt;
 HKLM\SAM\SAM\Domain\Account\Users\&lt;RID&gt;</code></pre>
 <figure class="figure"><img src="assets/logons/img05.jpg" alt="SAM registry writes via lsass.exe confirm local user creation (lab_admin, lab_user) — a registry-based fallback to detecting 4720 when the Security Event Log isn’t available." loading="lazy"><figcaption>Figure 5. SAM registry writes via <code>lsass.exe</code> confirm local user creation (<code>lab_admin</code>, <code>lab_user</code>) — a registry-based fallback to detecting 4720 when the Security Event Log isn’t available.</figcaption></figure>
 <blockquote><strong>I have written a blog on how attackers stole credentials via the LSASS process and how you detect such activity as a SOC. In this </strong><a href="https://medium.com/@motaweak226/soc-analyst-lab-lsass-credential-dumping-detection-response-616f7ce34c35?sharedUserId=motaweak226" target="_blank" rel="noopener"><strong>blog</strong></a><strong>, you can also explore more labs, blogs, and write-ups in my portfolio </strong><a href="https://khaledak74.github.io/" target="_blank" rel="noopener"><strong>here</strong></a></blockquote>
-<h5><span style="color:#58a6ff">C - WinNetMon: </span>detecting remote/domain account creation via network activity, which is not available because we created these users through the host itself, not remotely.</h5>
+<h5>C - WinNetMon: detecting remote/domain account creation via network activity, which is not available because we created these users through the host itself, not remotely.</h5>
 <div class="note"><p>Know that what we did here is called cross-correlation and data enrichment to cover the context of the ticket and determine whether it’s an incident.</p></div>
-<h4><span style="color:#f85149">2 - </span><span style="color:#f85149;text-decoration:underline">As a DFIR</span></h4>
-<p>You will have more contact with artifacts, whether it is disk or memory forensics in Windows <span style="color:#f85149">(if you are aware of SANS books and posters  “sansfor500 for DF and sansfor508 for IR,” this part of investigations will be easy for you; it’s not that hard :) </span>.</p>
-<h5><span style="color:#58a6ff">A - Prefetch (</span><span style="color:#58a6ff"><code>PECmd</code></span><span style="color:#58a6ff">) &gt; </span><span style="color:#3fb950">“My fav artifact”</span><span style="color:#58a6ff"> </span></h5>
+<h4>2 - As a DFIR</h4>
+<p>You will have more contact with artifacts, whether it is disk or memory forensics in Windows (if you are aware of SANS books and posters  “sansfor500 for DF and sansfor508 for IR,” this part of investigations will be easy for you; it’s not that hard :) .</p>
+<h5>A - Prefetch (<code>PECmd</code>) &gt; “My fav artifact” </h5>
 <p><code>net.exe</code> and <code>net1.exe</code> (net.exe actually spawns net1.exe to do the work) will have Prefetch files:</p>
 <figure class="figure"><img src="assets/logons/img06.jpg" alt="" loading="lazy"></figure>
 <ul><li><strong>Run count</strong> tells you how many times <code>net</code> was invoked — 3 commands here means at least 3 runs (sometimes fewer <code>.pf</code> entries if the hash collides on identical paths).</li><li><strong>Last run times</strong> (up to 8 timestamps on Win10/11) give you exact execution windows.</li><li>Doesn’t give you the command-line arguments though — Prefetch proves *execution*, not *content*.</li></ul>
@@ -108,19 +103,19 @@ HKLM\SAM\SAM\Domain\Account\Users\&lt;RID&gt;</code></pre>
 <figure class="figure"><img src="assets/logons/img08.jpg" alt="The same, but with the NET1.EXE prefetch file. This will give us 4 CSV files; open them at once using the Timeline Explorer tool by Eric also." loading="lazy"><figcaption>Figure 7. The same, but with the NET1.EXE prefetch file. This will give us 4 CSV files; open them at once using the Timeline Explorer tool by Eric also.</figcaption></figure>
 <figure class="figure"><img src="assets/logons/img09.jpg" alt="" loading="lazy"></figure>
 <div class="note"><ul><li><code>prefetch_results.csv</code> is the summary, with one row per prefetch file (executable name, run count, last run times, volume info, files loaded). This is the one to open first.</li><li><code>prefetch_results_Timeline.csv</code> is the timeline of execution times, one row per run timestamp (up to the last 8 runs per file). This is the one built for Timeline Explorer.</li></ul>
-<blockquote><span style="color:#f85149"><strong>Note</strong></span>: Eric’s tool takes the standard timestamps that are generated by the tool as <span style="color:#58a6ff">UTC</span>, and you will notice this in the next screenshots. So, when writing a timeline with a real incident, you need to transform all the UTC timestamps to the Local time (you need to define what Timezone the machine is on) that can be seen in the System hive, located under the Timezone key, so go ahead and try to search and grab it to calculate the right working time (use FTK Imager and Registry Explorer tools). In our case here, it’s EGYPT time; usually it’s “UTC+02:00” + “01:00” the other hour because we are in the Winter Time, so we will add 3 hours to get the right timestamp and correlate it with the SOC results.</blockquote></div>
+<blockquote><strong>Note</strong>: Eric’s tool takes the standard timestamps that are generated by the tool as UTC, and you will notice this in the next screenshots. So, when writing a timeline with a real incident, you need to transform all the UTC timestamps to the Local time (you need to define what Timezone the machine is on) that can be seen in the System hive, located under the Timezone key, so go ahead and try to search and grab it to calculate the right working time (use FTK Imager and Registry Explorer tools). In our case here, it’s EGYPT time; usually it’s “UTC+02:00” + “01:00” the other hour because we are in the Winter Time, so we will add 3 hours to get the right timestamp and correlate it with the SOC results.</blockquote></div>
 <figure class="figure"><img src="assets/logons/img10.jpg" alt="Note that the last three runs are very close to the time we got from the Splunk SIEM. The difference is one second because the data takes time to be parsed and processed to reach the SIEM, I think, so one second wouldn’t be a problem. Also note the files loaded it includes the NET1.exe that we talked about." loading="lazy"><figcaption>Figure 8. Note that the last three runs are very close to the time we got from the Splunk SIEM. The difference is one second because the data takes time to be parsed and processed to reach the SIEM, I think, so one second wouldn’t be a problem. Also note the files loaded it includes the NET1.exe that we talked about.</figcaption></figure>
 <figure class="figure"><img src="assets/logons/img11.jpg" alt="You can also see the last run counts from the timeline results as we said before" loading="lazy"><figcaption>Figure 9. You can also see the last run counts from the timeline results as we said before</figcaption></figure>
 <figure class="figure"><img src="assets/logons/img12.jpg" alt="Same result with the NET1.EXE prefetch file as we expected; also, the timeline results" loading="lazy"><figcaption>Figure 10. Same result with the NET1.EXE prefetch file as we expected; also, the timeline results</figcaption></figure>
-<h5><span style="color:#58a6ff">B - Security Event Log - We covered this part with SPLUNK SIEM (if auditing is on)</span></h5>
+<h5>B - Security Event Log - We covered this part with SPLUNK SIEM (if auditing is on)</h5>
 <p>This is your strongest disk-resident source if command-line auditing was enabled:</p>
 <ul><li><strong>4688</strong> (process creation) with command-line logging on — shows the full <code>net user lab_user ... /add</code> string, parent process (likely <code>powershell.exe</code>), and the user context.</li></ul>
 <figure class="figure"><img src="assets/logons/img13.jpg" alt="No Auditing means it’s disabled, we can enable it by running the following command" loading="lazy"><figcaption>Figure 11. <code>No Auditing</code> means it’s disabled, we can enable it by running the following command</figcaption></figure>
 <figure class="figure"><img src="assets/logons/img14.jpg" alt="Success means that next time this will trigger logs/events in Win and Splunk" loading="lazy"><figcaption>Figure 12. Success means that next time this will trigger logs/events in Win and Splunk</figcaption></figure>
 <figure class="figure"><img src="assets/logons/img15.jpg" alt="Enabling command line logging and Verify (With command line auditing enabled, 4688 logs the process and its full command line in a single event.)" loading="lazy"><figcaption>Figure 13. Enabling command line logging and Verify (With command line auditing enabled, 4688 logs the process and its full command line in a single event.)</figcaption></figure>
 <p>After that try the same commands and search with Splunk SPL</p>
-<pre><code class="lang-sql">index=main host=khaled EventCode=4688 CommandLine=&quot;*net user*&quot; OR CommandLine=&quot;*net localgrou</code></pre>
-<ul><li>We have <span style="color:#3fb950"><strong>Sysmon</strong></span><span style="color:#3fb950"> </span>installed, so we can use it to track process creation instead of the Security log. This is a good <span style="color:#f85149">note </span>since I forgot to catch it with Sysmon in Splunk as a SOC analyst :)</li><li>I usually use <a href="https://www.eventlogxp.com/" target="_blank" rel="noopener">Event Log Explorer</a> because it’s more comfortable than the normal Event Viewer for viewing .evtx files, but I will go with the standard this time.</li></ul>
+<pre dir="ltr"><code class="lang-sql">index=main host=khaled EventCode=4688 CommandLine=&quot;*net user*&quot; OR CommandLine=&quot;*net localgrou</code></pre>
+<ul><li>We have <strong>Sysmon</strong> installed, so we can use it to track process creation instead of the Security log. This is a good note since I forgot to catch it with Sysmon in Splunk as a SOC analyst :)</li><li>I usually use <a href="https://www.eventlogxp.com/" target="_blank" rel="noopener">Event Log Explorer</a> because it’s more comfortable than the normal Event Viewer for viewing .evtx files, but I will go with the standard this time.</li></ul>
 <figure class="figure"><img src="assets/logons/img16.jpg" alt="This is a process creation with EventID 1. This is first command we run; focus on the image and the parent image, as well as the commandline and the parentcammandline. In the logged value, note the timestamp; this is the real timestamp of the event that got caught, and it’s the local time, not the UTC one." loading="lazy"><figcaption>Figure 14. This is a process creation with EventID 1. This is first command we run; focus on the image and the parent image, as well as the commandline and the parentcammandline. In the logged value, note the timestamp; this is the real timestamp of the event that got caught, and it’s the local time, not the UTC one.</figcaption></figure>
 <figure class="figure"><img src="assets/logons/img17.jpg" alt="The second command" loading="lazy"><figcaption>Figure 15. The second command</figcaption></figure>
 <figure class="figure"><img src="assets/logons/img18.jpg" alt="The third" loading="lazy"><figcaption>Figure 16. The third</figcaption></figure>
@@ -134,7 +129,7 @@ HKLM\SAM\SAM\Domain\Account\Users\&lt;RID&gt;</code></pre>
 <ul><li><strong>4724/4738</strong> — if password was reset/changed separately</li></ul>
 <figure class="figure"><img src="assets/logons/img24.jpg" alt="Both got logged, as we can see by event code 4724" loading="lazy"><figcaption>Figure 22. Both got logged, as we can see by event code 4724</figcaption></figure>
 <figure class="figure"><img src="assets/logons/img25.jpg" alt="Same with eventcode 4738" loading="lazy"><figcaption>Figure 23. Same with eventcode 4738</figcaption></figure>
-<h5><span style="color:#58a6ff">C - PowerShell logging artifacts</span></h5>
+<h5>C - PowerShell logging artifacts</h5>
 <p>Since this ran *through* admin PowerShell:</p>
 <ul><li><strong>PSReadLine history</strong>: <code>%APPDATA%\Roaming\Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt</code> — if run interactively, the literal commands (including the plaintext passwords) will be sitting here in cleartext.</li></ul>
 <figure class="figure"><img src="assets/logons/img26.jpg" alt="" loading="lazy"></figure>
@@ -143,44 +138,45 @@ HKLM\SAM\SAM\Domain\Account\Users\&lt;RID&gt;</code></pre>
 <ul><li>Event 4103 is PowerShell <strong>Module Logging</strong>. It records pipeline execution details (the commands run, the parameter bindings, and their output) and lives in the same <code>Microsoft-Windows-PowerShell/Operational</code> log also as 4104.</li></ul>
 <figure class="figure"><img src="assets/logons/img28.jpg" alt="Module Logging (Event 4103) is not configured. Enable it and verify. The third command is the part people forget. Without a module name entry, enabling the policy logs nothing." loading="lazy"><figcaption>Figure 25. Module Logging (Event 4103) is not configured. Enable it and verify. The third command is the part people forget. Without a module name entry, enabling the policy logs nothing.</figcaption></figure>
 <div class="note"><p><strong>4103 vs 4104</strong></p>
-<ul><li>4104<span style="color:#f0883e"> logs the script block text </span>(what was run).</li><li>4103 <span style="color:#f0883e">logs the pipeline execution</span> (the command, its parameter bindings, and output). It’s useful for seeing what actually happened at runtime.</li></ul></div>
+<ul><li>4104 logs the script block text (what was run).</li><li>4103 logs the pipeline execution (the command, its parameter bindings, and output). It’s useful for seeing what actually happened at runtime.</li></ul></div>
 <ul><li>Events 400 and 403 are <strong>PowerShell engine lifecycle events</strong>. They live in the classic <strong><code>Windows PowerShell</code></strong><code> log</code> (not Operational), and they’re a different kind of thing from 4103/4104: there’s no policy to enable.</li><li><strong>400</strong> = Engine state changed from <strong>None to Available</strong>. A PowerShell session started.</li><li><strong>403</strong> = Engine state changed from <strong>Available to Stopped</strong>. The session ended.</li></ul>
 <figure class="figure"><img src="assets/logons/img29.jpg" alt="Events 400/403 are logged by default (no configuration needed): they record PowerShell session start/stop, with the launch command line in HostApplication." loading="lazy"><figcaption>Figure 26. Events 400/403 are logged by default (no configuration needed): they record PowerShell session start/stop, with the launch command line in HostApplication.</figcaption></figure>
 <p>When I looked at it, it showed random timestamps that related to our investigation timestamp, but I am not going to consider it this time</p>
-<h5><span style="color:#58a6ff">D - SAM registry hive (we detected this using splunk also)</span></h5>
+<h5>D - SAM registry hive (we detected this using splunk also)</h5>
 <ul><li>Using FTK Imager to export the SAM hive and open it using the Registry Explorer tool by Eric</li></ul>
 <figure class="figure"><img src="assets/logons/img30.jpg" alt="Export them and load them to Registry Explorer" loading="lazy"><figcaption>Figure 27. Export them and load them to Registry Explorer</figcaption></figure>
 <figure class="figure"><img src="assets/logons/img31.jpg" alt="As we see here, the two accounts were created at the same timestamp, as detected with WinRegistry in Splunk and the groups they are in." loading="lazy"><figcaption>Figure 28. As we see here, the two accounts were created at the same timestamp, as detected with WinRegistry in Splunk and the groups they are in.</figcaption></figure>
-<h5><span style="color:#58a6ff">E - Amcache / Shimcache</span></h5>
-<ul><li><span style="color:#f0883e"><strong>Amcache</strong></span><span style="color:#f0883e"> </span>will show <code>net.exe</code> and <code>net1.exe</code> with SHA1, first-execution timestamp — useful to prove these binaries ran on this host even if Prefetch was cleared.</li></ul>
+<h5>E - Amcache / Shimcache</h5>
+<ul><li><strong>Amcache</strong> will show <code>net.exe</code> and <code>net1.exe</code> with SHA1, first-execution timestamp — useful to prove these binaries ran on this host even if Prefetch was cleared.</li></ul>
 <figure class="figure"><img src="assets/logons/img32.jpg" alt="Using FTK Imager to export Amcache.hve and its transaction logs, then parse it with, or run the command directly with the hive path as follows" loading="lazy"><figcaption>Figure 29. Using FTK Imager to export Amcache.hve and its transaction logs, then parse it with, or run the command directly with the hive path as follows</figcaption></figure>
 <figure class="figure"><img src="assets/logons/img33.jpg" alt="" loading="lazy"></figure>
 <figure class="figure"><img src="assets/logons/img34.jpg" alt="Wrong timestamp value, as expected, since Amcache and ShimCache are evidence of existence, as both are used for app compatibility, not proof of execution." loading="lazy"><figcaption>Figure 30. Wrong timestamp value, as expected, since Amcache and ShimCache are evidence of existence, as both are used for app compatibility, not proof of execution.</figcaption></figure>
-<ul><li><span style="color:#f0883e"><strong>Shimcache</strong></span><span style="color:#f0883e"> </span>shows the path was touched — weaker, no execution proof, but survives longer in some configs.</li></ul>
+<ul><li><strong>Shimcache</strong> shows the path was touched — weaker, no execution proof, but survives longer in some configs.</li></ul>
 <figure class="figure"><img src="assets/logons/img35.jpg" alt="" loading="lazy"></figure>
 <figure class="figure"><img src="assets/logons/img36.jpg" alt="" loading="lazy"></figure>
 <figure class="figure"><img src="assets/logons/img37.jpg" alt="Same as Amcache, as I said before, but shimcache saves changes after shutdown or reboot, so it will be saved in memory, and you can export its content using the Volatility3 tool, whereas Amcache is updated live, as we will see at the part on memory forensics at the end." loading="lazy"><figcaption>Figure 31. Same as Amcache, as I said before, but shimcache saves changes after shutdown or reboot, so it will be saved in memory, and you can export its content using the Volatility3 tool, whereas Amcache is updated live, as we will see at the part on memory forensics at the end.</figcaption></figure>
-<h5><span style="color:#58a6ff">F - UserAssist (weak signal here)</span></h5>
+<h5>F - UserAssist (weak signal here)</h5>
 <p>Only populates for GUI-launched programs via Explorer — since this was run from an already-open PowerShell console, UserAssist likely won’t show <code>net.exe</code> directly, but may show the PowerShell console launch itself if it wasn’t already running.</p>
-<h5><span style="color:#58a6ff">G - \$MFT / \$UsnJrnl / \$LogFile</span></h5>
+<h5>G - \$MFT / \$UsnJrnl / \$LogFile</h5>
 <p>No new files created by these specific commands, so limited direct value — but useful to timeline-correlate: did a PowerShell profile script, a scheduled task, or a dropped script file appear around the same timestamp that might have *triggered* this?</p></div>
-<h4><strong>3. Verify the Security log is reaching Splunk.</strong> Your inputs need (Checked)</h4>
-<h4><strong>4. Sync the clocks and record the Timezone</strong> on all three machines and in Splunk (Checked)</h4>
+<h4>3. Verify the Security log is reaching Splunk. Your inputs need (Checked)</h4>
+<h4>4. Sync the clocks and record the Timezone on all three machines and in Splunk (Checked)</h4>
 <ul><li>Mismatched time is the most common reason correlation fails as we said before.</li></ul>
-<h4><strong>5. Note our start time.</strong> Write down the exact time of each action below.</h4>
+<h4>5. Note our start time. Write down the exact time of each action below.</h4>
 <ul><li>That is our ground truth for scoring detections later.</li></ul>
-<h2 id="phase1"><span style="color:#f85149"><strong>Phase 1: Simulation </strong></span></h2>
+<h2 id="phase1">Phase 1: Simulation </h2>
 <p>Run <code>net accounts</code> first and note the <strong>observation window</strong>. Wait that long between runs, or unlock with <code>net user lab_user /active:yes</code> (same for <code>lab_admin</code>) and this is what we're gonna do. Write down the start time of every run.</p>
 <figure class="figure"><img src="assets/logons/img38.jpg" alt="Because the duration is 30 minutes, we will activate it manually, as I said before" loading="lazy"><figcaption>Figure 32. Because the duration is 30 minutes, we will activate it manually, as I said before</figcaption></figure>
-<h4><span style="color:#f85149">The runs </span></h4>
+<h4>The runs </h4>
 <div class="tbl">
-<table header-row="true">
-<tr>
-<td>Run</td>
-<td>Goal</td>
-<td>Attempts</td>
-<td>Expected events</td>
-</tr>
+<table>
+<thead><tr>
+<th>Run</th>
+<th>Goal</th>
+<th>Attempts</th>
+<th>Expected events</th>
+</tr></thead>
+<tbody>
 <tr>
 <td><strong>A. Local typo</strong></td>
 <td>Benign user error</td>
@@ -211,9 +207,10 @@ HKLM\SAM\SAM\Domain\Account\Users\&lt;RID&gt;</code></pre>
 <td>2 wrong on <code>lab_admin</code>, then the correct password</td>
 <td>4625 ×2, then 4624</td>
 </tr>
+</tbody>
 </table>
 </div>
-<h5><span style="color:#58a6ff">A. </span><span style="color:#58a6ff"><strong>Local typo </strong></span></h5>
+<h5>A. Local typo </h5>
 <ol><li><strong>Get to the lock screen</strong> for the <code>lab_user</code> account on the Win10 machine (sign out, lock the session with Win+L, or reboot to the login screen — whichever starts you at the credential prompt).</li><li><strong>Enter the wrong password twice:</strong></li></ol>
 <ul><li>Type an incorrect password and press Enter.</li><li>Windows shows “The password is incorrect. Try again.” — this fires <strong>4625</strong>.</li><li>Repeat once more with another wrong password — second <strong>4625</strong>.</li></ul>
 <ol><li><strong>Enter the correct password</strong> (<code>Lab-Pass-123!</code> or whatever <code>lab_user</code>’s real password is) and log in successfully — this fires <strong>4624</strong>.</li></ol>
@@ -223,9 +220,9 @@ HKLM\SAM\SAM\Domain\Account\Users\&lt;RID&gt;</code></pre>
 <figure class="figure"><img src="assets/logons/img41.jpg" alt="Notice the reason and reason_id with its signature; it’s important to understand" loading="lazy"><figcaption>Figure 34. Notice the reason and reason_id with its signature; it’s important to understand</figcaption></figure>
 <figure class="figure"><img src="assets/logons/img42.jpg" alt="This is the third event where the user enters the correct password and logs into his account" loading="lazy"><figcaption>Figure 35. This is the third event where the user enters the correct password and logs into his account</figcaption></figure>
 <div class="note"><p>You can do the same for the Lab_admin user account, which is in the admin group, and detect its events from Splunk or from the Windows Event Log with event codes 4625 and 4624.</p></div>
-<h5><span style="color:#58a6ff">B. Remote guessing, both accounts</span></h5>
+<h5>B. Remote guessing, both accounts</h5>
 <p>Commands (from Kali)</p>
-<pre><code class="lang-bash">T=192.168.1.4
+<pre dir="ltr"><code class="lang-bash">T=192.168.1.4
 
 # Run B: 2 wrong per real account
 for u in Lab_user Lab_admin; do
@@ -237,10 +234,10 @@ done</code></pre>
 <figure class="figure"><img src="assets/logons/img43.jpg" alt="" loading="lazy"></figure>
 <figure class="figure"><img src="assets/logons/img44.jpg" alt="These are the 4 failed raw events; you can see the details parsed well for each event. Notice the src_ipaddress of the Kali that fires this security EventCode 4625 with logontype 3 as network auth." loading="lazy"><figcaption>Figure 36. These are the 4 failed raw events; you can see the details parsed well for each event. Notice the src_ipaddress of the Kali that fires this security EventCode 4625 with logontype 3 as network auth.</figcaption></figure>
 <figure class="figure"><img src="assets/logons/img45.jpg" alt="The 4 events gives the same SubStatus, which is 0xc000006a, meaning Wrong password (The username exists and is correct, but the password entered was incorrect)" loading="lazy"><figcaption>Figure 37. The 4 events gives the same SubStatus, which is <code>0xc000006a</code>, meaning Wrong password (The username exists and is correct, but the password entered was incorrect)</figcaption></figure>
-<h5><span style="color:#58a6ff">C. Enumeration / spray</span></h5>
+<h5>C. Enumeration / spray</h5>
 <p>Wait out the observation window (or unlock both accounts), then:</p>
 <p>Commands (from Kali)</p>
-<pre><code class="lang-bash"># Run C: nonexistent usernames, no lockout risk
+<pre dir="ltr"><code class="lang-bash"># Run C: nonexistent usernames, no lockout risk
 for u in admin1 backup svc_sql test01 helpdesk guest2 oracle ftpuser; do
   smbclient -L //$T -U &quot;$u%wrongpass&quot; -c exit 2&gt;/dev/null; sleep 3
 done</code></pre>
@@ -248,8 +245,8 @@ done</code></pre>
 <figure class="figure"><img src="assets/logons/img46.jpg" alt="" loading="lazy"></figure>
 <figure class="figure"><img src="assets/logons/img47.jpg" alt="Here are the 8 users who were used in spraying/enumeration with failed logons, as expected. Know that you can detect this kind of telemetry with WinRegisrty as we did before, through cross-correlation" loading="lazy"><figcaption>Figure 38. Here are the 8 users who were used in spraying/enumeration with failed logons, as expected. Know that you can detect this kind of telemetry with WinRegisrty as we did before, through cross-correlation</figcaption></figure>
 <figure class="figure"><img src="assets/logons/img48.jpg" alt="Note that the Sub-Status code is 0xC0000064, which means no account with those names exists in the SAM." loading="lazy"><figcaption>Figure 39. Note that the Sub-Status code is <code>0xC0000064, </code>which means no account with those names exists in the SAM.</figcaption></figure>
-<h5><span style="color:#58a6ff">D. Deliberate lockout</span></h5>
-<pre><code class="lang-bash">#!/bin/bash
+<h5>D. Deliberate lockout</h5>
+<pre dir="ltr"><code class="lang-bash">#!/bin/bash
 T=192.168.1.4
 
 # Run D: deliberate lockout of lab_user
@@ -268,8 +265,8 @@ smbclient -L //$T -U &quot;lab_user%Lab-Pass-123!&quot; -c exit</code></pre>
 <figure class="figure"><img src="assets/logons/img53.jpg" alt="We can also check that by EventCode 4740 for account lockout" loading="lazy"><figcaption>Figure 44. We can also check that by EventCode 4740 for account lockout</figcaption></figure>
 <figure class="figure"><img src="assets/logons/img54.jpg" alt="lab_user was locked out" loading="lazy"><figcaption>Figure 45. lab_user was locked out</figcaption></figure>
 <figure class="figure"><img src="assets/logons/img55.jpg" alt="" loading="lazy"></figure>
-<h5><span style="color:#58a6ff">E. Fail, then succeed on the privileged account</span></h5>
-<pre><code class="lang-bash">#!/bin/bash
+<h5>E. Fail, then succeed on the privileged account</h5>
+<pre dir="ltr"><code class="lang-bash">#!/bin/bash
 T=192.168.1.4
 
 # Run E: privileged account, fail twice then succeed (after the window resets)
@@ -281,40 +278,37 @@ done
 smbclient -L //$T -U &quot;lab_admin%Lab-Admin-Pass!&quot; -c exit</code></pre>
 <figure class="figure"><img src="assets/logons/img56.jpg" alt="2 failed logons (NT_STATUS_LOGON_FAILURE), then a successful login — account stayed under the lockout threshold. SMB1 workgroup error at the end is unrelated to authentication." loading="lazy"><figcaption>Figure 46. 2 failed logons (NT_STATUS_LOGON_FAILURE), then a successful login — account stayed under the lockout threshold. SMB1 workgroup error at the end is unrelated to authentication.</figcaption></figure>
 <figure class="figure"><img src="assets/logons/img57.jpg" alt="As we can see, 2 events failed, and the last one succeeded, as we expected from the bash script we wrote." loading="lazy"><figcaption>Figure 47. As we can see, 2 events failed, and the last one succeeded, as we expected from the bash script we wrote.</figcaption></figure>
-<h4><span style="color:#f85149">Expected Detection Outcomes</span></h4>
+<h4>Expected Detection Outcomes</h4>
 <ul><li>[x] A appears as a low-severity local typo with a success afterward</li><li>[x] B appears as 4 failures from one source across a standard and a privileged account</li><li>[x] B + C together trip the spray pattern</li><li>[x] D triggers the 4740 alert</li><li>[x] E is your escalation case: a success on a privileged account after failures from the same source</li></ul>
 <p>IF you want to monitor the Kali events you can do it using Syslog or Auditd, Here is the syslog event that shows the cmd commands</p>
 <figure class="figure"><img src="assets/logons/img58.jpg" alt="You can search with smbclient to see the commands we did and connect Kali events with Win10 :)" loading="lazy"><figcaption>Figure 48. You can search with smbclient to see the commands we did and connect Kali events with Win10 :)</figcaption></figure>
-<h2 id="phase2"><span style="color:#f85149"><strong>Phase 2: SOC detection and triage in Splunk</strong></span></h2>
-<h4><strong>Q1: Raw view and baseline</strong></h4>
+<h2 id="phase2">Phase 2: SOC detection and triage in Splunk</h2>
+<h4>Q1: Raw view and baseline</h4>
 <figure class="figure"><img src="assets/logons/img59.jpg" alt="SubStatus 0xC000006A means a bad password for a valid user. 0xC0000064 means the user doesn’t exist. 0xC0000234 means the account is locked out." loading="lazy"><figcaption>Figure 49. <code>SubStatus 0xC000006A</code> means a bad password for a valid user. <code>0xC0000064</code> means the user doesn’t exist. <code>0xC0000234</code> means the account is locked out.</figcaption></figure>
 <h4>Q2: Our starter query, adapted</h4>
 <figure class="figure"><img src="assets/logons/img60.jpg" alt="Look at the number of failures and total accounts with their IP and logon type, with first and last timestamps" loading="lazy"><figcaption>Figure 50. Look at the number of failures and total accounts with their IP and logon type, with first and last timestamps</figcaption></figure>
-<h4><strong>Q3: Detection logic (alert candidate)</strong></h4>
+<h4>Q3: Detection logic (alert candidate)</h4>
 <figure class="figure"><img src="assets/logons/img61.jpg" alt="Alert settings: run every 5 minutes, trigger when results > 0, throttle by host + IpAddress, severity Medium." loading="lazy"><figcaption>Figure 51. Alert settings: run every 5 minutes, trigger when results &gt; 0, throttle by <code>host + IpAddress</code>, severity Medium.</figcaption></figure>
-<h4><strong>Q4: Did a success follow the failures?</strong></h4>
+<h4>Q4: Did a success follow the failures?</h4>
 <figure class="figure"><img src="assets/logons/img62.jpg" alt="A success after failures from the same source is an escalation trigger because the guessing may have worked." loading="lazy"><figcaption>Figure 52. A success after failures from the same source is an escalation trigger because the guessing may have worked.</figcaption></figure>
-<h4><strong>Q5: Network corroboration</strong></h4>
+<h4>Q5: Network corroboration</h4>
 <figure class="figure"><img src="assets/logons/img63.jpg" alt="Raw table (the SMB connections from Kali)" loading="lazy"><figcaption>Figure 53. Raw table (the SMB connections from Kali)</figcaption></figure>
 <figure class="figure"><img src="assets/logons/img64.jpg" alt="Summary per source: There were 19 connections across port 445" loading="lazy"><figcaption>Figure 54. Summary per source: There were 19 connections across port 445</figcaption></figure>
 <p>We can enrich our data through Sysmon EventID=3, but we need to configure it because Many community configs (such as SwiftOnSecurity’s) only log selected network connections and may exclude or skip inbound SMB. Check your config’s <code>NetworkConnect</code> section, and add an include rule for destination port 445 if needed:</p>
-<pre><code class="lang-xml">   &lt;NetworkConnect onmatch=&quot;include&quot;&gt;
+<pre dir="ltr"><code class="lang-xml">   &lt;NetworkConnect onmatch=&quot;include&quot;&gt;
     &lt;DestinationPort condition=&quot;is&quot;&gt;445&lt;/DestinationPort&gt;
   &lt;/NetworkConnect&gt;</code></pre>
 <p>Then reload it with <code>sysmon -c yourconfig.xml</code>.</p>
-<h4><strong>Q6: Privileged-account check</strong></h4>
+<h4>Q6: Privileged-account check</h4>
 <figure class="figure"><img src="assets/logons/img65.jpg" alt="We can see that the user Lab_admin has special privileges and was detected with Event Code 4672" loading="lazy"><figcaption>Figure 55. We can see that the user Lab_admin has special privileges and was detected with Event Code 4672</figcaption></figure>
 <h4>Triage answers to record</h4>
 <div class="tbl">
-<table header-row="true">
-&lt;colgroup>
-&lt;col>
-&lt;col width="394">
-&lt;/colgroup>
-<tr>
-<td>Question</td>
-<td>How you answer it</td>
-</tr>
+<table>
+<thead><tr>
+<th>Question</th>
+<th>How you answer it</th>
+</tr></thead>
+<tbody>
 <tr>
 <td>One source?</td>
 <td><code>192.168.1.5</code> in Q2/Q3</td>
@@ -333,32 +327,30 @@ smbclient -L //$T -U &quot;lab_admin%Lab-Admin-Pass!&quot; -c exit</code></pre>
 </tr>
 <tr>
 <td>Priority</td>
-<td>Local typo, one account → <span style="color:#f0883e">P4/P3</span>. Remote, repeated, one standard account → <span style="color:#f0883e">P3</span>. Spray, privileged target, or success after failures → <span style="color:#f0883e">P2</span></td>
+<td>Local typo, one account → P4/P3. Remote, repeated, one standard account → P3. Spray, privileged target, or success after failures → P2</td>
 </tr>
+</tbody>
 </table>
 </div>
-<h2 id="phase3"><span style="color:#f85149"><strong>Phase 3: Endpoint DFIR on Win10</strong></span></h2>
+<h2 id="phase3">Phase 3: Endpoint DFIR on Win10</h2>
 <p>Work in order of volatility, and take memory first in real cases. The memory step will not be included here in this scenario cause there is no file creation, malware activity, persistence, or lateral movement tactics, so I will do this analysis in another scenario that deserves this step.</p>
 <h3>1. Live collection</h3>
-<pre><code class="lang-powershell">mkdir C:\IR
+<pre dir="ltr"><code class="lang-powershell">mkdir C:\IR
 wevtutil epl Security C:\IR\Security.evtx
 Get-WinEvent -FilterHashtable @{LogName=&#x27;Security&#x27;;Id=4625,4624,4672,4776,4740} |
   Select TimeCreated,Id,Message | Export-Csv C:\IR\auth_events.csv -NoTypeInformation
 Get-FileHash C:\IR\Security.evtx -Algorithm SHA256   # evidence integrity</code></pre>
 <figure class="figure"><img src="assets/logons/img66.jpg" alt="As a DFIR guy, the first step is identifying and preserving, then acquiring the artifacts to keep the Chain of Custody clean, then go ahead with examination and analysis until you reach the final phase, which is Reporting/Presentation. So here we will take a basic IR evidence collection with these PowerShell commands." loading="lazy"><figcaption>Figure 56. As a DFIR guy, the first step is <strong>identifying and preserving, then acquiring the artifacts to keep the </strong>Chain of Custody clean, then go ahead with examination and analysis until you reach the final phase, which is Reporting/Presentation. So here we will take a basic IR evidence collection with these PowerShell commands.</figcaption></figure>
-<ol><li>Creates <code>C:\IR</code> as a working folder.</li><li>Exports the full Security event log to <code>Security.evtx</code> (a raw, complete copy — forensic best practice over just reading live).</li><li>Filters logs for authentication-related events (4625 failure, 4624 success, 4672 special privileges assigned, 4776 NTLM auth, 4740 lockout) and dumps them into a readable <code>auth_events.csv</code>.</li><li>Hashes the exported <code>.evtx</code> with SHA256, so we have a fingerprint proving the evidence file wasn’t altered after collection. “Record this hash” — standard <span style="color:#f0883e">chain-of-custody</span> practice.</li></ol>
+<ol><li>Creates <code>C:\IR</code> as a working folder.</li><li>Exports the full Security event log to <code>Security.evtx</code> (a raw, complete copy — forensic best practice over just reading live).</li><li>Filters logs for authentication-related events (4625 failure, 4624 success, 4672 special privileges assigned, 4776 NTLM auth, 4740 lockout) and dumps them into a readable <code>auth_events.csv</code>.</li><li>Hashes the exported <code>.evtx</code> with SHA256, so we have a fingerprint proving the evidence file wasn’t altered after collection. “Record this hash” — standard chain-of-custody practice.</li></ol>
 <div class="note"><p>Experts use Eric's <a href="https://ericzimmerman.github.io/#forensic-tools" target="_blank" rel="noopener">Kape </a>tool to handle the entire acquisition process, and it’s really amazing to use; try it. Also, it parses the artifact you collect with it.</p></div>
 <h3>2. Artifacts to examine</h3>
 <div class="tbl">
-<table header-row="true">
-&lt;colgroup>
-&lt;col>
-&lt;col width="436">
-&lt;/colgroup>
-<tr>
-<td>Artifact</td>
-<td>What it gives you</td>
-</tr>
+<table>
+<thead><tr>
+<th>Artifact</th>
+<th>What it gives you</th>
+</tr></thead>
+<tbody>
 <tr>
 <td><code>Security.evtx</code></td>
 <td>4625 and 4624 with logon type, source IP, workstation, status codes. 4776 shows NTLM validation, 4740 lockout, 4672 privileged logon</td>
@@ -375,18 +367,19 @@ Get-FileHash C:\IR\Security.evtx -Algorithm SHA256   # evidence integrity</code>
 <td>Firewall and SMB logs</td>
 <td>Connection-level confirmation</td>
 </tr>
+</tbody>
 </table>
 </div>
 <h3>3. Offline analysis</h3>
 <h4>Parse with EvtxECmd and view in Timeline Explorer.</h4>
 <figure class="figure"><img src="assets/logons/img67.jpg" alt="" loading="lazy"></figure>
 <p>Now open TimeLine Explorer and load the CSV security log file (we will filter with EventCodes)</p>
-<figure class="figure"><img src="assets/logons/img74.jpg" alt="Splunk events filtered for EventCode 4625: the failed logons from each simulation run with matching timestamps" loading="lazy"><figcaption>Figure 63. We filtered for EventCode <span style="color:#f85149">4625</span> to identify all the login failures we ran and correlate them with Splunk events. Depending on the letters in the screenshot, you will notice that these are the runs we did before. Track each event here and look back at the failure events with their timestamps; you will find out that all are identical and have the correct timestamp values.</figcaption></figure>
-<figure class="figure"><img src="assets/logons/img68.jpg" alt="Filtering for EventCode 4624 to identify successful logons, and this is the exact first logon we did in “A. local typo”." loading="lazy"><figcaption>Figure 57. Filtering for EventCode <span style="color:#f85149">4624</span> to identify successful logons, and this is the exact first logon we did in “A. local typo”.</figcaption></figure>
-<figure class="figure"><img src="assets/logons/img69.jpg" alt="The second successful login we did was in the “E. Fail, then succeed on the privileged account,” also with the exact same timestamp." loading="lazy"><figcaption>Figure 58. <span style="color:var(--text-muted)">The second successful login we did was in the “E. Fail, then succeed on the privileged account,” also with the exact same timestamp.</span></figcaption></figure>
-<figure class="figure"><img src="assets/logons/img70.jpg" alt="For Adminlogon with EventCode 4672, we did “E. Fail, then succeed on the privileged account”; note that the timestamp matches the ones in Splunk as well." loading="lazy"><figcaption>Figure 59. For Adminlogon with EventCode <span style="color:#f85149">4672</span>, we did “<span style="color:var(--text-muted)">E. Fail, then succeed on the privileged account</span>”; note that the timestamp matches the ones in Splunk as well.</figcaption></figure>
-<figure class="figure"><img src="assets/logons/img71.jpg" alt="EventCode 4740 “Account locked out”: It determines when and why an account was locked and detects brute-force attacks or misconfigurations. You can confirm the lockout timestamp from “D. Deliberate lockout”." loading="lazy"><figcaption>Figure 60. EventCode <span style="color:#f85149">4740 </span><span style="color:var(--text-muted)">“Account locked out”: It determines when and why an account was locked and detects brute-force attacks or misconfigurations. You can confirm the lockout timestamp from “D. Deliberate lockout”.</span></figcaption></figure>
-<figure class="figure"><img src="assets/logons/img72.jpg" alt="EventCode 4776 “NTLM credential validation”: it identifies the source of logon attempts, detects failed password attempts, and investigates lockouts." loading="lazy"><figcaption>Figure 61. EventCode <span style="color:#f85149">4776 </span>“NTLM credential validation”: it identifies the source of logon attempts, detects failed password attempts, and investigates lockouts.</figcaption></figure>
+<figure class="figure"><img src="assets/logons/img74.jpg" alt="Splunk events filtered for EventCode 4625: the failed logons from each simulation run with matching timestamps" loading="lazy"><figcaption>Figure 63. We filtered for EventCode 4625 to identify all the login failures we ran and correlate them with Splunk events. Depending on the letters in the screenshot, you will notice that these are the runs we did before. Track each event here and look back at the failure events with their timestamps; you will find out that all are identical and have the correct timestamp values.</figcaption></figure>
+<figure class="figure"><img src="assets/logons/img68.jpg" alt="Filtering for EventCode 4624 to identify successful logons, and this is the exact first logon we did in “A. local typo”." loading="lazy"><figcaption>Figure 57. Filtering for EventCode 4624 to identify successful logons, and this is the exact first logon we did in “A. local typo”.</figcaption></figure>
+<figure class="figure"><img src="assets/logons/img69.jpg" alt="The second successful login we did was in the “E. Fail, then succeed on the privileged account,” also with the exact same timestamp." loading="lazy"><figcaption>Figure 58. The second successful login we did was in the “E. Fail, then succeed on the privileged account,” also with the exact same timestamp.</figcaption></figure>
+<figure class="figure"><img src="assets/logons/img70.jpg" alt="For Adminlogon with EventCode 4672, we did “E. Fail, then succeed on the privileged account”; note that the timestamp matches the ones in Splunk as well." loading="lazy"><figcaption>Figure 59. For Adminlogon with EventCode 4672, we did “E. Fail, then succeed on the privileged account”; note that the timestamp matches the ones in Splunk as well.</figcaption></figure>
+<figure class="figure"><img src="assets/logons/img71.jpg" alt="EventCode 4740 “Account locked out”: It determines when and why an account was locked and detects brute-force attacks or misconfigurations. You can confirm the lockout timestamp from “D. Deliberate lockout”." loading="lazy"><figcaption>Figure 60. EventCode 4740 “Account locked out”: It determines when and why an account was locked and detects brute-force attacks or misconfigurations. You can confirm the lockout timestamp from “D. Deliberate lockout”.</figcaption></figure>
+<figure class="figure"><img src="assets/logons/img72.jpg" alt="EventCode 4776 “NTLM credential validation”: it identifies the source of logon attempts, detects failed password attempts, and investigates lockouts." loading="lazy"><figcaption>Figure 61. EventCode 4776 “NTLM credential validation”: it identifies the source of logon attempts, detects failed password attempts, and investigates lockouts.</figcaption></figure>
 <div class="note"><p>This EventCode has amazing capabilities, as you can correlate it with the logon and lockout events “4625,4624,7040” at once, also through the Splunk SIEM</p></div>
 <h4>SAM hive (<code>C:\Windows\System32\config\SAM</code>)</h4>
 <p>Exporting the SAM hive from FTKImager as we did before and open it with Registry Explorer</p>
@@ -397,21 +390,18 @@ Get-FileHash C:\IR\Security.evtx -Algorithm SHA256   # evidence integrity</code>
 <h4>Building our  Timeline</h4>
 <p><strong>The story in short, phase by phase:</strong></p>
 <ul><li><strong>A (15:11–15:12) — Local typo:</strong> <code>lab_user</code> at the console, 2 wrong passwords then a correct one. Benign.</li><li><strong>B (16:13) — Remote guessing:</strong> From KALI, 2 wrong attempts on <code>lab_user</code> then 2 wrong attempts on <code>lab_admin</code>, back to back, same source. Shows the attacker pivoting from a standard to a privileged account within 11 seconds.</li><li><strong>C (17:24) — Account spray:</strong> 8 nonexistent usernames probed from KALI, one attempt each. Classic enumeration, no lockout risk since none of the accounts exist. Same source as Run B, an hour later — a believable enumerate-then-guess attacker sequence.</li><li><strong>D (18:13) — Lockout trigger:</strong> 3 wrong attempts on <code>lab_user</code> from KALI, crossing your 3-attempt threshold. 4740 lockout fires in the same second as the 3rd failure, with <code>Caller Computer Name = KALI</code>. A 4th attempt is denied for being locked, not for a bad password — the post-lockout signature.</li><li><strong>Unplanned (18:24–18:25) — Administrator probing:</strong> 3 wrong attempts then a success against the built-in <code>Administrator</code> account, local source. This wasn’t in your original run list — worth noting in your report as an anomaly or a separate improvised test.</li><li><strong>E (18:31) — Escalation case:</strong> 2 wrong attempts on <code>lab_admin</code> from KALI, then a success, then 4672 granting admin privileges (SeDebugPrivilege etc.) to that session. This is your strongest “privileged account compromise” pattern — failures then success then elevated rights, all from one remote source.</li><li><strong>Unplanned (18:43):</strong> one more isolated wrong-password NTLM hit on <code>lab_user</code> from the local host, 12 minutes after everything else, no matching success nearby.</li></ul>
-<div class="note"><p><strong>Here is the CSV file that </strong><span style="color:#f85149"><strong>tells the whole story</strong></span><strong>; open it with Timeline Explorer and know that the Timestamps is in UTC</strong>, not local Cairo time (UTC+3)</p>
+<div class="note"><p><strong>Here is the CSV file that </strong><strong>tells the whole story</strong><strong>; open it with Timeline Explorer and know that the Timestamps is in UTC</strong>, not local Cairo time (UTC+3)</p>
 <p>The timeline CSV from this run: <a href="assets/logons/Security_Timeline_Story.csv" download>Security_Timeline_Story.csv</a></p>
-<h3><strong>4. Post-logon check</strong></h3>
+<h3>4. Post-logon check</h3>
 <p>If Run C produced a 4624, look at what happened next: new processes (Sysmon 1), services (7045), and scheduled tasks (4698). This separates a failed attack from a successful one. Since I know what I did in this scenario, I stopped at the successful logon and didn’t do anything else. I will stop here.</p>
-<h2 id="phase4"><span style="color:#f85149">Phase 4: IR cycle mapped to this scenario (NIST 800-61)</span></h2>
+<h2 id="phase4">Phase 4: IR cycle mapped to this scenario (NIST 800-61)</h2>
 <div class="tbl">
-<table header-row="true">
-&lt;colgroup>
-&lt;col>
-&lt;col width="547">
-&lt;/colgroup>
-<tr>
-<td>Phase</td>
-<td>In this scenario</td>
-</tr>
+<table>
+<thead><tr>
+<th>Phase</th>
+<th>In this scenario</th>
+</tr></thead>
+<tbody>
 <tr>
 <td><strong>Preparation</strong></td>
 <td>Audit policy, log forwarding, alert Q3, IR folder, escalation contacts (Phase 0)</td>
@@ -436,6 +426,7 @@ Get-FileHash C:\IR\Security.evtx -Algorithm SHA256   # evidence integrity</code>
 <td><strong>Lessons learned</strong></td>
 <td>What was missed: any field-extraction or audit-policy gaps, threshold tuning, and a candidate Sigma/SPL rule for your library</td>
 </tr>
+</tbody>
 </table>
 </div>
 <p><br><br></p>
@@ -468,6 +459,6 @@ Get-FileHash C:\IR\Security.evtx -Algorithm SHA256   # evidence integrity</code>
             <span class="footer-text">Built with caffeine & curiosity</span>
         </div>
     </footer>
-    <script src="main.js?v=5"></script>
+    <script src="main.js?v=6"></script>
 </body>
 </html>
