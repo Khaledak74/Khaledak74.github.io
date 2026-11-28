@@ -3,15 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>About // Motaw3</title>
-    <meta name="description" content="About Motaw3 - SOC Analyst, Blue Team Defender, and Threat Hunter.">
-    <link rel="stylesheet" href="style.css">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔒</text></svg>">
+    <title>About > Motaw3</title>
+    <link rel="preload" href="style.css?v=14" as="style">
+    <link rel="stylesheet" href="style.css?v=14">
+    <link rel="icon" href="assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 </head>
 <body>
     <nav class="navbar">
         <div class="container">
-            <a href="index.html" class="logo">Motaw3<span>//</span>soc</a>
+            <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
             <div class="hamburger">
                 <span></span>
                 <span></span>
@@ -19,56 +23,192 @@
             </div>
             <ul class="nav-links">
                 <li><a href="index.html">Home</a></li>
-                <li><a href="about.html">About</a></li>
                 <li><a href="blue-team.html">Blue Team</a></li>
+                <li><a href="detections.html">Detections</a></li>
                 <li><a href="red-team.html">Red Team</a></li>
-                <li><a href="soc-projects.html">SOC Projects</a></li>
-		<li><a href="rules.html">Rules</a></li>
-                <li><a href="sdn-nfv.html">SDN/NFV</a></li>
-                <li><a href="blog.html">Blog</a></li>
-                <li><a href="contact.html">Contact</a></li>
+                <li><a href="research.html">Research</a></li>
+                <li><a href="about.html" class="active">About</a></li>
             </ul>
         </div>
     </nav>
 
     <main>
-        <section class="about-section">
-            <div class="container">
-                <h1 class="section-title">about</h1>
+        <section class="container">
+            <div class="page-header">
+                <h1 class="section-title">About</h1>
+                <p>Blue team, end to end: I build the lab, ship the detections, hunt through the telemetry, and write up what the evidence actually showed.</p>
+            </div>
 
-                <div class="about-text">
-                    <p>I'm a passionate cybersecurity enthusiast on a mission to become a SOC Analyst. My journey started with curiosity about how systems break — and more importantly, how to defend them. I believe in learning by doing: analyzing real alerts, investigating real incidents, and documenting everything along the way.</p>
-
-                    <p>What drives me is the challenge of thinking like both an attacker and a defender. I spend my time working through Blue Team Labs Online (BTLO), CyberDefenders, LetsDefend, and Hack The Box challenges, building a portfolio that proves I can handle real-world security operations. Every alert triaged, every log parsed, every IOC hunted — it's all part of the journey. I also actively participate in Capture The Flag (CTF) competitions to sharpen both offensive and defensive skills under pressure.</p>
-
-                    <p>My philosophy is simple: <em>real analyst thinking, not just answers.</em> Anyone can copy a walkthrough. I focus on understanding the why behind every decision, the methodology behind every investigation, and the reasoning behind every containment action.</p>
+            <div class="about-section">
+                <p class="about-text">I got into security the way most people do &mdash; wondering how systems break. What kept me here is the other half: how you catch it, contain it, and prove what happened afterwards.</p>
+                <p class="about-text">So I learn by doing. Real alerts, real telemetry, real investigations, and everything documented along the way. My rule is simple: real analyst thinking, not just answers. Anyone can copy a walkthrough &mdash; the part worth keeping is the why behind each decision and the methodology behind each investigation.</p>
+                <p class="about-text">Everything on this site is something I ran myself: CyberDefenders labs, a Splunk + Sysmon home lab, purple-team simulations, and the research that came out of them.</p>
+                <div class="hero-cta" style="justify-content: flex-start; margin-top: 0.5rem;">
+                    <button type="button" class="btn btn-outline" data-copy-email="motaweak226@gmail.com">Copy email</button>
                 </div>
+            </div>
+        </section>
 
-                <div class="divider"></div>
+        <section class="container">
+            <h2 class="section-title">Timeline</h2>
+            <ol class="timeline">
+                <li class="tl-item">
+                    <span class="tl-date">February 2022</span>
+                    <h3 class="tl-title">Curiosity first</h3>
+                    <p class="tl-body">Started with how systems break, and stayed for how to defend them. Self-taught from there: read it, lab it, write it down.</p>
+                    <div class="tags">
+                        <span class="tag">Self-taught</span>
+                    </div>
+                </li>
+                <li class="tl-item">
+                    <span class="tl-date">March 2023</span>
+                    <h3 class="tl-title">Hands-on investigations</h3>
+                    <p class="tl-body">Eight CyberDefenders investigations end to end &mdash; PCAP, endpoint, malware and email forensics &mdash; plus a full password-guessing scenario built and detected in my own lab.</p>
+                    <div class="tags">
+                        <span class="tag">CyberDefenders</span>
+                        <span class="tag">Wireshark</span>
+                        <span class="tag">FTK Imager</span>
+                        <span class="tag">Splunk</span>
+                    </div>
+                </li>
+                <li class="tl-item">
+                    <span class="tl-date">July 2024</span>
+                    <h3 class="tl-title">Research</h3>
+                    <p class="tl-body">Worked as a freelancer on SDN/NFV research: five pieces from controller benchmarking to a dashboard that detects attacks live. Alongside them, a long-form study of hashing in blue team operations with runnable proofs.</p>
+                    <p class="tl-body">Part of that work is how to defend against DDoS attacks against the SDN controller: joint-entropy detection against a flood, and hardening OpenFlow with a POX-based firewall. Both pieces are on the <a href="research.html">Research page</a>.</p>
+                    <p class="tl-body">The code is public on GitHub: <a href="https://github.com/Khaledak74?tab=repositories" target="_blank" rel="noopener">five SDN repos</a>, the newest being <a href="https://github.com/Khaledak74/SDN_Topology_Visualizer" target="_blank" rel="noopener">SDN_Topology_Visualizer</a>, a live POX + Mininet + React monitoring dashboard.</p>
+                    <div class="tags">
+                        <span class="tag">POX</span>
+                        <span class="tag">Mininet</span>
+                        <span class="tag">OpenDaylight</span>
+                        <span class="tag">ONOS</span>
+                        <span class="tag">HPE-VAN</span>
+                        <span class="tag">Ryu</span>
+                        <span class="tag">OVS Switches</span>
+                        <span class="tag">OpenFlow</span>
+                        <span class="tag">sFlow</span>
+                        <span class="tag">Load Balancing</span>
+                        <span class="tag">Network Automation</span>
+                        <span class="tag">Controller DDoS Defense</span>
+                    </div>
+                    <p class="tl-hint" style="margin-top: 0.85rem;">&#9654; <a href="https://www.youtube.com/watch?v=1UuCGPNN7gw" target="_blank" rel="noopener">Watch the full build: SDN Topology Visualizer (36:48)</a></p>
+                </li>
+                <li class="tl-item">
+                    <span class="tl-date">December 2024</span>
+                    <h3 class="tl-title">Building the home lab</h3>
+                    <p class="tl-body">A Windows 10 victim and a Kali attacker behind Sysmon, a Universal Forwarder and Splunk Enterprise. That telemetry pipeline is what every later project runs on.</p>
+                    <div class="tags">
+                        <span class="tag">Splunk</span>
+                        <span class="tag">Sysmon</span>
+                        <span class="tag">Kali Linux</span>
+                    </div>
+                </li>
+                <li class="tl-item">
+                    <span class="tl-date">July 2025</span>
+                    <h3 class="tl-title">Learning SOC operations</h3>
+                    <p class="tl-body">Learning SOC operations through courses, labs and hands-on practice. Most of it happened in the home lab: a Windows 10 victim and a Kali attacker behind Sysmon, feeding Splunk, with CyberDefenders investigations to practise triage and alert analysis along the way.</p>
+                    <div class="tags">
+                        <span class="tag">Splunk</span>
+                        <span class="tag">SOC Operations</span>
+                    </div>
+                </li>
+                <li class="tl-item">
+                    <span class="tl-date">March 2026</span>
+                    <h3 class="tl-title">Simulate, then detect</h3>
+                    <p class="tl-body">Purple team work: T1082 across 25 Atomic Red Team variants, and a six-phase attack chain from recon to exfiltration, each phase detected in Splunk with its own SPL.</p>
+                    <div class="tags">
+                        <span class="tag">Atomic Red Team</span>
+                        <span class="tag">MITRE ATT&amp;CK</span>
+                        <span class="tag">Sysmon</span>
+                    </div>
+                </li>
+                <li class="tl-item">
+                    <span class="tl-date">May 2026</span>
+                    <h3 class="tl-title">Detection engineering, written down</h3>
+                    <p class="tl-body">22 Splunk / Sysmon rules mapped to MITRE ATT&amp;CK, written while running Atomic Red Team against the home lab. They now live on the <a href="detections.html">Detections</a> page.</p>
+                    <div class="tags">
+                        <span class="tag">Splunk SPL</span>
+                        <span class="tag">Sysmon</span>
+                        <span class="tag">MITRE ATT&amp;CK</span>
+                    </div>
+                </li>
+                <li class="tl-item">
+                    <span class="tl-date">June 2026</span>
+                    <h3 class="tl-title">DFIR: mobile</h3>
+                    <p class="tl-body">Also finished mobile DFIR: Android and iOS. Same plan, different evidence.</p>
+                    <div class="tags">
+                        <span class="tag">DFIR</span>
+                        <span class="tag">Android</span>
+                        <span class="tag">iOS</span>
+                        <span class="tag">Mobile Forensics</span>
+                    </div>
+                </li>
+                <li class="tl-item">
+                    <span class="tl-date">July 2026</span>
+                    <h3 class="tl-title">DFIR: Windows disk and memory</h3>
+                    <p class="tl-body">Finished the Windows side of DFIR &mdash; disk and memory forensics: the artifacts that actually carry an investigation across the file system, the registry and Windows event logs, how to follow an IR plan end to end, and the persistence and lateral movement techniques you go looking for in each of them.</p>
+                    <div class="tags">
+                        <span class="tag">DFIR</span>
+                        <span class="tag">Windows Forensics</span>
+                        <span class="tag">Disk &amp; Memory</span>
+                        <span class="tag">Registry</span>
+                        <span class="tag">Event Logs</span>
+                        <span class="tag">Persistence</span>
+                        <span class="tag">Lateral Movement</span>
+                    </div>
+                </li>
+                <li class="tl-item is-now">
+                    <span class="tl-date">October 2026</span>
+                    <h3 class="tl-title">Currently studying: threat intelligence and threat hunting</h3>
+                    <p class="tl-body">Where the time goes at the moment: threat intelligence and threat hunting. Still in progress, not finished.</p>
+                    <div class="tags">
+                        <span class="tag">Threat Intelligence</span>
+                        <span class="tag">Threat Hunting</span>
+                    </div>
+                </li>
+            </ol>
+        </section>
 
-                <h2 class="section-title" style="font-size: 1.2rem;">Skills & Technologies</h2>
-                <div class="skills-grid">
-                    <div class="skill-item">SIEM (Splunk, Sentinel, Elastic)</div>
-                    <div class="skill-item">Log Analysis & Correlation</div>
-                    <div class="skill-item">Threat Intelligence</div>
-                    <div class="skill-item">Incident Response</div>
-                    <div class="skill-item">Malware Analysis</div>
-                    <div class="skill-item">Network Forensics</div>
-                    <div class="skill-item">Python Scripting</div>
-                    <div class="skill-item">PowerShell</div>
-                    <div class="skill-item">MITRE ATT&CK Framework</div>
-                    <div class="skill-item">Windows Event Logs</div>
-                    <div class="skill-item">Linux Forensics</div>
-                    <div class="skill-item">Memory Analysis (Volatility)</div>
-                </div>
+        <section class="container skills-section">
+            <h2 class="section-title">Skills &amp; Technologies</h2>
+            <div class="skills-grid">
+                <div class="skill-item">SIEM (Splunk, Sentinel, Elastic)</div>
+                <div class="skill-item">Log Analysis &amp; Correlation</div>
+                <div class="skill-item">Threat Intelligence</div>
+                <div class="skill-item">Incident Response</div>
+                <div class="skill-item">Malware Analysis</div>
+                <div class="skill-item">Network Forensics</div>
+                <div class="skill-item">Python Scripting</div>
+                <div class="skill-item">PowerShell</div>
+                <div class="skill-item">MITRE ATT&amp;CK Framework</div>
+                <div class="skill-item">Windows Event Logs</div>
+                <div class="skill-item">Linux Forensics</div>
+                <div class="skill-item">Memory Analysis (Volatility)</div>
             </div>
         </section>
     </main>
 
     <footer class="footer">
-        <div class="container">
-            <span class="footer-text">© 2026 Motaw3</span>
+        <div class="container footer-main">
+            <div class="footer-brand">
+                <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <p>Blue team work, documented end to end: labs, detections, research.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="blue-team.html">Blue Team</a>
+                <a href="detections.html">Detections</a>
+                <a href="red-team.html">Red Team</a>
+                <a href="research.html">Research</a>
+                <a href="about.html">About</a>
+            </nav>
+        </div>
+        <div class="container footer-base">
+            <span class="footer-text">&copy; 2026 Motaw3</span>
+            <a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a>
             <div class="social-links">
+                <a href="mailto:motaweak226@gmail.com" aria-label="Email">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </a>
                 <a href="https://github.com/Khaledak74" target="_blank" rel="noopener" aria-label="GitHub">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
                 </a>
@@ -85,10 +225,10 @@
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.17.054 1.805.249 2.227.412.56.216.96.474 1.38.894.42.42.678.82.894 1.38.163.422.358 1.057.412 2.227.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.054 1.17-.249 1.805-.412 2.227-.216.56-.474.96-.894 1.38-.42.42-.82.678-1.38.894-.422.163-1.057.358-2.227.412-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.17-.054-1.805-.249-2.227-.412-.56-.216-.96-.474-1.38-.894-.42-.42-.678-.82-.894-1.38-.163-.422-.358-1.057-.412-2.227-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.054-1.17.249-1.805.412-2.227.216-.56.474-.96.894-1.38.42-.42.82-.678 1.38-.894.422-.163 1.057-.358 2.227-.412 1.266-.058 1.646-.07 4.85-.07zM12 0C8.741 0 8.333.014 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.132 5.775.072 7.053.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126s1.384 1.078 2.126 1.384c.766.296 1.636.499 2.913.558C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.717 2.126-1.384s1.078-1.384 1.384-2.126c.296-.765.499-1.636.558-2.913.058-1.28.072-1.687.072-4.947s-.014-3.667-.072-4.947c-.06-1.277-.262-2.148-.558-2.913-.306-.788-.717-1.459-1.384-2.126s-1.384-1.078-2.126-1.384c-.765-.296-1.636-.499-2.913-.558C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
                 </a>
             </div>
-            <span class="footer-text">Built with caffeine & curiosity</span>
+            <span class="footer-text">Built with caffeine &amp; curiosity</span>
         </div>
     </footer>
 
-    <script src="main.js"></script>
+    <script src="main.js?v=8"></script>
 </body>
 </html>

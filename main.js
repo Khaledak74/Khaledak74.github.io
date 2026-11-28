@@ -3,6 +3,19 @@
    ============================================ */
 
 document.addEventListener('DOMContentLoaded', function() {
+    // --- Preview-host fixup: htmlpreview rewrites cross-page hash links (page.html#filter)
+    // back to the current page, so the target page + filter never load. Rebuild them there.
+    if (location.hostname === 'htmlpreview.github.io') {
+        var HASH_TARGET = { labs: 'blue-team.html', projects: 'blue-team.html', rules: 'detections.html', blog: 'research.html', 'sdn-nfv': 'research.html' };
+        var RAW_BASE = 'https://raw.githubusercontent.com/Khaledak74/Khaledak74.github.io/blog-cards/';
+        document.querySelectorAll('a[href*="#"]').forEach(function (a) {
+            var m = (a.getAttribute('href') || '').match(/#([\w-]+)$/);
+            if (m && HASH_TARGET[m[1]]) {
+                a.href = 'https://htmlpreview.github.io/?' + RAW_BASE + HASH_TARGET[m[1]] + '#' + m[1];
+            }
+        });
+    }
+
     // --- Navbar scroll effect ---
     const navbar = document.querySelector('.navbar');
 
@@ -101,3 +114,97 @@ document.addEventListener('DOMContentLoaded', function() {
     console.log('%c🔒 SOC Analyst Portfolio', 'color: #39d0d8; font-size: 20px; font-weight: bold;');
     console.log('%cBuilt with curiosity & caffeine', 'color: #8b949e; font-size: 12px;');
 });
+
+/* --- Page transition: simple smooth fade between pages ---
+   Departure fades the page out briefly; arrival uses the page-fade-in
+   animation already on body. Skipped for reduced-motion users. */
+(function () {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.addEventListener('click', function (e) {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        var a = e.target.closest ? e.target.closest('a[href]') : null;
+        if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+        var href = a.getAttribute('href');
+        if (!href || href.charAt(0) === '#' || /^(mailto:|tel:)/i.test(href)) return;
+        if (/^(https?:)/i.test(href)) {
+            try {
+                var u = new URL(href, location.href);
+                if (u.origin !== location.origin || u.pathname === location.pathname) return;
+            } catch (err) { return; }
+        }
+        e.preventDefault();
+        document.body.classList.add('page-exit');
+        setTimeout(function () { location.href = href; }, 160);
+    });
+})();
+
+/* --- Figure lightbox: click any article figure to zoom; click or Esc closes --- */
+(function () {
+    var overlay = null;
+    function close() {
+        if (!overlay) return;
+        overlay.classList.remove('open');
+        var o = overlay; overlay = null;
+        setTimeout(function () { o.remove(); }, 260);
+        document.removeEventListener('keydown', onKey);
+    }
+    function onKey(e) { if (e.key === 'Escape') close(); }
+    document.addEventListener('click', function (e) {
+        var img = e.target.closest ? e.target.closest('.post-content .figure img') : null;
+        if (!img) return;
+        overlay = document.createElement('div');
+        overlay.className = 'lightbox';
+        var big = document.createElement('img');
+        big.src = img.currentSrc || img.src;
+        big.alt = img.alt || '';
+        overlay.appendChild(big);
+        document.body.appendChild(overlay);
+        requestAnimationFrame(function () { if (overlay) overlay.classList.add('open'); });
+        overlay.addEventListener('click', close);
+        document.addEventListener('keydown', onKey);
+    });
+})();
+
+/* --- Hero photo dissolve: play the Luffy clip while shown; tap toggles on touch --- */
+(function () {
+    var clip = document.getElementById('hero-clip');
+    if (!clip) return;
+    var vid = clip.querySelector('.hero-luffy');
+    if (!vid) return;
+    function play() { if (vid.paused) { var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); } }
+    function pause() { if (!vid.paused) vid.pause(); }
+    clip.addEventListener('mouseenter', play);
+    clip.addEventListener('mouseleave', pause);
+    clip.addEventListener('click', function () {
+        clip.classList.toggle('show-luffy');
+        if (clip.classList.contains('show-luffy')) play(); else pause();
+    });
+})();
+
+/* --- Copy email button --- */
+(function () {
+    document.querySelectorAll('[data-copy-email]').forEach(function (btn) {
+        var label = btn.textContent;
+        function done() {
+            btn.textContent = 'Copied \u2713';
+            btn.classList.add('copied');
+            setTimeout(function () { btn.textContent = label; btn.classList.remove('copied'); }, 1600);
+        }
+        function fallback() {
+            var ta = document.createElement('textarea');
+            ta.value = btn.getAttribute('data-copy-email');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); done(); } catch (err) {}
+            document.body.removeChild(ta);
+        }
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(btn.getAttribute('data-copy-email')).then(done).catch(fallback);
+            } else { fallback(); }
+        });
+    });
+})();

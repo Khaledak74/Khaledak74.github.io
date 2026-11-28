@@ -3,14 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Blue Team // Motaw3</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔒</text></svg>">
+    <title>Blue Team > Motaw3</title>
+    <link rel="preload" href="style.css?v=14" as="style">
+    <link rel="stylesheet" href="style.css?v=14">
+    <link rel="icon" href="assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 </head>
 <body>
     <nav class="navbar">
         <div class="container">
-            <a href="index.html" class="logo">Motaw3<span>//</span>soc</a>
+            <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
             <div class="hamburger">
                 <span></span>
                 <span></span>
@@ -18,14 +23,11 @@
             </div>
             <ul class="nav-links">
                 <li><a href="index.html">Home</a></li>
-                <li><a href="about.html">About</a></li>
                 <li><a href="blue-team.html">Blue Team</a></li>
+                <li><a href="detections.html">Detections</a></li>
                 <li><a href="red-team.html">Red Team</a></li>
-                <li><a href="soc-projects.html">SOC Projects</a></li>
-		<li><a href="rules.html">Rules</a></li>
-                <li><a href="sdn-nfv.html">SDN/NFV</a></li>
-                <li><a href="blog.html">Blog</a></li>
-                <li><a href="contact.html">Contact</a></li>
+                <li><a href="research.html">Research</a></li>
+                <li><a href="about.html">About</a></li>
             </ul>
         </div>
     </nav>
@@ -33,138 +35,307 @@
     <main>
         <section class="container">
             <div class="page-header">
-                <h1 class="section-title">Blue Team Writeups</h1>
-                <p>Documenting defensive security labs, forensic investigations, and incident response simulations from CyberDefenders and beyond.</p>
+                <h1 class="section-title">Blue Team</h1>
+                <p>Defensive work end to end: hands-on labs and SOC home-lab projects. Filter to view one type. The detection rules that came out of them now live on their own page &mdash; <a href="detections.html">22 rules mapped to MITRE ATT&amp;CK</a>.</p>
             </div>
 
-            <div class="card-grid">
-                <div class="card">
-                    <div class="badge badge-completed">Completed</div>
-                    <h3 class="mono">[CyberDefenders] WebStrike Lab</h3>
-                    <p>Analyze a PCAP to uncover how a suspicious file appeared on a company web server and determine the extent of unauthorized activity.</p>
-                    <div class="tags">
-                        <span class="tag">PCAP</span>
-                        <span class="tag">Wireshark</span>
-                        <span class="tag">Network Forensics</span>
-                        <span class="tag">HTTP Analysis</span>
+            <div class="filter-bar" id="bt-filters">
+                <button class="filter-btn active" data-filter="all">All</button>
+                <button class="filter-btn" data-filter="lab">Labs</button>
+                <button class="filter-btn" data-filter="project">SOC Projects</button>
+            </div>
+
+            <div id="bt-content">
+                <div class="card-grid" id="bt-grid">
+                <div class="card bt-lab" data-type="lab">
+                        <img class="blog-card-img" src="assets/covers/bt-webstrike.jpg" alt="Web server rack leaking a packet stream under a magnifier" loading="lazy">
+                        <div class="badge badge-completed">Completed</div>
+                        <h3 class="mono">[CyberDefenders] WebStrike Lab</h3>
+                        <p>Analyze a PCAP to uncover how a suspicious file appeared on a company web server and determine the extent of unauthorized activity.</p>
+                        <div class="tags">
+                            <span class="tag">PCAP</span>
+                            <span class="tag">Wireshark</span>
+                            <span class="tag">Network Forensics</span>
+                            <span class="tag">HTTP Analysis</span>
+                        </div>
+                        <div class="lesson">Deep packet inspection reveals the full attack chain even when logs are incomplete.</div>
+                        <a href="https://medium.com/@motaweak226/cyberdefenders-write-up-webstrike-lab-e0700d0d9cd8" target="_blank" class="read-more">read writeup →</a>
                     </div>
-                    <div class="lesson">Deep packet inspection reveals the full attack chain even when logs are incomplete.</div>
-                    <a href="https://medium.com/@motaweak226/cyberdefenders-write-up-webstrike-lab-e0700d0d9cd8" target="_blank" class="read-more">read writeup →</a>
+
+                <div class="card bt-lab" data-type="lab">
+                        <img class="blog-card-img" src="assets/covers/bt-oski.jpg" alt="A presentation slide above a hooked email and a falling payload capsule" loading="lazy">
+                        <div class="badge badge-completed">Completed</div>
+                        <h3 class="mono">[CyberDefenders] Oski Lab</h3>
+                        <p>Examine a malicious PPT file responsible for downloading a potentially malicious payload after a phishing email titled "Urgent New Order."</p>
+                        <div class="tags">
+                            <span class="tag">Malware Analysis</span>
+                            <span class="tag">Phishing</span>
+                            <span class="tag">PowerPoint</span>
+                            <span class="tag">Static Analysis</span>
+                        </div>
+                        <div class="lesson">Macros and embedded objects in Office docs are still a primary malware delivery vector.</div>
+                        <a href="https://medium.com/@motaweak226/cyberdefenders-write-up-oski-lab-490522520a8d" target="_blank" class="read-more">read writeup →</a>
+                    </div>
+
+                <div class="card bt-lab" data-type="lab">
+                        <img class="blog-card-img" src="assets/covers/bt-poisonedcredentials.jpg" alt="Two workstations joined by a poisoned broadcast and a stolen credential key" loading="lazy">
+                        <div class="badge badge-completed">Completed</div>
+                        <h3 class="mono">[CyberDefenders] PoisonedCredentials Lab</h3>
+                        <p>Investigate network logs and traffic to identify LLMNR/NBT-NS poisoning attacks and credential compromise within the network.</p>
+                        <div class="tags">
+                            <span class="tag">Network Forensics</span>
+                            <span class="tag">LLMNR</span>
+                            <span class="tag">NBT-NS</span>
+                            <span class="tag">Responder</span>
+                            <span class="tag">Wireshark</span>
+                        </div>
+                        <div class="lesson">Disabling LLMNR/NBT-NS and enabling network segmentation prevents credential poisoning.</div>
+                        <a href="https://medium.com/@motaweak226/cyberdefenders-write-up-poisonedcredentials-lab-1f15a2ba04cb" target="_blank" class="read-more">read writeup →</a>
+                    </div>
+
+                <div class="card bt-lab" data-type="lab">
+                        <img class="blog-card-img" src="assets/covers/bt-yellow-rat.jpg" alt="A row of workstations whose search signals bend into a violet funnel" loading="lazy">
+                        <div class="badge badge-completed">Completed</div>
+                        <h3 class="mono">[CyberDefenders] Yellow RAT Lab</h3>
+                        <p>Investigate abnormal network traffic and redirected search queries from multiple workstations at GlobalTech Industries.</p>
+                        <div class="tags">
+                            <span class="tag">RAT Analysis</span>
+                            <span class="tag">Network Traffic</span>
+                            <span class="tag">DNS</span>
+                            <span class="tag">IOC Hunting</span>
+                        </div>
+                        <div class="lesson">DNS anomaly detection is critical for identifying C2 beaconing and search hijacking.</div>
+                        <a href="https://medium.com/@motaweak226/cyberdefenders-write-up-yellow-rat-lab-396a28297bbb" target="_blank" class="read-more">read writeup →</a>
+                    </div>
+
+                <div class="card bt-lab" data-type="lab">
+                        <img class="blog-card-img" src="assets/covers/bt-xlmrat.jpg" alt="A packet-capture ribbon carrying a payload past a timeline axis" loading="lazy">
+                        <div class="badge badge-completed">Completed</div>
+                        <h3 class="mono">[CyberDefenders] XLMRat Lab</h3>
+                        <p>Analyze a PCAP to determine the attack method, identify malicious payloads, and trace the timeline of events on a compromised machine.</p>
+                        <div class="tags">
+                            <span class="tag">PCAP</span>
+                            <span class="tag">XLM Macros</span>
+                            <span class="tag">Malware</span>
+                            <span class="tag">Timeline Analysis</span>
+                        </div>
+                        <div class="lesson">Excel 4.0 (XLM) macros bypass modern AV defenses and require behavioral detection.</div>
+                        <a href="https://medium.com/@motaweak226/cyberdefenders-write-up-xlmrat-lab-4503a5f44030" target="_blank" class="read-more">read writeup →</a>
+                    </div>
+
+                <div class="card bt-lab" data-type="lab">
+                        <img class="blog-card-img" src="assets/covers/bt-tusk.jpg" alt="A wallet with coins and keys drawn out by a hook over an attacker map" loading="lazy">
+                        <div class="badge badge-completed">Completed</div>
+                        <h3 class="mono">[CyberDefenders] Tusk Infostealer Lab</h3>
+                        <p>Analyze intelligence to uncover attack methods, IOCs, and track threat actor infrastructure behind a cryptocurrency wallet drainer.</p>
+                        <div class="tags">
+                            <span class="tag">Threat Intelligence</span>
+                            <span class="tag">Crypto</span>
+                            <span class="tag">Infostealer</span>
+                            <span class="tag">IOCs</span>
+                            <span class="tag">OSINT</span>
+                        </div>
+                        <div class="lesson">Blockchain transactions are immutable — tracking wallet addresses and C2 infrastructure is key.</div>
+                        <a href="https://medium.com/@motaweak226/cyberdefenders-write-up-tusk-infostealer-lab-83d4e5252972" target="_blank" class="read-more">read writeup →</a>
+                    </div>
+
+                <div class="card bt-lab" data-type="lab">
+                        <img class="blog-card-img" src="assets/covers/bt-brabbit.jpg" alt="File cabinets sealed with red padlocks under a spoofed email" loading="lazy">
+                        <div class="badge badge-completed">Completed</div>
+                        <h3 class="mono">[CyberDefenders] BRabbit Lab</h3>
+                        <p>Investigate a ransomware attack that started from a spoofed executive email and analyze the artifacts to uncover attacker information.</p>
+                        <div class="tags">
+                            <span class="tag">Ransomware</span>
+                            <span class="tag">Phishing</span>
+                            <span class="tag">Email Analysis</span>
+                            <span class="tag">Artifact Analysis</span>
+                        </div>
+                        <div class="lesson">Email spoofing + brand impersonation still bypasses filters; user awareness is the last line of defense.</div>
+                        <a href="https://medium.com/@motaweak226/cyberdefenders-write-up-brabbit-lab-d42ca137a748" target="_blank" class="read-more">read writeup →</a>
+                    </div>
+
+                <div class="card bt-lab" data-type="lab">
+                        <img class="blog-card-img" src="assets/covers/bt-phishy.jpg" alt="A document, macro, terminal, payload and beacon linked by light" loading="lazy">
+                        <div class="badge badge-completed">Completed</div>
+                        <h3 class="mono">[CyberDefenders] Phishy Lab</h3>
+                        <p>Endpoint forensics investigation on a disk image, reconstructing a full phishing attack chain: a malicious Word document delivered via WhatsApp, a macro that executed PowerShell, a downloaded Meterpreter payload, and the attacker's C2 connecting back — plus credential theft via a fake Apple login page.</p>
+                        <div class="tags">
+                            <span class="tag">FTK Imager</span>
+                            <span class="tag">Registry Explorer</span>
+                            <span class="tag">DB Browser for SQLite</span>
+                            <span class="tag">OleDump</span>
+                            <span class="tag">olevba</span>
+                            <span class="tag">CyberChef</span>
+                            <span class="tag">VirusTotal</span>
+                            <span class="tag">Any.run</span>
+                            <span class="tag">BrowserHistoryView</span>
+                            <span class="tag">PasswordFox</span>
+                        </div>
+                        <div class="lesson">The full phishing chain lives in artifacts you wouldn't think to look at — the download URL was in a WhatsApp SQLite database, the C2 IP was only visible through Any.run's sandbox behavioral analysis (not VirusTotal static detection), and the victim's browser stored a plaintext password in an encrypted logins.json that PasswordFox decrypted in seconds.</div>
+                        <a href="https://medium.com/@motaweak226/phishy-lab-cyber-defenders-writeup-98fdd149a1ac?sharedUserId=motaweak226" target="_blank" class="read-more">read writeup →</a>
+                    </div>
+
+                <div class="card bt-project" data-type="project">
+                        <img class="blog-card-img" src="assets/logons/card-logons.jpg" alt="Cover of the repeated failed logons writeup: failed logon attempts, MITRE T1110.001 and T1110.003, with the Splunk, Win10 and Kali lab hosts" loading="lazy">
+                        <div class="badge badge-completed">Completed</div>
+                        <h3 class="mono">Repeated Failed Logons</h3>
+                        <p>A full password-guessing scenario across a Splunk + Win10 + Kali home lab: simulated failures, sprays and lockouts, SOC detection and triage in Splunk, endpoint DFIR artifact review, and a NIST 800-61 IR mapping.</p>
+                        <div class="tags">
+                            <span class="tag">Splunk SIEM</span>
+                            <span class="tag">Windows 10</span>
+                            <span class="tag">Kali Linux</span>
+                            <span class="tag">DFIR</span>
+                            <span class="tag">Incident Response</span>
+                            <span class="tag">NIST 800-61</span>
+                        </div>
+                        <div class="lesson">A success after a burst of failures from the same source is the escalation trigger &mdash; the guessing may have worked, so throttle by host + source and never tune it away.</div>
+                        <a href="repeated-failed-logons.html" class="read-more">read writeup &rarr;</a>
+                    </div>
+
+                <div class="card bt-project" data-type="project">
+                        <img class="blog-card-img" src="assets/covers/soc-lsass.jpg" alt="A memory module breaking apart into glowing credential keys" loading="lazy">
+                        <div class="badge badge-completed">Completed</div>
+                        <h3 class="mono">SOC Analyst Lab: LSASS Credential Dumping Detection & Response</h3>
+                        <p>A full red-team-vs-blue-team home lab simulating LSASS credential dumping across the Cyber Kill Chain, using 4 dumping techniques (Task Manager, ProcDump, Mimikatz, LOLBins) and detecting them in a unified SOC dashboard.</p>
+                        <div class="tags">
+                            <span class="tag">Splunk SIEM</span>
+                            <span class="tag">Sysmon</span>
+                            <span class="tag">Kali Linux</span>
+                            <span class="tag">Metasploit</span>
+                            <span class="tag">Impacket</span>
+                            <span class="tag">Mimikatz</span>
+                            <span class="tag">ProcDump</span>
+                            <span class="tag">pypykatz</span>
+                            <span class="tag">MITRE ATT&CK</span>
+                            <span class="tag">Windows Server 2022/AD</span>
+                        </div>
+                        <div class="lesson">Stealthy LOLBins (rundll32+comsvcs.dll) require behavioral, not signature-based, detection; cross-host correlation is key to SOC investigation.</div>
+                        <a href="https://medium.com/@motaweak226/soc-analyst-lab-lsass-credential-dumping-detection-response-616f7ce34c35" target="_blank" class="read-more">read writeup →</a>
+                    </div>
+
+                <div class="card bt-project" data-type="project">
+                        <img class="blog-card-img" src="assets/covers/soc-log-pipeline.jpg" alt="Event droplets flowing through a pipeline into an index cube" loading="lazy">
+                        <div class="badge badge-completed">Completed</div>
+                        <h3 class="mono">Building a Windows Log Pipeline: Sysmon + Splunk Universal Forwarder + Splunk Enterprise</h3>
+                        <p>Walkthrough of building an end-to-end Windows endpoint log pipeline for SOC lab visibility — from Sysmon installation to Splunk ingestion.</p>
+                        <div class="tags">
+                            <span class="tag">Sysmon</span>
+                            <span class="tag">Splunk Universal Forwarder</span>
+                            <span class="tag">Splunk Enterprise</span>
+                            <span class="tag">Windows Event Logs</span>
+                        </div>
+                        <div class="lesson">Endpoint visibility is foundational — proper forwarder/Sysmon config determines detection quality downstream.</div>
+                        <a href="https://medium.com/@motaweak226/building-a-windows-log-pipeline-sysmon-splunk-universal-forwarder-splunk-enterprise-8559460b3446" target="_blank" class="read-more">read writeup →</a>
+                    </div>
+
+                <div class="card bt-project" data-type="project">
+                        <img class="blog-card-img" src="assets/covers/soc-bots.jpg" alt="An investigation board of evidence cards linked by cyan threads" loading="lazy">
+                        <div class="badge badge-completed">Completed</div>
+                        <h3 class="mono">Splunk BOTS — Boss Of The Soc v3 Walkthrough Analysis</h3>
+                        <p>Analysis walkthrough of the BOTS v3 dataset/CTF after it's loaded into Splunk, working through investigative questions with structured SPL queries.</p>
+                        <div class="tags">
+                            <span class="tag">Splunk SPL</span>
+                            <span class="tag">BOTS v3 dataset</span>
+                            <span class="tag">SIEM Investigation</span>
+                        </div>
+                        <div class="lesson">Practicing structured SPL queries against a real dataset builds investigative muscle memory for SOC work.</div>
+                        <a href="https://medium.com/@motaweak226/splunk-bots-boss-of-the-soc-v3-walkthrough-analysis-1b23b791f8e0" target="_blank" class="read-more">read writeup →</a>
+                    </div>
+
+                <div class="card bt-project" data-type="project">
+                        <img class="blog-card-img" src="assets/covers/soc-bots-ingest.jpg" alt="A funnel pouring data packets into an index cube" loading="lazy">
+                        <div class="badge badge-completed">Completed</div>
+                        <h3 class="mono">How To Add botsv3 Logs To SPLUNK SIEM Without Any Errors</h3>
+                        <p>A setup guide for correctly importing the Boss of the SOC v3 dataset into Splunk without common onboarding and indexing errors.</p>
+                        <div class="tags">
+                            <span class="tag">Splunk Enterprise</span>
+                            <span class="tag">BOTS v3 dataset</span>
+                            <span class="tag">Data Onboarding</span>
+                            <span class="tag">Index Configuration</span>
+                        </div>
+                        <div class="lesson">Dataset ingestion pitfalls are common and worth documenting for repeatable lab setups.</div>
+                        <a href="https://medium.com/@motaweak226/how-to-add-botsv3-logs-to-splunk-siem-without-any-errors-2585860557c9" target="_blank" class="read-more">read writeup →</a>
+                    </div>
+
+                <div class="card bt-project" data-type="project">
+                        <img class="blog-card-img" src="assets/covers/soc-splunk-install.jpg" alt="A server tower with a terminal window and a checklist of light" loading="lazy">
+                        <div class="badge badge-completed">Completed</div>
+                        <h3 class="mono">How To Download, Install And Configure Splunk Enterprise 10.4.0</h3>
+                        <p>Step-by-step install and configuration guide for Splunk Enterprise 10.4.0 on Ubuntu 22.04, including license setup and web UI access.</p>
+                        <div class="tags">
+                            <span class="tag">Splunk Enterprise</span>
+                            <span class="tag">Ubuntu Server</span>
+                            <span class="tag">SIEM Setup</span>
+                        </div>
+                        <div class="lesson">Documenting exact version compatibility (works on newer Ubuntu versions too) saves setup time for future labs.</div>
+                        <a href="https://medium.com/@motaweak226/how-to-download-install-and-configure-splunk-enterprise-10-4-0-5df66a48cd71" target="_blank" class="read-more">read writeup →</a>
+                    </div>
+
+                <div class="card bt-project" data-type="project">
+                        <img class="blog-card-img" src="assets/covers/soc-t1082.jpg" alt="A holographic system-information slab scanned by cyan light" loading="lazy">
+                        <div class="badge badge-completed">Completed</div>
+                        <h3 class="mono">From Simulation to Detection: T1082 System Information Discovery</h3>
+                        <p>Simulated MITRE ATT&CK T1082 using Atomic Red Team across 25 test variants, then built and validated a detection rule in Splunk from scratch — covering the full loop from attack simulation to alert firing to escalation runbook to Splunk dashboard.</p>
+                        <div class="tags">
+                            <span class="tag">Atomic Red Team</span>
+                            <span class="tag">Sysmon</span>
+                            <span class="tag">Splunk</span>
+                            <span class="tag">Windows 10</span>
+                            <span class="tag">Kali Linux</span>
+                            <span class="tag">Ubuntu Server</span>
+                            <span class="tag">MITRE ATT&CK</span>
+                        </div>
+                        <div class="lesson">Sysmon's CurrentDirectory field is one of the most underused tuning signals in detection engineering — tasklist.exe running from \Temp instead of \System32 is a stronger indicator than the binary name itself. Baseline before you simulate, always.</div>
+                        <a href="https://medium.com/@motaweak226/from-simulation-to-detection-building-and-validating-att-ck-based-rules-with-atomic-red-team-0dec5a9ea8d7?sharedUserId=motaweak226" target="_blank" class="read-more">read writeup →</a>
+                    </div>
+
+                <div class="card bt-project" data-type="project">
+                        <img class="blog-card-img" src="assets/covers/soc-purple-chain.jpg" alt="A six-link arc of phase nodes between two machines" loading="lazy">
+                        <div class="badge badge-completed">Completed</div>
+                        <h3 class="mono">How to Generate and Detect Attack Telemetry with Splunk: A Hands-On Lab</h3>
+                        <p>A purple team lab covering a full attack chain from Kali to Windows 10 across 6 phases — reconnaissance, brute force, initial access via PSExec, privilege escalation, lateral movement, and data exfiltration — each phase simulated and then detected in Splunk with specific SPL queries and Event IDs.</p>
+                        <div class="tags">
+                            <span class="tag">Nmap</span>
+                            <span class="tag">Hydra</span>
+                            <span class="tag">smbclient</span>
+                            <span class="tag">Impacket</span>
+                            <span class="tag">Metasploit</span>
+                            <span class="tag">certutil</span>
+                            <span class="tag">Sysmon</span>
+                            <span class="tag">Splunk</span>
+                            <span class="tag">Windows Security Logs</span>
+                        </div>
+                        <div class="lesson">Sysmon Event ID 3 misses SYN scans entirely since it only logs completed TCP connections. Brute force over SMB with modern tooling fails against NTLMv2 and SMB signing — and Sysmon EID 13 caught registry persistence (T1547.001) when the PSExec technique didn't show up where expected.</div>
+                        <a href="https://medium.com/@motaweak226/how-to-generate-and-detect-attack-telemetry-with-splunk-a-hands-on-lab-7c565f210bdc?sharedUserId=motaweak226" target="_blank" class="read-more">read writeup →</a>
+                    </div>
                 </div>
 
-                <div class="card">
-                    <div class="badge badge-completed">Completed</div>
-                    <h3 class="mono">[CyberDefenders] Oski Lab</h3>
-                    <p>Examine a malicious PPT file responsible for downloading a potentially malicious payload after a phishing email titled "Urgent New Order."</p>
-                    <div class="tags">
-                        <span class="tag">Malware Analysis</span>
-                        <span class="tag">Phishing</span>
-                        <span class="tag">PowerPoint</span>
-                        <span class="tag">Static Analysis</span>
-                    </div>
-                    <div class="lesson">Macros and embedded objects in Office docs are still a primary malware delivery vector.</div>
-                    <a href="https://medium.com/@motaweak226/cyberdefenders-write-up-oski-lab-490522520a8d" target="_blank" class="read-more">read writeup →</a>
-                </div>
-
-                <div class="card">
-                    <div class="badge badge-completed">Completed</div>
-                    <h3 class="mono">[CyberDefenders] PoisonedCredentials Lab</h3>
-                    <p>Investigate network logs and traffic to identify LLMNR/NBT-NS poisoning attacks and credential compromise within the network.</p>
-                    <div class="tags">
-                        <span class="tag">Network Forensics</span>
-                        <span class="tag">LLMNR</span>
-                        <span class="tag">NBT-NS</span>
-                        <span class="tag">Responder</span>
-                        <span class="tag">Wireshark</span>
-                    </div>
-                    <div class="lesson">Disabling LLMNR/NBT-NS and enabling network segmentation prevents credential poisoning.</div>
-                    <a href="https://medium.com/@motaweak226/cyberdefenders-write-up-poisonedcredentials-lab-1f15a2ba04cb" target="_blank" class="read-more">read writeup →</a>
-                </div>
-
-                <div class="card">
-                    <div class="badge badge-completed">Completed</div>
-                    <h3 class="mono">[CyberDefenders] Yellow RAT Lab</h3>
-                    <p>Investigate abnormal network traffic and redirected search queries from multiple workstations at GlobalTech Industries.</p>
-                    <div class="tags">
-                        <span class="tag">RAT Analysis</span>
-                        <span class="tag">Network Traffic</span>
-                        <span class="tag">DNS</span>
-                        <span class="tag">IOC Hunting</span>
-                    </div>
-                    <div class="lesson">DNS anomaly detection is critical for identifying C2 beaconing and search hijacking.</div>
-                    <a href="https://medium.com/@motaweak226/cyberdefenders-write-up-yellow-rat-lab-396a28297bbb" target="_blank" class="read-more">read writeup →</a>
-                </div>
-
-                <div class="card">
-                    <div class="badge badge-completed">Completed</div>
-                    <h3 class="mono">[CyberDefenders] XLMRat Lab</h3>
-                    <p>Analyze a PCAP to determine the attack method, identify malicious payloads, and trace the timeline of events on a compromised machine.</p>
-                    <div class="tags">
-                        <span class="tag">PCAP</span>
-                        <span class="tag">XLM Macros</span>
-                        <span class="tag">Malware</span>
-                        <span class="tag">Timeline Analysis</span>
-                    </div>
-                    <div class="lesson">Excel 4.0 (XLM) macros bypass modern AV defenses and require behavioral detection.</div>
-                    <a href="https://medium.com/@motaweak226/cyberdefenders-write-up-xlmrat-lab-4503a5f44030" target="_blank" class="read-more">read writeup →</a>
-                </div>
-
-                <div class="card">
-                    <div class="badge badge-completed">Completed</div>
-                    <h3 class="mono">[CyberDefenders] Tusk Infostealer Lab</h3>
-                    <p>Analyze intelligence to uncover attack methods, IOCs, and track threat actor infrastructure behind a cryptocurrency wallet drainer.</p>
-                    <div class="tags">
-                        <span class="tag">Threat Intelligence</span>
-                        <span class="tag">Crypto</span>
-                        <span class="tag">Infostealer</span>
-                        <span class="tag">IOCs</span>
-                        <span class="tag">OSINT</span>
-                    </div>
-                    <div class="lesson">Blockchain transactions are immutable — tracking wallet addresses and C2 infrastructure is key.</div>
-                    <a href="https://medium.com/@motaweak226/cyberdefenders-write-up-tusk-infostealer-lab-83d4e5252972" target="_blank" class="read-more">read writeup →</a>
-                </div>
-
-                <div class="card">
-                    <div class="badge badge-completed">Completed</div>
-                    <h3 class="mono">[CyberDefenders] BRabbit Lab</h3>
-                    <p>Investigate a ransomware attack that started from a spoofed executive email and analyze the artifacts to uncover attacker information.</p>
-                    <div class="tags">
-                        <span class="tag">Ransomware</span>
-                        <span class="tag">Phishing</span>
-                        <span class="tag">Email Analysis</span>
-                        <span class="tag">Artifact Analysis</span>
-                    </div>
-                    <div class="lesson">Email spoofing + brand impersonation still bypasses filters; user awareness is the last line of defense.</div>
-                    <a href="https://medium.com/@motaweak226/cyberdefenders-write-up-brabbit-lab-d42ca137a748" target="_blank" class="read-more">read writeup →</a>
-                </div>
-
-                <div class="card">
-                    <div class="badge badge-completed">Completed</div>
-                    <h3 class="mono">[CyberDefenders] Phishy Lab</h3>
-                    <p>Endpoint forensics investigation on a disk image, reconstructing a full phishing attack chain: a malicious Word document delivered via WhatsApp, a macro that executed PowerShell, a downloaded Meterpreter payload, and the attacker's C2 connecting back — plus credential theft via a fake Apple login page.</p>
-                    <div class="tags">
-                        <span class="tag">FTK Imager</span>
-                        <span class="tag">Registry Explorer</span>
-                        <span class="tag">DB Browser for SQLite</span>
-                        <span class="tag">OleDump</span>
-                        <span class="tag">olevba</span>
-                        <span class="tag">CyberChef</span>
-                        <span class="tag">VirusTotal</span>
-                        <span class="tag">Any.run</span>
-                        <span class="tag">BrowserHistoryView</span>
-                        <span class="tag">PasswordFox</span>
-                    </div>
-                    <div class="lesson">The full phishing chain lives in artifacts you wouldn't think to look at — the download URL was in a WhatsApp SQLite database, the C2 IP was only visible through Any.run's sandbox behavioral analysis (not VirusTotal static detection), and the victim's browser stored a plaintext password in an encrypted logins.json that PasswordFox decrypted in seconds.</div>
-                    <a href="https://medium.com/@motaweak226/phishy-lab-cyber-defenders-writeup-98fdd149a1ac?sharedUserId=motaweak226" target="_blank" class="read-more">read writeup →</a>
                 </div>
             </div>
         </section>
     </main>
 
     <footer class="footer">
-        <div class="container">
-            <span class="footer-text">© 2026 Motaw3</span>
+        <div class="container footer-main">
+            <div class="footer-brand">
+                <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <p>Blue team work, documented end to end: labs, detections, research.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="blue-team.html">Blue Team</a>
+                <a href="detections.html">Detections</a>
+                <a href="red-team.html">Red Team</a>
+                <a href="research.html">Research</a>
+                <a href="about.html">About</a>
+            </nav>
+        </div>
+        <div class="container footer-base">
+            <span class="footer-text">&copy; 2026 Motaw3</span>
+            <a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a>
             <div class="social-links">
+                <a href="mailto:motaweak226@gmail.com" aria-label="Email">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </a>
                 <a href="https://github.com/Khaledak74" target="_blank" rel="noopener" aria-label="GitHub">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
                 </a>
@@ -181,10 +352,40 @@
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.17.054 1.805.249 2.227.412.56.216.96.474 1.38.894.42.42.678.82.894 1.38.163.422.358 1.057.412 2.227.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.054 1.17-.249 1.805-.412 2.227-.216.56-.474.96-.894 1.38-.42.42-.82.678-1.38.894-.422.163-1.057.358-2.227.412-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.17-.054-1.805-.249-2.227-.412-.56-.216-.96-.474-1.38-.894-.42-.42-.678-.82-.894-1.38-.163-.422-.358-1.057-.412-2.227-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.054-1.17.249-1.805.412-2.227.216-.56.474-.96.894-1.38.42-.42.82-.678 1.38-.894.422-.163 1.057-.358 2.227-.412 1.266-.058 1.646-.07 4.85-.07zM12 0C8.741 0 8.333.014 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.132 5.775.072 7.053.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126s1.384 1.078 2.126 1.384c.766.296 1.636.499 2.913.558C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.717 2.126-1.384s1.078-1.384 1.384-2.126c.296-.765.499-1.636.558-2.913.058-1.28.072-1.687.072-4.947s-.014-3.667-.072-4.947c-.06-1.277-.262-2.148-.558-2.913-.306-.788-.717-1.459-1.384-2.126s-1.384-1.078-2.126-1.384c-.765-.296-1.636-.499-2.913-.558C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
                 </a>
             </div>
-            <span class="footer-text">Built with caffeine & curiosity</span>
+            <span class="footer-text">Built with caffeine &amp; curiosity</span>
         </div>
     </footer>
 
-    <script src="main.js"></script>
+    <script src="main.js?v=8"></script>
+
+    <script>
+        // Blue Team filters: click a chip to show one type; All shows everything.
+        // New content type = tag its cards/pane with data-type and add a button here.
+        (function () {
+            var HASH = { labs: 'lab', projects: 'project' };
+            var REV = { lab: 'labs', project: 'projects' };
+            var btns = Array.prototype.slice.call(document.querySelectorAll('#bt-filters [data-filter]'));
+            var items = Array.prototype.slice.call(document.querySelectorAll('#bt-content [data-type]'));
+            function apply(f, instant) {
+                btns.forEach(function (b) { b.classList.toggle('active', b.dataset.filter === f); });
+                items.forEach(function (it) {
+                    var show = f === 'all' || it.dataset.type === f;
+                    if (show) {
+                        it.classList.remove('bt-none');
+                        requestAnimationFrame(function () { requestAnimationFrame(function () { it.classList.remove('bt-fade'); }); });
+                    } else if (instant) {
+                        it.classList.add('bt-none');
+                    } else {
+                        it.classList.add('bt-fade');
+                        setTimeout(function () { if (it.classList.contains('bt-fade')) it.classList.add('bt-none'); }, 180);
+                    }
+                });
+                var h = f === 'all' ? '' : '#' + (REV[f] || f);
+                if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + h);
+            }
+            btns.forEach(function (b) { b.addEventListener('click', function () { apply(b.dataset.filter, false); }); });
+            apply(HASH[(location.hash || '').replace('#', '')] || 'all', true);
+        })();
+    </script>
 </body>
 </html>

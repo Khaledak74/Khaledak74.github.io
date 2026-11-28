@@ -3,15 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>// Motaw3 // SOC Analyst</title>
+    <title>> Motaw3 > SOC Analyst</title>
     <meta name="description" content="SOC Analyst portfolio - Blue team labs, red team projects, SOC home labs, SDN/NFV research, and cybersecurity writeups.">
-    <link rel="stylesheet" href="style.css">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔒</text></svg>">
+    <link rel="preload" href="style.css?v=14" as="style">
+    <link rel="stylesheet" href="style.css?v=14">
+    <link rel="icon" href="assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 </head>
 <body>
     <nav class="navbar">
         <div class="container">
-            <a href="index.html" class="logo">Motaw3<span>//</span>soc</a>
+            <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
             <div class="hamburger">
                 <span></span>
                 <span></span>
@@ -19,14 +24,11 @@
             </div>
             <ul class="nav-links">
                 <li><a href="index.html">Home</a></li>
-                <li><a href="about.html">About</a></li>
                 <li><a href="blue-team.html">Blue Team</a></li>
+                <li><a href="detections.html">Detections</a></li>
                 <li><a href="red-team.html">Red Team</a></li>
-                <li><a href="soc-projects.html">SOC Projects</a></li>
-                <li><a href="rules.html">Rules</a></li>
-                <li><a href="sdn-nfv.html">SDN/NFV</a></li>
-                <li><a href="blog.html">Blog</a></li>
-                <li><a href="contact.html">Contact</a></li>
+                <li><a href="research.html">Research</a></li>
+                <li><a href="about.html">About</a></li>
             </ul>
         </div>
     </nav>
@@ -34,12 +36,24 @@
     <main>
         <section class="hero">
             <div class="container">
-                <h1 class="mono">// Motaw3</h1>
-                <p class="subtitle mono">SOC Analyst | Blue Team Defender | Threat Hunter</p>
-                <p class="tagline">Documenting the journey from zero to SOC analyst. Real SIEM alerts, real triage, real analyst thinking — not just answers.</p>
+                <figure class="hero-clip" id="hero-clip" title="hover / tap">
+                    <img class="hero-photo" src="assets/khaled-photo-wide.jpg" alt="Khaled Motawea" width="200" height="200">
+                    <video class="hero-luffy" src="assets/onepiece.mp4" poster="assets/luffy-poster.jpg" muted loop playsinline preload="none" aria-hidden="true"></video>
+                </figure>
+                <h1 class="mono hero-name">Khaled Motaw3</h1>
+                <p class="subtitle mono">SOC <span class="sep">|</span> DFIR <span class="sep">|</span> BLUE TEAM</p>
+                <p class="tagline">Blue team operations, end to end: I build the lab, ship the detections, hunt through the telemetry, and write up what the evidence actually showed. Real labs, real telemetry, real analyst thinking &mdash; everything here is something I ran myself.</p>
+                <p class="tagline tagline-close">Away from the keyboard the rule stays the same: stay humble, stay curious, keep learning &mdash; mastery is a direction, not a destination.</p>
                 <div class="hero-cta">
-                    <a href="blue-team.html" class="btn btn-primary">Blue Team Labs →</a>
-                    <a href="soc-projects.html" class="btn btn-outline">SOC Projects</a>
+                    <a href="blue-team.html#projects" class="btn btn-primary-soft">View Projects &rarr;</a>
+                    <a href="research.html#blog" class="btn btn-outline">Read the Blog</a>
+                    <a href="https://www.linkedin.com/in/khaled-motawea-0861b1265/" target="_blank" rel="noopener" class="btn btn-linkedin">LinkedIn &#8599;</a>
+                </div>
+                <div class="hero-stats">
+                    <a href="blue-team.html#labs" class="stat stat-link" title="View the labs"><span class="stat-num st-cyan">11</span><span class="stat-label">hands-on labs</span></a>
+                    <a href="blue-team.html#projects" class="stat stat-link" title="View the SOC projects"><span class="stat-num st-purple">8</span><span class="stat-label">SOC projects</span></a>
+                    <a href="detections.html" class="stat stat-link" title="View the detection rules"><span class="stat-num st-green">22</span><span class="stat-label">detection rules</span></a>
+                    <a href="research.html#blog" class="stat stat-link" title="Read the writeup"><span class="stat-num st-gold">1</span><span class="stat-label">deep-dive writeup</span></a>
                 </div>
             </div>
         </section>
@@ -47,43 +61,139 @@
         <div class="divider"></div>
 
         <section style="padding: 2rem 0;">
-            <div class="container">
+            <div class="container featured-wrap">
+                <div class="featured-writeup">
+                    <img src="assets/hashing/blog-hero-hashing.jpg" alt="Cover artwork of the hashing in blue team operations writeup" loading="lazy">
+                    <div class="featured-body">
+                        <span class="featured-kicker">Featured writeup</span><span class="badge-new" data-added="2026-11-28">New</span>
+                        <h3>Hashing in Blue Team Operations: Research with Runnable Proofs</h3>
+                        <p>From first principles and measured avalanche benchmarks to Sysmon telemetry, IOC quality, imphash and TLSH family tracking, and Splunk retro-hunts. Every claim is paired with a proof you can run.</p>
+                        <div class="featured-links">
+                            <a href="hashing-in-security-en.html">read writeup (EN) &rarr;</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="featured-writeup" style="margin-top:1.5rem">
+                    <img src="assets/logons/card-logons.jpg" alt="Cover of the repeated failed logons writeup: failed logon attempts, MITRE T1110.001 and T1110.003, with the Splunk, Win10 and Kali lab hosts" loading="lazy" style="aspect-ratio:16/9">
+                    <div class="featured-body">
+                        <span class="featured-kicker">Featured writeup</span><span class="badge-new" data-added="2026-11-28">New</span>
+                        <h3>Repeated Failed Logons</h3>
+                        <p>Repeated failed logons end to end in my home lab: simulate the guessing from Kali against Win10, detect and triage it in Splunk, walk the endpoint DFIR artifacts, and map the whole scenario to NIST 800-61.</p>
+                        <div class="featured-links">
+                            <a href="repeated-failed-logons.html">read writeup &rarr;</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="container" style="padding-top: 2.5rem;">
                 <h2 class="section-title">Highlights</h2>
                 <div class="card-grid">
-                    <div class="card">
+                    <div class="card card-blue">
+                        <img class="blog-card-img" src="assets/covers/hl-blue-team.jpg" alt="A silver shield with a magnifier and orbiting evidence cards" loading="lazy">
                         <h3 class="mono">Blue Team Labs</h3>
                         <p>Hands-on defensive security labs. Real forensic challenges, malware analysis, and network investigations.</p>
                         <a href="blue-team.html" class="read-more">explore labs →</a>
                     </div>
-                    <div class="card">
+                    <div class="card card-red">
+                        <img class="blog-card-img" src="assets/covers/hl-red-team.jpg" alt="An attack path of arrows striking a target, keypad and door" loading="lazy">
                         <h3 class="mono">Red Team Labs</h3>
                         <p>Offensive security simulations and attack methodology labs mapped to the Cyber Kill Chain.</p>
                         <a href="red-team.html" class="read-more">explore red team →</a>
                     </div>
-                    <div class="card">
+                    <div class="card card-purple">
+                        <img class="blog-card-img" src="assets/covers/hl-soc-projects.jpg" alt="A home-lab rack with a monitor and glowing cables" loading="lazy">
                         <h3 class="mono">SOC Projects / Home Labs</h3>
                         <p>End-to-end SOC infrastructure builds, SIEM deployments, log pipelines, and detection engineering.</p>
-                        <a href="soc-projects.html" class="read-more">explore projects →</a>
+                        <a href="blue-team.html#projects" class="read-more">explore projects →</a>
                     </div>
-                    <div class="card">
-                        <h3 class="mono">SDN / NFV Projects</h3>
-                        <p>Software-Defined Networking research, controller benchmarking, and programmable network security.</p>
-                        <a href="sdn-nfv.html" class="read-more">explore SDN/NFV →</a>
-                    </div>
-                    <div class="card">
+                    <div class="card card-green">
+                        <img class="blog-card-img" src="assets/covers/hl-blog.jpg" alt="An open notebook with light rising into a terminal window" loading="lazy">
                         <h3 class="mono">Blog & Writeups</h3>
                         <p>Detailed walkthroughs, threat analysis, and lessons learned from hands-on labs and research.</p>
-                        <a href="blog.html" class="read-more">read blog →</a>
+                        <a href="research.html#blog" class="read-more">read blog →</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="container skills-section">
+                <h2 class="section-title">Skills</h2>
+                <div class="skills-groups">
+                    <div class="skill-group sg-cyan">
+                        <h3 class="mono">Detection Engineering &amp; SIEM</h3>
+                        <div class="skills">
+                            <span class="skill-badge">Splunk</span>
+                            <span class="skill-badge">SPL</span>
+                            <span class="skill-badge">Sigma</span>
+                            <span class="skill-badge">Microsoft Sentinel</span>
+                            <span class="skill-badge">Elastic</span>
+                            <span class="skill-badge">Sysmon</span>
+                            <span class="skill-badge">Windows Event Logs</span>
+                            <span class="skill-badge">EDR</span>
+                            <span class="skill-badge">Next-Gen Firewall</span>
+                            <span class="skill-badge">Proxy</span>
+                            <span class="skill-badge">WAF</span>
+                            <span class="skill-badge">Email Gateway</span>
+                            <span class="skill-badge">IdP</span>
+                            <span class="skill-badge">AWS CloudTrail</span>
+                            <span class="skill-badge">Zeek</span>
+                            <span class="skill-badge">Snort</span>
+                            <span class="skill-badge">Suricata</span>
+                        </div>
+                    </div>
+                    <div class="skill-group sg-purple">
+                        <h3 class="mono">DFIR &amp; Threat Intelligence</h3>
+                        <div class="skills">
+                            <span class="skill-badge">DFIR</span>
+                            <span class="skill-badge">Incident Response</span>
+                            <span class="skill-badge">Windows Forensics (Disk &amp; Memory)</span>
+                            <span class="skill-badge">Memory Analysis (Volatility)</span>
+                            <span class="skill-badge">Mobile Forensics</span>
+                            <span class="skill-badge">Linux Forensics</span>
+                            <span class="skill-badge">Active Directory</span>
+                            <span class="skill-badge">Malware Analysis</span>
+                            <span class="skill-badge">Network Forensics</span>
+                            <span class="skill-badge">MITRE ATT&amp;CK</span>
+                            <span class="skill-badge">Threat Intel</span>
+                            <span class="skill-badge">Hashing / TLSH</span>
+                        </div>
+                    </div>
+                    <div class="skill-group sg-green">
+                        <h3 class="mono">Scripting &amp; Automation</h3>
+                        <div class="skills">
+                            <span class="skill-badge">Python</span>
+                            <span class="skill-badge">PowerShell</span>
+                            <span class="skill-badge">Bash</span>
+                            <span class="skill-badge">SDN/NFV</span>
+                        </div>
                     </div>
                 </div>
             </div>
         </section>
+
     </main>
 
     <footer class="footer">
-        <div class="container">
-            <span class="footer-text">© 2026 Motaw3</span>
+        <div class="container footer-main">
+            <div class="footer-brand">
+                <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <p>Blue team work, documented end to end: labs, detections, research.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="blue-team.html">Blue Team</a>
+                <a href="detections.html">Detections</a>
+                <a href="red-team.html">Red Team</a>
+                <a href="research.html">Research</a>
+                <a href="about.html">About</a>
+            </nav>
+        </div>
+        <div class="container footer-base">
+            <span class="footer-text">&copy; 2026 Motaw3</span>
+            <a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a>
             <div class="social-links">
+                <a href="mailto:motaweak226@gmail.com" aria-label="Email">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </a>
                 <a href="https://github.com/Khaledak74" target="_blank" rel="noopener" aria-label="GitHub">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
                 </a>
@@ -100,10 +210,23 @@
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.17.054 1.805.249 2.227.412.56.216.96.474 1.38.894.42.42.678.82.894 1.38.163.422.358 1.057.412 2.227.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.054 1.17-.249 1.805-.412 2.227-.216.56-.474.96-.894 1.38-.42.42-.82.678-1.38.894-.422.163-1.057.358-2.227.412-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.17-.054-1.805-.249-2.227-.412-.56-.216-.96-.474-1.38-.894-.42-.42-.678-.82-.894-1.38-.163-.422-.358-1.057-.412-2.227-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.054-1.17.249-1.805.412-2.227.216-.56.474-.96.894-1.38.42-.42.82-.678 1.38-.894.422-.163 1.057-.358 2.227-.412 1.266-.058 1.646-.07 4.85-.07zM12 0C8.741 0 8.333.014 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.132 5.775.072 7.053.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126s1.384 1.078 2.126 1.384c.766.296 1.636.499 2.913.558C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.717 2.126-1.384s1.078-1.384 1.384-2.126c.296-.765.499-1.636.558-2.913.058-1.28.072-1.687.072-4.947s-.014-3.667-.072-4.947c-.06-1.277-.262-2.148-.558-2.913-.306-.788-.717-1.459-1.384-2.126s-1.384-1.078-2.126-1.384c-.765-.296-1.636-.499-2.913-.558C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
                 </a>
             </div>
-            <span class="footer-text">Built with caffeine & curiosity</span>
+            <span class="footer-text">Built with caffeine &amp; curiosity</span>
         </div>
     </footer>
 
-    <script src="main.js"></script>
+    <script src="main.js?v=8"></script>
+    <script>
+        // "New" badges: show only while the item is fresh.
+        // Convention: <span class="badge-new" data-added="YYYY-MM-DD">New</span>
+        // Any new writeup/project/card gets this span with its publish date;
+        // it hides automatically after 30 days.
+        (function () {
+            var DAYS = 30, now = Date.now();
+            document.querySelectorAll('.badge-new[data-added]').forEach(function (b) {
+                var t = Date.parse(b.getAttribute('data-added') + 'T00:00:00');
+                if (isNaN(t) || now - t > DAYS * 864e5) b.classList.add('badge-hidden');
+            });
+        })();
+    </script>
 </body>
 </html>
