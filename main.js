@@ -164,3 +164,19 @@ document.addEventListener('DOMContentLoaded', function() {
         document.addEventListener('keydown', onKey);
     });
 })();
+
+/* --- Hero photo dissolve: play the Luffy clip while shown; tap toggles on touch --- */
+(function () {
+    var clip = document.getElementById('hero-clip');
+    if (!clip) return;
+    var vid = clip.querySelector('.hero-luffy');
+    if (!vid) return;
+    function play() { if (vid.paused) { var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); } }
+    function pause() { if (!vid.paused) vid.pause(); }
+    clip.addEventListener('mouseenter', play);
+    clip.addEventListener('mouseleave', pause);
+    clip.addEventListener('click', function () {
+        clip.classList.toggle('show-luffy');
+        if (clip.classList.contains('show-luffy')) play(); else pause();
+    });
+})();
