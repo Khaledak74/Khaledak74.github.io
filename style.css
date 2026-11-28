@@ -1787,3 +1787,10 @@ body.page-exit {
 @media (prefers-reduced-motion: reduce) {
     body.page-exit { transition: none; }
 }
+
+/* --- Figure lightbox (Medium-style zoom on article figures) --- */
+.post-content .figure img { cursor: zoom-in; }
+.lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.93); display: flex; align-items: center; justify-content: center; z-index: 10000; opacity: 0; pointer-events: none; transition: opacity .25s ease; padding: 2vh 2vw; }
+.lightbox.open { opacity: 1; pointer-events: auto; }
+.lightbox img { max-width: 96vw; max-height: 94vh; border-radius: 8px; box-shadow: 0 8px 60px rgba(0,0,0,.8); cursor: zoom-out; }
+@media (prefers-reduced-motion: reduce) { .lightbox { transition: none; } }

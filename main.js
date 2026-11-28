@@ -124,3 +124,30 @@ document.addEventListener('DOMContentLoaded', function() {
         setTimeout(function () { location.href = href; }, 160);
     });
 })();
+
+/* --- Figure lightbox: click any article figure to zoom; click or Esc closes --- */
+(function () {
+    var overlay = null;
+    function close() {
+        if (!overlay) return;
+        overlay.classList.remove('open');
+        var o = overlay; overlay = null;
+        setTimeout(function () { o.remove(); }, 260);
+        document.removeEventListener('keydown', onKey);
+    }
+    function onKey(e) { if (e.key === 'Escape') close(); }
+    document.addEventListener('click', function (e) {
+        var img = e.target.closest ? e.target.closest('.post-content .figure img') : null;
+        if (!img) return;
+        overlay = document.createElement('div');
+        overlay.className = 'lightbox';
+        var big = document.createElement('img');
+        big.src = img.currentSrc || img.src;
+        big.alt = img.alt || '';
+        overlay.appendChild(big);
+        document.body.appendChild(overlay);
+        requestAnimationFrame(function () { if (overlay) overlay.classList.add('open'); });
+        overlay.addEventListener('click', close);
+        document.addEventListener('keydown', onKey);
+    });
+})();
