@@ -1794,3 +1794,81 @@ body.page-exit {
 .lightbox.open { opacity: 1; pointer-events: auto; }
 .lightbox img { max-width: 96vw; max-height: 94vh; border-radius: 8px; box-shadow: 0 8px 60px rgba(0,0,0,.8); cursor: zoom-out; }
 @media (prefers-reduced-motion: reduce) { .lightbox { transition: none; } }
+
+/* --- Skills section (home) --- */
+.skills-section {
+    padding-top: 2.5rem;
+}
+
+.skills-groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.25rem;
+}
+
+.skill-group {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+    transition: var(--transition);
+}
+
+.skill-group h3 {
+    margin: 0 0 0.9rem;
+    font-size: 0.9rem;
+    letter-spacing: 0.02em;
+}
+
+.sg-cyan h3 { color: var(--accent-cyan); }
+.sg-purple h3 { color: var(--accent-purple); }
+.sg-green h3 { color: var(--accent-green); }
+
+.sg-cyan { border-color: rgba(57, 208, 216, 0.3); }
+.sg-purple { border-color: rgba(124, 58, 237, 0.35); }
+.sg-green { border-color: rgba(63, 185, 80, 0.3); }
+
+.sg-cyan:hover { border-color: rgba(57, 208, 216, 0.6); box-shadow: 0 8px 24px rgba(57, 208, 216, 0.12); }
+.sg-purple:hover { border-color: rgba(124, 58, 237, 0.65); box-shadow: 0 8px 24px rgba(124, 58, 237, 0.15); }
+.sg-green:hover { border-color: rgba(63, 185, 80, 0.6); box-shadow: 0 8px 24px rgba(63, 185, 80, 0.12); }
+
+.skill-group .skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+}
+
+.skill-badge {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.28rem 0.65rem;
+    border-radius: 999px;
+    border: 1px solid;
+    cursor: default;
+}
+
+.sg-cyan .skill-badge {
+    color: var(--accent-cyan);
+    background: rgba(57, 208, 216, 0.12);
+    border-color: rgba(57, 208, 216, 0.35);
+}
+
+.sg-purple .skill-badge {
+    color: #a78bfa;
+    background: rgba(124, 58, 237, 0.14);
+    border-color: rgba(124, 58, 237, 0.4);
+}
+
+.sg-green .skill-badge {
+    color: var(--accent-green);
+    background: rgba(63, 185, 80, 0.12);
+    border-color: rgba(63, 185, 80, 0.35);
+}
+
+@media (max-width: 768px) {
+    .skills-groups {
+        grid-template-columns: 1fr;
+    }
+}
