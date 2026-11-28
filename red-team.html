@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Red Team > Motaw3</title>
-    <link rel="preload" href="style.css?v=10" as="style">
-    <link rel="stylesheet" href="style.css?v=10">
+    <link rel="preload" href="style.css?v=11" as="style">
+    <link rel="stylesheet" href="style.css?v=11">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -51,6 +51,7 @@
 
             <div class="card-grid">
                 <div class="card card-red">
+                        <img class="blog-card-img" src="assets/covers/rt-lsass.jpg" alt="An attacker console pulling credential keys out of a victim machine's memory" loading="lazy">
                     <div class="badge badge-completed">Completed</div>
                     <h3 class="mono">SOC Analyst Lab: LSASS Credential Dumping Detection & Response</h3>
                     <p>A full red-team-vs-blue-team home lab simulating LSASS credential dumping across the Cyber Kill Chain, using 4 dumping techniques (Task Manager, ProcDump, Mimikatz, LOLBins) and detecting them in a unified SOC dashboard.</p>
@@ -71,6 +72,7 @@
                 </div>
 
                 <div class="card card-red">
+                        <img class="blog-card-img" src="assets/covers/rt-t1082.jpg" alt="An attacker scan sweeping a victim host and lifting its system details" loading="lazy">
                     <div class="badge badge-completed">Completed</div>
                     <h3 class="mono">From Simulation to Detection: T1082 System Information Discovery</h3>
                     <p>Simulated MITRE ATT&CK T1082 using Atomic Red Team across 25 test variants, then built and validated a detection rule in Splunk from scratch — covering the full loop from attack simulation to alert firing to escalation runbook to Splunk dashboard.</p>
@@ -88,6 +90,7 @@
                 </div>
 
                 <div class="card card-red">
+                        <img class="blog-card-img" src="assets/covers/rt-purple-chain.jpg" alt="An attack path stepping through six kill-chain phases toward a victim machine" loading="lazy">
                     <div class="badge badge-completed">Completed</div>
                     <h3 class="mono">How to Generate and Detect Attack Telemetry with Splunk: A Hands-On Lab</h3>
                     <p>A purple team lab covering a full attack chain from Kali to Windows 10 across 6 phases — reconnaissance, brute force, initial access via PSExec, privilege escalation, lateral movement, and data exfiltration — each phase simulated and then detected in Splunk with specific SPL queries and Event IDs.</p>
@@ -136,6 +139,6 @@
         </div>
     </footer>
 
-    <script src="main.js?v=6"></script>
+    <script src="main.js?v=7"></script>
 </body>
 </html>

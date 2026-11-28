@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Blue Team > Motaw3</title>
-    <link rel="preload" href="style.css?v=10" as="style">
-    <link rel="stylesheet" href="style.css?v=10">
+    <link rel="preload" href="style.css?v=11" as="style">
+    <link rel="stylesheet" href="style.css?v=11">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -47,6 +47,7 @@
             <div id="bt-content">
                 <div class="card-grid" id="bt-grid">
                 <div class="card bt-lab" data-type="lab">
+                        <img class="blog-card-img" src="assets/covers/bt-webstrike.jpg" alt="Web server rack leaking a packet stream under a magnifier" loading="lazy">
                         <div class="badge badge-completed">Completed</div>
                         <h3 class="mono">[CyberDefenders] WebStrike Lab</h3>
                         <p>Analyze a PCAP to uncover how a suspicious file appeared on a company web server and determine the extent of unauthorized activity.</p>
@@ -61,6 +62,7 @@
                     </div>
 
                 <div class="card bt-lab" data-type="lab">
+                        <img class="blog-card-img" src="assets/covers/bt-oski.jpg" alt="A presentation slide above a hooked email and a falling payload capsule" loading="lazy">
                         <div class="badge badge-completed">Completed</div>
                         <h3 class="mono">[CyberDefenders] Oski Lab</h3>
                         <p>Examine a malicious PPT file responsible for downloading a potentially malicious payload after a phishing email titled "Urgent New Order."</p>
@@ -75,6 +77,7 @@
                     </div>
 
                 <div class="card bt-lab" data-type="lab">
+                        <img class="blog-card-img" src="assets/covers/bt-poisonedcredentials.jpg" alt="Two workstations joined by a poisoned broadcast and a stolen credential key" loading="lazy">
                         <div class="badge badge-completed">Completed</div>
                         <h3 class="mono">[CyberDefenders] PoisonedCredentials Lab</h3>
                         <p>Investigate network logs and traffic to identify LLMNR/NBT-NS poisoning attacks and credential compromise within the network.</p>
@@ -90,6 +93,7 @@
                     </div>
 
                 <div class="card bt-lab" data-type="lab">
+                        <img class="blog-card-img" src="assets/covers/bt-yellow-rat.jpg" alt="A row of workstations whose search signals bend into a violet funnel" loading="lazy">
                         <div class="badge badge-completed">Completed</div>
                         <h3 class="mono">[CyberDefenders] Yellow RAT Lab</h3>
                         <p>Investigate abnormal network traffic and redirected search queries from multiple workstations at GlobalTech Industries.</p>
@@ -104,6 +108,7 @@
                     </div>
 
                 <div class="card bt-lab" data-type="lab">
+                        <img class="blog-card-img" src="assets/covers/bt-xlmrat.jpg" alt="A packet-capture ribbon carrying a payload past a timeline axis" loading="lazy">
                         <div class="badge badge-completed">Completed</div>
                         <h3 class="mono">[CyberDefenders] XLMRat Lab</h3>
                         <p>Analyze a PCAP to determine the attack method, identify malicious payloads, and trace the timeline of events on a compromised machine.</p>
@@ -118,6 +123,7 @@
                     </div>
 
                 <div class="card bt-lab" data-type="lab">
+                        <img class="blog-card-img" src="assets/covers/bt-tusk.jpg" alt="A wallet with coins and keys drawn out by a hook over an attacker map" loading="lazy">
                         <div class="badge badge-completed">Completed</div>
                         <h3 class="mono">[CyberDefenders] Tusk Infostealer Lab</h3>
                         <p>Analyze intelligence to uncover attack methods, IOCs, and track threat actor infrastructure behind a cryptocurrency wallet drainer.</p>
@@ -133,6 +139,7 @@
                     </div>
 
                 <div class="card bt-lab" data-type="lab">
+                        <img class="blog-card-img" src="assets/covers/bt-brabbit.jpg" alt="File cabinets sealed with red padlocks under a spoofed email" loading="lazy">
                         <div class="badge badge-completed">Completed</div>
                         <h3 class="mono">[CyberDefenders] BRabbit Lab</h3>
                         <p>Investigate a ransomware attack that started from a spoofed executive email and analyze the artifacts to uncover attacker information.</p>
@@ -147,6 +154,7 @@
                     </div>
 
                 <div class="card bt-lab" data-type="lab">
+                        <img class="blog-card-img" src="assets/covers/bt-phishy.jpg" alt="A document, macro, terminal, payload and beacon linked by light" loading="lazy">
                         <div class="badge badge-completed">Completed</div>
                         <h3 class="mono">[CyberDefenders] Phishy Lab</h3>
                         <p>Endpoint forensics investigation on a disk image, reconstructing a full phishing attack chain: a malicious Word document delivered via WhatsApp, a macro that executed PowerShell, a downloaded Meterpreter payload, and the attacker's C2 connecting back — plus credential theft via a fake Apple login page.</p>
@@ -184,6 +192,7 @@
                     </div>
 
                 <div class="card bt-project" data-type="project">
+                        <img class="blog-card-img" src="assets/covers/soc-lsass.jpg" alt="A memory module breaking apart into glowing credential keys" loading="lazy">
                         <div class="badge badge-completed">Completed</div>
                         <h3 class="mono">SOC Analyst Lab: LSASS Credential Dumping Detection & Response</h3>
                         <p>A full red-team-vs-blue-team home lab simulating LSASS credential dumping across the Cyber Kill Chain, using 4 dumping techniques (Task Manager, ProcDump, Mimikatz, LOLBins) and detecting them in a unified SOC dashboard.</p>
@@ -204,6 +213,7 @@
                     </div>
 
                 <div class="card bt-project" data-type="project">
+                        <img class="blog-card-img" src="assets/covers/soc-log-pipeline.jpg" alt="Event droplets flowing through a pipeline into an index cube" loading="lazy">
                         <div class="badge badge-completed">Completed</div>
                         <h3 class="mono">Building a Windows Log Pipeline: Sysmon + Splunk Universal Forwarder + Splunk Enterprise</h3>
                         <p>Walkthrough of building an end-to-end Windows endpoint log pipeline for SOC lab visibility — from Sysmon installation to Splunk ingestion.</p>
@@ -218,6 +228,7 @@
                     </div>
 
                 <div class="card bt-project" data-type="project">
+                        <img class="blog-card-img" src="assets/covers/soc-bots.jpg" alt="An investigation board of evidence cards linked by cyan threads" loading="lazy">
                         <div class="badge badge-completed">Completed</div>
                         <h3 class="mono">Splunk BOTS — Boss Of The Soc v3 Walkthrough Analysis</h3>
                         <p>Analysis walkthrough of the BOTS v3 dataset/CTF after it's loaded into Splunk, working through investigative questions with structured SPL queries.</p>
@@ -231,6 +242,7 @@
                     </div>
 
                 <div class="card bt-project" data-type="project">
+                        <img class="blog-card-img" src="assets/covers/soc-bots-ingest.jpg" alt="A funnel pouring data packets into an index cube" loading="lazy">
                         <div class="badge badge-completed">Completed</div>
                         <h3 class="mono">How To Add botsv3 Logs To SPLUNK SIEM Without Any Errors</h3>
                         <p>A setup guide for correctly importing the Boss of the SOC v3 dataset into Splunk without common onboarding and indexing errors.</p>
@@ -245,6 +257,7 @@
                     </div>
 
                 <div class="card bt-project" data-type="project">
+                        <img class="blog-card-img" src="assets/covers/soc-splunk-install.jpg" alt="A server tower with a terminal window and a checklist of light" loading="lazy">
                         <div class="badge badge-completed">Completed</div>
                         <h3 class="mono">How To Download, Install And Configure Splunk Enterprise 10.4.0</h3>
                         <p>Step-by-step install and configuration guide for Splunk Enterprise 10.4.0 on Ubuntu 22.04, including license setup and web UI access.</p>
@@ -258,6 +271,7 @@
                     </div>
 
                 <div class="card bt-project" data-type="project">
+                        <img class="blog-card-img" src="assets/covers/soc-t1082.jpg" alt="A holographic system-information slab scanned by cyan light" loading="lazy">
                         <div class="badge badge-completed">Completed</div>
                         <h3 class="mono">From Simulation to Detection: T1082 System Information Discovery</h3>
                         <p>Simulated MITRE ATT&CK T1082 using Atomic Red Team across 25 test variants, then built and validated a detection rule in Splunk from scratch — covering the full loop from attack simulation to alert firing to escalation runbook to Splunk dashboard.</p>
@@ -275,6 +289,7 @@
                     </div>
 
                 <div class="card bt-project" data-type="project">
+                        <img class="blog-card-img" src="assets/covers/soc-purple-chain.jpg" alt="A six-link arc of phase nodes between two machines" loading="lazy">
                         <div class="badge badge-completed">Completed</div>
                         <h3 class="mono">How to Generate and Detect Attack Telemetry with Splunk: A Hands-On Lab</h3>
                         <p>A purple team lab covering a full attack chain from Kali to Windows 10 across 6 phases — reconnaissance, brute force, initial access via PSExec, privilege escalation, lateral movement, and data exfiltration — each phase simulated and then detected in Splunk with specific SPL queries and Event IDs.</p>
@@ -353,7 +368,7 @@
 
     <script src="rules-data.js"></script>
     <script src="rules.js"></script>
-    <script src="main.js?v=6"></script>
+    <script src="main.js?v=7"></script>
 
     <script>
         // Blue Team filters: click a chip to show one type; All shows everything.
