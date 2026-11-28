@@ -1992,3 +1992,20 @@ body.page-exit {
 }
 
 .rules-embedded { padding-top: 0; }
+
+/* --- Research page: card tinting (green family) --- */
+/* blog writeups: deeper green rim; SDN/NFV: lighter green rim */
+.blog-card.rs-blog { border-color: rgba(63, 185, 80, 0.5); }
+.blog-card.rs-blog:hover { border-color: rgba(63, 185, 80, 0.85); box-shadow: 0 8px 24px rgba(63, 185, 80, 0.15); }
+
+.card.rs-sdn { border-color: rgba(134, 239, 172, 0.45); }
+.card.rs-sdn:hover {
+    border-color: rgba(134, 239, 172, 0.85);
+    box-shadow: 0 8px 24px rgba(134, 239, 172, 0.14);
+}
+
+.rs-blog-wrap { margin-bottom: 1.75rem; }
+
+#rs-content [data-type] {
+    transition: opacity 0.18s ease, transform 0.18s ease;
+}
