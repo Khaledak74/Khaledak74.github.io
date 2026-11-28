@@ -3,6 +3,19 @@
    ============================================ */
 
 document.addEventListener('DOMContentLoaded', function() {
+    // --- Preview-host fixup: htmlpreview rewrites cross-page hash links (page.html#filter)
+    // back to the current page, so the target page + filter never load. Rebuild them there.
+    if (location.hostname === 'htmlpreview.github.io') {
+        var HASH_TARGET = { labs: 'blue-team.html', projects: 'blue-team.html', rules: 'blue-team.html', blog: 'research.html', 'sdn-nfv': 'research.html' };
+        var RAW_BASE = 'https://raw.githubusercontent.com/Khaledak74/Khaledak74.github.io/blog-cards/';
+        document.querySelectorAll('a[href*="#"]').forEach(function (a) {
+            var m = (a.getAttribute('href') || '').match(/#([\w-]+)$/);
+            if (m && HASH_TARGET[m[1]]) {
+                a.href = 'https://htmlpreview.github.io/?' + RAW_BASE + HASH_TARGET[m[1]] + '#' + m[1];
+            }
+        });
+    }
+
     // --- Navbar scroll effect ---
     const navbar = document.querySelector('.navbar');
 
