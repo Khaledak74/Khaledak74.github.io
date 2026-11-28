@@ -24,6 +24,7 @@
             <ul class="nav-links">
                 <li><a href="index.html">Home</a></li>
                 <li><a href="blue-team.html">Blue Team</a></li>
+                <li><a href="detections.html">Detections</a></li>
                 <li><a href="red-team.html">Red Team</a></li>
                 <li><a href="research.html">Research</a></li>
             </ul>
@@ -34,14 +35,13 @@
         <section class="container">
             <div class="page-header">
                 <h1 class="section-title">Blue Team</h1>
-                <p>Defensive work end to end: hands-on labs, SOC home-lab projects, and the detection rules that came out of them. Filter to view one type.</p>
+                <p>Defensive work end to end: hands-on labs and SOC home-lab projects. Filter to view one type. The detection rules that came out of them now live on their own page &mdash; <a href="detections.html">22 rules mapped to MITRE ATT&amp;CK</a>.</p>
             </div>
 
             <div class="filter-bar" id="bt-filters">
                 <button class="filter-btn active" data-filter="all">All</button>
                 <button class="filter-btn" data-filter="lab">Labs</button>
                 <button class="filter-btn" data-filter="project">SOC Projects</button>
-                <button class="filter-btn" data-filter="rule">Rules</button>
             </div>
 
             <div id="bt-content">
@@ -309,31 +309,6 @@
                     </div>
                 </div>
 
-                <div class="rules-pane" data-type="rule">
-                    <div class="rules-intro">
-                        <h2 class="mono rules-intro-title">// Detection Rules</h2>
-                        <p>Splunk / Sysmon detection rules written while running Atomic Red Team against a Windows 10 + Sysmon home lab, mapped to MITRE ATT&amp;CK. Select a technique on the left to filter &mdash; the correlation search at the top is always pinned, since it's the rule that ties everything else together.</p>
-                    </div>
-<section class="rules-section rules-embedded">
-            <div class="container rules-layout">
-
-                <aside class="rules-sidebar" id="rules-sidebar" aria-label="MITRE ATT&CK technique filter">
-                    <!-- populated by rules.js -->
-                </aside>
-
-                <div class="rules-main">
-                    <div class="rules-toolbar">
-                        <span class="rules-active-filter mono">Showing: <strong id="active-filter-label">All Techniques</strong></span>
-                        <span class="rules-count mono" id="rules-count"></span>
-                    </div>
-
-                    <div id="rules-list" class="rules-list">
-                        <!-- populated by rules.js -->
-                    </div>
-                </div>
-
-            </div>
-        </section>
                 </div>
             </div>
         </section>
@@ -366,16 +341,14 @@
         </div>
     </footer>
 
-    <script src="rules-data.js"></script>
-    <script src="rules.js"></script>
     <script src="main.js?v=7"></script>
 
     <script>
         // Blue Team filters: click a chip to show one type; All shows everything.
         // New content type = tag its cards/pane with data-type and add a button here.
         (function () {
-            var HASH = { labs: 'lab', projects: 'project', rules: 'rule' };
-            var REV = { lab: 'labs', project: 'projects', rule: 'rules' };
+            var HASH = { labs: 'lab', projects: 'project' };
+            var REV = { lab: 'labs', project: 'projects' };
             var btns = Array.prototype.slice.call(document.querySelectorAll('#bt-filters [data-filter]'));
             var items = Array.prototype.slice.call(document.querySelectorAll('#bt-content [data-type]'));
             function apply(f, instant) {
