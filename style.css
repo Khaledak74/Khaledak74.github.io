@@ -307,6 +307,34 @@ main {
     box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
 }
 
+/* Softer primary: same cyan family, dimmer fill so it doesn't compete with brand buttons */
+.btn-primary-soft {
+    background: rgba(57, 208, 216, 0.14);
+    color: var(--accent-cyan);
+    border: 1px solid rgba(57, 208, 216, 0.4);
+}
+
+.btn-primary-soft:hover {
+    background: rgba(57, 208, 216, 0.22);
+    color: var(--accent-cyan);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(57, 208, 216, 0.18);
+}
+
+/* LinkedIn brand blue */
+.btn-linkedin {
+    background: transparent;
+    color: #70b5f9;
+    border: 1px solid #0a66c2;
+}
+
+.btn-linkedin:hover {
+    background: rgba(10, 102, 194, 0.16);
+    color: #70b5f9;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 14px rgba(10, 102, 194, 0.35);
+}
+
 .btn-outline:hover {
     background: rgba(57, 208, 216, 0.1);
     transform: translateY(-2px);
@@ -1908,6 +1936,24 @@ body.page-exit {
     letter-spacing: 0.08em;
     margin-top: 0.2rem;
     text-align: center;
+}
+
+/* Clickable stat counters: subtle hover lift + tint */
+.stat-link {
+    text-decoration: none;
+    border-radius: 10px;
+    padding: 0.35rem 0.6rem;
+    margin: -0.35rem -0.6rem;
+    transition: transform 0.18s ease, background 0.18s ease;
+}
+
+.stat-link:hover {
+    transform: translateY(-3px);
+    background: rgba(255, 255, 255, 0.045);
+}
+
+.stat-link:hover .stat-label {
+    color: var(--text-secondary);
 }
 
 @media (max-width: 480px) {
