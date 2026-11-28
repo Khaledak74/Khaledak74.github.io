@@ -1919,3 +1919,76 @@ body.page-exit {
         font-size: 1.3rem;
     }
 }
+
+/* --- Blue Team page: type filters + card tinting --- */
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    justify-content: center;
+    margin: 0 auto 1.75rem;
+}
+
+.filter-btn {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.45rem 1.1rem;
+    border-radius: 999px;
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.filter-btn:hover {
+    border-color: var(--accent-cyan);
+    color: var(--accent-cyan);
+    transform: translateY(-1px);
+}
+
+.filter-btn.active {
+    background: rgba(57, 208, 216, 0.14);
+    border-color: var(--accent-cyan);
+    color: var(--accent-cyan);
+    box-shadow: 0 0 14px rgba(57, 208, 216, 0.18);
+}
+
+/* labs: darker blue rim; SOC projects: lighter blue rim; same family */
+.card.bt-lab { border-color: rgba(31, 111, 235, 0.45); }
+.card.bt-lab:hover {
+    border-color: rgba(31, 111, 235, 0.85);
+    box-shadow: 0 8px 24px rgba(31, 111, 235, 0.18);
+}
+
+.card.bt-project { border-color: rgba(121, 192, 255, 0.55); }
+.card.bt-project:hover {
+    border-color: rgba(121, 192, 255, 0.95);
+    box-shadow: 0 8px 24px rgba(121, 192, 255, 0.16);
+}
+
+#bt-content [data-type] {
+    transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.bt-fade { opacity: 0; transform: scale(0.97); }
+.bt-none { display: none !important; }
+
+.rules-pane { margin-top: 0.5rem; }
+
+.rules-intro { margin-bottom: 1.25rem; }
+
+.rules-intro-title {
+    color: var(--accent-cyan);
+    font-size: 1.3rem;
+    margin-bottom: 0.5rem;
+}
+
+.rules-intro p {
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+    max-width: 760px;
+}
+
+.rules-embedded { padding-top: 0; }
