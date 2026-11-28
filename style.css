@@ -1872,3 +1872,50 @@ body.page-exit {
         grid-template-columns: 1fr;
     }
 }
+
+/* --- Hero stats (home) --- */
+.hero-stats {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 1.25rem 2.5rem;
+    margin: 1.75rem auto 0;
+}
+
+.stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 90px;
+}
+
+.stat-num {
+    font-family: var(--font-mono);
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.st-cyan { color: var(--accent-cyan); }
+.st-purple { color: #a78bfa; }
+.st-green { color: var(--accent-green); }
+.st-gold { color: var(--accent-gold); }
+
+.stat-label {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 0.2rem;
+    text-align: center;
+}
+
+@media (max-width: 480px) {
+    .hero-stats {
+        gap: 1rem 1.5rem;
+    }
+
+    .stat-num {
+        font-size: 1.3rem;
+    }
+}
