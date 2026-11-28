@@ -181,7 +181,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 })();
 
-/* --- Copy email button + not-yet-published downloads --- */
+/* --- Copy email button --- */
 (function () {
     document.querySelectorAll('[data-copy-email]').forEach(function (btn) {
         var label = btn.textContent;
@@ -206,9 +206,5 @@ document.addEventListener('DOMContentLoaded', function() {
                 navigator.clipboard.writeText(btn.getAttribute('data-copy-email')).then(done).catch(fallback);
             } else { fallback(); }
         });
-    });
-
-    document.querySelectorAll('.btn.is-pending').forEach(function (btn) {
-        btn.addEventListener('click', function (e) { e.preventDefault(); });
     });
 })();

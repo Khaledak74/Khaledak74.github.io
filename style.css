@@ -2082,7 +2082,7 @@ body.page-exit {
 
 
 /* ============================================
-   FOOTER (polished), ABOUT TIMELINE, COPY / CV
+   FOOTER (polished), ABOUT TIMELINE, COPY EMAIL
    ============================================ */
 .footer {
     padding: 2rem 0 1.5rem;
@@ -2198,9 +2198,7 @@ body.page-exit {
     margin-top: -0.75rem;
 }
 
-/* --- Copy email / pending download --- */
-.btn.is-pending { opacity: 0.5; cursor: not-allowed; }
-.btn.is-pending:hover { border-color: var(--border-color); color: var(--text-secondary); }
+/* --- Copy email button --- */
 .btn.copied { border-color: var(--accent-green); color: var(--accent-green); }
 
 @media (max-width: 600px) {
