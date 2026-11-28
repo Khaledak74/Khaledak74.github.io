@@ -25,6 +25,7 @@
     --accent-gold: #f0c419;
     --silver: #b8bcc2;
     --silver-bright: #e6eaef;
+    --silver-counter: #c6ccd4;
     --silver-glow: rgba(230, 234, 239, 0.35);
     --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --font-mono: "JetBrains Mono", "Fira Code", "SF Mono", Monaco, "Cascadia Code", Consolas, monospace;
@@ -1954,8 +1955,7 @@ body.page-exit {
 
 .st-cyan { color: var(--accent-cyan); }
 .st-purple {
-    color: var(--silver-bright);
-    text-shadow: 0 0 14px var(--silver-glow);
+    color: var(--silver-counter);
 }
 .st-green { color: var(--accent-green); }
 .st-gold { color: var(--accent-gold); }
