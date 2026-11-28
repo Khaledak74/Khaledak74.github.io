@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // --- Preview-host fixup: htmlpreview rewrites cross-page hash links (page.html#filter)
     // back to the current page, so the target page + filter never load. Rebuild them there.
     if (location.hostname === 'htmlpreview.github.io') {
-        var HASH_TARGET = { labs: 'blue-team.html', projects: 'blue-team.html', rules: 'blue-team.html', blog: 'research.html', 'sdn-nfv': 'research.html' };
+        var HASH_TARGET = { labs: 'blue-team.html', projects: 'blue-team.html', rules: 'detections.html', blog: 'research.html', 'sdn-nfv': 'research.html' };
         var RAW_BASE = 'https://raw.githubusercontent.com/Khaledak74/Khaledak74.github.io/blog-cards/';
         document.querySelectorAll('a[href*="#"]').forEach(function (a) {
             var m = (a.getAttribute('href') || '').match(/#([\w-]+)$/);
@@ -178,5 +178,37 @@ document.addEventListener('DOMContentLoaded', function() {
     clip.addEventListener('click', function () {
         clip.classList.toggle('show-luffy');
         if (clip.classList.contains('show-luffy')) play(); else pause();
+    });
+})();
+
+/* --- Copy email button + not-yet-published downloads --- */
+(function () {
+    document.querySelectorAll('[data-copy-email]').forEach(function (btn) {
+        var label = btn.textContent;
+        function done() {
+            btn.textContent = 'Copied \u2713';
+            btn.classList.add('copied');
+            setTimeout(function () { btn.textContent = label; btn.classList.remove('copied'); }, 1600);
+        }
+        function fallback() {
+            var ta = document.createElement('textarea');
+            ta.value = btn.getAttribute('data-copy-email');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); done(); } catch (err) {}
+            document.body.removeChild(ta);
+        }
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(btn.getAttribute('data-copy-email')).then(done).catch(fallback);
+            } else { fallback(); }
+        });
+    });
+
+    document.querySelectorAll('.btn.is-pending').forEach(function (btn) {
+        btn.addEventListener('click', function (e) { e.preventDefault(); });
     });
 })();
