@@ -46,7 +46,28 @@
             </div>
 
             <div id="rs-content">
-                <div class="rs-blog-wrap">
+                <div class="rs-blog-wrap" id="blog">
+                <article class="blog-card rs-blog" data-type="blog">
+                    <img class="blog-card-img" src="assets/registry/blog-hero-registry.jpg" alt="Cover artwork: a glowing Windows registry hive tree pouring noisy event streams through a silver filter that strips the noise, leaving one clean stream flowing into a SIEM dashboard with a sharply dropping chart">
+                    <span class="blog-card-badge">Completed</span>
+                    <h2 class="blog-card-title">Cutting Registry Noise in Splunk: 99.94% Less License Burn, Detections Intact</h2>
+                    <p class="blog-card-desc">A measured lab writeup: one Windows host flooded Splunk with 208,582 registry events in 4 hours, and the fix was choosing what to collect, not collecting everything. Catch-all WinRegMon off, scoped stanzas on, Sysmon as the registry source, an indexer drop rule, and 8 attack tests that still fire.</p>
+                    <div class="blog-card-tags">
+                        <span>Splunk</span>
+                        <span>Sysmon</span>
+                        <span>WinRegMon</span>
+                        <span>Registry</span>
+                        <span>Detection Engineering</span>
+                        <span>SOC</span>
+                        <span>DFIR</span>
+                        <span>MITRE ATT&amp;CK</span>
+                    </div>
+                    <p class="blog-card-lesson"><span class="lesson-label">&#128161; Lesson:</span> log the control points, not the registry: tune any copied config to your own environment, keep one registry source per key in production, and prove every filter with attack tests before you trust it.</p>
+                    <div class="blog-card-links">
+                        <a class="blog-card-link" href="splunk-registry-noise.html">read writeup (EN) &rarr;</a>
+                    </div>
+                </article>
+
                 <article class="blog-card rs-blog" data-type="blog">
                     <img class="blog-card-img" src="assets/hashing/blog-hero-hashing.jpg" alt="Cover artwork: a fingerprint of hex characters under a magnifying lens resolving into MD5, SHA-256 and TLSH strings, beside a SIEM panel, a shield, and a malware file matched against a database">
                     <span class="blog-card-badge">Completed</span>
