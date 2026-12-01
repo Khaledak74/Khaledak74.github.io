@@ -94,6 +94,8 @@ document.addEventListener('DOMContentLoaded', function () {
         requestAnimationFrame(function () { ticking = false; update(); });
     }, { passive: true });
     window.addEventListener('resize', update);
+    window.addEventListener('load', update);
+    [150, 600, 1500].forEach(function (t) { setTimeout(update, t); });
     update();
 
     /* in-page jumps */
