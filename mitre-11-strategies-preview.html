@@ -524,6 +524,17 @@
     }
 }
 
+/* --- Inline citations --- */
+.bs-cite { font-size: 0.7em; line-height: 0; margin-left: 2px; font-family: var(--font-mono, monospace); }
+.bs-cite a { color: var(--accent-cyan); border: 0; text-decoration: none; }
+.bs-cite a:hover { text-decoration: underline; }
+.bs-sources { list-style: none; padding-left: 0; }
+.bs-sources li:target { outline: 1px solid var(--accent-cyan); outline-offset: 4px; border-radius: 4px; }
+.bs-srcnum { font-family: var(--font-mono, monospace); color: var(--accent-cyan); margin-right: 4px; }
+.bs-kind { display: inline-block; margin-left: 6px; padding: 0 6px; font-size: 0.7rem; letter-spacing: .04em; text-transform: uppercase; border: 1px solid var(--border-color); border-radius: 999px; color: var(--text-secondary); }
+.bs-cited { display: block; margin-top: 2px; font-size: 0.78rem; opacity: .8; }
+.bs-cited a { border-bottom: 1px dotted var(--border-color); }
+
 </style>
     <link rel="icon" href="https://khaledak74.github.io/assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="https://khaledak74.github.io/assets/motaw3-logo.svg">
@@ -534,7 +545,7 @@
 <body>
     <nav class="navbar">
         <div class="container">
-            <a href="https://khaledak74.github.io/index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <a href="https://khaledak74.github.io/index.html" class="logo" aria-label="Motaw3 - home"><img src="https://khaledak74.github.io/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
             <div class="hamburger">
                 <span></span>
                 <span></span>
@@ -546,7 +557,7 @@
                 <li><a href="https://khaledak74.github.io/detections.html">Detections</a></li>
                 <li><a href="https://khaledak74.github.io/red-team.html">Red Team</a></li>
                 <li><a href="https://khaledak74.github.io/research.html">Research</a></li>
-                <li><a href="https://khaledak74.github.io/books.html">Books</a></li>
+                <li><a href="https://htmlpreview.github.io/?https://raw.githubusercontent.com/Khaledak74/Khaledak74.github.io/books-preview/books-preview.html">Books</a></li>
                 <li><a href="https://khaledak74.github.io/about.html">About</a></li>
             </ul>
         </div>
@@ -595,7 +606,7 @@
                 <section class="bs-sec" id="how">
                     <span class="bs-sec-num">Before Strategy 1</span>
                     <h2>How the book is built</h2>
-                    <p>The book is written as if someone handed you a SOC and walked away. That framing matters: it means almost nothing in it is about a product. It is about the decisions you make before a product is even chosen, and about the things that keep failing years after the tools are installed.</p>
+                    <p>The book is written as if someone handed you a SOC and walked away. That framing matters: it means almost nothing in it is about a product. It is about the decisions you make before a product is even chosen, and about the things that keep failing years after the tools are installed.<sup class="bs-cite"><a href="#src-2" title="Blueprint Live">[2]</a></sup></p>
                     <p>It opens with a fundamentals chapter for people new to security operations, then eleven strategies that each answer one question a SOC has to settle. The appendices hold the parts that work better as checklists: how to build a SOC over eighteen months, what documentation it should keep, what an analyst should have within reach, and a catalogue of data sources.</p>
                     <div class="bs-points">
                         <div class="bs-point"><span class="bs-point-label">The premise</span><p>A SOC exists to serve a constituency, not to run tools. Every strategy is about serving that constituency better.</p></div>
@@ -649,15 +660,15 @@
                     </div>
 
                     <p>The book is equally clear about response. A SOC does not always act at the first sign of an intrusion, for three legitimate reasons: it wants to be sure it is not blocking something legitimate, it wants the full scope of the attack, and sometimes evidence has to be preserved properly. Every automated response is a bet that speed is worth the risk of being wrong. High-maturity SOCs stack correlation, enrichment and automation, and still keep a human on the irreversible actions.</p>
-                    <p>Two phrases from this chapter come back for the rest of the book. <strong>Left of hack</strong> is everything the adversary does before touching you: reconnaissance, capability building, scanning. <strong>Right of hack</strong> is everything after the foothold: privilege escalation, collection, exfiltration, impact. A SOC that only instruments the middle, the break-in itself, is watching one frame of a longer film. That is why the book keeps pointing at frameworks such as MITRE ATT&amp;CK, which let you describe coverage across the whole lifecycle instead of per tool.</p>
+                    <p>Two phrases from this chapter come back for the rest of the book. <strong>Left of hack</strong> is everything the adversary does before touching you: reconnaissance, capability building, scanning. <strong>Right of hack</strong> is everything after the foothold: privilege escalation, collection, exfiltration, impact. A SOC that only instruments the middle, the break-in itself, is watching one frame of a longer film. That is why the book keeps pointing at frameworks such as MITRE ATT&amp;CK<sup class="bs-cite"><a href="#src-5" title="MITRE ATT&amp;CK">[5]</a></sup>, which let you describe coverage across the whole lifecycle instead of per tool.</p>
                     <div class="bs-note"><span class="bs-note-label">The line I keep</span>Automation assists, but does not replace, the judgement of an advanced human analyst. Until someone dispositions an alert, the SOC does not actually know anything.</div>
-                    <p class="bs-src">Sources: MITRE 11 Strategies, Fundamentals and Introduction &middot; <a href="https://attack.mitre.org/" target="_blank" rel="noopener">MITRE ATT&amp;CK</a></p>
+                    <p class="bs-src">Sources: <a href="#src-1">[1] MITRE 11 Strategies</a>, Fundamentals and Introduction &middot; <a href="#src-5">[5] MITRE ATT&amp;CK</a></p>
                 </section>
 
                 <section class="bs-sec" id="s1">
                     <span class="bs-sec-num">Strategy 1</span>
                     <h2>Know what you are protecting, and why</h2>
-                    <p>Almost no organisation exists to run a SOC. The SOC is a mission enabler, which means it cannot judge an alert without knowing what the organisation is trying to do. This chapter is about building that knowledge deliberately, as an operating asset rather than a wiki page nobody reads.</p>
+                    <p>Almost no organisation exists to run a SOC. The SOC is a mission enabler, which means it cannot judge an alert without knowing what the organisation is trying to do. This chapter is about building that knowledge deliberately, as an operating asset rather than a wiki page nobody reads.<sup class="bs-cite"><a href="#src-2" title="Blueprint Live">[2]</a></sup><sup class="bs-cite"><a href="#src-3" title="SANS Blueprint podcast">[3]</a></sup></p>
                     <p>Its model is situational awareness, borrowed from aviation. A fighter pilot reads instruments, understands what they mean together, and projects what happens next. A SOC analyst does the same with far worse instruments: hundreds of sensors, tens of thousands of assets, hundreds of possible adversaries, and data that is often incomplete. The analyst's job is not to be certain; it is to reduce ambiguity faster than the adversary can exploit it.</p>
 
                     <figure class="bs-fig">
@@ -709,7 +720,7 @@
 
                     <p>Two practical warnings sit inside this chapter. The first is the asset count trap: an inventory that counts devices tells you nothing about which ones matter, and the number will be wrong within a quarter anyway. Rank by mission impact and instrument accordingly. The second is that the SOC does not have to learn everything alone or at once. Senior management, legal and IT operations each hold part of the picture. Start with mission-critical systems and data, baseline them properly, and iterate.</p>
                     <div class="bs-note"><span class="bs-note-label">The line I keep</span>The further an analyst is separated from the assets they monitor, the less context they have about them. Proximity is a design input, not a comfort.</div>
-                    <p class="bs-src">Sources: MITRE 11 Strategies, Strategy 1 &middot; <a href="https://www.sans.org/podcasts/blueprint/11-strategies-of-a-world-class-security-operations-center-fundamentals-38" target="_blank" rel="noopener">SANS Blueprint podcast on the fundamentals</a></p>
+                    <p class="bs-src">Sources: <a href="#src-1">[1] MITRE 11 Strategies</a>, Strategy 1 &middot; <a href="#src-2">[2] Blueprint Live</a> &middot; <a href="#src-3">[3] SANS Blueprint podcast</a></p>
                 </section>
 
                 <section class="bs-sec" id="s2">
@@ -726,7 +737,7 @@
                     <p>The charter is only half of it. A SOC is enabled or strangled by a raft of ordinary policies around it: acceptable use, monitoring notice, data classification and handling, retention, access control, incident reporting. The chapter's practical advice is to review the policies that touch the SOC's work and fix the ones that block it, rather than discovering them mid-incident.</p>
                     <p>Where the SOC sits in the org chart matters just as much, because authority is inherited as well as written. Most SOCs report under the CIO or CISO. Others sit under the COO, a CSO, IT operations, or inside a business unit. Each placement changes whose priorities the SOC can serve, how fast it can act, and how independent its judgement looks from the outside. The book does not crown a winner; it asks you to pick the placement that matches how decisions actually get made where you work.</p>
                     <div class="bs-note"><span class="bs-note-label">The line I keep</span>Written authority is not bureaucracy. It is the difference between a SOC that can act at 3 a.m. and one that opens a ticket at 3 a.m.</div>
-                    <p class="bs-src">Sources: MITRE 11 Strategies, Strategy 2</p>
+                    <p class="bs-src">Sources: <a href="#src-1">[1] MITRE 11 Strategies</a>, Strategy 2</p>
                 </section>
 
                 <section class="bs-sec" id="s3">
@@ -792,7 +803,7 @@
                     <p>Which services the SOC offers should follow risk posture and mission, not ambition. Vulnerability management and penetration testing are the classic arguments: they have to happen somewhere, and whether they belong in the SOC depends on the enterprise. Some functions, like insider threat or supply chain risk, may need SOC analysis support without sitting inside the SOC.</p>
                     <p>Then three decisions the chapter refuses to make for you. <strong>Insource or outsource:</strong> managed security service providers are common for smaller constituencies and for functions performed rarely, but outsourcing a function does not outsource the accountability. <strong>24x7 or not:</strong> not all or nothing. Extended hours, staffing only some functions around the clock, or outsourcing the night are all legitimate shapes. <strong>Where:</strong> the SOC tends to mirror its constituency, and it must be able to keep operating through a disaster. Distributed and follow-the-sun staffing work, provided management keeps distributed staff working as one team.</p>
                     <div class="bs-note"><span class="bs-note-label">The line I keep</span>Structure is not a diagram. It is who answers at 3 a.m., who owns the tool, and who is allowed to say no.</div>
-                    <p class="bs-src">Sources: MITRE 11 Strategies, Strategy 3</p>
+                    <p class="bs-src">Sources: <a href="#src-1">[1] MITRE 11 Strategies</a>, Strategy 3</p>
                 </section>
 
                 <section class="bs-sec" id="s4">
@@ -809,13 +820,13 @@
                     <h3>How many analysts is that, really</h3>
                     <p>The book refuses to hand out a magic ratio, and instead names the driver for each function, which is more useful. Alert monitoring scales with alert volume and how much automation handles before a human sees it. Investigation and response scale with how many alerts become cases, and how fast an analyst can turn a case over given their skill and tools. Threat intelligence and hunting are open-ended and scale with risk appetite and budget. Sensor engineering scales with the number of sensor types, covered nodes, and whether the platforms can be managed centrally or force someone to swivel between consoles. Put together, those drivers tell you where your next hire goes; a ratio copied from a conference talk tells you nothing.</p>
                     <div class="bs-note"><span class="bs-note-label">The line I keep</span>Automation is a staffing strategy. Every hour of analyst time you remove from repetitive work is an hour you can spend on the work that needs judgement.</div>
-                    <p class="bs-src">Sources: MITRE 11 Strategies, Strategy 4</p>
+                    <p class="bs-src">Sources: <a href="#src-1">[1] MITRE 11 Strategies</a>, Strategy 4</p>
                 </section>
 
                 <section class="bs-sec" id="s5">
                     <span class="bs-sec-num">Strategy 5</span>
                     <h2>Prioritise incident response</h2>
-                    <p>Everything else in a SOC exists so that incident response works. The chapter treats it as a discipline with a lifecycle, not a heroic scramble: define the incident categories that apply to your organisation, define the steps and escalation paths, and write them into standard operating procedures and playbooks that get updated after every real incident.</p>
+                    <p>Everything else in a SOC exists so that incident response works. The chapter treats it as a discipline with a lifecycle, not a heroic scramble: define the incident categories that apply to your organisation, define the steps and escalation paths, and write them into standard operating procedures and playbooks that get updated after every real incident.<sup class="bs-cite"><a href="#src-8" title="NIST SP 800-61r2">[8]</a></sup></p>
 
                     <figure class="bs-fig">
                         <svg viewBox="0 0 720 260" role="img" aria-label="Incident response lifecycle: prepare, detect and analyse, contain eradicate recover, post-incident lessons, feeding back into preparation">
@@ -853,7 +864,7 @@
                         <li><strong>Operational technology.</strong> Safety comes first. Response usually happens physically, not remotely, because a remote action on an OT device can cause an outage or worse. Eradication options depend on whether a spare exists, and the OT owners decide timelines.</li>
                     </ul>
                     <div class="bs-note"><span class="bs-note-label">The line I keep</span>Never respond just to be seen responding. An action without evidence behind it is how a SOC creates its next incident.</div>
-                    <p class="bs-src">Sources: MITRE 11 Strategies, Strategy 5 &middot; <a href="https://csrc.nist.gov/pubs/sp/800/61/r2/final" target="_blank" rel="noopener">NIST SP 800-61r2, incident handling guide</a></p>
+                    <p class="bs-src">Sources: <a href="#src-1">[1] MITRE 11 Strategies</a>, Strategy 5 &middot; <a href="#src-8">[8] NIST SP 800-61r2</a></p>
                 </section>
 
                 <section class="bs-sec" id="s6">
@@ -884,10 +895,10 @@
                     </figure>
 
                     <p>Intelligence works at three levels, and mixing them up is a common failure. Strategic intelligence informs executives about risk and investment. Operational intelligence describes campaigns and actors against your sector. Tactical intelligence is the technical detail that ends up as a detection: indicators, tooling, infrastructure. The same report can serve all three if it is written for the right reader.</p>
-                    <p>Attribution gets a realistic treatment. You do not need certainty to act; you need association. Enough confidence to say "this looks like the same tooling we saw in March" is operationally useful even when you cannot name the actor. Frameworks help here: MITRE ATT&amp;CK for behaviour, the Cyber Kill Chain for stages, and the Diamond Model for the relationship between adversary, capability, infrastructure and victim.</p>
+                    <p>Attribution gets a realistic treatment. You do not need certainty to act; you need association. Enough confidence to say "this looks like the same tooling we saw in March" is operationally useful even when you cannot name the actor. Frameworks help here: MITRE ATT&amp;CK for behaviour<sup class="bs-cite"><a href="#src-5" title="MITRE ATT&amp;CK">[5]</a></sup>, the Cyber Kill Chain for stages<sup class="bs-cite"><a href="#src-6" title="Cyber Kill Chain">[6]</a></sup>, and the Diamond Model for the relationship between adversary, capability, infrastructure and victim<sup class="bs-cite"><a href="#src-7" title="Diamond Model">[7]</a></sup>.</p>
                     <p>On tools, the chapter is cautious about the threat intelligence platform. A TIP becomes central to analyst workflow fast, so it should be chosen with the same care as a SIEM, and only once you are actually synthesising multiple sources or producing your own intelligence. Output ranges from a daily brief to an annual summary, and the analyst who produces it is usually the right person to lead external sharing.</p>
                     <div class="bs-note"><span class="bs-note-label">The line I keep</span>Intelligence is a decision-support product. If nobody changed a decision because of it, it was data.</div>
-                    <p class="bs-src">Sources: MITRE 11 Strategies, Strategy 6 &middot; <a href="https://attack.mitre.org/" target="_blank" rel="noopener">ATT&amp;CK</a> &middot; <a href="https://www.lockheedmartin.com/en-us/capabilities/cyber/cyber-kill-chain.html" target="_blank" rel="noopener">Cyber Kill Chain</a></p>
+                    <p class="bs-src">Sources: <a href="#src-1">[1] MITRE 11 Strategies</a>, Strategy 6 &middot; <a href="#src-5">[5] MITRE ATT&amp;CK</a> &middot; <a href="#src-6">[6] Cyber Kill Chain</a> &middot; <a href="#src-7">[7] Diamond Model</a></p>
                 </section>
 
                 <section class="bs-sec" id="s7">
@@ -918,7 +929,7 @@
 
                     <h3>Host versus network</h3>
                     <p>The clearest opinion in the chapter: endpoint data is generally more informative than network data for both detecting and confirming an intrusion. A host tells you the process, its parent, its command line, the file it dropped, the connection it made. The network tells you that something talked to something. That is why EDR moved to the centre of SOC instrumentation, and why the book's second edition downgraded standalone network IDS and packet capture relative to host sensors, log collection and cloud monitoring.</p>
-                    <p>That does not make network monitoring useless. In an enclave with no other visibility it is often the cheapest way to see anything, and it still catches command-and-control, lateral movement and exfiltration patterns. The judgement is about where to spend the next dollar, and about the fact that most traffic is now encrypted.</p>
+                    <p>That does not make network monitoring useless. In an enclave with no other visibility it is often the cheapest way to see anything, and it still catches command-and-control, lateral movement and exfiltration patterns. The judgement is about where to spend the next dollar, and about the fact that most traffic is now encrypted.<sup class="bs-cite"><a href="#src-9" title="Corelight">[9]</a></sup><sup class="bs-cite"><a href="#src-10" title="Zeek in Action">[10]</a></sup></p>
                     <div class="bs-points">
                         <div class="bs-point"><span class="bs-point-label">Tune up from zero</span><p>Add sources as use cases demand them. Slow, cheap, and usually where a new SOC should start.</p></div>
                         <div class="bs-point"><span class="bs-point-label">Tune down from everything</span><p>Collect broadly, then cut what proves useless. Fast visibility, expensive, and it needs discipline or the noise wins.</p></div>
@@ -927,7 +938,7 @@
                     <p>Detection itself comes in three dimensions worth keeping straight: behaviour-based versus knowledge-based, host versus network source, and active versus passive response. Most SOC arguments about "the right tool" are really arguments about which corner of that cube matters for the threat in front of them.</p>
                     <p>The rest of the chapter extends the same reasoning into cloud, zero trust and OT. In cloud, the provider's native controls often replace the appliance you would have bought, and network sensing needs a virtual tap. In zero trust, identity and authorisation logs carry weight that network position used to. In OT, the protocols are different, the safety stakes are higher, and passive monitoring is usually the only acceptable option.</p>
                     <div class="bs-note"><span class="bs-note-label">The line I keep</span>Too much data does not make a SOC safer. It makes the one alert that mattered harder to find.</div>
-                    <p class="bs-src">Sources: MITRE 11 Strategies, Strategy 7 &middot; <a href="https://corelight.com/blog/do-you-know-your-nsm-data-types" target="_blank" rel="noopener">Corelight on NSM data types</a> &middot; <a href="https://zeek.org/2021/12/zeek-in-action-video-11-examining-the-four-types-of-network-security-monitoring-data/" target="_blank" rel="noopener">Zeek in Action: the four types of NSM data</a></p>
+                    <p class="bs-src">Sources: <a href="#src-1">[1] MITRE 11 Strategies</a>, Strategy 7 &middot; <a href="#src-9">[9] Corelight</a> &middot; <a href="#src-10">[10] Zeek in Action</a></p>
                 </section>
 
                 <section class="bs-sec" id="s8">
@@ -973,7 +984,7 @@
                     <p>UEBA gets a short, sensible treatment: it finds deviations from normal for users and other entities, drawing on authentication, access control, HR data and sensors, and it works best as a mix of rules and machine learning rather than as magic. Case management is the least glamorous and most necessary piece: every SOC needs somewhere to track an incident, and the maturity of that system tends to track the maturity of the SOC. SOAR then automates the repeatable parts, with curated integrations, and deliberately does not try to be your log store.</p>
                     <p>The chapter closes on a point that SOCs learn the hard way: your tools and data are targets. Protect the SOC enclave, control who can read the platform, monitor the SOC's own accounts, and treat cloud-hosted tooling with the same suspicion you apply to everything else. A defender whose SIEM is compromised is worse off than one with no SIEM, because everything downstream now lies.</p>
                     <div class="bs-note"><span class="bs-note-label">The line I keep</span>A tool is only leverage if the analyst can reach it, trust it, and pivot inside it without leaving the case.</div>
-                    <p class="bs-src">Sources: MITRE 11 Strategies, Strategy 8</p>
+                    <p class="bs-src">Sources: <a href="#src-1">[1] MITRE 11 Strategies</a>, Strategy 8</p>
                 </section>
 
                 <section class="bs-sec" id="s9">
@@ -987,7 +998,7 @@
                     </ul>
                     <p>The practical asset here is a rolodex of partners with current contacts: suppliers, cloud and service providers, tool vendors, law enforcement at every level, peer and federated SOCs, and other SOCs in the same sector. An incident is the worst possible time to discover that the number you have for your cloud provider is a support portal.</p>
                     <div class="bs-note"><span class="bs-note-label">The line I keep</span>Sharing generously is not charity. Every indicator you publish makes the ecosystem slightly harder to operate in, including for the adversary.</div>
-                    <p class="bs-src">Sources: MITRE 11 Strategies, Strategy 9</p>
+                    <p class="bs-src">Sources: <a href="#src-1">[1] MITRE 11 Strategies</a>, Strategy 9</p>
                 </section>
 
                 <section class="bs-sec" id="s10">
@@ -1029,7 +1040,7 @@
                     <p>The internal measures are about the machine: platform uptime, percentage of feeds and sensors up, latency from source to ingest and ingest to storage, detection coverage against ATT&amp;CK techniques of interest, the true-positive ratio of detections, how many new detections reach production, how many alerts get escalated and confirmed, how many never get looked at. External measures describe readiness and value to the organisation. The third group is the wider security picture the SOC happens to see.</p>
                     <p>Three cautions save a metrics programme from itself. Use medians and percentiles, because one outlier destroys an average and hides the story. Expect gaming, and add compensating quality checks wherever speed or volume is measured. And remember that not all measures are positive: the wrong metric changes behaviour for the worse, and everyone will optimise whatever you put on the wall.</p>
                     <div class="bs-note"><span class="bs-note-label">The line I keep</span>Trend beats absolute value. A SOC improving every month at 60% is healthier than one sitting still at 90%.</div>
-                    <p class="bs-src">Sources: MITRE 11 Strategies, Strategy 10</p>
+                    <p class="bs-src">Sources: <a href="#src-1">[1] MITRE 11 Strategies</a>, Strategy 10</p>
                 </section>
 
                 <section class="bs-sec" id="s11">
@@ -1066,10 +1077,10 @@
                         <figcaption>Seven ways to widen the net. Hunting is the one the book treats as core rather than optional; the rest depend on appetite, budget and whether the SOC can absorb what they find.</figcaption>
                     </figure>
 
-                    <p><strong>Threat hunting</strong> is hypothesis-driven work outside the alert queue: assume the adversary is already inside, then go looking with data rather than waiting. Done well it brings structure and repeatability to the search, and it is the single best way to find an adversary that your detections were never built for. <strong>Red teaming</strong> uses real adversary tactics against you to test people, process and technology. <strong>Purple teaming</strong> is the part that actually improves the SOC: red and blue working together, iteratively, so each attack produces a detection and each detection gets tested.</p>
+                    <p><strong>Threat hunting</strong> is hypothesis-driven work outside the alert queue: assume the adversary is already inside, then go looking with data rather than waiting. Done well it brings structure and repeatability to the search, and it is the single best way to find an adversary that your detections were never built for. <strong>Red teaming</strong> uses real adversary tactics against you to test people, process and technology. <strong>Purple teaming</strong> is the part that actually improves the SOC: red and blue working together, iteratively, so each attack produces a detection and each detection gets tested.<sup class="bs-cite"><a href="#src-4" title="Zimmerman interview">[4]</a></sup></p>
                     <p><strong>Breach and attack simulation</strong> automates the same idea at scale, exercising controls repeatably and measurably. <strong>Deception</strong> changes the economics: fake assets, fake data and honeytokens that no legitimate user should ever touch, which turns an adversary's discovery into your alert. <strong>Malware analysis</strong> answers what a sample does and why it exists, which feeds both detection and response. <strong>Digital forensics</strong> is the rigorous, repeatable examination of evidence across memory, disk, mobile and network, and it is what turns an incident into a case you can defend. <strong>Tabletop exercises</strong> rehearse the roles and decisions on paper, cheaply, before they are tested for real, and their most common finding is a gap in roles and process rather than technology.</p>
                     <div class="bs-note"><span class="bs-note-label">The line I keep</span>Expansion is not maturity. Adding hunting to a SOC that cannot triage is just a second way to be behind.</div>
-                    <p class="bs-src">Sources: MITRE 11 Strategies, Strategy 11 &middot; <a href="https://www.youtube.com/watch?v=Y__3oSYJ1dc" target="_blank" rel="noopener">Carson Zimmerman on building a SOC</a></p>
+                    <p class="bs-src">Sources: <a href="#src-1">[1] MITRE 11 Strategies</a>, Strategy 11 &middot; <a href="#src-4">[4] Zimmerman interview</a></p>
                 </section>
 
                 <section class="bs-sec" id="roadmap">
@@ -1096,7 +1107,7 @@
                     </div>
                     <p>Two other appendices are worth keeping as checklists. One lists the documentation a SOC should maintain: programme documents like the charter, concept of operations, budget and staffing plans, and service catalogues; operational documents like playbooks, escalation paths, shift handover and incident reports; and engineering documents like architecture, sensor inventories, configuration baselines and change records. The other lists what an analyst should have within reach: communications, the data and tools for the job, and the reference material that stops them guessing.</p>
                     <div class="bs-note"><span class="bs-note-label">The line I keep</span>A SOC is not finished at go-live. The first eighteen months are the part where it becomes real, and the appendix is honest that most of the work is hiring, process and trust.</div>
-                    <p class="bs-src">Sources: MITRE 11 Strategies, Appendices B, C and D</p>
+                    <p class="bs-src">Sources: <a href="#src-1">[1] MITRE 11 Strategies</a>, Appendices B, C and D</p>
                 </section>
 
                 <section class="bs-sec" id="map">
@@ -1130,16 +1141,16 @@
                     <h2>Where this comes from</h2>
                     <p>The summary follows the book's own order and arguments. Everything else here is either a primary framework the book leans on or a talk by its authors that covers the same ground.</p>
                     <ul class="bs-sources">
-                        <li><a href="https://www.mitre.org/news-insights/publication/11-strategies-world-class-cybersecurity-operations-center" target="_blank" rel="noopener">MITRE: 11 Strategies of a World-Class Cybersecurity Operations Center</a> (free PDF, second edition, 2022)</li>
-                        <li><a href="https://www.youtube.com/watch?v=VWyhJsmo7DM" target="_blank" rel="noopener">Blueprint Live: the authors discuss the book</a></li>
-                        <li><a href="https://www.sans.org/podcasts/blueprint/11-strategies-of-a-world-class-security-operations-center-fundamentals-38" target="_blank" rel="noopener">SANS Blueprint podcast: the fundamentals</a></li>
-                        <li><a href="https://www.youtube.com/watch?v=Y__3oSYJ1dc" target="_blank" rel="noopener">Carson Zimmerman interview on SOC building</a></li>
-                        <li><a href="https://attack.mitre.org/" target="_blank" rel="noopener">MITRE ATT&amp;CK</a></li>
-                        <li><a href="https://www.lockheedmartin.com/en-us/capabilities/cyber/cyber-kill-chain.html" target="_blank" rel="noopener">Lockheed Martin Cyber Kill Chain</a></li>
-                        <li><a href="https://www.activeresponse.org/the-diamond-model/" target="_blank" rel="noopener">The Diamond Model of intrusion analysis</a></li>
-                        <li><a href="https://csrc.nist.gov/pubs/sp/800/61/r2/final" target="_blank" rel="noopener">NIST SP 800-61r2: incident handling guide</a></li>
-                        <li><a href="https://corelight.com/blog/do-you-know-your-nsm-data-types" target="_blank" rel="noopener">Corelight: NSM data types</a></li>
-                        <li><a href="https://zeek.org/2021/12/zeek-in-action-video-11-examining-the-four-types-of-network-security-monitoring-data/" target="_blank" rel="noopener">Zeek in Action: examining NSM data</a></li>
+                        <li id="src-1"><span class="bs-srcnum">[1]</span> <a href="https://www.mitre.org/news-insights/publication/11-strategies-world-class-cybersecurity-operations-center" target="_blank" rel="noopener">MITRE: 11 Strategies of a World-Class Cybersecurity Operations Center</a> (free PDF, second edition, 2022) <span class="bs-kind">book</span><span class="bs-cited">cited in: <a href="#fundamentals">Fundamentals</a>, <a href="#s1">Strategy 1</a>, <a href="#s2">Strategy 2</a>, <a href="#s3">Strategy 3</a>, <a href="#s4">Strategy 4</a>, <a href="#s5">Strategy 5</a>, <a href="#s6">Strategy 6</a>, <a href="#s7">Strategy 7</a>, <a href="#s8">Strategy 8</a>, <a href="#s9">Strategy 9</a>, <a href="#s10">Strategy 10</a>, <a href="#s11">Strategy 11</a>, <a href="#roadmap">Roadmap</a></span></li>
+                        <li id="src-2"><span class="bs-srcnum">[2]</span> <a href="https://www.youtube.com/watch?v=VWyhJsmo7DM" target="_blank" rel="noopener">Blueprint Live: the authors discuss the book</a> <span class="bs-kind">video</span><span class="bs-cited">cited in: <a href="#how">Intro</a>, <a href="#s1">Strategy 1</a></span></li>
+                        <li id="src-3"><span class="bs-srcnum">[3]</span> <a href="https://www.sans.org/podcasts/blueprint/11-strategies-of-a-world-class-security-operations-center-fundamentals-38" target="_blank" rel="noopener">SANS Blueprint podcast: the fundamentals</a> <span class="bs-kind">podcast</span><span class="bs-cited">cited in: <a href="#s1">Strategy 1</a></span></li>
+                        <li id="src-4"><span class="bs-srcnum">[4]</span> <a href="https://www.youtube.com/watch?v=Y__3oSYJ1dc" target="_blank" rel="noopener">Carson Zimmerman interview on SOC building</a> <span class="bs-kind">video</span><span class="bs-cited">cited in: <a href="#s11">Strategy 11</a></span></li>
+                        <li id="src-5"><span class="bs-srcnum">[5]</span> <a href="https://attack.mitre.org/" target="_blank" rel="noopener">MITRE ATT&amp;CK</a> <span class="bs-kind">framework</span><span class="bs-cited">cited in: <a href="#fundamentals">Fundamentals</a>, <a href="#s6">Strategy 6</a></span></li>
+                        <li id="src-6"><span class="bs-srcnum">[6]</span> <a href="https://www.lockheedmartin.com/en-us/capabilities/cyber/cyber-kill-chain.html" target="_blank" rel="noopener">Lockheed Martin Cyber Kill Chain</a> <span class="bs-kind">framework</span><span class="bs-cited">cited in: <a href="#s6">Strategy 6</a></span></li>
+                        <li id="src-7"><span class="bs-srcnum">[7]</span> <a href="https://www.activeresponse.org/the-diamond-model/" target="_blank" rel="noopener">The Diamond Model of intrusion analysis</a> <span class="bs-kind">framework</span><span class="bs-cited">cited in: <a href="#s6">Strategy 6</a></span></li>
+                        <li id="src-8"><span class="bs-srcnum">[8]</span> <a href="https://csrc.nist.gov/pubs/sp/800/61/r2/final" target="_blank" rel="noopener">NIST SP 800-61r2: incident handling guide</a> <span class="bs-kind">standard</span><span class="bs-cited">cited in: <a href="#s5">Strategy 5</a></span></li>
+                        <li id="src-9"><span class="bs-srcnum">[9]</span> <a href="https://corelight.com/blog/do-you-know-your-nsm-data-types" target="_blank" rel="noopener">Corelight: NSM data types</a> <span class="bs-kind">blog</span><span class="bs-cited">cited in: <a href="#s7">Strategy 7</a></span></li>
+                        <li id="src-10"><span class="bs-srcnum">[10]</span> <a href="https://zeek.org/2021/12/zeek-in-action-video-11-examining-the-four-types-of-network-security-monitoring-data/" target="_blank" rel="noopener">Zeek in Action: examining NSM data</a> <span class="bs-kind">video</span><span class="bs-cited">cited in: <a href="#s7">Strategy 7</a></span></li>
                     </ul>
                     <p class="bs-src">Written as a study summary, not as a replacement for the book. If a sentence here matters to a decision, read the chapter it came from.</p>
                 </section>
@@ -1151,7 +1162,7 @@
     <footer class="footer">
         <div class="container footer-main">
             <div class="footer-brand">
-                <a href="https://khaledak74.github.io/index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <a href="https://khaledak74.github.io/index.html" class="logo" aria-label="Motaw3 - home"><img src="https://khaledak74.github.io/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
                 <p>Blue team work, documented end to end: labs, detections, research.</p>
             </div>
             <nav class="footer-nav" aria-label="Footer">
@@ -1159,7 +1170,7 @@
                 <a href="https://khaledak74.github.io/detections.html">Detections</a>
                 <a href="https://khaledak74.github.io/red-team.html">Red Team</a>
                 <a href="https://khaledak74.github.io/research.html">Research</a>
-                <a href="https://khaledak74.github.io/books.html">Books</a>
+                <a href="https://htmlpreview.github.io/?https://raw.githubusercontent.com/Khaledak74/Khaledak74.github.io/books-preview/books-preview.html">Books</a>
                 <a href="https://khaledak74.github.io/about.html">About</a>
             </nav>
         </div>
@@ -1470,4 +1481,4 @@ document.addEventListener('DOMContentLoaded', function() {
 
 </script>
 </body>
-  </html>
+    </html>
