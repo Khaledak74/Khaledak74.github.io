@@ -134,11 +134,25 @@ html[data-theme="light"] .theme-toggle .tt-moon {
     display: none;
 }
 
+/* On mobile the header has logo + hamburger + toggle: keep the toggle next to
+   the hamburger on the right instead of letting space-between spread them. */
+@media (max-width: 768px) {
+    .hamburger {
+        order: 3;
+    }
+
+    .theme-toggle {
+        order: 2;
+        margin-left: auto;
+        margin-right: 0.5rem;
+    }
+}
+
 @media (max-width: 640px) {
     .theme-toggle {
         width: 32px;
         height: 32px;
-        margin-left: 0.5rem;
+        margin-right: 0.4rem;
     }
 
     .theme-toggle svg {
