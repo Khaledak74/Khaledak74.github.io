@@ -1563,7 +1563,7 @@ document.addEventListener('DOMContentLoaded', function () {
         } else {
             hidePill();
         }
-    });
+    }, true); /* capture phase: runs before the site's page-fade handler, which skips handled clicks */
 });
 
 </script>
@@ -1781,4 +1781,4 @@ document.addEventListener('DOMContentLoaded', function() {
 
 </script>
 </body>
-    </html>
+                    </html>
