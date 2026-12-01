@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>11 Strategies of a World-Class SOC — my notes | Motaw3</title>
+    <meta name="description" content="A working summary of MITRE's 11 Strategies of a World-Class Cybersecurity Operations Center: what a SOC is, how it is built, staffed, measured and expanded, in plain language.">
+    <link rel="preload" href="https://khaledak74.github.io/style.css?v=14" as="style">
+    <link rel="stylesheet" href="https://khaledak74.github.io/style.css?v=14">
+    <style>
+/* ============================================
+   BOOK SUMMARY PAGE — 11 Strategies
+   Page-scoped styles, loaded only by
+   mitre-11-strategies.html
+   ============================================ */
+
+.bs-hero {
+    padding: 1rem 0 2rem;
+    border-bottom: 1px solid var(--border-light);
+    margin-bottom: 2.5rem;
+}
+
+.bs-kicker {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-cyan);
+    margin-bottom: 0.9rem;
+}
+
+.bs-hero h1 {
+    font-size: clamp(1.7rem, 3.4vw, 2.6rem);
+    line-height: 1.2;
+    max-width: 22ch;
+    margin-bottom: 0.9rem;
+}
+
+.bs-byline {
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    margin-bottom: 1rem;
+}
+
+.bs-intro {
+    max-width: 68ch;
+    color: var(--text-secondary);
+}
+
+.bs-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1.2rem;
+}
+
+.bs-chip {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    padding: 0.28rem 0.7rem;
+    background: var(--bg-secondary);
+}
+
+.bs-chip a {
+    color: inherit;
+}
+
+.bs-chip a:hover {
+    color: var(--accent-cyan);
+}
+
+/* --- Layout: sticky index + article --- */
+.bs-layout {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    gap: 3rem;
+    align-items: start;
+}
+
+.bs-toc {
+    position: sticky;
+    top: 84px;
+    max-height: calc(100vh - 110px);
+    overflow-y: auto;
+    padding-right: 0.5rem;
+    border-right: 1px solid var(--border-light);
+    font-size: 0.85rem;
+}
+
+.bs-toc-title {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.8rem;
+}
+
+.bs-toc a {
+    display: block;
+    padding: 0.34rem 0 0.34rem 0.85rem;
+    color: var(--text-secondary);
+    border-left: 2px solid transparent;
+    line-height: 1.35;
+    transition: var(--transition);
+}
+
+.bs-toc a:hover {
+    color: var(--text-primary);
+}
+
+.bs-toc a.is-active {
+    color: var(--accent-cyan);
+    border-left-color: var(--accent-cyan);
+    background: linear-gradient(90deg, rgba(57, 208, 216, 0.08), transparent 70%);
+}
+
+.bs-toc a .toc-num {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    margin-right: 0.45rem;
+}
+
+.bs-toc a.is-active .toc-num {
+    color: var(--accent-cyan);
+}
+
+.bs-toc details summary {
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 0.4rem 0;
+}
+
+/* --- Article --- */
+.bs-article {
+    max-width: 76ch;
+}
+
+.bs-sec {
+    padding: 2.4rem 0;
+    border-bottom: 1px solid var(--border-light);
+    scroll-margin-top: 90px;
+}
+
+.bs-sec:last-of-type {
+    border-bottom: 0;
+}
+
+.bs-sec-num {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent-cyan);
+    margin-bottom: 0.55rem;
+}
+
+.bs-sec h2 {
+    font-size: 1.5rem;
+    line-height: 1.3;
+    margin-bottom: 1rem;
+}
+
+.bs-sec h3 {
+    font-size: 1.02rem;
+    margin: 1.6rem 0 0.6rem;
+    color: var(--silver-bright);
+}
+
+.bs-sec p {
+    color: var(--text-secondary);
+    margin-bottom: 0.9rem;
+}
+
+.bs-sec p strong {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.bs-sec ul {
+    margin: 0 0 1rem 1.1rem;
+    color: var(--text-secondary);
+}
+
+.bs-sec li {
+    margin-bottom: 0.45rem;
+}
+
+.bs-sec li strong {
+    color: var(--text-primary);
+}
+
+.bs-points {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 0.8rem;
+    margin: 1.2rem 0 1.4rem;
+}
+
+.bs-point {
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    background: var(--bg-secondary);
+    padding: 0.8rem 0.9rem;
+}
+
+.bs-point-label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.35rem;
+}
+
+.bs-point p {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+}
+
+.bs-note {
+    border-left: 2px solid var(--accent-cyan);
+    background: rgba(57, 208, 216, 0.05);
+    padding: 0.85rem 1rem;
+    margin: 1.2rem 0;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    color: var(--text-primary);
+    font-size: 0.95rem;
+}
+
+.bs-note .bs-note-label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-cyan);
+    margin-bottom: 0.35rem;
+}
+
+.bs-src {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-top: 0.9rem;
+}
+
+.bs-src a {
+    color: var(--text-secondary);
+    border-bottom: 1px dotted var(--border-color);
+}
+
+.bs-src a:hover {
+    color: var(--accent-cyan);
+}
+
+/* --- Figures --- */
+.bs-fig {
+    margin: 1.5rem 0;
+    padding: 1.2rem;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: linear-gradient(180deg, #10161f 0%, #0c1118 100%);
+}
+
+.bs-fig svg {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+.bs-fig figcaption {
+    margin-top: 0.9rem;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+}
+
+.bs-fig text {
+    font-family: var(--font-mono);
+    fill: var(--text-secondary);
+}
+
+.bs-fig .lbl {
+    font-size: 12px;
+    letter-spacing: 0.02em;
+}
+
+.bs-fig .lbl-strong {
+    font-size: 14px;
+    fill: var(--silver-bright);
+    letter-spacing: 0.06em;
+}
+
+.bs-fig .lbl-sm {
+    font-size: 10.5px;
+    fill: var(--text-muted);
+}
+
+.bs-fig .lbl-cyan {
+    fill: var(--accent-cyan);
+}
+
+/* --- Summary map table --- */
+.bs-map {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    margin: 1rem 0 0.5rem;
+}
+
+.bs-map th,
+.bs-map td {
+    text-align: left;
+    padding: 0.6rem 0.7rem;
+    border-bottom: 1px solid var(--border-light);
+    vertical-align: top;
+}
+
+.bs-map th {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.bs-map td {
+    color: var(--text-secondary);
+}
+
+.bs-map td:first-child {
+    font-family: var(--font-mono);
+    color: var(--accent-cyan);
+    white-space: nowrap;
+}
+
+/* --- Roadmap timeline --- */
+.bs-road {
+    display: grid;
+    gap: 0.9rem;
+    margin: 1.2rem 0;
+}
+
+.bs-road-item {
+    display: grid;
+    grid-template-columns: 130px 1fr;
+    gap: 1rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    background: var(--bg-secondary);
+}
+
+.bs-road-when {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--accent-cyan);
+    letter-spacing: 0.06em;
+}
+
+.bs-road-item p {
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+/* --- Sources list --- */
+.bs-sources {
+    columns: 2;
+    column-gap: 2rem;
+    font-size: 0.85rem;
+}
+
+.bs-sources li {
+    break-inside: avoid;
+    margin-bottom: 0.6rem;
+    color: var(--text-secondary);
+}
+
+.bs-sources a {
+    color: var(--text-secondary);
+    border-bottom: 1px dotted var(--border-color);
+}
+
+.bs-sources a:hover {
+    color: var(--accent-cyan);
+}
+
+/* --- Motion --- */
+@media (prefers-reduced-motion: no-preference) {
+    .anim-pulse {
+        animation: bsPulse 3.2s ease-in-out infinite;
+    }
+
+    .anim-dash {
+        stroke-dasharray: 6 7;
+        animation: bsDash 14s linear infinite;
+    }
+
+    .anim-flow {
+        animation: bsFlow 4.5s linear infinite;
+    }
+
+    .anim-fade {
+        animation: bsFade 5s ease-in-out infinite;
+    }
+
+    .anim-grow {
+        transform-origin: left center;
+        animation: bsGrow 1.2s ease-out both;
+    }
+}
+
+@keyframes bsPulse {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 1; }
+}
+
+@keyframes bsDash {
+    to { stroke-dashoffset: -260; }
+}
+
+@keyframes bsFlow {
+    0% { offset-distance: 0%; opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 1; }
+    100% { offset-distance: 100%; opacity: 0; }
+}
+
+@keyframes bsFade {
+    0%, 100% { opacity: 0.25; }
+    50% { opacity: 0.9; }
+}
+
+@keyframes bsGrow {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+}
+
+/* --- Responsive --- */
+@media (max-width: 1000px) {
+    .bs-layout {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+    }
+
+    .bs-toc {
+        position: static;
+        max-height: none;
+        border-right: 0;
+        border-bottom: 1px solid var(--border-light);
+        padding: 0 0 1rem;
+    }
+
+    .bs-toc nav {
+        display: none;
+    }
+
+    .bs-toc.is-open nav {
+        display: block;
+    }
+
+    .bs-toc details[open] + nav {
+        display: block;
+    }
+
+    .bs-sources {
+        columns: 1;
+    }
+
+    .bs-road-item {
+        grid-template-columns: 1fr;
+        gap: 0.3rem;
+    }
+}
+
+/* --- Collapsible index on small screens --- */
+.bs-toc-toggle {
+    display: none;
+    width: 100%;
+    text-align: left;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.6rem 0.8rem;
+    margin-bottom: 0.8rem;
+    cursor: pointer;
+}
+
+.bs-toc-toggle::after {
+    content: "+";
+    float: right;
+    color: var(--accent-cyan);
+}
+
+.bs-toc.is-open .bs-toc-toggle::after {
+    content: "\2212";
+}
+
+@media (max-width: 1000px) {
+    .bs-toc-toggle {
+        display: block;
+    }
+
+    .bs-toc-title {
+        display: none;
+    }
+}
+
+</style>
+    <link rel="icon" href="https://khaledak74.github.io/assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="https://khaledak74.github.io/assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="https://khaledak74.github.io/assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="https://khaledak74.github.io/assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="https://khaledak74.github.io/assets/apple-touch-icon.png">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="https://khaledak74.github.io/index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="https://khaledak74.github.io/index.html">Home</a></li>
+                <li><a href="https://khaledak74.github.io/blue-team.html">Blue Team</a></li>
+                <li><a href="https://khaledak74.github.io/detections.html">Detections</a></li>
+                <li><a href="https://khaledak74.github.io/red-team.html">Red Team</a></li>
+                <li><a href="https://khaledak74.github.io/research.html">Research</a></li>
+                <li><a href="https://khaledak74.github.io/books.html">Books</a></li>
+                <li><a href="https://khaledak74.github.io/about.html">About</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container">
+        <header class="bs-hero">
+            <span class="bs-kicker">Book notes</span>
+            <h1>11 Strategies of a World-Class Cybersecurity Operations Center</h1>
+            <p class="bs-byline">Kathryn Knerler, Ingrid Parker, Carson Zimmerman &middot; MITRE, second edition 2022 &middot; free from MITRE</p>
+            <p class="bs-intro">This is the book I keep coming back to when a SOC question has no obvious answer: who owns an alert, who is allowed to block a host, how many analysts a shift really needs, what to measure without lying to yourself. I read it with the study plan running alongside it, and this page is my working summary: every strategy in the book, in order, with the ideas I actually kept and the diagrams redrawn so I can find them again.</p>
+            <div class="bs-chips">
+                <span class="bs-chip">12 chapters</span>
+                <span class="bs-chip">11 strategies</span>
+                <span class="bs-chip">people, process, technology</span>
+                <span class="bs-chip"><a href="https://www.mitre.org/news-insights/publication/11-strategies-world-class-cybersecurity-operations-center" target="_blank" rel="noopener">the book &nearr;</a></span>
+            </div>
+        </header>
+
+        <div class="bs-layout">
+            <aside class="bs-toc" id="bs-toc">
+                <button class="bs-toc-toggle" type="button" aria-expanded="false">Contents</button>
+                <div class="bs-toc-title">Contents</div>
+                <nav id="bs-toc-nav">
+                    <a href="#how"><span class="toc-num">00</span>How the book is built</a>
+                    <a href="#fundamentals"><span class="toc-num">0</span>Fundamentals</a>
+                    <a href="#s1"><span class="toc-num">01</span>Know what you protect</a>
+                    <a href="#s2"><span class="toc-num">02</span>Give the SOC authority</a>
+                    <a href="#s3"><span class="toc-num">03</span>Build the structure</a>
+                    <a href="#s4"><span class="toc-num">04</span>Hire and grow staff</a>
+                    <a href="#s5"><span class="toc-num">05</span>Prioritize incident response</a>
+                    <a href="#s6"><span class="toc-num">06</span>Threat intelligence</a>
+                    <a href="#s7"><span class="toc-num">07</span>Select the right data</a>
+                    <a href="#s8"><span class="toc-num">08</span>Tools and workflow</a>
+                    <a href="#s9"><span class="toc-num">09</span>Communicate and share</a>
+                    <a href="#s10"><span class="toc-num">10</span>Measure performance</a>
+                    <a href="#s11"><span class="toc-num">11</span>Expand the SOC</a>
+                    <a href="#roadmap"><span class="toc-num">A</span>Building one: 18 months</a>
+                    <a href="#map"><span class="toc-num">B</span>The whole book on one page</a>
+                    <a href="#sources"><span class="toc-num">C</span>Sources</a>
+                </nav>
+            </aside>
+
+            <article class="bs-article">
+
+                <section class="bs-sec" id="how">
+                    <span class="bs-sec-num">Before Strategy 1</span>
+                    <h2>How the book is built</h2>
+                    <p>The book is written as if someone handed you a SOC and walked away. That framing matters: it means almost nothing in it is about a product. It is about the decisions you make before a product is even chosen, and about the things that keep failing years after the tools are installed.</p>
+                    <p>It opens with a fundamentals chapter for people new to security operations, then eleven strategies that each answer one question a SOC has to settle. The appendices hold the parts that work better as checklists: how to build a SOC over eighteen months, what documentation it should keep, what an analyst should have within reach, and a catalogue of data sources.</p>
+                    <div class="bs-points">
+                        <div class="bs-point"><span class="bs-point-label">The premise</span><p>A SOC exists to serve a constituency, not to run tools. Every strategy is about serving that constituency better.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">The unit of analysis</span><p>People, process and technology, in that order of difficulty. The book is blunt that the hard parts are the first two.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">What it refuses to do</span><p>Compare products, teach attacks, or go deep on forensics. It points at other sources for those.</p></div>
+                    </div>
+                    <div class="bs-note"><span class="bs-note-label">The line I keep</span>The best SOCs are separated by one thing: the ability to comprehend their constituency and act on the adversary's timescale. Tools are how you get there, not what you are.</div>
+                </section>
+
+                <section class="bs-sec" id="fundamentals">
+                    <span class="bs-sec-num">Strategy 0 &middot; Fundamentals</span>
+                    <h2>What a SOC is, before anything else</h2>
+                    <p>A SOC is a team of cybersecurity specialists organised to prevent, detect, analyse, respond to and report on cybersecurity incidents. That definition does the work: it is a team with a mission, not a room with screens. The book borrows three tests from the older CSIRT literature that a real SOC has to pass. Constituents can report a suspected incident to it. It can help handle that incident. And it pushes incident information back out to the people who need it.</p>
+                    <p>Everything a SOC defends belongs to someone else. It serves a <strong>constituency</strong>: a bounded set of users, sites, assets, data and networks, drawn along organisational, geographic or contractual lines. That single fact explains most of the friction in the rest of the book. You are defending systems you do not own, with authority you have to be given.</p>
+                    <p>The book is also careful about what a SOC is not. A network operations centre keeps the network running; a SOC looks for attacks on it. A CISO office sets policy and owns risk; a SOC operates in real time. A compliance monitoring programme measures posture; a SOC handles incidents. An ISSO office secures specific systems; a SOC watches the whole constituency. Physical security guards buildings. Law enforcement investigates crimes. The SOC has to work with all of them, and hold enough skill to speak to each.</p>
+
+                    <h3>The functions a SOC can hold</h3>
+                    <p>The fundamentals chapter lays out the full menu, and then says the honest part out loud: almost no SOC performs all of it. The menu splits into three rough groups. <strong>Incident work</strong> is real-time alert monitoring and triage, taking in reports from constituents, deep analysis, containment and recovery, incident coordination, forensic artifact analysis, malware analysis and fly-away response. <strong>Threat work</strong> is collecting and fusing cyber threat intelligence, producing intelligence, sharing it, hunting, and tuning sensors and analytics. <strong>Engineering and programme work</strong> is running the sensors, the platform, the SOC's own enclave, vulnerability management, attack simulation, metrics, training and process improvement. Choosing from that menu is Strategy 3.</p>
+
+                    <figure class="bs-fig">
+                        <svg viewBox="0 0 720 350" role="img" aria-label="A funnel: billions of events narrow to hundreds of alerts, then to a few incidents">
+                            <defs>
+                                <linearGradient id="f1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#39d0d8" stop-opacity="0.30"/><stop offset="1" stop-color="#39d0d8" stop-opacity="0.10"/></linearGradient>
+                                <linearGradient id="f2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#58a6ff" stop-opacity="0.28"/><stop offset="1" stop-color="#58a6ff" stop-opacity="0.10"/></linearGradient>
+                                <linearGradient id="f3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0c419" stop-opacity="0.30"/><stop offset="1" stop-color="#f0c419" stop-opacity="0.12"/></linearGradient>
+                            </defs>
+                            <polygon points="30,30 380,30 340,130 70,130" fill="url(#f1)" stroke="#2b3542"/>
+                            <polygon points="70,134 340,134 300,234 110,234" fill="url(#f2)" stroke="#2b3542"/>
+                            <polygon points="110,238 300,238 265,330 145,330" fill="url(#f3)" stroke="#2b3542"/>
+                            <text x="410" y="62" class="lbl-strong">EVENTS</text>
+                            <text x="410" y="84" class="lbl">everything that happened</text>
+                            <text x="410" y="104" class="lbl lbl-cyan">millions to billions a day</text>
+                            <text x="410" y="166" class="lbl-strong">ALERTS</text>
+                            <text x="410" y="188" class="lbl">a rule or model flagged it</text>
+                            <text x="410" y="208" class="lbl lbl-cyan">hundreds a day</text>
+                            <text x="410" y="270" class="lbl-strong">INCIDENTS</text>
+                            <text x="410" y="292" class="lbl">confirmed adverse effect</text>
+                            <text x="410" y="312" class="lbl lbl-cyan">a few a week</text>
+                        </svg>
+                        <figcaption>The whole job in one picture. An event is any observable thing that happened; an alert is a technical notification that something may be an attack; an incident is an action with an actual or potential adverse effect. Nothing narrows by itself: context, ground truth and triage are the three things that turn volume into a decision.</figcaption>
+                    </figure>
+
+                    <h3>Events, alerts, and the thing everyone forgets: context</h3>
+                    <p>A single alert, however severe it looks, is rarely enough evidence that an incident happened. The book's example is a radar station in Hawaii on 7 December 1941: the operators saw a huge return, had nothing else to compare it to, guessed it was friendly bombers, and were wrong. An alert without supporting context is that radar blip. The fix is to collect context on purpose, not just detections: what the asset does, who normally touches it, whether the behaviour fits the business, what the endpoint telemetry actually shows.</p>
+                    <p>Context has a hierarchy. Business context tells you whether a connection from another country is odd. Technical context tells you what executed on the host. Ground truth, meaning memory images and disk artifacts, is the version of events that cannot argue back. A good EDR is valuable precisely because it gives you both at once: the alert and the telemetry behind it.</p>
+
+                    <div class="bs-points">
+                        <div class="bs-point"><span class="bs-point-label">Tip-offs</span><p>Some of the best signals come from people: users, the help desk, partner SOCs, law enforcement. Build a route for each of them.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Triage</span><p>Sorting and prioritising incoming events. Measured in minutes per alert, and it is where automation earns its place first.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Automation</span><p>Enrichment, deduplication, filtering and prioritisation are mandatory at volume. Judgement is not automatable.</p></div>
+                    </div>
+
+                    <p>The book is equally clear about response. A SOC does not always act at the first sign of an intrusion, for three legitimate reasons: it wants to be sure it is not blocking something legitimate, it wants the full scope of the attack, and sometimes evidence has to be preserved properly. Every automated response is a bet that speed is worth the risk of being wrong. High-maturity SOCs stack correlation, enrichment and automation, and still keep a human on the irreversible actions.</p>
+                    <p>Two phrases from this chapter come back for the rest of the book. <strong>Left of hack</strong> is everything the adversary does before touching you: reconnaissance, capability building, scanning. <strong>Right of hack</strong> is everything after the foothold: privilege escalation, collection, exfiltration, impact. A SOC that only instruments the middle, the break-in itself, is watching one frame of a longer film. That is why the book keeps pointing at frameworks such as MITRE ATT&amp;CK, which let you describe coverage across the whole lifecycle instead of per tool.</p>
+                    <div class="bs-note"><span class="bs-note-label">The line I keep</span>Automation assists, but does not replace, the judgement of an advanced human analyst. Until someone dispositions an alert, the SOC does not actually know anything.</div>
+                    <p class="bs-src">Sources: MITRE 11 Strategies, Fundamentals and Introduction &middot; <a href="https://attack.mitre.org/" target="_blank" rel="noopener">MITRE ATT&amp;CK</a></p>
+                </section>
+
+                <section class="bs-sec" id="s1">
+                    <span class="bs-sec-num">Strategy 1</span>
+                    <h2>Know what you are protecting, and why</h2>
+                    <p>Almost no organisation exists to run a SOC. The SOC is a mission enabler, which means it cannot judge an alert without knowing what the organisation is trying to do. This chapter is about building that knowledge deliberately, as an operating asset rather than a wiki page nobody reads.</p>
+                    <p>Its model is situational awareness, borrowed from aviation. A fighter pilot reads instruments, understands what they mean together, and projects what happens next. A SOC analyst does the same with far worse instruments: hundreds of sensors, tens of thousands of assets, hundreds of possible adversaries, and data that is often incomplete. The analyst's job is not to be certain; it is to reduce ambiguity faster than the adversary can exploit it.</p>
+
+                    <figure class="bs-fig">
+                        <svg viewBox="0 0 720 300" role="img" aria-label="The OODA loop: observe, orient, decide, act, turning continuously">
+                            <circle cx="360" cy="150" r="88" fill="none" stroke="#2b3542" stroke-width="1"/>
+                            <circle cx="360" cy="150" r="88" fill="none" stroke="#39d0d8" stroke-width="1.5" class="anim-dash" opacity="0.7"/>
+                            <text x="360" y="30" text-anchor="middle" class="lbl-strong">OBSERVE</text>
+                            <text x="360" y="50" text-anchor="middle" class="lbl">sensors, logs, tip-offs</text>
+                            <text x="360" y="268" text-anchor="middle" class="lbl-strong">DECIDE</text>
+                            <text x="360" y="288" text-anchor="middle" class="lbl">escalate, contain, hunt</text>
+                            <text x="552" y="146" text-anchor="middle" class="lbl-strong">ORIENT</text>
+                            <text x="552" y="166" text-anchor="middle" class="lbl">mission and threat</text>
+                            <text x="168" y="146" text-anchor="middle" class="lbl-strong">ACT</text>
+                            <text x="168" y="166" text-anchor="middle" class="lbl">tune, detect, respond</text>
+                            <circle cx="360" cy="150" r="36" fill="#0f1620" stroke="#2b3542"/>
+                            <text x="360" y="146" text-anchor="middle" class="lbl lbl-cyan">SOC</text>
+                            <text x="360" y="164" text-anchor="middle" class="lbl">tempo</text>
+                        </svg>
+                        <figcaption>Observe, orient, decide, act, and do it again before the adversary finishes their own loop. Orientation is where a SOC wins or loses: the same observation means different things depending on mission, asset criticality and threat context.</figcaption>
+                    </figure>
+
+                    <h3>The five pillars of operating context</h3>
+                    <p>The chapter turns "know your environment" into five things a SOC can actually build, in this order of value:</p>
+                    <ul>
+                        <li><strong>Mission.</strong> What the organisation does, and which systems and data carry that mission. Not every asset matters equally, and the SOC needs the ranking from the people who own it.</li>
+                        <li><strong>Legal and regulatory environment.</strong> What the organisation is compelled to protect, report, retain or avoid monitoring. This decides what the SOC may collect and how long it may keep it.</li>
+                        <li><strong>Technical environment.</strong> The critical systems and data, and the paths between them. The book is realistic that no single team holds this picture: the SOC builds a composite inventory by partnering with IT, the business and architecture teams.</li>
+                        <li><strong>Users and behaviour.</strong> Who works here, what they normally do, what services they touch. Baselines here are what make a user anomaly mean anything.</li>
+                        <li><strong>The threat.</strong> Internal and external, in enough detail to prioritise: which adversaries care about this sector, and what they do.</li>
+                    </ul>
+
+                    <figure class="bs-fig">
+                        <svg viewBox="0 0 720 300" role="img" aria-label="Five pillars of SOC operating context standing on a foundation of situational awareness">
+                            <rect x="30" y="140" width="122" height="90" rx="6" fill="#121a24" stroke="#2b3542"/>
+                            <rect x="166" y="110" width="122" height="120" rx="6" fill="#121a24" stroke="#2b3542"/>
+                            <rect x="302" y="84" width="122" height="146" rx="6" fill="#121a24" stroke="#39d0d8" stroke-opacity="0.6"/>
+                            <rect x="438" y="110" width="122" height="120" rx="6" fill="#121a24" stroke="#2b3542"/>
+                            <rect x="574" y="140" width="116" height="90" rx="6" fill="#121a24" stroke="#2b3542"/>
+                            <text x="91" y="192" text-anchor="middle" class="lbl-strong">MISSION</text>
+                            <text x="227" y="176" text-anchor="middle" class="lbl-strong">LEGAL</text>
+                            <text x="363" y="150" text-anchor="middle" class="lbl-strong">TECHNICAL</text>
+                            <text x="499" y="176" text-anchor="middle" class="lbl-strong">USERS</text>
+                            <text x="632" y="192" text-anchor="middle" class="lbl-strong">THREAT</text>
+                            <rect x="30" y="244" width="660" height="36" rx="6" fill="#0f1620" stroke="#2b3542"/>
+                            <text x="360" y="268" text-anchor="middle" class="lbl lbl-cyan">situational awareness, built over time</text>
+                        </svg>
+                        <figcaption>Five pillars, one foundation. The tallest pillar in practice is the technical environment, but it is worthless without mission context: a compromised server that carries nothing is a different decision from one that moves money.</figcaption>
+                    </figure>
+
+                    <p>Two practical warnings sit inside this chapter. The first is the asset count trap: an inventory that counts devices tells you nothing about which ones matter, and the number will be wrong within a quarter anyway. Rank by mission impact and instrument accordingly. The second is that the SOC does not have to learn everything alone or at once. Senior management, legal and IT operations each hold part of the picture. Start with mission-critical systems and data, baseline them properly, and iterate.</p>
+                    <div class="bs-note"><span class="bs-note-label">The line I keep</span>The further an analyst is separated from the assets they monitor, the less context they have about them. Proximity is a design input, not a comfort.</div>
+                    <p class="bs-src">Sources: MITRE 11 Strategies, Strategy 1 &middot; <a href="https://www.sans.org/podcasts/blueprint/11-strategies-of-a-world-class-security-operations-center-fundamentals-38" target="_blank" rel="noopener">SANS Blueprint podcast on the fundamentals</a></p>
+                </section>
+
+                <section class="bs-sec" id="s2">
+                    <span class="bs-sec-num">Strategy 2</span>
+                    <h2>Give the SOC the authority to do its job</h2>
+                    <p>The SOC defends assets it does not own. That is the whole problem this chapter solves. Everything the SOC wants to do, from deploying a sensor to blocking a host to reading someone's mailbox during an investigation, is somebody else's decision unless the organisation has written it down.</p>
+                    <p>The instrument is a charter, signed by the constituency's chief executive. Not a policy wiki, not a slide: a document that says what the SOC exists to do, what it covers, what it may do, and who it works with. The book is direct about why it matters. A SOC without one spends its energy arguing about scope and begging for cooperation, which is time not spent on defence.</p>
+                    <div class="bs-points">
+                        <div class="bs-point"><span class="bs-point-label">Function</span><p>The SOC is the operational centre and head of intrusion monitoring, defence and response for the constituency.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Scope</span><p>The organisations, systems, data and users it defends, described broadly enough to survive next year's technology.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Authorities</span><p>Deploy monitoring, scan proactively and reactively, apply countermeasures, handle and retain artifacts, engage third parties.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Partnerships</span><p>Who the SOC must coordinate with, and what those parties owe it in return.</p></div>
+                    </div>
+                    <p>The charter is only half of it. A SOC is enabled or strangled by a raft of ordinary policies around it: acceptable use, monitoring notice, data classification and handling, retention, access control, incident reporting. The chapter's practical advice is to review the policies that touch the SOC's work and fix the ones that block it, rather than discovering them mid-incident.</p>
+                    <p>Where the SOC sits in the org chart matters just as much, because authority is inherited as well as written. Most SOCs report under the CIO or CISO. Others sit under the COO, a CSO, IT operations, or inside a business unit. Each placement changes whose priorities the SOC can serve, how fast it can act, and how independent its judgement looks from the outside. The book does not crown a winner; it asks you to pick the placement that matches how decisions actually get made where you work.</p>
+                    <div class="bs-note"><span class="bs-note-label">The line I keep</span>Written authority is not bureaucracy. It is the difference between a SOC that can act at 3 a.m. and one that opens a ticket at 3 a.m.</div>
+                    <p class="bs-src">Sources: MITRE 11 Strategies, Strategy 2</p>
+                </section>
+
+                <section class="bs-sec" id="s3">
+                    <span class="bs-sec-num">Strategy 3</span>
+                    <h2>Build a structure that matches the organisation</h2>
+                    <p>There is no correct SOC org chart, only a correct fit. The chapter starts from four drivers: the mission and business served, the risk posture, the constituency itself, and the services the SOC has been asked to deliver. Everything else follows from those.</p>
+                    <p>Risk posture does a lot of work here. Every organisation is a target, if only because it runs something vulnerable. But an organisation holding payment data, health records, intellectual property or classified material needs a formal SOC regardless of size, and probably needs redundancy and continuity planning too. A small internal IT team wearing security hats can be the right answer for a small, low-risk constituency; it is the wrong answer for a bank.</p>
+
+                    <figure class="bs-fig">
+                        <svg viewBox="0 0 720 380" role="img" aria-label="Nine SOC organisational models, from ad hoc response to a national SOC or a managed provider">
+                            <line x1="26" y1="30" x2="26" y2="350" stroke="#2b3542" stroke-width="2"/>
+                            <circle cx="26" cy="30" r="4" fill="#39d0d8"/>
+                            <circle cx="26" cy="70" r="4" fill="#39d0d8"/>
+                            <circle cx="26" cy="110" r="4" fill="#39d0d8"/>
+                            <circle cx="26" cy="150" r="4" fill="#58a6ff"/>
+                            <circle cx="26" cy="190" r="4" fill="#58a6ff"/>
+                            <circle cx="26" cy="230" r="4" fill="#58a6ff"/>
+                            <circle cx="26" cy="270" r="4" fill="#f0c419"/>
+                            <circle cx="26" cy="310" r="4" fill="#f0c419"/>
+                            <circle cx="26" cy="350" r="4" fill="#8b949e"/>
+                            <g class="lbl">
+                                <text x="48" y="34">ad hoc response</text><text x="250" y="34" class="lbl-sm">someone reacts when something happens</text>
+                                <text x="48" y="74">security as an extra duty</text><text x="250" y="74" class="lbl-sm">IT staff covering security on the side</text>
+                                <text x="48" y="114">distributed</text><text x="250" y="114" class="lbl-sm">analysts spread across sites, one mission</text>
+                                <text x="48" y="154">centralised</text><text x="250" y="154" class="lbl-sm">one team, one queue, one set of tools</text>
+                                <text x="48" y="194">federated</text><text x="250" y="194" class="lbl-sm">central direction, local execution</text>
+                                <text x="48" y="234">coordinating</text><text x="250" y="234" class="lbl-sm">sets standards and shares for other SOCs</text>
+                                <text x="48" y="274">hierarchical</text><text x="250" y="274" class="lbl-sm">tiers of SOCs serving a large constituency</text>
+                                <text x="48" y="314">national</text><text x="250" y="314" class="lbl-sm">country-scale coordination and response</text>
+                                <text x="48" y="354">managed provider</text><text x="250" y="354" class="lbl-sm">SOC services delivered by a third party</text>
+                            </g>
+                        </svg>
+                        <figcaption>Nine shapes a SOC can take, roughly from least to most formal. Most organisations move downward as they mature: ad hoc response becomes an extra duty, then a distributed group, then a centralised team, then something federated or hierarchical when the constituency grows past what one team can hold.</figcaption>
+                    </figure>
+
+                    <h3>Inside the SOC</h3>
+                    <p>A small SOC, roughly five to twenty people, usually runs three sections: incident analysis and response, tools and engineering, and leadership, with vulnerability management if it lands in the SOC. That is the core, and it is enough to start. A large SOC splits further, and the chapter's strongest opinion is about engineering: keep it inside the SOC, close to operations, with both reporting to the same leader and a lightweight path for operational improvements. When engineering lives elsewhere, analysts end up building workarounds, requirements drift, and the tooling serves everyone except the people using it.</p>
+                    <p>Then there is the tiering argument. Tier 1 triages, tier 2 investigates, tier 3 hunts and does the deep work. The book does not declare tiering dead, but it is honest about the trade: tiering gives new analysts structure and a clear ladder, and it also creates handoffs, context loss and a class of work nobody enjoys. A tierless model can work when staff are strong, playbooks are real, and senior analysts stay available to review. Either way, the tests are the same: every alert gets triaged, inside the triage service level, usually under an hour; every alert gets real investigation; and nobody's metrics get gamed by closing alerts fast.</p>
+
+                    <figure class="bs-fig">
+                        <svg viewBox="0 0 720 260" role="img" aria-label="Tiered triage flow from tier one to tier two to tier three, with a dashed tierless alternative">
+                            <rect x="24" y="50" width="196" height="96" rx="8" fill="#121a24" stroke="#2b3542"/>
+                            <rect x="262" y="50" width="196" height="96" rx="8" fill="#121a24" stroke="#2b3542"/>
+                            <rect x="500" y="50" width="196" height="96" rx="8" fill="#121a24" stroke="#2b3542"/>
+                            <text x="122" y="82" text-anchor="middle" class="lbl-strong">TIER 1</text>
+                            <text x="122" y="104" text-anchor="middle" class="lbl">triage, enrich, close</text>
+                            <text x="122" y="126" text-anchor="middle" class="lbl lbl-cyan">minutes per alert</text>
+                            <text x="360" y="82" text-anchor="middle" class="lbl-strong">TIER 2</text>
+                            <text x="360" y="104" text-anchor="middle" class="lbl">investigate, scope</text>
+                            <text x="360" y="126" text-anchor="middle" class="lbl lbl-cyan">hours to days</text>
+                            <text x="598" y="82" text-anchor="middle" class="lbl-strong">TIER 3</text>
+                            <text x="598" y="104" text-anchor="middle" class="lbl">hunt, forensics, tune</text>
+                            <text x="598" y="126" text-anchor="middle" class="lbl lbl-cyan">days, proactive</text>
+                            <path d="M222 98 L258 98" stroke="#39d0d8" stroke-width="1.5"/><polygon points="258,98 250,94 250,102" fill="#39d0d8"/>
+                            <path d="M460 98 L496 98" stroke="#39d0d8" stroke-width="1.5"/><polygon points="496,98 488,94 488,102" fill="#39d0d8"/>
+                            <path d="M122 150 C 122 208, 598 208, 598 150" fill="none" stroke="#8b949e" stroke-dasharray="4 5" class="anim-dash"/>
+                            <text x="360" y="232" text-anchor="middle" class="lbl">tierless: the same analyst carries it end to end</text>
+                        </svg>
+                        <figcaption>Two ways to move the same work. Tiering buys throughput and a training ladder at the cost of handoffs; tierless buys context at the cost of load balancing. The book asks which one lets you triage everything in time without pretending every alert deserved equal effort.</figcaption>
+                    </figure>
+
+                    <h3>Services, sourcing and hours</h3>
+                    <p>Which services the SOC offers should follow risk posture and mission, not ambition. Vulnerability management and penetration testing are the classic arguments: they have to happen somewhere, and whether they belong in the SOC depends on the enterprise. Some functions, like insider threat or supply chain risk, may need SOC analysis support without sitting inside the SOC.</p>
+                    <p>Then three decisions the chapter refuses to make for you. <strong>Insource or outsource:</strong> managed security service providers are common for smaller constituencies and for functions performed rarely, but outsourcing a function does not outsource the accountability. <strong>24x7 or not:</strong> not all or nothing. Extended hours, staffing only some functions around the clock, or outsourcing the night are all legitimate shapes. <strong>Where:</strong> the SOC tends to mirror its constituency, and it must be able to keep operating through a disaster. Distributed and follow-the-sun staffing work, provided management keeps distributed staff working as one team.</p>
+                    <div class="bs-note"><span class="bs-note-label">The line I keep</span>Structure is not a diagram. It is who answers at 3 a.m., who owns the tool, and who is allowed to say no.</div>
+                    <p class="bs-src">Sources: MITRE 11 Strategies, Strategy 3</p>
+                </section>
+
+                <section class="bs-sec" id="s4">
+                    <span class="bs-sec-num">Strategy 4</span>
+                    <h2>Hire and grow quality staff</h2>
+                    <p>Staffing is the biggest constraint on most SOCs and the least reducible. The chapter's opening advice is about hiring filters: passion for the work predicts success better than a certificate list. Look for the T-shaped person, broad literacy across IT and security with real depth in one area, and for experienced candidates who visibly teach others. Leaders need security operations grounding, but at scale they need business and communication skill just as much.</p>
+                    <p>Hiring alone will not fill a SOC, because the market does not have enough people. So the chapter pushes internal growth: a pipeline, cross-training, role rotation, external training, and deliberate career paths. Then it says the part organisations skip: retention is a security control. People stay for fair pay, visible progression, automation that removes drudgery, new capability to work on, a culture where information moves freely, and a team where they belong.</p>
+                    <div class="bs-points">
+                        <div class="bs-point"><span class="bs-point-label">Plan for turnover</span><p>Capture institutional knowledge before people leave. Write the playbook while the person who knows is still there.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Balance</span><p>Repeatable process keeps quality steady; analysts still need room to think. Too much of either one fails.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Don't force "up or out"</span><p>A great tier 1 analyst who wants to stay is an asset, not a problem.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Leads per shift</span><p>Past a handful of people, add leads. On 24x7, every shift needs someone accountable.</p></div>
+                    </div>
+                    <h3>How many analysts is that, really</h3>
+                    <p>The book refuses to hand out a magic ratio, and instead names the driver for each function, which is more useful. Alert monitoring scales with alert volume and how much automation handles before a human sees it. Investigation and response scale with how many alerts become cases, and how fast an analyst can turn a case over given their skill and tools. Threat intelligence and hunting are open-ended and scale with risk appetite and budget. Sensor engineering scales with the number of sensor types, covered nodes, and whether the platforms can be managed centrally or force someone to swivel between consoles. Put together, those drivers tell you where your next hire goes; a ratio copied from a conference talk tells you nothing.</p>
+                    <div class="bs-note"><span class="bs-note-label">The line I keep</span>Automation is a staffing strategy. Every hour of analyst time you remove from repetitive work is an hour you can spend on the work that needs judgement.</div>
+                    <p class="bs-src">Sources: MITRE 11 Strategies, Strategy 4</p>
+                </section>
+
+                <section class="bs-sec" id="s5">
+                    <span class="bs-sec-num">Strategy 5</span>
+                    <h2>Prioritise incident response</h2>
+                    <p>Everything else in a SOC exists so that incident response works. The chapter treats it as a discipline with a lifecycle, not a heroic scramble: define the incident categories that apply to your organisation, define the steps and escalation paths, and write them into standard operating procedures and playbooks that get updated after every real incident.</p>
+
+                    <figure class="bs-fig">
+                        <svg viewBox="0 0 720 260" role="img" aria-label="Incident response lifecycle: prepare, detect and analyse, contain eradicate recover, post-incident lessons, feeding back into preparation">
+                            <rect x="18" y="50" width="160" height="100" rx="8" fill="#121a24" stroke="#2b3542"/>
+                            <rect x="190" y="50" width="160" height="100" rx="8" fill="#121a24" stroke="#2b3542"/>
+                            <rect x="362" y="50" width="160" height="100" rx="8" fill="#121a24" stroke="#2b3542"/>
+                            <rect x="534" y="50" width="168" height="100" rx="8" fill="#121a24" stroke="#39d0d8" stroke-opacity="0.55"/>
+                            <text x="98" y="80" text-anchor="middle" class="lbl-strong">PREPARE</text>
+                            <text x="98" y="102" text-anchor="middle" class="lbl">categories</text>
+                            <text x="98" y="120" text-anchor="middle" class="lbl">playbooks</text>
+                            <text x="270" y="80" text-anchor="middle" class="lbl-strong">DETECT</text>
+                            <text x="270" y="102" text-anchor="middle" class="lbl">triage, validate</text>
+                            <text x="270" y="120" text-anchor="middle" class="lbl">validate, scope</text>
+                            <text x="442" y="80" text-anchor="middle" class="lbl-strong">CONTAIN</text>
+                            <text x="442" y="102" text-anchor="middle" class="lbl">eradicate</text>
+                            <text x="442" y="120" text-anchor="middle" class="lbl">recover</text>
+                            <text x="618" y="80" text-anchor="middle" class="lbl-strong">LEARN</text>
+                            <text x="618" y="102" text-anchor="middle" class="lbl">review</text>
+                            <text x="618" y="120" text-anchor="middle" class="lbl">improve</text>
+                            <path d="M178 100 L188 100" stroke="#39d0d8" stroke-width="1.5"/><polygon points="188,100 181,96 181,104" fill="#39d0d8"/>
+                            <path d="M350 100 L360 100" stroke="#39d0d8" stroke-width="1.5"/><polygon points="360,100 353,96 353,104" fill="#39d0d8"/>
+                            <path d="M522 100 L532 100" stroke="#39d0d8" stroke-width="1.5"/><polygon points="532,100 525,96 525,104" fill="#39d0d8"/>
+                            <path d="M618 152 C 618 212, 98 212, 98 154" fill="none" stroke="#8b949e" stroke-dasharray="4 5" class="anim-dash"/>
+                            <text x="360" y="238" text-anchor="middle" class="lbl">every incident makes the next one cheaper</text>
+                        </svg>
+                        <figcaption>The loop that matters. Preparation sets the categories and the playbooks; detection and analysis turn an alert into a scoped case; containment removes the adversary without destroying the evidence; and the post-incident review is where the SOC actually improves.</figcaption>
+                    </figure>
+
+                    <p>The chapter is careful about the tension inside triage. Analysts need enough structure that outcomes are consistent, timely and free of bias, and enough freedom to act on experience. Both failure modes are named: the analyst who escalates everything, and the analyst who closes everything. Detection accuracy, meaning the true-positive ratio of a detection, is the thing to watch over time rather than per alert.</p>
+                    <p>Then the hardest judgement in the book: when to act. Responding early limits damage but can tip off the adversary and destroy your chance to learn scope. Waiting gives you the full picture but costs you. The chapter's framing is a balance between knowledge of the threat, the risk to the mission, the need to limit damage, the need to understand intent, the search for patient zero in severe cases, and finite resources on both sides. In an ideal world you map the whole kill chain and the ATT&amp;CK techniques in play; in reality you act on incomplete data, and experience is what closes the gap.</p>
+                    <h3>Three environments that break the standard playbook</h3>
+                    <ul>
+                        <li><strong>Cloud.</strong> Response is shared with the provider. Who can isolate a workload, who holds the logs, and how fast they hand them over has to be agreed before an incident, not during one.</li>
+                        <li><strong>Mobile.</strong> The organisational boundary moves with the device. Investigations lean on call detail records, location and application data, and on remote wipe or container removal instead of pulling a disk.</li>
+                        <li><strong>Operational technology.</strong> Safety comes first. Response usually happens physically, not remotely, because a remote action on an OT device can cause an outage or worse. Eradication options depend on whether a spare exists, and the OT owners decide timelines.</li>
+                    </ul>
+                    <div class="bs-note"><span class="bs-note-label">The line I keep</span>Never respond just to be seen responding. An action without evidence behind it is how a SOC creates its next incident.</div>
+                    <p class="bs-src">Sources: MITRE 11 Strategies, Strategy 5 &middot; <a href="https://csrc.nist.gov/pubs/sp/800/61/r2/final" target="_blank" rel="noopener">NIST SP 800-61r2, incident handling guide</a></p>
+                </section>
+
+                <section class="bs-sec" id="s6">
+                    <span class="bs-sec-num">Strategy 6</span>
+                    <h2>Illuminate adversaries with threat intelligence</h2>
+                    <p>An IP address is not threat intelligence. This chapter spends its first pages on that distinction, because most organisations drown in feeds before they understand a single adversary. Intelligence is data that has been collected, processed, organised and interpreted into something that speaks to an adversary's capability, opportunity, intent or action, for a specific decision. Strip the context out and you are back to a list of indicators.</p>
+                    <p>Good intelligence has four qualities the book uses as a filter: it is actionable, meaning you know what to do with it; timely, meaning it is still true; relevant, meaning it applies to your constituency; and accurate, meaning it describes what actually happened. Most feeds fail at least two.</p>
+
+                    <figure class="bs-fig">
+                        <svg viewBox="0 0 720 330" role="img" aria-label="Three inputs feeding actionable intelligence: adversary information, technical environment, relevancy">
+                            <circle cx="360" cy="165" r="64" fill="#0f1620" stroke="#39d0d8"/>
+                            <text x="360" y="158" text-anchor="middle" class="lbl-strong">ACTIONABLE</text>
+                            <text x="360" y="178" text-anchor="middle" class="lbl">intelligence</text>
+                            <circle cx="150" cy="72" r="58" fill="#121a24" stroke="#2b3542"/>
+                            <circle cx="570" cy="72" r="58" fill="#121a24" stroke="#2b3542"/>
+                            <circle cx="360" cy="282" r="44" fill="#121a24" stroke="#2b3542"/>
+                            <text x="150" y="66" text-anchor="middle" class="lbl-strong">ADVERSARY</text>
+                            <text x="150" y="86" text-anchor="middle" class="lbl-sm">actors, TTPs</text>
+                            <text x="570" y="66" text-anchor="middle" class="lbl-strong">TELEMETRY</text>
+                            <text x="570" y="86" text-anchor="middle" class="lbl-sm">what you can observe</text>
+                            <text x="360" y="278" text-anchor="middle" class="lbl-strong">RELEVANCY</text>
+                            <text x="360" y="296" text-anchor="middle" class="lbl-sm">what you protect</text>
+                            <path d="M196 100 L308 130" stroke="#2b3542" stroke-width="1"/>
+                            <path d="M524 100 L412 130" stroke="#2b3542" stroke-width="1"/>
+                            <path d="M360 236 L360 200" stroke="#2b3542" stroke-width="1"/>
+                        </svg>
+                        <figcaption>Intelligence becomes actionable at the intersection of three things: what the adversary does, what your environment can actually observe, and what matters to your organisation. A feed that only supplies the first is a news subscription.</figcaption>
+                    </figure>
+
+                    <p>Intelligence works at three levels, and mixing them up is a common failure. Strategic intelligence informs executives about risk and investment. Operational intelligence describes campaigns and actors against your sector. Tactical intelligence is the technical detail that ends up as a detection: indicators, tooling, infrastructure. The same report can serve all three if it is written for the right reader.</p>
+                    <p>Attribution gets a realistic treatment. You do not need certainty to act; you need association. Enough confidence to say "this looks like the same tooling we saw in March" is operationally useful even when you cannot name the actor. Frameworks help here: MITRE ATT&amp;CK for behaviour, the Cyber Kill Chain for stages, and the Diamond Model for the relationship between adversary, capability, infrastructure and victim.</p>
+                    <p>On tools, the chapter is cautious about the threat intelligence platform. A TIP becomes central to analyst workflow fast, so it should be chosen with the same care as a SIEM, and only once you are actually synthesising multiple sources or producing your own intelligence. Output ranges from a daily brief to an annual summary, and the analyst who produces it is usually the right person to lead external sharing.</p>
+                    <div class="bs-note"><span class="bs-note-label">The line I keep</span>Intelligence is a decision-support product. If nobody changed a decision because of it, it was data.</div>
+                    <p class="bs-src">Sources: MITRE 11 Strategies, Strategy 6 &middot; <a href="https://attack.mitre.org/" target="_blank" rel="noopener">ATT&amp;CK</a> &middot; <a href="https://www.lockheedmartin.com/en-us/capabilities/cyber/cyber-kill-chain.html" target="_blank" rel="noopener">Cyber Kill Chain</a></p>
+                </section>
+
+                <section class="bs-sec" id="s7">
+                    <span class="bs-sec-num">Strategy 7</span>
+                    <h2>Select and collect the right data</h2>
+                    <p>Every SOC has this argument. Collect everything and drown, or collect too little and miss the intrusion. The chapter refuses both extremes and reframes the question: what decisions will this data support? Start from the mission drivers and the threats that matter, build use cases, and let those choose the data, instead of buying storage and hoping.</p>
+                    <p>Before collection comes permission. Every feed needs authorities and agreements: what may be collected, from whom, how long it is kept, who may read it. Then the unglamorous costs: transport, storage, and the people who keep feeds alive. Data feeds break constantly, and the book treats feed health as a permanent operational task, not a one-time setup.</p>
+
+                    <figure class="bs-fig">
+                        <svg viewBox="0 0 720 300" role="img" aria-label="Three levels of network record: flow records, layer seven metadata, and full packet capture, with rising cost and detail">
+                            <rect x="30" y="180" width="190" height="70" rx="6" fill="#121a24" stroke="#2b3542"/>
+                            <rect x="260" y="120" width="190" height="130" rx="6" fill="#121a24" stroke="#2b3542"/>
+                            <rect x="490" y="60" width="200" height="190" rx="6" fill="#121a24" stroke="#39d0d8" stroke-opacity="0.5"/>
+                            <text x="125" y="206" text-anchor="middle" class="lbl-strong">NETFLOW</text>
+                            <text x="125" y="228" text-anchor="middle" class="lbl">who talked to whom</text>
+                            <text x="355" y="152" text-anchor="middle" class="lbl-strong">L7 METADATA</text>
+                            <text x="355" y="174" text-anchor="middle" class="lbl">protocol and request</text>
+                            <text x="355" y="194" text-anchor="middle" class="lbl">file, domain, method</text>
+                            <text x="590" y="96" text-anchor="middle" class="lbl-strong">FULL PCAP</text>
+                            <text x="590" y="118" text-anchor="middle" class="lbl">every byte</text>
+                            <text x="590" y="138" text-anchor="middle" class="lbl">replayable, expensive</text>
+                            <path d="M30 272 L690 272" stroke="#2b3542"/>
+                            <text x="30" y="292" class="lbl-sm">low cost, low detail</text>
+                            <text x="690" y="292" text-anchor="end" class="lbl-sm">high cost, high detail</text>
+                        </svg>
+                        <figcaption>The network record ladder. Flow data answers who talked to whom; layer seven metadata answers what they did; full packet capture lets you replay it. The book's position is that sustained full PCAP on busy links is usually unnecessary once you have good metadata and host telemetry, and that encryption keeps eroding the value of network monitoring anyway.</figcaption>
+                    </figure>
+
+                    <h3>Host versus network</h3>
+                    <p>The clearest opinion in the chapter: endpoint data is generally more informative than network data for both detecting and confirming an intrusion. A host tells you the process, its parent, its command line, the file it dropped, the connection it made. The network tells you that something talked to something. That is why EDR moved to the centre of SOC instrumentation, and why the book's second edition downgraded standalone network IDS and packet capture relative to host sensors, log collection and cloud monitoring.</p>
+                    <p>That does not make network monitoring useless. In an enclave with no other visibility it is often the cheapest way to see anything, and it still catches command-and-control, lateral movement and exfiltration patterns. The judgement is about where to spend the next dollar, and about the fact that most traffic is now encrypted.</p>
+                    <div class="bs-points">
+                        <div class="bs-point"><span class="bs-point-label">Tune up from zero</span><p>Add sources as use cases demand them. Slow, cheap, and usually where a new SOC should start.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Tune down from everything</span><p>Collect broadly, then cut what proves useless. Fast visibility, expensive, and it needs discipline or the noise wins.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Hybrid</span><p>Filter and summarise at the edge, ship the important parts, keep the rest locally for a short window.</p></div>
+                    </div>
+                    <p>Detection itself comes in three dimensions worth keeping straight: behaviour-based versus knowledge-based, host versus network source, and active versus passive response. Most SOC arguments about "the right tool" are really arguments about which corner of that cube matters for the threat in front of them.</p>
+                    <p>The rest of the chapter extends the same reasoning into cloud, zero trust and OT. In cloud, the provider's native controls often replace the appliance you would have bought, and network sensing needs a virtual tap. In zero trust, identity and authorisation logs carry weight that network position used to. In OT, the protocols are different, the safety stakes are higher, and passive monitoring is usually the only acceptable option.</p>
+                    <div class="bs-note"><span class="bs-note-label">The line I keep</span>Too much data does not make a SOC safer. It makes the one alert that mattered harder to find.</div>
+                    <p class="bs-src">Sources: MITRE 11 Strategies, Strategy 7 &middot; <a href="https://corelight.com/blog/do-you-know-your-nsm-data-types" target="_blank" rel="noopener">Corelight on NSM data types</a> &middot; <a href="https://zeek.org/2021/12/zeek-in-action-video-11-examining-the-four-types-of-network-security-monitoring-data/" target="_blank" rel="noopener">Zeek in Action: the four types of NSM data</a></p>
+                </section>
+
+                <section class="bs-sec" id="s8">
+                    <span class="bs-sec-num">Strategy 8</span>
+                    <h2>Leverage tools to support analyst workflow</h2>
+                    <p>The goal of this chapter is not a tool list. It is fewer places to look. Every additional console an analyst has to open costs seconds per alert, and those seconds are how a SOC falls behind on volume. Consolidating views, and making the remaining ones pivot into each other, is the actual strategy.</p>
+
+                    <figure class="bs-fig">
+                        <svg viewBox="0 0 720 300" role="img" aria-label="Tool stack: data sources feed a SIEM, UEBA and case management sit alongside it, SOAR automates the repeatable steps, and the analyst works from one view">
+                            <rect x="12" y="34" width="178" height="48" rx="6" fill="#121a24" stroke="#2b3542"/>
+                            <rect x="12" y="94" width="178" height="48" rx="6" fill="#121a24" stroke="#2b3542"/>
+                            <rect x="12" y="154" width="178" height="48" rx="6" fill="#121a24" stroke="#2b3542"/>
+                            <text x="101" y="56" text-anchor="middle" class="lbl">host telemetry</text>
+                            <text x="101" y="74" text-anchor="middle" class="lbl-sm">EDR: process, file, net</text>
+                            <text x="101" y="116" text-anchor="middle" class="lbl">network sensors</text>
+                            <text x="101" y="134" text-anchor="middle" class="lbl-sm">flow, metadata</text>
+                            <text x="101" y="176" text-anchor="middle" class="lbl">identity, cloud</text>
+                            <text x="101" y="194" text-anchor="middle" class="lbl-sm">auth, audit, app logs</text>
+                            <rect x="212" y="64" width="176" height="130" rx="8" fill="#101a26" stroke="#39d0d8" stroke-opacity="0.6"/>
+                            <text x="300" y="96" text-anchor="middle" class="lbl-strong">SIEM</text>
+                            <text x="300" y="118" text-anchor="middle" class="lbl">collect, normalise</text>
+                            <text x="300" y="136" text-anchor="middle" class="lbl">correlate, query</text>
+                            <text x="300" y="154" text-anchor="middle" class="lbl">detect, retain</text>
+                            <rect x="212" y="216" width="176" height="46" rx="8" fill="#121a24" stroke="#2b3542"/>
+                            <text x="300" y="244" text-anchor="middle" class="lbl">UEBA: baselines</text>
+                            <rect x="422" y="64" width="118" height="130" rx="8" fill="#121a24" stroke="#2b3542"/>
+                            <text x="481" y="102" text-anchor="middle" class="lbl-strong">CASE</text>
+                            <text x="481" y="124" text-anchor="middle" class="lbl">track</text>
+                            <text x="481" y="142" text-anchor="middle" class="lbl">hand off</text>
+                            <text x="481" y="160" text-anchor="middle" class="lbl">report</text>
+                            <rect x="422" y="216" width="118" height="46" rx="8" fill="#121a24" stroke="#2b3542"/>
+                            <text x="481" y="244" text-anchor="middle" class="lbl">SOAR</text>
+                            <rect x="572" y="64" width="120" height="198" rx="8" fill="#0f1620" stroke="#39d0d8"/>
+                            <text x="632" y="150" text-anchor="middle" class="lbl-cyan">ANALYST</text>
+                            <text x="632" y="170" text-anchor="middle" class="lbl">one view</text>
+                            <path d="M190 58 L210 96" stroke="#2b3542"/><path d="M190 118 L210 120" stroke="#2b3542"/><path d="M190 178 L210 152" stroke="#2b3542"/>
+                            <path d="M388 129 L420 129" stroke="#39d0d8" stroke-opacity="0.6"/><path d="M540 129 L570 129" stroke="#39d0d8" stroke-opacity="0.6"/>
+                        </svg>
+                        <figcaption>The stack in one picture. Data lands in the SIEM, UEBA adds the behaviour baseline the SIEM cannot infer, case management tracks the work, SOAR removes the repeatable steps, and the analyst should be able to pivot between all of it without retyping the same indicator four times.</figcaption>
+                    </figure>
+
+                    <p>The SIEM is described as a force multiplier with a catch: it moves staffing from low-value triage toward detection, enrichment and automation, but only if somebody maintains it. Feeds drift, content ages, queries get slow. A SOC should buy a SIEM when its needs exceed log management, when much of its analysis is on real-time data, when it has several feeds beyond network and host sensors, and when it has people to run it. Small or new SOCs are told, plainly, to start with EDR plus log management and grow into a SIEM.</p>
+                    <p>UEBA gets a short, sensible treatment: it finds deviations from normal for users and other entities, drawing on authentication, access control, HR data and sensors, and it works best as a mix of rules and machine learning rather than as magic. Case management is the least glamorous and most necessary piece: every SOC needs somewhere to track an incident, and the maturity of that system tends to track the maturity of the SOC. SOAR then automates the repeatable parts, with curated integrations, and deliberately does not try to be your log store.</p>
+                    <p>The chapter closes on a point that SOCs learn the hard way: your tools and data are targets. Protect the SOC enclave, control who can read the platform, monitor the SOC's own accounts, and treat cloud-hosted tooling with the same suspicion you apply to everything else. A defender whose SIEM is compromised is worse off than one with no SIEM, because everything downstream now lies.</p>
+                    <div class="bs-note"><span class="bs-note-label">The line I keep</span>A tool is only leverage if the analyst can reach it, trust it, and pivot inside it without leaving the case.</div>
+                    <p class="bs-src">Sources: MITRE 11 Strategies, Strategy 8</p>
+                </section>
+
+                <section class="bs-sec" id="s9">
+                    <span class="bs-sec-num">Strategy 9</span>
+                    <h2>Communicate clearly, collaborate often, share generously</h2>
+                    <p>This is the strategy people skip, and the one that decides whether the rest lands. A SOC that cannot explain what it does will be treated as a cost centre until the day it is blamed for something. The chapter works outward in three rings.</p>
+                    <ul>
+                        <li><strong>Inside the SOC.</strong> People know how to do their job, shift handoffs carry context instead of ticket numbers, plans are visible, problems get solved together, and feedback about tools, data and intelligence actually reaches whoever can fix them.</li>
+                        <li><strong>With the constituency.</strong> Tell people what the SOC offers, what changed, and what risk looks like in their language. Share architecture, data and process so others can build on them. Make incident reporting easy, co-create detections with system owners, and ask for feedback instead of assuming.</li>
+                        <li><strong>With the wider community.</strong> Share so others can defend themselves, learn from what they share back, and build the relationships that matter when an incident crosses an organisational boundary.</li>
+                    </ul>
+                    <p>The practical asset here is a rolodex of partners with current contacts: suppliers, cloud and service providers, tool vendors, law enforcement at every level, peer and federated SOCs, and other SOCs in the same sector. An incident is the worst possible time to discover that the number you have for your cloud provider is a support portal.</p>
+                    <div class="bs-note"><span class="bs-note-label">The line I keep</span>Sharing generously is not charity. Every indicator you publish makes the ecosystem slightly harder to operate in, including for the adversary.</div>
+                    <p class="bs-src">Sources: MITRE 11 Strategies, Strategy 9</p>
+                </section>
+
+                <section class="bs-sec" id="s10">
+                    <span class="bs-sec-num">Strategy 10</span>
+                    <h2>Measure performance to improve performance</h2>
+                    <p>A metrics programme is not a dashboard. It is a loop: business objectives, data sources and collection, synthesis, reporting, and then a decision and an action. If the loop does not end in a change, the numbers are decoration.</p>
+                    <p>The chapter splits measures by audience, which is the most useful idea in it. Some metrics exist for the SOC itself, to run the machine. Some exist to show stakeholders what they are paying for. A third group describes the constituency's security status and falls outside the SOC's own mission. Reporting all three to the same audience produces either boredom or panic.</p>
+
+                    <figure class="bs-fig">
+                        <svg viewBox="0 0 720 350" role="img" aria-label="Example SOC metrics shown as bars: tool uptime, feed health, ATT and CK coverage, true positive ratio, escalations confirmed">
+                            <g class="lbl">
+                                <text x="20" y="26">tool uptime</text>
+                                <text x="20" y="92">data feeds up</text>
+                                <text x="20" y="158">ATT&amp;CK tiles covered</text>
+                                <text x="20" y="224">true positive ratio</text>
+                                <text x="20" y="290">escalations confirmed</text>
+                            </g>
+                            <g class="lbl lbl-cyan" text-anchor="end">
+                                <text x="700" y="26">99.5%</text>
+                                <text x="700" y="92">98%</text>
+                                <text x="700" y="158">25%</text>
+                                <text x="700" y="224">50%</text>
+                                <text x="700" y="290">25%</text>
+                            </g>
+                            <rect x="20" y="36" width="680" height="18" rx="4" fill="#121a24" stroke="#2b3542"/>
+                            <rect x="20" y="102" width="680" height="18" rx="4" fill="#121a24" stroke="#2b3542"/>
+                            <rect x="20" y="168" width="680" height="18" rx="4" fill="#121a24" stroke="#2b3542"/>
+                            <rect x="20" y="234" width="680" height="18" rx="4" fill="#121a24" stroke="#2b3542"/>
+                            <rect x="20" y="300" width="680" height="18" rx="4" fill="#121a24" stroke="#2b3542"/>
+                            <rect x="20" y="36" width="677" height="18" rx="4" fill="#39d0d8" opacity="0.65" class="anim-grow"/>
+                            <rect x="20" y="102" width="666" height="18" rx="4" fill="#39d0d8" opacity="0.6" class="anim-grow"/>
+                            <rect x="20" y="168" width="170" height="18" rx="4" fill="#58a6ff" opacity="0.65" class="anim-grow"/>
+                            <rect x="20" y="234" width="340" height="18" rx="4" fill="#58a6ff" opacity="0.6" class="anim-grow"/>
+                            <rect x="20" y="300" width="170" height="18" rx="4" fill="#f0c419" opacity="0.6" class="anim-grow"/>
+                        </svg>
+                        <figcaption>Illustrative targets, not universal truths. The book is explicit that these numbers are examples, that not every metric fits every SOC, and that any measure you publish will pull attention toward itself, so it had better be the behaviour you want.</figcaption>
+                    </figure>
+
+                    <p>The internal measures are about the machine: platform uptime, percentage of feeds and sensors up, latency from source to ingest and ingest to storage, detection coverage against ATT&amp;CK techniques of interest, the true-positive ratio of detections, how many new detections reach production, how many alerts get escalated and confirmed, how many never get looked at. External measures describe readiness and value to the organisation. The third group is the wider security picture the SOC happens to see.</p>
+                    <p>Three cautions save a metrics programme from itself. Use medians and percentiles, because one outlier destroys an average and hides the story. Expect gaming, and add compensating quality checks wherever speed or volume is measured. And remember that not all measures are positive: the wrong metric changes behaviour for the worse, and everyone will optimise whatever you put on the wall.</p>
+                    <div class="bs-note"><span class="bs-note-label">The line I keep</span>Trend beats absolute value. A SOC improving every month at 60% is healthier than one sitting still at 90%.</div>
+                    <p class="bs-src">Sources: MITRE 11 Strategies, Strategy 10</p>
+                </section>
+
+                <section class="bs-sec" id="s11">
+                    <span class="bs-sec-num">Strategy 11</span>
+                    <h2>Turn up the volume by expanding SOC functionality</h2>
+                    <p>Once incident response is mature, the SOC can add capabilities that find what routine monitoring misses. The book puts a condition on this: expand after IR works, not instead of it. Each addition below is a different way of looking for the adversary rather than waiting for an alert.</p>
+
+                    <figure class="bs-fig">
+                        <svg viewBox="0 0 720 330" role="img" aria-label="A SOC hub with seven expansion capabilities around it">
+                            <circle cx="360" cy="165" r="56" fill="#0f1620" stroke="#39d0d8"/>
+                            <text x="360" y="160" text-anchor="middle" class="lbl-cyan">SOC</text>
+                            <text x="360" y="180" text-anchor="middle" class="lbl">core IR</text>
+                            <rect x="20" y="40" width="160" height="42" rx="6" fill="#121a24" stroke="#2b3542"/>
+                            <text x="100" y="66" text-anchor="middle" class="lbl">threat hunting</text>
+                            <rect x="540" y="40" width="160" height="42" rx="6" fill="#121a24" stroke="#2b3542"/>
+                            <text x="620" y="66" text-anchor="middle" class="lbl">red teaming</text>
+                            <rect x="20" y="144" width="160" height="42" rx="6" fill="#121a24" stroke="#2b3542"/>
+                            <text x="100" y="170" text-anchor="middle" class="lbl">purple teaming</text>
+                            <rect x="540" y="144" width="160" height="42" rx="6" fill="#121a24" stroke="#2b3542"/>
+                            <text x="620" y="170" text-anchor="middle" class="lbl">attack simulation</text>
+                            <rect x="20" y="248" width="160" height="42" rx="6" fill="#121a24" stroke="#2b3542"/>
+                            <text x="100" y="274" text-anchor="middle" class="lbl">deception</text>
+                            <rect x="540" y="248" width="160" height="42" rx="6" fill="#121a24" stroke="#2b3542"/>
+                            <text x="620" y="274" text-anchor="middle" class="lbl">malware analysis</text>
+                            <rect x="272" y="276" width="176" height="42" rx="6" fill="#121a24" stroke="#2b3542"/>
+                            <text x="360" y="302" text-anchor="middle" class="lbl">forensics, tabletops</text>
+                            <g stroke="#2b3542">
+                                <line x1="180" y1="61" x2="308" y2="132"/><line x1="540" y1="61" x2="412" y2="132"/>
+                                <line x1="180" y1="165" x2="304" y2="165"/><line x1="540" y1="165" x2="416" y2="165"/>
+                                <line x1="180" y1="269" x2="308" y2="198"/><line x1="540" y1="269" x2="412" y2="198"/>
+                                <line x1="360" y1="276" x2="360" y2="221"/>
+                            </g>
+                        </svg>
+                        <figcaption>Seven ways to widen the net. Hunting is the one the book treats as core rather than optional; the rest depend on appetite, budget and whether the SOC can absorb what they find.</figcaption>
+                    </figure>
+
+                    <p><strong>Threat hunting</strong> is hypothesis-driven work outside the alert queue: assume the adversary is already inside, then go looking with data rather than waiting. Done well it brings structure and repeatability to the search, and it is the single best way to find an adversary that your detections were never built for. <strong>Red teaming</strong> uses real adversary tactics against you to test people, process and technology. <strong>Purple teaming</strong> is the part that actually improves the SOC: red and blue working together, iteratively, so each attack produces a detection and each detection gets tested.</p>
+                    <p><strong>Breach and attack simulation</strong> automates the same idea at scale, exercising controls repeatably and measurably. <strong>Deception</strong> changes the economics: fake assets, fake data and honeytokens that no legitimate user should ever touch, which turns an adversary's discovery into your alert. <strong>Malware analysis</strong> answers what a sample does and why it exists, which feeds both detection and response. <strong>Digital forensics</strong> is the rigorous, repeatable examination of evidence across memory, disk, mobile and network, and it is what turns an incident into a case you can defend. <strong>Tabletop exercises</strong> rehearse the roles and decisions on paper, cheaply, before they are tested for real, and their most common finding is a gap in roles and process rather than technology.</p>
+                    <div class="bs-note"><span class="bs-note-label">The line I keep</span>Expansion is not maturity. Adding hunting to a SOC that cannot triage is just a second way to be behind.</div>
+                    <p class="bs-src">Sources: MITRE 11 Strategies, Strategy 11 &middot; <a href="https://www.youtube.com/watch?v=Y__3oSYJ1dc" target="_blank" rel="noopener">Carson Zimmerman on building a SOC</a></p>
+                </section>
+
+                <section class="bs-sec" id="roadmap">
+                    <span class="bs-sec-num">Appendix B</span>
+                    <h2>Building one from nothing: the eighteen month shape</h2>
+                    <p>The appendix is the part I reread most, because it turns eleven strategies into a schedule. It assumes a steering committee, a charter, a budget and a constituency, and it sets the expected outcome for each phase.</p>
+                    <div class="bs-road">
+                        <div class="bs-road-item">
+                            <span class="bs-road-when">0 - 6 months</span>
+                            <p>Form the steering committee and set expectations. Define the constituency, get executive support, agree the major design decisions, and put a mission scope in writing. Survey what already exists so you can absorb it instead of duplicating it. Secure a rough budget, and start hiring the lead analysts and engineers who will build the thing. Decide whether the SOC has a physical operations floor.</p>
+                        </div>
+                        <div class="bs-road-item">
+                            <span class="bs-road-when">6 - 12 months</span>
+                            <p>Write the concept of operations and the initial org chart. Hire toward half your target headcount. Stand up a pilot monitoring capability on systems you already understand, acquire the first SIEM or log platform, build out the SOC enclave, and get a ticketing system in place before the first alert arrives. Start quality control on everything that leaves the SOC from day one.</p>
+                        </div>
+                        <div class="bs-road-item">
+                            <span class="bs-road-when">12 - 18 months</span>
+                            <p>Finish hiring toward ninety percent. Turn the monitoring framework into real operations, write the SOPs and the knowledge base, push lower-level authorities through, and start fusing threat intelligence into monitoring. Build the partner rolodex, deploy production sensors more widely, and start a metrics programme.</p>
+                        </div>
+                        <div class="bs-road-item">
+                            <span class="bs-road-when">18 months and beyond</span>
+                            <p>Reach full operating capability: routine process for the core functions and the common incident types, expanded hours or 24x7 if the mission needs it, retention practices that keep good people, demonstrable value to the constituency, wider monitoring coverage, and automation layered on top of triage and analysis.</p>
+                        </div>
+                    </div>
+                    <p>Two other appendices are worth keeping as checklists. One lists the documentation a SOC should maintain: programme documents like the charter, concept of operations, budget and staffing plans, and service catalogues; operational documents like playbooks, escalation paths, shift handover and incident reports; and engineering documents like architecture, sensor inventories, configuration baselines and change records. The other lists what an analyst should have within reach: communications, the data and tools for the job, and the reference material that stops them guessing.</p>
+                    <div class="bs-note"><span class="bs-note-label">The line I keep</span>A SOC is not finished at go-live. The first eighteen months are the part where it becomes real, and the appendix is honest that most of the work is hiring, process and trust.</div>
+                    <p class="bs-src">Sources: MITRE 11 Strategies, Appendices B, C and D</p>
+                </section>
+
+                <section class="bs-sec" id="map">
+                    <span class="bs-sec-num">The whole book on one page</span>
+                    <h2>Eleven strategies, eleven decisions</h2>
+                    <p>If I only had one page to keep, it would be this one. Each strategy answers a single question, and the question is the part worth remembering.</p>
+                    <table class="bs-map">
+                        <thead>
+                            <tr><th>#</th><th>Strategy</th><th>The decision it settles</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>0</td><td>Fundamentals</td><td>What a SOC is, what it is not, and what it owes its constituency.</td></tr>
+                            <tr><td>1</td><td>Know what you protect</td><td>Which systems and data carry the mission, and what normal looks like around them.</td></tr>
+                            <tr><td>2</td><td>Give the SOC authority</td><td>What the SOC may do, in writing, and who signs it.</td></tr>
+                            <tr><td>3</td><td>Build the structure</td><td>Which services, which org shape, tiered or tierless, in-house or outsourced, which hours.</td></tr>
+                            <tr><td>4</td><td>Hire and grow staff</td><td>Who to hire, how to keep them, and how many of them the work actually needs.</td></tr>
+                            <tr><td>5</td><td>Prioritise incident response</td><td>How an alert becomes a handled incident, and when to act versus keep watching.</td></tr>
+                            <tr><td>6</td><td>Threat intelligence</td><td>Which adversary knowledge changes a decision here, and in what form.</td></tr>
+                            <tr><td>7</td><td>Select the right data</td><td>What to collect, from where, for which use case, and for how long.</td></tr>
+                            <tr><td>8</td><td>Tools and workflow</td><td>How the analyst sees one case across SIEM, UEBA, case management and SOAR.</td></tr>
+                            <tr><td>9</td><td>Communicate and share</td><td>What the SOC tells its constituency, its peers and the wider community.</td></tr>
+                            <tr><td>10</td><td>Measure performance</td><td>Which numbers drive improvement, for which audience, without being gamed.</td></tr>
+                            <tr><td>11</td><td>Expand the SOC</td><td>Which extra capability is worth adding once response is genuinely mature.</td></tr>
+                        </tbody>
+                    </table>
+                    <p>Read in order, the eleven build on each other: you cannot give authority without knowing what you protect, cannot structure without authority, cannot staff without structure, cannot respond without staff, and cannot measure a response you never built. That dependency chain is why the book is a sequence and not a menu.</p>
+                </section>
+
+                <section class="bs-sec" id="sources">
+                    <span class="bs-sec-num">Sources</span>
+                    <h2>Where this comes from</h2>
+                    <p>The summary follows the book's own order and arguments. Everything else here is either a primary framework the book leans on or a talk by its authors that covers the same ground.</p>
+                    <ul class="bs-sources">
+                        <li><a href="https://www.mitre.org/news-insights/publication/11-strategies-world-class-cybersecurity-operations-center" target="_blank" rel="noopener">MITRE: 11 Strategies of a World-Class Cybersecurity Operations Center</a> (free PDF, second edition, 2022)</li>
+                        <li><a href="https://www.youtube.com/watch?v=VWyhJsmo7DM" target="_blank" rel="noopener">Blueprint Live: the authors discuss the book</a></li>
+                        <li><a href="https://www.sans.org/podcasts/blueprint/11-strategies-of-a-world-class-security-operations-center-fundamentals-38" target="_blank" rel="noopener">SANS Blueprint podcast: the fundamentals</a></li>
+                        <li><a href="https://www.youtube.com/watch?v=Y__3oSYJ1dc" target="_blank" rel="noopener">Carson Zimmerman interview on SOC building</a></li>
+                        <li><a href="https://attack.mitre.org/" target="_blank" rel="noopener">MITRE ATT&amp;CK</a></li>
+                        <li><a href="https://www.lockheedmartin.com/en-us/capabilities/cyber/cyber-kill-chain.html" target="_blank" rel="noopener">Lockheed Martin Cyber Kill Chain</a></li>
+                        <li><a href="https://www.activeresponse.org/the-diamond-model/" target="_blank" rel="noopener">The Diamond Model of intrusion analysis</a></li>
+                        <li><a href="https://csrc.nist.gov/pubs/sp/800/61/r2/final" target="_blank" rel="noopener">NIST SP 800-61r2: incident handling guide</a></li>
+                        <li><a href="https://corelight.com/blog/do-you-know-your-nsm-data-types" target="_blank" rel="noopener">Corelight: NSM data types</a></li>
+                        <li><a href="https://zeek.org/2021/12/zeek-in-action-video-11-examining-the-four-types-of-network-security-monitoring-data/" target="_blank" rel="noopener">Zeek in Action: examining NSM data</a></li>
+                    </ul>
+                    <p class="bs-src">Written as a study summary, not as a replacement for the book. If a sentence here matters to a decision, read the chapter it came from.</p>
+                </section>
+
+            </article>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-main">
+            <div class="footer-brand">
+                <a href="https://khaledak74.github.io/index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <p>Blue team work, documented end to end: labs, detections, research.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="https://khaledak74.github.io/blue-team.html">Blue Team</a>
+                <a href="https://khaledak74.github.io/detections.html">Detections</a>
+                <a href="https://khaledak74.github.io/red-team.html">Red Team</a>
+                <a href="https://khaledak74.github.io/research.html">Research</a>
+                <a href="https://khaledak74.github.io/books.html">Books</a>
+                <a href="https://khaledak74.github.io/about.html">About</a>
+            </nav>
+        </div>
+        <div class="container footer-base">
+            <span class="footer-text">&copy; 2026 Motaw3</span>
+            <a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a>
+            <div class="social-links">
+                <a href="mailto:motaweak226@gmail.com" aria-label="Email">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </a>
+                <a href="https://github.com/Khaledak74" target="_blank" rel="noopener" aria-label="GitHub">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                </a>
+                <a href="https://www.linkedin.com/in/khaled-motawea-0861b1265/" target="_blank" rel="noopener" aria-label="LinkedIn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                </a>
+                <a href="https://www.youtube.com/@Kmotawea" target="_blank" rel="noopener" aria-label="YouTube">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                </a>
+                <a href="https://medium.com/@motaweak226" target="_blank" rel="noopener" aria-label="Medium">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75s-1.19-2.58-1.19-5.75.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg>
+                </a>
+                <a href="https://www.instagram.com/kmotawea16" target="_blank" rel="noopener" aria-label="Instagram">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.17.054 1.805.249 2.227.412.56.216.96.474 1.38.894.42.42.678.82.894 1.38.163.422.358 1.057.412 2.227.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.054 1.17-.249 1.805-.412 2.227-.216.56-.474.96-.894 1.38-.42.42-.82.678-1.38.894-.422.163-1.057.358-2.227.412-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.17-.054-1.805-.249-2.227-.412-.56-.216-.96-.474-1.38-.894-.42-.42-.678-.82-.894-1.38-.163-.422-.358-1.057-.412-2.227-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.054-1.17.249-1.805.412-2.227.216-.56.474-.96.894-1.38.42-.42.82-.678 1.38-.894.422-.163 1.057-.358 2.227-.412 1.266-.058 1.646-.07 4.85-.07zM12 0C8.741 0 8.333.014 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.132 5.775.072 7.053.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126s1.384 1.078 2.126 1.384c.766.296 1.636.499 2.913.558C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.717 2.126-1.384s1.078-1.384 1.384-2.126c.296-.765.499-1.636.558-2.913.058-1.28.072-1.687.072-4.947s-.014-3.667-.072-4.947c-.06-1.277-.262-2.148-.558-2.913-.306-.788-.717-1.459-1.384-2.126s-1.384-1.078-2.126-1.384c-.765-.296-1.636-.499-2.913-.558C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
+            </div>
+            <span class="footer-text">Built with caffeine &amp; curiosity</span>
+        </div>
+    </footer>
+
+    <script>
+/* ============================================
+   BOOK SUMMARY — index behaviour
+   Scroll-spy for the left index and the
+   collapsible index on small screens.
+   ============================================ */
+
+document.addEventListener('DOMContentLoaded', function () {
+    var toc = document.getElementById('bs-toc');
+    var nav = document.getElementById('bs-toc-nav');
+    if (!toc || !nav) return;
+
+    var toggle = toc.querySelector('.bs-toc-toggle');
+    if (toggle) {
+        toggle.addEventListener('click', function () {
+            var open = toc.classList.toggle('is-open');
+            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+        nav.addEventListener('click', function (e) {
+            if (e.target.closest('a') && window.matchMedia('(max-width: 1000px)').matches) {
+                toc.classList.remove('is-open');
+                toggle.setAttribute('aria-expanded', 'false');
+            }
+        });
+    }
+
+    var links = Array.prototype.slice.call(nav.querySelectorAll('a[href^="#"]'));
+    var sections = links.map(function (a) {
+        return document.querySelector(a.getAttribute('href'));
+    });
+
+    function setActive(id) {
+        links.forEach(function (a) {
+            a.classList.toggle('is-active', a.getAttribute('href') === '#' + id);
+        });
+    }
+
+    if ('IntersectionObserver' in window) {
+        var visible = new Map();
+        var observer = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                visible.set(entry.target.id, entry.isIntersecting ? entry.intersectionRatio : 0);
+            });
+            var best = null;
+            var bestRatio = 0;
+            visible.forEach(function (ratio, id) {
+                if (ratio > bestRatio) { bestRatio = ratio; best = id; }
+            });
+            if (best) setActive(best);
+        }, {
+            rootMargin: '-90px 0px -55% 0px',
+            threshold: [0, 0.15, 0.4, 0.75, 1]
+        });
+        sections.forEach(function (s) { if (s) observer.observe(s); });
+    } else {
+        window.addEventListener('scroll', function () {
+            var current = sections[0];
+            sections.forEach(function (s) {
+                if (s && s.getBoundingClientRect().top <= 140) current = s;
+            });
+            if (current && current.id) setActive(current.id);
+        });
+    }
+});
+
+</script>
+    <script>
+/* ============================================
+   MOTAW3 PORTFOLIO - MAIN SCRIPTS
+   ============================================ */
+
+document.addEventListener('DOMContentLoaded', function() {
+    // --- Preview-host fixup: htmlpreview rewrites cross-page hash links (page.html#filter)
+    // back to the current page, so the target page + filter never load. Rebuild them there.
+    if (location.hostname === 'htmlpreview.github.io') {
+        var HASH_TARGET = { labs: 'blue-team.html', projects: 'blue-team.html', rules: 'detections.html', blog: 'research.html', 'sdn-nfv': 'research.html' };
+        var RAW_BASE = 'https://raw.githubusercontent.com/Khaledak74/Khaledak74.github.io/blog-cards/';
+        document.querySelectorAll('a[href*="#"]').forEach(function (a) {
+            var m = (a.getAttribute('href') || '').match(/#([\w-]+)$/);
+            if (m && HASH_TARGET[m[1]]) {
+                a.href = 'https://htmlpreview.github.io/?' + RAW_BASE + HASH_TARGET[m[1]] + '#' + m[1];
+            }
+        });
+    }
+
+    // --- Navbar scroll effect ---
+    const navbar = document.querySelector('.navbar');
+
+    function handleScroll() {
+        if (window.scrollY > 10) {
+            navbar.classList.add('scrolled');
+        } else {
+            navbar.classList.remove('scrolled');
+        }
+    }
+
+    window.addEventListener('scroll', handleScroll);
+    handleScroll(); // Check on load
+
+    // --- Mobile menu toggle ---
+    const hamburger = document.querySelector('.hamburger');
+    const navLinks = document.querySelector('.nav-links');
+
+    if (hamburger && navLinks) {
+        hamburger.addEventListener('click', function() {
+            navLinks.classList.toggle('active');
+
+            // Animate hamburger to X
+            const spans = hamburger.querySelectorAll('span');
+            if (navLinks.classList.contains('active')) {
+                spans[0].style.transform = 'rotate(45deg) translate(5px, 5px)';
+                spans[1].style.opacity = '0';
+                spans[2].style.transform = 'rotate(-45deg) translate(5px, -5px)';
+            } else {
+                spans[0].style.transform = 'none';
+                spans[1].style.opacity = '1';
+                spans[2].style.transform = 'none';
+            }
+        });
+
+        // Close menu when clicking a link
+        navLinks.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', () => {
+                navLinks.classList.remove('active');
+                const spans = hamburger.querySelectorAll('span');
+                spans[0].style.transform = 'none';
+                spans[1].style.opacity = '1';
+                spans[2].style.transform = 'none';
+            });
+        });
+    }
+
+    // --- Active nav link highlighting ---
+    const currentPage = window.location.pathname.split('/').pop() || 'index.html';
+    document.querySelectorAll('.nav-links a').forEach(link => {
+        const linkPage = link.getAttribute('href');
+        if (linkPage === currentPage || (currentPage === '' && linkPage === 'index.html')) {
+            link.classList.add('active');
+        }
+    });
+
+    // --- Smooth reveal on scroll ---
+    const revealElements = document.querySelectorAll('.card, .blog-item, .skill-item, .cert-card, .contact-method, .contact-card');
+
+    const revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.opacity = '1';
+                entry.target.style.transform = 'translateY(0)';
+            }
+        });
+    }, { threshold: 0.1 });
+
+    revealElements.forEach(el => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(20px)';
+        el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+        revealObserver.observe(el);
+    });
+
+    // --- Typing effect for hero (optional) ---
+    const heroTitle = document.querySelector('.hero h1');
+    if (heroTitle && !sessionStorage.getItem('heroAnimated')) {
+        const text = heroTitle.textContent;
+        heroTitle.textContent = '';
+        let i = 0;
+
+        function typeWriter() {
+            if (i < text.length) {
+                heroTitle.textContent += text.charAt(i);
+                i++;
+                setTimeout(typeWriter, 80);
+            }
+        }
+
+        setTimeout(typeWriter, 300);
+        sessionStorage.setItem('heroAnimated', 'true');
+    }
+
+    // --- Console easter egg ---
+    console.log('%c🔒 SOC Analyst Portfolio', 'color: #39d0d8; font-size: 20px; font-weight: bold;');
+    console.log('%cBuilt with curiosity & caffeine', 'color: #8b949e; font-size: 12px;');
+});
+
+/* --- Page transition: simple smooth fade between pages ---
+   Departure fades the page out briefly; arrival uses the page-fade-in
+   animation already on body. Skipped for reduced-motion users. */
+(function () {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.addEventListener('click', function (e) {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        var a = e.target.closest ? e.target.closest('a[href]') : null;
+        if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+        var href = a.getAttribute('href');
+        if (!href || href.charAt(0) === '#' || /^(mailto:|tel:)/i.test(href)) return;
+        if (/^(https?:)/i.test(href)) {
+            try {
+                var u = new URL(href, location.href);
+                if (u.origin !== location.origin || u.pathname === location.pathname) return;
+            } catch (err) { return; }
+        }
+        e.preventDefault();
+        document.body.classList.add('page-exit');
+        setTimeout(function () { location.href = href; }, 160);
+    });
+})();
+
+/* --- Figure lightbox: click any article figure to zoom; click or Esc closes --- */
+(function () {
+    var overlay = null;
+    function close() {
+        if (!overlay) return;
+        overlay.classList.remove('open');
+        var o = overlay; overlay = null;
+        setTimeout(function () { o.remove(); }, 260);
+        document.removeEventListener('keydown', onKey);
+    }
+    function onKey(e) { if (e.key === 'Escape') close(); }
+    document.addEventListener('click', function (e) {
+        var img = e.target.closest ? e.target.closest('.post-content .figure img') : null;
+        if (!img) return;
+        overlay = document.createElement('div');
+        overlay.className = 'lightbox';
+        var big = document.createElement('img');
+        big.src = img.currentSrc || img.src;
+        big.alt = img.alt || '';
+        overlay.appendChild(big);
+        document.body.appendChild(overlay);
+        requestAnimationFrame(function () { if (overlay) overlay.classList.add('open'); });
+        overlay.addEventListener('click', close);
+        document.addEventListener('keydown', onKey);
+    });
+})();
+
+/* --- Hero photo dissolve: play the Luffy clip while shown; tap toggles on touch --- */
+(function () {
+    var clip = document.getElementById('hero-clip');
+    if (!clip) return;
+    var vid = clip.querySelector('.hero-luffy');
+    if (!vid) return;
+    function play() { if (vid.paused) { var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); } }
+    function pause() { if (!vid.paused) vid.pause(); }
+    clip.addEventListener('mouseenter', play);
+    clip.addEventListener('mouseleave', pause);
+    clip.addEventListener('click', function () {
+        clip.classList.toggle('show-luffy');
+        if (clip.classList.contains('show-luffy')) play(); else pause();
+    });
+})();
+
+/* --- Copy email button --- */
+(function () {
+    document.querySelectorAll('[data-copy-email]').forEach(function (btn) {
+        var label = btn.textContent;
+        function done() {
+            btn.textContent = 'Copied \u2713';
+            btn.classList.add('copied');
+            setTimeout(function () { btn.textContent = label; btn.classList.remove('copied'); }, 1600);
+        }
+        function fallback() {
+            var ta = document.createElement('textarea');
+            ta.value = btn.getAttribute('data-copy-email');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); done(); } catch (err) {}
+            document.body.removeChild(ta);
+        }
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(btn.getAttribute('data-copy-email')).then(done).catch(fallback);
+            } else { fallback(); }
+        });
+    });
+})();
+
+</script>
+</body>
+  </html>
