@@ -1547,7 +1547,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!t) return;
         e.preventDefault();
 
-        var fromText = a.closest('.bs-cite, .bs-cited');
+        var fromText = a.closest('.bs-cite, .bs-cited, .bs-src');
         var origin = { y: window.scrollY, el: fromText ? (a.closest('.bs-cite') || a) : a };
         var mark = t.matches('.bs-sec') ? (t.querySelector('h2') || t) : t;
 
