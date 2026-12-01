@@ -123,8 +123,17 @@ document.addEventListener('DOMContentLoaded', function () {
         var t = document.getElementById(decodeURIComponent(href.slice(i + 1)));
         if (!t) return;
         e.preventDefault();
-        var y = t.getBoundingClientRect().top + window.scrollY - 96;
-        window.scrollTo({ top: Math.max(y, 0), behavior: reduce ? 'auto' : 'smooth' });
+        function jump(smooth) {
+            var y = t.getBoundingClientRect().top + window.scrollY - 96;
+            window.scrollTo({ top: Math.max(y, 0), behavior: smooth && !reduce ? 'smooth' : 'auto' });
+        }
+        jump(true);
+        /* images above the target can still be loading and shift it; correct once they settle */
+        [450, 1000, 1800].forEach(function (d) {
+            setTimeout(function () {
+                if (Math.abs(t.getBoundingClientRect().top - 96) > 40) jump(false);
+            }, d);
+        });
         setTimeout(function () { flash(t); }, reduce ? 0 : 400);
     }, true);
 });
