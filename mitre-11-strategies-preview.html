@@ -593,6 +593,45 @@
     }
 }
 
+
+/* --- Index progress line --- */
+.bs-toc nav {
+    position: relative;
+}
+
+.bs-toc nav::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--border-light);
+}
+
+.bs-toc-progress {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 2px;
+    height: 0;
+    background: var(--accent-cyan);
+    box-shadow: 0 0 8px rgba(57, 208, 216, 0.55);
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .bs-toc-progress {
+        transition: height 0.15s linear;
+    }
+}
+
+@media (max-width: 1000px) {
+    .bs-toc-progress {
+        display: none;
+    }
+}
+
 </style>
     <link rel="icon" href="https://khaledak74.github.io/assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="https://khaledak74.github.io/assets/motaw3-logo.svg">
@@ -1321,6 +1360,35 @@ document.addEventListener('DOMContentLoaded', function () {
     /* Scroll spotlight: the section under a reading line (38% down the
        viewport) is in focus, the rest are dimmed and blurred. The left
        index follows the same choice. */
+    var fill = document.createElement('span');
+    fill.className = 'bs-toc-progress';
+    fill.setAttribute('aria-hidden', 'true');
+    nav.appendChild(fill);
+
+    function linkMid(a) {
+        return a.offsetTop + a.offsetHeight / 2;
+    }
+
+    /* The blue line runs down the index with the scroll position: it
+       sits on the active item and moves on toward the next one as the
+       section is read, reaching the last item at the end of the page. */
+    function progress(line, idx) {
+        var cur = sections[idx];
+        var top = cur.getBoundingClientRect().top;
+        var nextTop = idx + 1 < sections.length
+            ? sections[idx + 1].getBoundingClientRect().top
+            : cur.getBoundingClientRect().bottom;
+        var span = Math.max(nextTop - top, 1);
+        var f = Math.min(Math.max((line - top) / span, 0), 1);
+        var y0 = linkMid(links[idx]);
+        var y1 = idx + 1 < links.length
+            ? linkMid(links[idx + 1])
+            : links[idx].offsetTop + links[idx].offsetHeight;
+        var atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+        if (atEnd) { y0 = y1; f = 0; }
+        fill.style.height = Math.round(y0 + f * (y1 - y0)) + 'px';
+    }
+
     var ticking = false;
     function update() {
         ticking = false;
@@ -1332,7 +1400,10 @@ document.addEventListener('DOMContentLoaded', function () {
         if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
             current = sections[sections.length - 1];
         }
-        if (current) setActive(current.id);
+        if (current) {
+            setActive(current.id);
+            progress(line, sections.indexOf(current));
+        }
     }
     function onScroll() {
         if (!ticking) { ticking = true; requestAnimationFrame(update); }
