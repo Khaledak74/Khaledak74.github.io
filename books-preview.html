@@ -2575,7 +2575,26 @@ body.page-exit {
     <link rel="icon" type="image/png" sizes="32x32" href="https://khaledak74.github.io/assets/favicon-32.png">
     <link rel="icon" type="image/png" sizes="192x192" href="https://khaledak74.github.io/assets/favicon-192.png">
     <link rel="apple-touch-icon" href="https://khaledak74.github.io/assets/apple-touch-icon.png">
-</head>
+<style>
+/* Real cover images keep the cover's own proportions */
+.book-cover:has(img) {
+    align-self: flex-start;
+    aspect-ratio: 5 / 7;
+    min-height: 0;
+    padding: 0;
+}
+
+.book-cover:has(img)::after {
+    display: none;
+}
+
+@media (max-width: 720px) {
+    .book-cover:has(img) {
+        width: 150px;
+    }
+}
+
+</style></head>
 <body>
     <nav class="navbar">
         <div class="container">
