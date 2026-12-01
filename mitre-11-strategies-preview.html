@@ -535,6 +535,63 @@
 .bs-cited { display: block; margin-top: 2px; font-size: 0.78rem; opacity: .8; }
 .bs-cited a { border-bottom: 1px dotted var(--border-color); }
 
+
+/* --- Scroll spotlight + reveal --- */
+@media (prefers-reduced-motion: no-preference) {
+    html.bs-spot .bs-sec {
+        transition: opacity 0.45s ease, filter 0.45s ease;
+    }
+    html.bs-spot .bs-sec:not(.is-focus) {
+        opacity: 0.3;
+        filter: blur(2.5px);
+    }
+    html.bs-spot .bs-sec:not(.is-focus):hover {
+        opacity: 0.75;
+        filter: blur(0);
+    }
+    .bs-sec h2 {
+        position: relative;
+    }
+    .bs-sec h2::after {
+        content: "";
+        display: block;
+        width: 0;
+        height: 2px;
+        margin-top: 0.5rem;
+        background: var(--accent-cyan);
+        transition: width 0.7s ease 0.1s;
+    }
+    .bs-sec.is-focus h2::after {
+        width: 56px;
+    }
+
+    html.bs-anim .bs-rv {
+        opacity: 0;
+        transform: translateY(14px);
+        transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+    html.bs-anim .bs-rv.is-in {
+        opacity: 1;
+        transform: none;
+    }
+
+    html.bs-anim .bs-fig-pre svg > *:not(defs):not(title):not(desc):not([class*="anim-"]) {
+        opacity: 0;
+        transition: opacity 0.5s ease var(--d, 0ms);
+    }
+    html.bs-anim .bs-fig-pre.is-in svg > *:not(defs):not(title):not(desc):not([class*="anim-"]) {
+        opacity: 1;
+    }
+    html.bs-anim .bs-fig-pre svg > .bs-draw {
+        stroke-dasharray: var(--len);
+        stroke-dashoffset: var(--len);
+        transition: opacity 0.3s ease var(--d, 0ms), stroke-dashoffset 0.9s ease var(--d, 0ms);
+    }
+    html.bs-anim .bs-fig-pre.is-in svg > .bs-draw {
+        stroke-dashoffset: 0;
+    }
+}
+
 </style>
     <link rel="icon" href="https://khaledak74.github.io/assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="https://khaledak74.github.io/assets/motaw3-logo.svg">
@@ -1230,39 +1287,76 @@ document.addEventListener('DOMContentLoaded', function () {
     var links = Array.prototype.slice.call(nav.querySelectorAll('a[href^="#"]'));
     var sections = links.map(function (a) {
         return document.querySelector(a.getAttribute('href'));
-    });
+    }).filter(Boolean);
+
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var root = document.documentElement;
+    if (!reduce) root.classList.add('bs-anim');
+    root.classList.add('bs-spot');
 
     function setActive(id) {
         links.forEach(function (a) {
             a.classList.toggle('is-active', a.getAttribute('href') === '#' + id);
         });
+        sections.forEach(function (s) {
+            s.classList.toggle('is-focus', s.id === id);
+        });
     }
 
-    if ('IntersectionObserver' in window) {
-        var visible = new Map();
-        var observer = new IntersectionObserver(function (entries) {
-            entries.forEach(function (entry) {
-                visible.set(entry.target.id, entry.isIntersecting ? entry.intersectionRatio : 0);
-            });
-            var best = null;
-            var bestRatio = 0;
-            visible.forEach(function (ratio, id) {
-                if (ratio > bestRatio) { bestRatio = ratio; best = id; }
-            });
-            if (best) setActive(best);
-        }, {
-            rootMargin: '-90px 0px -55% 0px',
-            threshold: [0, 0.15, 0.4, 0.75, 1]
+    /* Scroll spotlight: the section under a reading line (38% down the
+       viewport) is in focus, the rest are dimmed and blurred. The left
+       index follows the same choice. */
+    var ticking = false;
+    function update() {
+        ticking = false;
+        var line = window.innerHeight * 0.38;
+        var current = sections[0];
+        sections.forEach(function (s) {
+            if (s.getBoundingClientRect().top <= line) current = s;
         });
-        sections.forEach(function (s) { if (s) observer.observe(s); });
-    } else {
-        window.addEventListener('scroll', function () {
-            var current = sections[0];
-            sections.forEach(function (s) {
-                if (s && s.getBoundingClientRect().top <= 140) current = s;
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+            current = sections[sections.length - 1];
+        }
+        if (current) setActive(current.id);
+    }
+    function onScroll() {
+        if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    update();
+
+    /* Reveal: blocks fade in once, figures build up step by step. */
+    var blocks = document.querySelectorAll('.bs-sec > p, .bs-sec > ul, .bs-sec > h3, .bs-sec > .bs-grid, .bs-sec > table, .bs-sec > div');
+    var figs = document.querySelectorAll('.bs-fig');
+    if (!reduce && 'IntersectionObserver' in window) {
+        Array.prototype.forEach.call(blocks, function (b) { b.classList.add('bs-rv'); });
+        Array.prototype.forEach.call(figs, function (f) {
+            var kids = f.querySelectorAll('svg > *:not(defs):not(title):not(desc)');
+            var n = kids.length || 1;
+            var step = Math.min(80, 1100 / n);
+            Array.prototype.forEach.call(kids, function (k, idx) {
+                k.style.setProperty('--d', Math.round(idx * step) + 'ms');
+                if (k.tagName.toLowerCase() === 'line' && !k.getAttribute('stroke-dasharray') && k.getTotalLength) {
+                    try {
+                        var len = Math.ceil(k.getTotalLength());
+                        k.style.setProperty('--len', len);
+                        k.classList.add('bs-draw');
+                    } catch (e) {}
+                }
             });
-            if (current && current.id) setActive(current.id);
+            f.classList.add('bs-fig-pre');
         });
+        var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (en) {
+                if (en.isIntersecting) {
+                    en.target.classList.add('is-in');
+                    io.unobserve(en.target);
+                }
+            });
+        }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+        Array.prototype.forEach.call(blocks, function (b) { io.observe(b); });
+        Array.prototype.forEach.call(figs, function (f) { io.observe(f); });
     }
 });
 
@@ -1481,4 +1575,4 @@ document.addEventListener('DOMContentLoaded', function() {
 
 </script>
 </body>
-                        </html>
+    </html>
