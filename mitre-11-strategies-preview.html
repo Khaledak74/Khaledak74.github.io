@@ -632,6 +632,64 @@
     }
 }
 
+
+/* --- Jump target highlight and back chip --- */
+.bs-flash {
+    outline: 2px solid var(--accent-cyan);
+    outline-offset: 6px;
+    border-radius: 4px;
+    background: rgba(57, 208, 216, 0.1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .bs-flash {
+        animation: bsFlash 2s ease-out both;
+    }
+}
+
+@keyframes bsFlash {
+    0% { outline-color: var(--accent-cyan); background: rgba(57, 208, 216, 0.22); }
+    70% { outline-color: var(--accent-cyan); background: rgba(57, 208, 216, 0.08); }
+    100% { outline-color: transparent; background: transparent; }
+}
+
+.bs-sources li:target {
+    outline: 0;
+}
+
+.bs-back {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 50;
+    padding: 0.55rem 0.9rem;
+    font-family: var(--font-mono, monospace);
+    font-size: 0.78rem;
+    color: var(--accent-cyan);
+    background: #0d1117;
+    border: 1px solid var(--accent-cyan);
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+}
+
+.bs-back[hidden] {
+    display: none;
+}
+
+.bs-back:hover {
+    background: rgba(57, 208, 216, 0.12);
+}
+
+.bs-sec a:focus-visible,
+.bs-toc a:focus-visible,
+.bs-back:focus-visible {
+    outline: 2px solid var(--accent-cyan);
+    outline-offset: 2px;
+}
+
+.bs-sec a, .bs-toc a, .bs-back { -webkit-tap-highlight-color: transparent; }
+
 </style>
     <link rel="icon" href="https://khaledak74.github.io/assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="https://khaledak74.github.io/assets/motaw3-logo.svg">
@@ -1335,19 +1393,6 @@ document.addEventListener('DOMContentLoaded', function () {
     var sections = links.map(function (a) {
         return document.getElementById(hashOf(a));
     });
-    /* Jump inside the page even when a host rewrites the link targets. */
-    links.forEach(function (a) {
-        a.addEventListener('click', function (e) {
-            e.preventDefault();
-            document.getElementById(hashOf(a)).scrollIntoView();
-        });
-    });
-
-    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var root = document.documentElement;
-    if (!reduce) root.classList.add('bs-anim');
-    root.classList.add('bs-spot');
-
     function setActive(id) {
         links.forEach(function (a) {
             a.classList.toggle('is-active', hashOf(a) === id);
@@ -1444,6 +1489,81 @@ document.addEventListener('DOMContentLoaded', function () {
         Array.prototype.forEach.call(blocks, function (b) { io.observe(b); });
         Array.prototype.forEach.call(figs, function (f) { io.observe(f); });
     }
+});
+
+
+/* In-page jumps: every link that points at this page scrolls to its
+   target below the header, flashes the target only, and (for citations)
+   offers a way back. Works when a host such as htmlpreview rewrites the
+   link addresses into full URLs, which would otherwise reload the page. */
+document.addEventListener('DOMContentLoaded', function () {
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function norm(u) { return (u || '').replace(/^https?:/, '').split('#')[0]; }
+    var here = norm(location.href);
+
+    var pill = document.createElement('button');
+    pill.type = 'button';
+    pill.className = 'bs-back';
+    pill.hidden = true;
+    document.body.appendChild(pill);
+    var back = null;
+    var pillTimer = null;
+
+    function flash(el) {
+        el.classList.remove('bs-flash');
+        void el.offsetWidth;
+        el.classList.add('bs-flash');
+        setTimeout(function () { el.classList.remove('bs-flash'); }, 2000);
+    }
+
+    function scrollToEl(el) {
+        var y = el.getBoundingClientRect().top + window.scrollY - 96;
+        window.scrollTo({ top: Math.max(y, 0), behavior: reduce ? 'auto' : 'smooth' });
+    }
+
+    function hidePill() {
+        pill.hidden = true;
+        back = null;
+        clearTimeout(pillTimer);
+    }
+
+    pill.addEventListener('click', function () {
+        if (!back) return;
+        var b = back;
+        hidePill();
+        window.scrollTo({ top: b.y, behavior: reduce ? 'auto' : 'smooth' });
+        setTimeout(function () { flash(b.el); }, reduce ? 0 : 450);
+    });
+
+    document.addEventListener('click', function (e) {
+        var a = e.target.closest ? e.target.closest('a') : null;
+        if (!a) return;
+        var href = a.getAttribute('href') || '';
+        var i = href.indexOf('#');
+        if (i < 0) return;
+        var base = norm(href.slice(0, i));
+        if (base !== '' && base !== here) return;
+        var t = document.getElementById(decodeURIComponent(href.slice(i + 1)));
+        if (!t) return;
+        e.preventDefault();
+
+        var fromText = a.closest('.bs-cite, .bs-cited');
+        var origin = { y: window.scrollY, el: fromText ? (a.closest('.bs-cite') || a) : a };
+        var mark = t.matches('.bs-sec') ? (t.querySelector('h2') || t) : t;
+
+        scrollToEl(t);
+        setTimeout(function () { flash(mark); }, reduce ? 0 : 400);
+
+        if (fromText) {
+            back = origin;
+            pill.textContent = '\u21A9 Back to where I was reading';
+            pill.hidden = false;
+            clearTimeout(pillTimer);
+            pillTimer = setTimeout(hidePill, 15000);
+        } else {
+            hidePill();
+        }
+    });
 });
 
 </script>
