@@ -1431,7 +1431,8 @@ document.addEventListener('DOMContentLoaded', function () {
             : links[idx].offsetTop + links[idx].offsetHeight;
         var atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
         if (atEnd) { y0 = y1; f = 0; }
-        fill.style.height = Math.round(y0 + f * (y1 - y0)) + 'px';
+        var h = Math.round(y0 + f * (y1 - y0));
+        fill.style.height = Math.min(h, nav.offsetHeight) + 'px';
     }
 
     var ticking = false;
@@ -1552,6 +1553,13 @@ document.addEventListener('DOMContentLoaded', function () {
         var mark = t.matches('.bs-sec') ? (t.querySelector('h2') || t) : t;
 
         scrollToEl(t);
+        [450, 1000, 1800].forEach(function (d) {
+            setTimeout(function () {
+                if (Math.abs(t.getBoundingClientRect().top - 96) > 40) {
+                    window.scrollTo({ top: Math.max(t.getBoundingClientRect().top + window.scrollY - 96, 0), behavior: 'auto' });
+                }
+            }, d);
+        });
         setTimeout(function () { flash(mark); }, reduce ? 0 : 400);
 
         if (fromText) {
