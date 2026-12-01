@@ -1,0 +1,169 @@
+/* ============================================
+   THEME TOGGLE: light / dark
+   Dark stays the default. html[data-theme="light"] overrides the
+   palette and the few surfaces that were hard-coded dark.
+   ============================================ */
+
+html[data-theme="light"] {
+    --bg-primary: #f6f8fb;
+    --bg-secondary: #eaf0f6;
+    --bg-card: #ffffff;
+    --bg-hover: #e6edf5;
+    --border-color: #d3dce6;
+    --border-light: #e2e9f0;
+    --text-primary: #101820;
+    --text-secondary: #46535f;
+    --text-muted: #66727e;
+    --accent-cyan: #0b7f87;
+    --accent-cyan-hover: #096a71;
+    --accent-purple: #6b46c1;
+    --accent-red: #c8202b;
+    --accent-red-glow: rgba(200, 32, 43, 0.22);
+    --accent-green: #17693a;
+    --accent-yellow: #8a5d00;
+    --accent-orange: #a84600;
+    --accent-blue: #1c5fd0;
+    --accent-gold: #7a5c00;
+    --silver: #5d6a77;
+    --silver-bright: #2a3540;
+    --silver-counter: #46525e;
+    --silver-glow: rgba(42, 53, 64, 0.2);
+    --shadow: 0 2px 8px rgba(16, 24, 32, 0.08);
+    --shadow-lg: 0 10px 28px rgba(16, 24, 32, 0.12);
+    color-scheme: light;
+}
+
+html[data-theme="light"],
+html[data-theme="light"] body {
+    background-color: var(--bg-primary);
+}
+
+html[data-theme="light"] .navbar {
+    background: rgba(255, 255, 255, 0.92);
+}
+
+/* Surfaces that were hard-coded dark */
+html[data-theme="light"] .post-content pre,
+html[data-theme="light"] .spl-code,
+html[data-theme="light"] .bs-src,
+html[data-theme="light"] .book-code {
+    background: #eef2f7;
+    border-color: var(--border-color);
+}
+
+html[data-theme="light"] .post-content pre code,
+html[data-theme="light"] .spl-code code {
+    color: #1b2430;
+}
+
+html[data-theme="light"] .bs-back {
+    background: var(--bg-card);
+    color: var(--accent-cyan);
+    box-shadow: var(--shadow-lg);
+}
+
+html[data-theme="light"] .bs-toc a.is-active,
+html[data-theme="light"] .bt-toc a.is-active {
+    background: linear-gradient(90deg, rgba(11, 127, 135, 0.1), transparent 70%);
+}
+
+html[data-theme="light"] .bs-toc-progress,
+html[data-theme="light"] .bt-progress {
+    box-shadow: 0 0 6px rgba(11, 127, 135, 0.35);
+}
+
+html[data-theme="light"] .bs-flash,
+html[data-theme="light"] .bt-flash {
+    background: rgba(11, 127, 135, 0.08);
+}
+
+html[data-theme="light"] .bs-toc nav::before,
+html[data-theme="light"] .bt-toc nav::before {
+    background: var(--border-color);
+}
+
+/* Book cover cards and figures keep their artwork; only frames adapt */
+html[data-theme="light"] .book-cover,
+html[data-theme="light"] .figure img,
+html[data-theme="light"] .post-content .figure img {
+    box-shadow: 0 2px 14px rgba(16, 24, 32, 0.14);
+}
+
+/* --- Header toggle button --- */
+.theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    margin-left: 0.75rem;
+    padding: 0;
+    color: var(--text-secondary);
+    background: transparent;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.theme-toggle:hover {
+    color: var(--accent-cyan);
+    border-color: var(--accent-cyan);
+    background: rgba(57, 208, 216, 0.08);
+}
+
+html[data-theme="light"] .theme-toggle:hover {
+    background: rgba(11, 127, 135, 0.08);
+}
+
+.theme-toggle svg {
+    width: 18px;
+    height: 18px;
+    display: block;
+}
+
+.theme-toggle .tt-sun {
+    display: none;
+}
+
+html[data-theme="light"] .theme-toggle .tt-sun {
+    display: block;
+}
+
+html[data-theme="light"] .theme-toggle .tt-moon {
+    display: none;
+}
+
+/* On mobile the header has logo + hamburger + toggle: keep the toggle next to
+   the hamburger on the right instead of letting space-between spread them. */
+@media (max-width: 768px) {
+    .hamburger {
+        order: 3;
+    }
+
+    .theme-toggle {
+        order: 2;
+        margin-left: auto;
+        margin-right: 0.5rem;
+    }
+}
+
+@media (max-width: 640px) {
+    .theme-toggle {
+        width: 32px;
+        height: 32px;
+        margin-right: 0.4rem;
+    }
+
+    .theme-toggle svg {
+        width: 16px;
+        height: 16px;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html.theme-switching,
+    html.theme-switching body {
+        transition: background-color 0.25s ease, color 0.25s ease;
+    }
+}
