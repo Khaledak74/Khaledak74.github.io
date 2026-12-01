@@ -84,7 +84,8 @@ document.addEventListener('DOMContentLoaded', function () {
         var y0 = linkMid(links[idx]);
         var y1 = idx + 1 < links.length ? linkMid(links[idx + 1]) : links[idx].offsetTop + links[idx].offsetHeight;
         if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) { y0 = y1; f = 0; }
-        fill.style.height = Math.round(y0 + f * (y1 - y0)) + 'px';
+        var h = Math.round(y0 + f * (y1 - y0));
+        fill.style.height = Math.min(h, nav.offsetHeight) + 'px';
     }
 
     var ticking = false;
@@ -95,6 +96,8 @@ document.addEventListener('DOMContentLoaded', function () {
     }, { passive: true });
     window.addEventListener('resize', update);
     window.addEventListener('load', update);
+    if ('ResizeObserver' in window) new ResizeObserver(function () { update(); }).observe(nav);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(update);
     [150, 600, 1500].forEach(function (t) { setTimeout(update, t); });
     update();
 
