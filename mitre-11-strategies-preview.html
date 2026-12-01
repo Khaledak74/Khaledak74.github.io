@@ -182,9 +182,10 @@
     margin-bottom: 0.9rem;
 }
 
-.bs-sec p strong {
+.bs-sec strong,
+.bs-sec b {
     color: var(--text-primary);
-    font-weight: 600;
+    font-weight: 700; /* 600 falls back to a different font on some systems */
 }
 
 .bs-sec ul {
@@ -1589,4 +1590,4 @@ document.addEventListener('DOMContentLoaded', function() {
 
 </script>
 </body>
-                        </html>
+    </html>
