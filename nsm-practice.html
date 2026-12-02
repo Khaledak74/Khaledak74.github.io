@@ -275,7 +275,8 @@
 
 /* --- Live (animated) figures --- */
 .bs-live { margin: 1.5rem 0 0.6rem; padding: 1.2rem; border: 1px solid var(--border-color); border-radius: 12px; background: linear-gradient(180deg, #10161f 0%, #0c1118 100%); }
-.bs-live { overflow-x: auto; }
+.bs-article { min-width: 0; }
+.bs-live { overflow-x: auto; min-width: 0; max-width: 100%; }
 .bs-live svg { width: 100%; min-width: 620px; height: auto; display: block; }
 .bs-live text { font-family: var(--font-mono); fill: #b4c0d0; font-size: 10.5px; }
 .bs-live .lbl-cyan { fill: #39d0d8; }
@@ -759,7 +760,7 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
             <div class="bs-chips">
                 <span class="bs-chip">13 chapters</span>
                 <span class="bs-chip">free tools: Security Onion, Bro, Snort, Suricata</span>
-                <span class="bs-chip">chapters 1 to 11 done, 12 to 13 next</span>
+                <span class="bs-chip">all 13 chapters, conclusion and appendix</span>
                 <span class="bs-chip"><a href="https://nostarch.com/nsm" target="_blank" rel="noopener">the book &nearr;</a></span>
             </div>
         </header>
@@ -2205,5 +2206,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
 </script>
     
+    <script src="nsm-book-notes.js?v=1"></script>
 </body>
                                   </html>
