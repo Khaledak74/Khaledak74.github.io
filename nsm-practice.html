@@ -738,7 +738,7 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
             <div class="bs-chips">
                 <span class="bs-chip">13 chapters</span>
                 <span class="bs-chip">free tools: Security Onion, Bro, Snort, Suricata</span>
-                <span class="bs-chip">chapters 1 to 8 done, 9 to 13 next</span>
+                <span class="bs-chip">chapters 1 to 9 done, 10 to 13 next</span>
                 <span class="bs-chip"><a href="https://nostarch.com/nsm" target="_blank" rel="noopener">the book &nearr;</a></span>
             </div>
         </header>
@@ -1164,11 +1164,99 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
                     <div class="bs-note"><span class="bs-note-label">The line I keep</span>With NSM the alert is the beginning of the analysis, not the end. If your model is alerts triggering a capture, you are not doing NSM yet.</div>
                     <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 8 (pages 159 to 182)</p>
                 </section>
-
                 <section class="bs-sec" id="c9">
-                    <span class="bs-sec-num">Chapter 9 · page 185</span>
+                    <span class="bs-sec-num">Chapter 9 &middot; page 185</span>
                     <h2>NSM operations</h2>
-                    <p><em>Summary in progress.</em> This chapter is next in the queue and will be added in a later update to this page.</p>
+                    <p>Chapters 3 to 8 gave you a platform and the tools to read what it collects. This chapter is about the process those tools serve, because a sensor without a process is just a disk filling up. It is also the chapter that hands you the vocabulary a real incident response team uses, so the terms are defined here rather than assumed.</p>
+
+                    <h3>The enterprise security cycle: where NSM sits</h3>
+                    <p>Bejtlich places NSM inside a four-phase cycle: <strong>plan</strong>, <strong>resist</strong>, <strong>detect</strong> and <strong>respond</strong>. In the planning phase, IT and security decide what to defend and how, and check whether it works: budgeting, auditing, compliance checks, training, secure development, plus assessments such as red teaming and penetration testing. (Red teaming, per the Red Team Journal definition the book quotes, is looking at a problem from the adversary's point of view; adversary simulation is red teaming that copies a specific threat group's tools and techniques; penetration testing is the narrower act of trying to break in.)</p>
+                    <p>In the resistance phase, the controls do their job: firewalls, antivirus, data-leakage protection, whitelisting, awareness training, configuration and vulnerability management. Detection and response are the two phases NSM owns. The book's point about the diagram is that it looks like a neat sequence but is not one: at any moment an organisation is planning new defences, resisting some intruders, detecting others and responding to a third set.</p>
+                    <figure class="bs-fig">
+                        <svg viewBox="0 0 720 240" role="img" aria-label="The NSM process: collection, analysis, escalation and resolution, with the moments where time should be recorded">
+                            <rect x="30" y="40" width="140" height="64" rx="8" fill="#121a24" stroke="#39d0d8" stroke-opacity="0.6"/>
+                            <text x="100" y="68" text-anchor="middle" class="lbl-strong">COLLECTION</text>
+                            <text x="100" y="88" text-anchor="middle" class="lbl-sm">host, network, logs</text>
+                            <rect x="200" y="40" width="140" height="64" rx="8" fill="#121a24" stroke="#58a6ff" stroke-opacity="0.6"/>
+                            <text x="270" y="68" text-anchor="middle" class="lbl-strong">ANALYSIS</text>
+                            <text x="270" y="88" text-anchor="middle" class="lbl-sm">match or hunt</text>
+                            <rect x="370" y="40" width="140" height="64" rx="8" fill="#121a24" stroke="#f0c419" stroke-opacity="0.6"/>
+                            <text x="440" y="68" text-anchor="middle" class="lbl-strong">ESCALATION</text>
+                            <text x="440" y="88" text-anchor="middle" class="lbl-sm">document, notify, ack</text>
+                            <rect x="540" y="40" width="150" height="64" rx="8" fill="#121a24" stroke="#2b3542"/>
+                            <text x="615" y="68" text-anchor="middle" class="lbl-strong">RESOLUTION</text>
+                            <text x="615" y="88" text-anchor="middle" class="lbl-sm">contain, remediate</text>
+                            <path d="M172 72 L198 72 M342 72 L368 72 M512 72 L538 72" stroke="#2b3542" stroke-width="1.5" fill="none"/>
+                            <text x="30" y="140" class="lbl lbl-cyan">clock starts: event observed / stored</text>
+                            <text x="30" y="164" class="lbl-sm">identification &rarr; validation &rarr; documentation &rarr; notification</text>
+                            <text x="30" y="186" class="lbl-sm">&rarr; acknowledgment &rarr; containment &rarr; remediation</text>
+                            <text x="30" y="216" class="lbl-sm">Each arrow is a timestamp the CIRT records, because the gap between them is what it measures.</text>
+                        </svg>
+                        <figcaption>Detection is collection plus analysis; response is escalation plus resolution. Every arrow on the second line is a moment worth recording, because the time from detection to containment is one of the two numbers a team is judged on.</figcaption>
+                    </figure>
+
+                    <h3>Collection</h3>
+                    <p>Collection means gathering what you need to decide whether activity is normal, suspicious or malicious, and the book splits it into technical and non-technical sources. Technical sources are hosts (query them with a platform such as Mandiant's MIR, with F-Response for remote disk and memory access, or with native tools such as WMIC and PsExec), the network (everything in Chapters 2 to 8), and application logs. Host data and logs differ in an important way: logs arrive on a schedule, host data is fetched on demand when you have a question.</p>
+                    <p>Log collection needs three things to exist: a source that writes the log, a collector that accepts and stores it, and a transport that moves it. In SO terms, a proxy server is the source, Syslog is the transport and ELSA is the collector.</p>
+                    <p>Non-technical collection is reporting from third parties (partners, law enforcement, intelligence agencies) and from the people you defend. The book's statistic here is the one that should shape a programme: the 2013 Mandiant M-Trends report found organisations were told about intrusions by an outside party two thirds of the time, and found them themselves only one third of the time. A trained user reporting a phishing email is a sensor.</p>
+
+                    <h3>What to collect: let the kill chain decide</h3>
+                    <p>The answer to "which data do I need" comes from the <strong>intrusion kill chain</strong>, a model from Hutchins, Cloppert and Amin that breaks an intrusion into ordered phases: reconnaissance, weaponization, delivery, exploitation, installation, command and control, and actions on intent (the last meaning what the intruder does to reach the goal). <strong>TTP</strong>, a term borrowed from the military, means tactics, techniques and procedures: the pattern of how a particular group works. <strong>APT</strong>, advanced persistent threat, is the name for a long-running, well-resourced intruder, often a nation state.</p>
+                    <p>The model earns its place because it maps each phase to a detection method, and detecting earlier is strictly better: stopping an intruder at delivery costs less than stopping him after he has a command-and-control channel. The book's example walks one attack through every phase. The intruder harvests email addresses from the company website (reconnaissance, caught in web access logs), builds a phishing email with an exploit in the attachment (weaponization, caught by extracting content), sends it (delivery, caught by a user report), the attachment exploits Word (exploitation, caught by endpoint assessment), malware installs (installation, same), it calls home (command and control, caught in transaction data), and the intruder types commands (actions on intent, caught in memory analysis).</p>
+                    <div class="bs-points">
+                        <div class="bs-point"><span class="bs-point-label">Expect gaps</span><p>No team covers every phase on day one. The point of drawing the chain is to see which phase you are blind to, and to fix the earliest one you can afford.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Both halves matter</span><p>Technical data is the foundation, but you also need a route for people to report, and a place (ticket system, database) to keep it.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Collection is not the goal</span><p>The book names the trap: teams that deploy collectors, feel productive, and never analyse anything. Well-instrumented networks are rare; a well-used one is rarer.</p></div>
+                    </div>
+
+                    <h3>Analysis: matching and hunting</h3>
+                    <p>Analysis is identifying and validating what is normal, suspicious and malicious. <strong>IOCs</strong>, indicators of compromise, are the formal version: observable traces of adversary action, such as an IP address, a domain name or the MD5 hash of a tool. (MD5 is a fingerprint function: run it over a file and you get a short fixed string that identifies that file.) Mandiant's 2013 APT1 report published more than 3,000 of them for one Chinese military unit.</p>
+                    <p>Relying on indicators is <strong>IOC-centric analysis</strong>, or matching: you compare evidence against a list. It is fast, cheap and blind to anything not on the list. <strong>IOC-free analysis</strong>, or hunting, starts from a hypothesis instead: if an intruder were here, what would that look like in this data? The book traces the idea to the US Air Force's "hunter-killer" teams in the mid-2000s, and credits David Bianco and Aaron Wade with the modern practice of hunting trips, where a senior investigator takes junior analysts through data looking for the adversary, and whatever works becomes a new repeatable detection.</p>
+                    <p>An <strong>intrusion</strong> is a policy violation or security incident; an <strong>incident</strong>, in Mandia and Prosise's definition that the book uses, is any unlawful, unauthorised or unacceptable action involving a computer or network. Because those are broad, the book offers a severity scale so that a team classifies consistently, modelled on US Department of Defense "cat" levels. The scale runs from Cat 6 (reconnaissance against an asset that holds sensitive data) through Cat 3 (attempted exploitation that failed), Cat 2 (compromise without admin rights), Cat 1 (compromise of an asset with ready access to sensitive data), Breach 3 (a command-and-control channel established from such an asset), Breach 2 (non-sensitive data taken, or data that helps reach sensitive data), Breach 1 (sensitive data taken or probably taken), to Crisis 3 (data published), Crisis 2 (regulatory investigation or fines) and Crisis 1 (physical harm or loss of life).</p>
+                    <p>The worked example is worth following: an intruder gets code to run through a malicious attachment, but the proxy blocks the outbound command-and-control channel, so the incident is a Cat 1, not a Breach 3. If he also steals a shopping list, it is Breach 2; if the team contains him before sensitive data goes, it stays Breach 2; if sensitive data goes, Breach 1; if he publishes it, Crisis 3.</p>
+                    <p>Classification has to record who decided, when, what the category was and any comment, and it has to be countable. Counting and classifying incidents is one of the two metrics every team needs.</p>
+
+                    <h3>Escalation: documentation, notification, acknowledgment</h3>
+                    <p>Escalation sounds like an afterthought and is where large organisations fail. Documentation means one incident number per victim computer, because metrics collapse if several victims share a number; some teams call one victim a compromise and a group of them an incident, which is fine as long as the term is used consistently. Where possible, document in a shared vocabulary such as <strong>VERIS</strong> (Vocabulary for Event Recording and Incident Sharing), so incidents can be compared and reported.</p>
+                    <p>Notification means finding the compromised asset, finding the person or group responsible for it, and delivering a report. That chain breaks easily, which is why the book includes its <em>defensible network architecture</em> list, in the order a team should adopt it: <strong>monitored</strong> (the team can see every asset at host, network and application level), <strong>inventoried</strong> (location, purpose, data classification, criticality, owner and contact are known), <strong>controlled</strong> (access control enforced everywhere, deny by default), <strong>claimed</strong> (the owner in the inventory actually exercises control), <strong>minimized</strong> (unnecessary services, protocols and software are off), <strong>assessed</strong> (configurations are checked), <strong>current</strong> (patched and up to standard) and <strong>measured</strong> (progress against all of the above is tracked).</p>
+                    <p>Urgency should match severity: a Cat 2 does not warrant the phone call a Breach 2 does. Agree expected response times with the people you serve, use the phone or chat when it is urgent, practise notification before you need it, and keep backup contacts. Acknowledgment is the step people skip, and it is the one that tells you the message arrived.</p>
+                    <p>The communication warning is blunt and worth repeating: assume a persistent intruder reads your email, because reading the security team's mail is a favourite pastime. Encrypt sensitive mail, use the phone for the truly sensitive, use mobile phones if you suspect the VoIP network is compromised, and consider talking over an outside service such as Gmail if your own mail is suspect. Test all of that before the bad day.</p>
+
+                    <h3>Resolution: containment and remediation</h3>
+                    <p>Resolution moves a compromised system from an at-risk state to a trustworthy one, and the tension is built in: the security team wants the machine off the network, the business owner wants it online. The book's rule is that doing nothing is not an option, and it gives a ladder of containment moves, from least to most disruptive: hibernate the machine (never power it off, or you lose the memory that is your best evidence), shut the switch port, apply a local firewall or kernel filter, add an access control list entry, change a route, block it at the proxy or firewall to cut command and control. Mature teams may also move the intruder onto a <strong>honey network</strong>, a set of decoy computers built to trap and observe him.</p>
+                    <p>How fast? As fast as possible, provided the team can <strong>scope</strong> the incident, meaning it knows how far the intruder reaches. The book makes speed a measure of maturity: a team that only learns about intrusions from outsiders cannot scope quickly, so pulling the plug on the first victim leaves the rest online. A team with its own intelligence and pervasive visibility can scope fast and then contain fast.</p>
+                    <p>To decide what to contain first, teams tend to be either <strong>threat-centric</strong> (act fast against a serious actor, slower against routine crime) or <strong>asset-centric</strong> (act fast for a business-critical system, slower for a laptop), and many are a mix. Whichever you choose, write it down in playbooks: who does what, in what order.</p>
+                    <p>Two words that get confused: a <strong>campaign</strong> is the intruder's long operation, and a <strong>wave</strong> is the defending team's response to it. Intruders run campaigns; defenders work in waves. The book suggests naming waves rather than numbering them, borrowing the year's hurricane names, because names are easier to say in a crisis. A wave has a shape: pick the name and declare it open, open a phone bridge and a password-protected chatroom, send an urgent notice to affected constituents explaining how to reach the team, collect and analyse more evidence to scope, escalate rapid reports naming victims and data, coordinate containment, declare the wave closed once every victim is contained, and communicate throughout.</p>
+                    <p><strong>Remediation</strong> is the last step: restoring the asset. The book's position is to rebuild any system the adversary is known to have <em>interacted with</em> (meaning there is forensic reason to believe he used unauthorised access, not merely that he could have), and to rebuild only after scoping. Cleaning a machine is tempting and unreliable, because a team sees the tip of the iceberg and a persistence mechanism left behind undoes the whole exercise. Some teams target an hour from detection to containment; others, more ambitiously, an hour from adversary access to remediation. Start by measuring what you actually do, which is often weeks.</p>
+
+                    <h3>Using the process to make decisions, and to build a team</h3>
+                    <p>The chapter closes with four examples of the framework earning its keep. A vendor offers NetFlow collection at the border; the team declines, because Argus and Bro on the gateway sensors already produce session data. Mandiant publishes APT1 with 3,000 indicators and 100 pages on the group's tools; the team uses the indicators for matching and the report for hunting. A new asset-management system is endorsed by the CIRT, not because it is a security tool but because it shortens the notification step. A <strong>NAC</strong> (network access control, which decides what a device may do on the network when it connects) gets the CIRT's support for the resolution phase.</p>
+                    <p>If you are a team of one and need to justify more people, the book says bring two numbers to management: the count and classification of incidents, and the time from detection to containment. Ask whether they are happy with them. If not, price the people, tools and process that would improve them.</p>
+                    <figure class="bs-fig">
+                        <svg viewBox="0 0 720 250" role="img" aria-label="A CIRT structure: a director over detection and response, applied threat intelligence, infrastructure and development, plus constituent relations">
+                            <rect x="250" y="20" width="220" height="44" rx="6" fill="#121a24" stroke="#39d0d8" stroke-opacity="0.6"/>
+                            <text x="360" y="48" text-anchor="middle" class="lbl-strong">DIRECTOR OF IR</text>
+                            <rect x="30" y="104" width="200" height="90" rx="6" fill="#121a24" stroke="#58a6ff" stroke-opacity="0.6"/>
+                            <text x="130" y="128" text-anchor="middle" class="lbl-strong">DETECTION + RESPONSE</text>
+                            <text x="130" y="150" text-anchor="middle" class="lbl-sm">incident handlers</text>
+                            <text x="130" y="168" text-anchor="middle" class="lbl-sm">incident analysts</text>
+                            <text x="130" y="186" text-anchor="middle" class="lbl-sm">event analysts</text>
+                            <rect x="260" y="104" width="200" height="90" rx="6" fill="#121a24" stroke="#f0c419" stroke-opacity="0.6"/>
+                            <text x="360" y="128" text-anchor="middle" class="lbl-strong">THREAT INTELLIGENCE</text>
+                            <text x="360" y="150" text-anchor="middle" class="lbl-sm">intelligence team</text>
+                            <text x="360" y="168" text-anchor="middle" class="lbl-sm">red team</text>
+                            <text x="360" y="186" text-anchor="middle" class="lbl-sm">blue team</text>
+                            <rect x="490" y="104" width="200" height="90" rx="6" fill="#121a24" stroke="#2b3542"/>
+                            <text x="590" y="128" text-anchor="middle" class="lbl-strong">INFRA + DEV</text>
+                            <text x="590" y="150" text-anchor="middle" class="lbl-sm">architects</text>
+                            <text x="590" y="168" text-anchor="middle" class="lbl-sm">engineers</text>
+                            <text x="590" y="186" text-anchor="middle" class="lbl-sm">administrators</text>
+                            <path d="M360 66 L360 84 M130 84 L590 84 M130 84 L130 102 M360 84 L360 102 M590 84 L590 102" stroke="#2b3542" stroke-width="1.5" fill="none"/>
+                            <text x="30" y="228" class="lbl-sm">constituent relations sits across all of it, between the team and the people it defends</text>
+                        </svg>
+                        <figcaption>One shape for a team, not the only one. Note the career ladder inside detection and response: event analysts match, incident analysts match and hunt, incident handlers hunt and train the others.</figcaption>
+                    </figure>
+                    <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 9 (pages 185 to 205)</p>
                 </section>
 
                 <section class="bs-sec" id="c10">
@@ -1205,7 +1293,7 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
                     <span class="bs-sec-num">Sources</span>
                     <h2>Where this comes from</h2>
                     <ul class="bs-sources">
-                        <li id="src-1"><span class="bs-srcnum">[1]</span> Richard Bejtlich, <em>The Practice of Network Security Monitoring: Understanding Incident Detection and Response</em>, No Starch Press, 2013 (<a href="https://nostarch.com/nsm" target="_blank" rel="noopener">publisher page</a>) <span class="bs-kind">book</span><span class="bs-cited">cited in: <a href="#how">Intro</a>, <a href="#c1">Ch 1</a>, <a href="#c2">Ch 2</a>, <a href="#c3">Ch 3</a>, <a href="#c4">Ch 4</a>, <a href="#c5">Ch 5</a>, <a href="#c6">Ch 6</a>, <a href="#c7">Ch 7</a>, <a href="#c8">Ch 8</a></span></li>
+                        <li id="src-1"><span class="bs-srcnum">[1]</span> Richard Bejtlich, <em>The Practice of Network Security Monitoring: Understanding Incident Detection and Response</em>, No Starch Press, 2013 (<a href="https://nostarch.com/nsm" target="_blank" rel="noopener">publisher page</a>) <span class="bs-kind">book</span><span class="bs-cited">cited in: <a href="#how">Intro</a>, <a href="#c1">Ch 1</a>, <a href="#c2">Ch 2</a>, <a href="#c3">Ch 3</a>, <a href="#c4">Ch 4</a>, <a href="#c5">Ch 5</a>, <a href="#c6">Ch 6</a>, <a href="#c7">Ch 7</a>, <a href="#c8">Ch 8</a>, <a href="#c9">Ch 9</a></span></li>
                     </ul>
                     <p class="bs-src">Written as a study summary in my own words, not as a replacement for the book. If a sentence here matters to a decision, read the chapter it came from. Page numbers are the book's own.</p>
                 </section>
