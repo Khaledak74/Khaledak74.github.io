@@ -690,6 +690,14 @@
 
 .bs-sec a, .bs-toc a, .bs-back { -webkit-tap-highlight-color: transparent; }
 
+
+/* Figures keep a dark panel in both themes, so their text stays light. */
+html[data-theme="light"] .bs-fig text { fill: #b4c0d0; }
+html[data-theme="light"] .bs-fig .lbl-strong { fill: #eef3fa; }
+html[data-theme="light"] .bs-fig .lbl-sm { fill: #93a0b3; }
+html[data-theme="light"] .bs-fig .lbl-cyan { fill: #39d0d8; }
+html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
+
 </style>
     <link rel="icon" href="https://khaledak74.github.io/assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="https://khaledak74.github.io/assets/motaw3-logo.svg">
@@ -850,7 +858,7 @@
                     <p>Chapter 2 is about where the sensor goes and what it needs. The running example is a small company, Vivian's Pets, with an internal network, a wireless network, a DMZ for public servers, a firewall and an external gateway to the internet. The first step is to trace how traffic flows, because you can only monitor a path you understand. The company owns only its own side: the boundary is its external gateway. Wireless traffic is harder to monitor than wired traffic because on a well-run network it is encrypted at a low level.</p>
 
                     <figure class="bs-fig">
-                        <svg viewBox="0 0 720 300" role="img" aria-label="A network diagram: internet, firewall, DMZ, internal and wireless zones, with sensors at the chokepoints">
+                        <svg viewBox="0 0 860 300" role="img" aria-label="A network diagram: internet, firewall, DMZ, internal and wireless zones, with sensors at the chokepoints">
                             <rect x="30" y="110" width="110" height="60" rx="8" fill="#121a24" stroke="#2b3542"/>
                             <text x="85" y="145" text-anchor="middle" class="lbl-strong">INTERNET</text>
                             <rect x="215" y="100" width="130" height="80" rx="8" fill="#121a24" stroke="#39d0d8" stroke-opacity="0.6"/>
@@ -866,9 +874,9 @@
                             <circle cx="177" cy="140" r="11" fill="#f0c419" fill-opacity="0.35" stroke="#f0c419"/><text x="177" y="144" text-anchor="middle" class="lbl-sm">G</text>
                             <circle cx="388" cy="95" r="11" fill="#f0c419" fill-opacity="0.35" stroke="#f0c419"/><text x="388" y="99" text-anchor="middle" class="lbl-sm">B</text>
                             <circle cx="388" cy="148" r="11" fill="#f0c419" fill-opacity="0.35" stroke="#f0c419"/><text x="388" y="152" text-anchor="middle" class="lbl-sm">H</text>
-                            <text x="600" y="140" class="lbl lbl-cyan">sensor points</text>
-                            <text x="600" y="162" class="lbl-sm">before NAT (G), at the DMZ link (B),</text>
-                            <text x="600" y="180" class="lbl-sm">at the internal link (H)</text>
+                            <text x="600" y="140" class="lbl lbl-cyan">sensor points G, B, H</text>
+                            <text x="600" y="162" class="lbl-sm">inside the firewall, where the real</text>
+                            <text x="600" y="180" class="lbl-sm">internal addresses are still visible</text>
                         </svg>
                         <figcaption>Where a sensor can see matters because of address rewriting. Outside the firewall, every wireless and internal host looks like one rewritten address. Inside, the real host addresses are still visible. The G, B and H points in the book sit on the inside, close to the zone switches. The layout here is simplified from the book's figures.</figcaption>
                     </figure>
