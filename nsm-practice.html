@@ -738,7 +738,7 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
             <div class="bs-chips">
                 <span class="bs-chip">13 chapters</span>
                 <span class="bs-chip">free tools: Security Onion, Bro, Snort, Suricata</span>
-                <span class="bs-chip">chapters 1 to 9 done, 10 to 13 next</span>
+                <span class="bs-chip">chapters 1 to 10 done, 11 to 13 next</span>
                 <span class="bs-chip"><a href="https://nostarch.com/nsm" target="_blank" rel="noopener">the book &nearr;</a></span>
             </div>
         </header>
@@ -1258,11 +1258,86 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
                     </figure>
                     <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 9 (pages 185 to 205)</p>
                 </section>
-
                 <section class="bs-sec" id="c10">
-                    <span class="bs-sec-num">Chapter 10 · page 207</span>
-                    <h2>Server-side compromise</h2>
-                    <p><em>Summary in progress.</em> This chapter is next in the queue and will be added in a later update to this page.</p>
+                    <span class="bs-sec-num">Chapter 10 &middot; page 207</span>
+                    <h2>Server-side compromise: a worked case</h2>
+                    <p>Now the book does it for real. A <strong>server-side compromise</strong> is one where the intruder attacks a service the organisation exposes to the internet: a web server, an FTP server, a database, anything listening. Nobody inside has to do anything wrong; the attacker reaches in. The book uses it first because it is the easier pattern to follow.</p>
+
+                    <h3>The pattern, and what it scores on the severity scale</h3>
+                    <p>Every server-side attack follows three steps. First the intruder connects to the exposed service, usually after looking around. Second, he exploits a weakness in that service so that it runs his code or commands. Third, his code talks to him, and there are three ways that happens: he reuses the connection he already has, he opens a new connection to a <strong>backdoor</strong> the code installed, or the victim's own machine reaches out to him. That third channel is the <strong>C2</strong>, command and control, and it is what turns a broken service into a controlled computer.</p>
+                    <p>Mapping those steps onto Chapter 9's scale is the useful part: looking around is a Cat 6, trying an exploit is a Cat 3, succeeding is a Cat 1, and getting a C2 channel is a Breach 3. That mapping is how a technical observation becomes something a manager can act on.</p>
+                    <figure class="bs-fig">
+                        <svg viewBox="0 0 720 300" role="img" aria-label="The case in one picture: recon and exploit from 203.0.113.10, backdoor on port 6200, SSH from 203.0.113.77, FTP upload to 203.0.113.4">
+                            <rect x="270" y="120" width="180" height="70" rx="8" fill="#121a24" stroke="#f0c419" stroke-opacity="0.7"/>
+                            <text x="360" y="146" text-anchor="middle" class="lbl-strong">VICTIM 192.168.3.5</text>
+                            <text x="360" y="168" text-anchor="middle" class="lbl-sm">vsftpd 2.3.4, Metasploitable</text>
+                            <rect x="30" y="40" width="170" height="56" rx="8" fill="#121a24" stroke="#2b3542"/>
+                            <text x="115" y="64" text-anchor="middle" class="lbl-sm">INTRUDER 1</text>
+                            <text x="115" y="82" text-anchor="middle" class="lbl-sm">203.0.113.10</text>
+                            <rect x="30" y="200" width="170" height="56" rx="8" fill="#121a24" stroke="#2b3542"/>
+                            <text x="115" y="224" text-anchor="middle" class="lbl-sm">INTRUDER 2</text>
+                            <text x="115" y="242" text-anchor="middle" class="lbl-sm">203.0.113.77</text>
+                            <rect x="530" y="200" width="170" height="56" rx="8" fill="#121a24" stroke="#2b3542"/>
+                            <text x="615" y="224" text-anchor="middle" class="lbl-sm">INTRUDER 3</text>
+                            <text x="615" y="242" text-anchor="middle" class="lbl-sm">203.0.113.4</text>
+                            <path d="M202 74 L266 118" stroke="#39d0d8" stroke-width="1.5" fill="none"/>
+                            <text x="150" y="112" class="lbl-sm lbl-cyan">1. scan, then FTP login</text>
+                            <path d="M202 222 L266 172" stroke="#58a6ff" stroke-width="1.5" fill="none"/>
+                            <text x="150" y="200" class="lbl-sm lbl-cyan">2. SSH in</text>
+                            <path d="M452 172 L528 222" stroke="#f0c419" stroke-width="1.5" fill="none"/>
+                            <text x="470" y="200" class="lbl-sm lbl-cyan">3. FTP the archive out</text>
+                            <text x="30" y="288" class="lbl-sm">The only constant in this picture is the victim. Attackers change addresses; the compromised host does not.</text>
+                        </svg>
+                        <figcaption>Three addresses, one victim. Reading the case means following the victim, not the attacker, which is why the book's next query is by victim address rather than by attacker address.</figcaption>
+                    </figure>
+
+                    <h3>What the sensor saw first</h3>
+                    <p>The network is a small test segment on Vivian's Pets: a server at 192.168.3.5, a desktop at 192.168.3.13, and an SO sensor watching the segment's uplink through a tap. The team built it to learn security and left a deliberately vulnerable machine on it, exposed to the internet. (NAT is switched off in the example so the addresses stay readable; in a real network you would meet the rewriting from Chapter 2.)</p>
+                    <p>The analyst opens Sguil, which shows alert data by default, and sees a block of <strong>PRADS</strong> events. PRADS is the passive asset detection tool from Chapter 8: it watches traffic and announces services it has discovered, which makes it a useful recon detector. Each of these alerts says a new service was found on 192.168.3.5 or 192.168.3.13, all of them from source 203.0.113.10 (an address in the range reserved for documentation, so it is safe to print). In plain terms: someone outside found a lot of services on both machines, starting at 21:32:07.</p>
+
+                    <h3>Confirming it with session data</h3>
+                    <p>To see what that address actually did, he pivots from an alert to the session table (<code>sancp</code>), querying by source address and raising the result limit from 1,000 to 10,000 because a scan produces thousands of records. The query returns 2,104 sessions, and they read as a scan in five phases.</p>
+                    <div class="bs-points">
+                        <div class="bs-point"><span class="bs-point-label">Phase 1</span><p>ICMP (the protocol ping uses) against six systems in 192.168.3.0/24 at 21:31:44. Probably a shortlist from earlier work nobody recorded.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Phase 2</span><p>One second later, ports 80 and 443 TCP across several systems: is there a web server?</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Phase 3</span><p>21:32:01, a wide sweep of TCP ports. This is the noisy part of a port scan.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Phase 4</span><p>Smaller, targeted scans of the ports that answered: the interesting ones.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Phase 5</span><p>21:32:07, longer conversations with the services that are running, with much higher byte counts. Big numbers mean real content, not just handshakes.</p></div>
+                    </div>
+                    <p>Then the data changes character. From 21:38:38 there are sessions to port 6200 TCP carrying a lot of data, and an FTP command channel on port 21. Something happened, so he goes back to the alerts.</p>
+
+                    <h3>The alerts that explain it, and the packets that prove it</h3>
+                    <p>Two alert titles stand out: <em>GPL ATTACK_RESPONSE id check returned root</em> and <em>ET EXPLOIT VSFTPD Backdoor User Login Smiley</em>. (ET and GPL are rule sets: Emerging Threats and the GPL community rules.) The second one is specific, so he opens it. Sguil's Show Packet Data shows the FTP username is <code>0M:)</code>, which is a face with a smiley, followed by the carriage return and line feed that end an FTP command.</p>
+                    <p>The transcript shows the login attempt: <code>USER 0M:)</code>, then <code>331 Please specify the password</code>, then <code>PASS azzz</code>, then <code>421 Timeout</code>. That looks like a failed login, and the session data alone would not settle it. So he goes to the full content data for that timestamp, filters for ports 21 and 6200 with Tshark, and reads the actual packets.</p>
+                    <p>The first thing in the capture is a connection attempt to port 6200 that is refused with a <strong>RST</strong> (reset: nothing is listening there). Then the FTP login completes normally: <code>220 (vsFTPd 2.3.4)</code>, <code>USER 0M:)</code>, <code>PASS azz</code>. And then, a fraction of a second later, a new connection to port 6200 succeeds. The port was closed before the login and open after it.</p>
+                    <p>That is the signature of a <strong>backdoor</strong> built into the FTP server itself. The version running on the victim, vsftpd 2.3.4, was distributed in 2011 with malicious code added: any login with a username ending in a smiley face opened a shell on port 6200. (A <strong>shell</strong> is a command prompt on the machine.) Nothing in the FTP conversation looks like an exploit, because the vulnerability was planted in the software before it was installed.</p>
+                    <div class="bs-note"><span class="bs-note-label">The line I keep</span>The session and alert data showed port 6200 before the FTP login, which is impossible. The tools could not order two connections that started in the same second. When the data contradicts itself, go to the packets.</div>
+
+                    <h3>What the intruder did once inside</h3>
+                    <p>He builds a transcript of the port 6200 session, and it reads like a shell history. <code>id</code> returns <code>uid=0(root)</code>: the channel is already the highest privilege on the machine. <code>whoami</code> returns <code>root</code>, and <code>id -u</code> returns <code>0</code>. The long random strings are <code>echo</code> markers a script uses to know where it is in the output.</p>
+                    <p>Then enumeration: a directory listing of <code>/etc</code> (where configuration lives), <code>uname -a</code> showing <code>Linux metasploitable 2.6.24-16-server</code>, the contents of <code>/etc/issue</code> showing the Metasploitable banner and its own warning never to expose it to an untrusted network, and the hostname. (Metasploitable is a deliberately vulnerable Linux image built for practice; leaving it internet-facing is the mistake at the heart of this case.)</p>
+                    <p>Finally, credentials. <code>cat /etc/passwd</code> lists the accounts; <code>cat /etc/shadow</code> lists their password <strong>hashes</strong>, which are one-way fingerprints of the passwords. A hash cannot be read back, but it can be guessed at speed, and a cracked password gives the intruder a normal login next time instead of needing the exploit again. The session ends with a <code>ping www.google.com</code> that fails, which suggests the machine has no working DNS or no internet route.</p>
+                    <p>The second victim is checked the same way. 192.168.3.13 also runs vsftpd, but the smiley login gets <code>530 Login incorrect</code>, and there is no session to port 6200, so that machine was not compromised.</p>
+
+                    <h3>Following the victim, not the attacker</h3>
+                    <p>Then the most important query in the chapter: all sessions involving 192.168.3.5 itself (with two noisy Windows ports filtered out). Two new addresses appear from 203.0.113.0/24: 203.0.113.77 and 203.0.113.4. The intruder either has colleagues or controls more machines. The rule the book states here is worth memorising: <em>the only constant in an intrusion is the victim</em>. Attackers hop between addresses; a responder who fixates on the first attacker address loses the trail.</p>
+                    <p>What follows is a tour of Bro's logs, which are the transaction and metadata layer of the platform.</p>
+                    <div class="bs-points">
+                        <div class="bs-point"><span class="bs-point-label">DNS</span><p><code>zcat dns.*.log.gz | bro-cut -d | grep 192.168.3.5</code> shows a PTR lookup (a reverse lookup from address to name) and then queries for www.google.com and www.google.com.localdomain, matching the failed ping.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">SSH</span><p>203.0.113.77 connects to port 22 and logs in successfully at 02:01:10. The log records the client's SSH banner: OpenSSH 5.8 on FreeBSD, which tells you the intruder's own platform.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">FTP out</span><p>At 02:02:50 the victim opens an FTP session to 203.0.113.4 and stores a file called <code>mysql-ssl.tar.gz</code>; the reply is 226, transfer complete.</p></div>
+                    </div>
+                    <p>The SSH session is encrypted, so no amount of network data will show what was typed inside it. This is the honest limit of NSM, and the book states it: you see the consequences, not the commands. A host tool such as OSSEC on that machine would have given you the other half.</p>
+                    <p>The FTP transcript fills in the consequence: user <code>orr</code>, password <code>bobby</code>, a server that calls itself freebsdvm, and a <code>STOR</code> of that archive. So data left the network.</p>
+
+                    <h3>Rebuilding the stolen file</h3>
+                    <p>Because full content was captured, the archive itself can be reconstructed. <strong>Tcpflow</strong> (the tool Sguil uses to build transcripts) reassembles TCP streams into files: <code>tcpflow -r snort.log.1362873602 port 20</code>, because active FTP sends data on port 20. The output is two files, one per direction, plus a small XML report. <code>file</code> identifies the victim-to-attacker file as gzip data, and the reverse direction as an ASCII directory listing from the FTP server, which lists <code>mysql-ssl.tar.gz</code> at 915,349 bytes. That listing is the proof the upload landed.</p>
+                    <p>Then <code>tar -xzvf</code> unpacks the captured archive, and it contains a mysql-ssl directory with <code>my.cnf</code> and a set of certificates and private keys: <code>server-key.pem</code>, <code>ca-key.pem</code>, <code>client-key.pem</code> and their certificates. So the answer to "what did he take" is not "some file", it is "the keys that protect the database's encrypted traffic".</p>
+
+                    <h3>Stage 1, stage 2, and what to do next</h3>
+                    <p>He then draws the case in two stages, which is the step that turns a pile of sessions into something a business owner can act on. Stage 1: 203.0.113.10 scanned two machines, found port 21 on both, exploited the vulnerable vsftpd on 192.168.3.5 to open a backdoor on 6200, and failed against 192.168.3.13. Stage 2: 203.0.113.77 logged in over SSH, and used the victim to upload mysql-ssl.tar.gz to 203.0.113.4.</p>
+                    <p>Now the escalation and resolution steps from Chapter 9, in order. Find the owners of both machines and explain what was taken. Disconnect 192.168.3.5, because an encrypted session of unknown content means it cannot be trusted. Decide whether the theft is Breach 2 or Breach 1 by asking how sensitive those keys are. Ask what else the stolen material opens: reused accounts, configuration that grants access elsewhere, partners or customers now at risk. Bring in legal and the business. And retire the machine rather than clean it, since the book's rule is to rebuild anything the adversary is known to have used.</p>
+                    <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 10 (pages 207 to 233)</p>
                 </section>
 
                 <section class="bs-sec" id="c11">
@@ -1293,7 +1368,7 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
                     <span class="bs-sec-num">Sources</span>
                     <h2>Where this comes from</h2>
                     <ul class="bs-sources">
-                        <li id="src-1"><span class="bs-srcnum">[1]</span> Richard Bejtlich, <em>The Practice of Network Security Monitoring: Understanding Incident Detection and Response</em>, No Starch Press, 2013 (<a href="https://nostarch.com/nsm" target="_blank" rel="noopener">publisher page</a>) <span class="bs-kind">book</span><span class="bs-cited">cited in: <a href="#how">Intro</a>, <a href="#c1">Ch 1</a>, <a href="#c2">Ch 2</a>, <a href="#c3">Ch 3</a>, <a href="#c4">Ch 4</a>, <a href="#c5">Ch 5</a>, <a href="#c6">Ch 6</a>, <a href="#c7">Ch 7</a>, <a href="#c8">Ch 8</a>, <a href="#c9">Ch 9</a></span></li>
+                        <li id="src-1"><span class="bs-srcnum">[1]</span> Richard Bejtlich, <em>The Practice of Network Security Monitoring: Understanding Incident Detection and Response</em>, No Starch Press, 2013 (<a href="https://nostarch.com/nsm" target="_blank" rel="noopener">publisher page</a>) <span class="bs-kind">book</span><span class="bs-cited">cited in: <a href="#how">Intro</a>, <a href="#c1">Ch 1</a>, <a href="#c2">Ch 2</a>, <a href="#c3">Ch 3</a>, <a href="#c4">Ch 4</a>, <a href="#c5">Ch 5</a>, <a href="#c6">Ch 6</a>, <a href="#c7">Ch 7</a>, <a href="#c8">Ch 8</a>, <a href="#c9">Ch 9</a>, <a href="#c10">Ch 10</a></span></li>
                     </ul>
                     <p class="bs-src">Written as a study summary in my own words, not as a replacement for the book. If a sentence here matters to a decision, read the chapter it came from. Page numbers are the book's own.</p>
                 </section>
