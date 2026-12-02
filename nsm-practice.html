@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Practice of Network Security Monitoring — my notes | Motaw3</title>
+    <meta name="description" content="A technical chapter-by-chapter summary of Richard Bejtlich's The Practice of Network Security Monitoring: collection, data types, sensor placement and storage.">
+    <link rel="preload" href="https://khaledak74.github.io/style.css?v=14" as="style">
+    <link rel="stylesheet" href="https://khaledak74.github.io/style.css?v=14">
+    <style>
+/* ============================================
+   BOOK SUMMARY PAGE — 11 Strategies
+   Page-scoped styles, loaded only by
+   mitre-11-strategies.html
+   ============================================ */
+
+.bs-hero {
+    padding: 1rem 0 2rem;
+    border-bottom: 1px solid var(--border-light);
+    margin-bottom: 2.5rem;
+}
+
+.bs-kicker {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-cyan);
+    margin-bottom: 0.9rem;
+}
+
+.bs-hero h1 {
+    font-size: clamp(1.7rem, 3.4vw, 2.6rem);
+    line-height: 1.2;
+    max-width: 22ch;
+    margin-bottom: 0.9rem;
+}
+
+.bs-byline {
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    margin-bottom: 1rem;
+}
+
+.bs-intro {
+    max-width: 68ch;
+    color: var(--text-secondary);
+}
+
+.bs-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1.2rem;
+}
+
+.bs-chip {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    padding: 0.28rem 0.7rem;
+    background: var(--bg-secondary);
+}
+
+.bs-chip a {
+    color: inherit;
+}
+
+.bs-chip a:hover {
+    color: var(--accent-cyan);
+}
+
+/* --- Layout: sticky index + article --- */
+.bs-layout {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    gap: 3rem;
+    align-items: start;
+}
+
+.bs-toc {
+    position: sticky;
+    top: 84px;
+    max-height: calc(100vh - 110px);
+    overflow-y: auto;
+    padding-right: 0.5rem;
+    border-right: 1px solid var(--border-light);
+    font-size: 0.85rem;
+}
+
+.bs-toc-title {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.8rem;
+}
+
+.bs-toc a {
+    display: block;
+    padding: 0.34rem 0 0.34rem 0.85rem;
+    color: var(--text-secondary);
+    border-left: 2px solid transparent;
+    line-height: 1.35;
+    transition: var(--transition);
+}
+
+.bs-toc a:hover {
+    color: var(--text-primary);
+}
+
+.bs-toc a.is-active {
+    color: var(--accent-cyan);
+    border-left-color: var(--accent-cyan);
+    background: linear-gradient(90deg, rgba(57, 208, 216, 0.08), transparent 70%);
+}
+
+.bs-toc a .toc-num {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    margin-right: 0.45rem;
+}
+
+.bs-toc a.is-active .toc-num {
+    color: var(--accent-cyan);
+}
+
+.bs-toc details summary {
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 0.4rem 0;
+}
+
+/* --- Article --- */
+.bs-article {
+    max-width: 76ch;
+}
+
+.bs-sec {
+    padding: 2.4rem 0;
+    border-bottom: 1px solid var(--border-light);
+    scroll-margin-top: 90px;
+}
+
+.bs-sec:last-of-type {
+    border-bottom: 0;
+}
+
+.bs-sec-num {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent-cyan);
+    margin-bottom: 0.55rem;
+}
+
+.bs-sec h2 {
+    font-size: 1.5rem;
+    line-height: 1.3;
+    margin-bottom: 1rem;
+}
+
+.bs-sec h3 {
+    font-size: 1.02rem;
+    margin: 1.6rem 0 0.6rem;
+    color: var(--silver-bright);
+}
+
+.bs-sec p {
+    color: var(--text-secondary);
+    margin-bottom: 0.9rem;
+}
+
+.bs-sec strong,
+.bs-sec b {
+    color: var(--text-primary);
+    font-weight: 700; /* 600 falls back to a different font on some systems */
+}
+
+.bs-sec ul {
+    margin: 0 0 1rem 1.1rem;
+    color: var(--text-secondary);
+}
+
+.bs-sec li {
+    margin-bottom: 0.45rem;
+}
+
+.bs-sec li strong {
+    color: var(--text-primary);
+}
+
+.bs-points {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 0.8rem;
+    margin: 1.2rem 0 1.4rem;
+}
+
+.bs-point {
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    background: var(--bg-secondary);
+    padding: 0.8rem 0.9rem;
+}
+
+.bs-point-label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.35rem;
+}
+
+.bs-point p {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+}
+
+.bs-note {
+    border-left: 2px solid var(--accent-cyan);
+    background: rgba(57, 208, 216, 0.05);
+    padding: 0.85rem 1rem;
+    margin: 1.2rem 0;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    color: var(--text-primary);
+    font-size: 0.95rem;
+}
+
+.bs-note .bs-note-label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-cyan);
+    margin-bottom: 0.35rem;
+}
+
+.bs-src {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-top: 0.9rem;
+}
+
+.bs-src a {
+    color: var(--text-secondary);
+    border-bottom: 1px dotted var(--border-color);
+}
+
+.bs-src a:hover {
+    color: var(--accent-cyan);
+}
+
+/* --- Figures --- */
+.bs-fig {
+    margin: 1.5rem 0;
+    padding: 1.2rem;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: linear-gradient(180deg, #10161f 0%, #0c1118 100%);
+}
+
+.bs-fig svg {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+.bs-fig figcaption {
+    margin-top: 0.9rem;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+}
+
+.bs-fig text {
+    font-family: var(--font-mono);
+    fill: var(--text-secondary);
+}
+
+.bs-fig .lbl {
+    font-size: 12px;
+    letter-spacing: 0.02em;
+}
+
+.bs-fig .lbl-strong {
+    font-size: 14px;
+    fill: var(--silver-bright);
+    letter-spacing: 0.06em;
+}
+
+.bs-fig .lbl-sm {
+    font-size: 10.5px;
+    fill: var(--text-muted);
+}
+
+.bs-fig .lbl-cyan {
+    fill: var(--accent-cyan);
+}
+
+/* --- Summary map table --- */
+.bs-map {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    margin: 1rem 0 0.5rem;
+}
+
+.bs-map th,
+.bs-map td {
+    text-align: left;
+    padding: 0.6rem 0.7rem;
+    border-bottom: 1px solid var(--border-light);
+    vertical-align: top;
+}
+
+.bs-map th {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.bs-map td {
+    color: var(--text-secondary);
+}
+
+.bs-map td:first-child {
+    font-family: var(--font-mono);
+    color: var(--accent-cyan);
+    white-space: nowrap;
+}
+
+/* --- Roadmap timeline --- */
+.bs-road {
+    display: grid;
+    gap: 0.9rem;
+    margin: 1.2rem 0;
+}
+
+.bs-road-item {
+    display: grid;
+    grid-template-columns: 130px 1fr;
+    gap: 1rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    background: var(--bg-secondary);
+}
+
+.bs-road-when {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--accent-cyan);
+    letter-spacing: 0.06em;
+}
+
+.bs-road-item p {
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+/* --- Sources list --- */
+.bs-sources {
+    columns: 2;
+    column-gap: 2rem;
+    font-size: 0.85rem;
+}
+
+.bs-sources li {
+    break-inside: avoid;
+    margin-bottom: 0.6rem;
+    color: var(--text-secondary);
+}
+
+.bs-sources a {
+    color: var(--text-secondary);
+    border-bottom: 1px dotted var(--border-color);
+}
+
+.bs-sources a:hover {
+    color: var(--accent-cyan);
+}
+
+/* --- Motion --- */
+@media (prefers-reduced-motion: no-preference) {
+    .anim-pulse {
+        animation: bsPulse 3.2s ease-in-out infinite;
+    }
+
+    .anim-dash {
+        stroke-dasharray: 6 7;
+        animation: bsDash 14s linear infinite;
+    }
+
+    .anim-flow {
+        animation: bsFlow 4.5s linear infinite;
+    }
+
+    .anim-fade {
+        animation: bsFade 5s ease-in-out infinite;
+    }
+
+    .anim-grow {
+        transform-origin: left center;
+        animation: bsGrow 1.2s ease-out both;
+    }
+}
+
+@keyframes bsPulse {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 1; }
+}
+
+@keyframes bsDash {
+    to { stroke-dashoffset: -260; }
+}
+
+@keyframes bsFlow {
+    0% { offset-distance: 0%; opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 1; }
+    100% { offset-distance: 100%; opacity: 0; }
+}
+
+@keyframes bsFade {
+    0%, 100% { opacity: 0.25; }
+    50% { opacity: 0.9; }
+}
+
+@keyframes bsGrow {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+}
+
+/* --- Responsive --- */
+@media (max-width: 1000px) {
+    .bs-layout {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+    }
+
+    .bs-toc {
+        position: static;
+        max-height: none;
+        border-right: 0;
+        border-bottom: 1px solid var(--border-light);
+        padding: 0 0 1rem;
+    }
+
+    .bs-toc nav {
+        display: none;
+    }
+
+    .bs-toc.is-open nav {
+        display: block;
+    }
+
+    .bs-toc details[open] + nav {
+        display: block;
+    }
+
+    .bs-sources {
+        columns: 1;
+    }
+
+    .bs-road-item {
+        grid-template-columns: 1fr;
+        gap: 0.3rem;
+    }
+}
+
+/* --- Collapsible index on small screens --- */
+.bs-toc-toggle {
+    display: none;
+    width: 100%;
+    text-align: left;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.6rem 0.8rem;
+    margin-bottom: 0.8rem;
+    cursor: pointer;
+}
+
+.bs-toc-toggle::after {
+    content: "+";
+    float: right;
+    color: var(--accent-cyan);
+}
+
+.bs-toc.is-open .bs-toc-toggle::after {
+    content: "\2212";
+}
+
+@media (max-width: 1000px) {
+    .bs-toc-toggle {
+        display: block;
+    }
+
+    .bs-toc-title {
+        display: none;
+    }
+}
+
+/* --- Inline citations --- */
+.bs-cite { font-size: 0.7em; line-height: 0; margin-left: 2px; font-family: var(--font-mono, monospace); }
+.bs-cite a { color: var(--accent-cyan); border: 0; text-decoration: none; }
+.bs-cite a:hover { text-decoration: underline; }
+.bs-sources { list-style: none; padding-left: 0; }
+.bs-sources li:target { outline: 1px solid var(--accent-cyan); outline-offset: 4px; border-radius: 4px; }
+.bs-srcnum { font-family: var(--font-mono, monospace); color: var(--accent-cyan); margin-right: 4px; }
+.bs-kind { display: inline-block; margin-left: 6px; padding: 0 6px; font-size: 0.7rem; letter-spacing: .04em; text-transform: uppercase; border: 1px solid var(--border-color); border-radius: 999px; color: var(--text-secondary); }
+.bs-cited { display: block; margin-top: 2px; font-size: 0.78rem; opacity: .8; }
+.bs-cited a { border-bottom: 1px dotted var(--border-color); }
+
+
+/* --- Scroll spotlight + reveal --- */
+@media (prefers-reduced-motion: no-preference) {
+    html.bs-spot .bs-sec {
+        transition: opacity 0.45s ease, filter 0.45s ease;
+    }
+    html.bs-spot .bs-sec:not(.is-focus) {
+        opacity: 0.3;
+        filter: blur(2.5px);
+    }
+    html.bs-spot .bs-sec:not(.is-focus):hover {
+        opacity: 0.75;
+        filter: blur(0);
+    }
+    .bs-sec h2 {
+        position: relative;
+    }
+    .bs-sec h2::after {
+        content: "";
+        display: block;
+        width: 0;
+        height: 2px;
+        margin-top: 0.5rem;
+        background: var(--accent-cyan);
+        transition: width 0.7s ease 0.1s;
+    }
+    .bs-sec.is-focus h2::after {
+        width: 56px;
+    }
+
+    html.bs-anim .bs-rv {
+        opacity: 0;
+        transform: translateY(14px);
+        transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+    html.bs-anim .bs-rv.is-in {
+        opacity: 1;
+        transform: none;
+    }
+
+    html.bs-anim .bs-fig-pre svg > *:not(defs):not(title):not(desc):not([class*="anim-"]) {
+        opacity: 0;
+        transition: opacity 0.5s ease var(--d, 0ms);
+    }
+    html.bs-anim .bs-fig-pre.is-in svg > *:not(defs):not(title):not(desc):not([class*="anim-"]) {
+        opacity: 1;
+    }
+    html.bs-anim .bs-fig-pre svg > .bs-draw {
+        stroke-dasharray: var(--len);
+        stroke-dashoffset: var(--len);
+        transition: opacity 0.3s ease var(--d, 0ms), stroke-dashoffset 0.9s ease var(--d, 0ms);
+    }
+    html.bs-anim .bs-fig-pre.is-in svg > .bs-draw {
+        stroke-dashoffset: 0;
+    }
+}
+
+
+/* --- Index progress line --- */
+.bs-toc nav {
+    position: relative;
+}
+
+.bs-toc nav::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--border-light);
+}
+
+.bs-toc-progress {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 2px;
+    height: 0;
+    background: var(--accent-cyan);
+    box-shadow: 0 0 8px rgba(57, 208, 216, 0.55);
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .bs-toc-progress {
+        transition: height 0.15s linear;
+    }
+}
+
+@media (max-width: 1000px) {
+    .bs-toc-progress {
+        display: none;
+    }
+}
+
+
+/* --- Jump target highlight and back chip --- */
+.bs-flash {
+    outline: 2px solid var(--accent-cyan);
+    outline-offset: 6px;
+    border-radius: 4px;
+    background: rgba(57, 208, 216, 0.1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .bs-flash {
+        animation: bsFlash 2s ease-out both;
+    }
+}
+
+@keyframes bsFlash {
+    0% { outline-color: var(--accent-cyan); background: rgba(57, 208, 216, 0.22); }
+    70% { outline-color: var(--accent-cyan); background: rgba(57, 208, 216, 0.08); }
+    100% { outline-color: transparent; background: transparent; }
+}
+
+.bs-sources li:target {
+    outline: 0;
+}
+
+.bs-back {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 50;
+    padding: 0.55rem 0.9rem;
+    font-family: var(--font-mono, monospace);
+    font-size: 0.78rem;
+    color: var(--accent-cyan);
+    background: #0d1117;
+    border: 1px solid var(--accent-cyan);
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+}
+
+.bs-back[hidden] {
+    display: none;
+}
+
+.bs-back:hover {
+    background: rgba(57, 208, 216, 0.12);
+}
+
+.bs-sec a:focus-visible,
+.bs-toc a:focus-visible,
+.bs-back:focus-visible {
+    outline: 2px solid var(--accent-cyan);
+    outline-offset: 2px;
+}
+
+.bs-sec a, .bs-toc a, .bs-back { -webkit-tap-highlight-color: transparent; }
+
+</style>
+    <link rel="icon" href="https://khaledak74.github.io/assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="https://khaledak74.github.io/assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="https://khaledak74.github.io/assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="https://khaledak74.github.io/assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="https://khaledak74.github.io/assets/apple-touch-icon.png">
+    <link rel="stylesheet" href="theme.css?v=2">
+    <link rel="stylesheet" href="book-notes.css?v=3">
+    <script src="theme.js?v=2"></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="https://khaledak74.github.io/index.html" class="logo" aria-label="Motaw3 - home"><img src="https://khaledak74.github.io/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="https://khaledak74.github.io/index.html">Home</a></li>
+                <li><a href="https://khaledak74.github.io/blue-team.html">Blue Team</a></li>
+                <li><a href="https://khaledak74.github.io/detections.html">Detections</a></li>
+                <li><a href="https://khaledak74.github.io/red-team.html">Red Team</a></li>
+                <li><a href="https://khaledak74.github.io/research.html">Research</a></li>
+                <li><a href="books.html">Books</a></li>
+                <li><a href="https://khaledak74.github.io/about.html">About</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container">
+        <header class="bs-hero">
+            <span class="bs-kicker">Book notes</span>
+            <h1>The Practice of Network Security Monitoring</h1>
+            <p class="bs-byline">Richard Bejtlich &middot; No Starch Press, 2013</p>
+            <p class="bs-intro">A technical book about one idea: collect network evidence on purpose, so that when prevention fails you can still answer what happened, how far it went, and whether it is over. Bejtlich builds a working NSM platform with free tools, then shows how to use it to find intruders. This page is my chapter-by-chapter summary, with the technical detail kept in, because the details are the point of the book.</p>
+            <div class="bs-chips">
+                <span class="bs-chip">13 chapters</span>
+                <span class="bs-chip">free tools: Security Onion, Bro, Snort, Suricata, Sguil</span>
+                <span class="bs-chip">summary in progress: chapters 1 and 2 done</span>
+                <span class="bs-chip"><a href="https://nostarch.com/nsm" target="_blank" rel="noopener">the book &nearr;</a></span>
+            </div>
+        </header>
+
+        <div class="bs-layout">
+            <aside class="bs-toc" id="bs-toc">
+                <button class="bs-toc-toggle" type="button" aria-expanded="false">Contents</button>
+                <div class="bs-toc-title">Contents</div>
+                <nav id="bs-toc-nav">
+                    <a href="#how"><span class="toc-num">00</span>How the book is built</a>
+                    <a href="#c1"><span class="toc-num">01</span>NSM rationale</a>
+                    <a href="#c2"><span class="toc-num">02</span>Collecting network traffic</a>
+                    <a href="#c3"><span class="toc-num">03</span>Stand-alone deployment</a>
+                    <a href="#c4"><span class="toc-num">04</span>Distributed deployment</a>
+                    <a href="#c5"><span class="toc-num">05</span>SO platform housekeeping</a>
+                    <a href="#c6"><span class="toc-num">06</span>Command line packet tools</a>
+                    <a href="#c7"><span class="toc-num">07</span>Graphical packet tools</a>
+                    <a href="#c8"><span class="toc-num">08</span>NSM consoles</a>
+                    <a href="#c9"><span class="toc-num">09</span>NSM operations</a>
+                    <a href="#c10"><span class="toc-num">10</span>Server-side compromise</a>
+                    <a href="#c11"><span class="toc-num">11</span>Client-side compromise</a>
+                    <a href="#c12"><span class="toc-num">12</span>Extending SO</a>
+                    <a href="#c13"><span class="toc-num">13</span>Proxies and checksums</a>
+                    <a href="#conclusion"><span class="toc-num">C</span>Conclusion and appendix</a>
+                    <a href="#sources"><span class="toc-num">S</span>Sources</a>
+                </nav>
+            </aside>
+
+            <article class="bs-article">
+
+                <section class="bs-sec" id="how">
+                    <span class="bs-sec-num">Before Chapter 1</span>
+                    <h2>How the book is built</h2>
+                    <p>The book is in four parts. Part I, "Getting Started" (Chapters 1 and 2), introduces NSM and how to think about sensor placement. Part II, "Security Onion Deployment" (Chapters 3 to 5), installs and configures Security Onion (SO) on real hardware, stand-alone first, then distributed, then the housekeeping that keeps it running. Part III, "Tools" (Chapters 6 to 8), covers the software that ships with SO: command line packet tools (Tcpdump, Tshark, Dumpcap, Argus), graphical ones (Wireshark, Xplico, NetworkMiner) and the NSM consoles (Sguil, Squert, Snorby, ELSA). Part IV, "NSM in Action" (Chapters 9 to 13), covers running an incident response team, two case studies (a server-side and a client-side compromise), extending SO, and two things that make NSM harder: proxies and checksums.</p>
+                    <p>The conclusion looks at NSM in the cloud and at workflow and metrics. The appendix, written with SO developer Doug Burks, covers SO scripts and configuration files.</p>
+                    <div class="bs-points">
+                        <div class="bs-point"><span class="bs-point-label">The premise</span><p>Prevention eventually fails. A team that can see the network can still detect, scope and respond.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">The method</span><p>Collect, analyse, escalate. Three steps repeated, done by people with the right data in front of them.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">The toolbox</span><p>Security Onion is the free suite the book uses throughout, with the tools above shipped together on one platform.</p></div>
+                    </div>
+                    <p class="bs-src">Source: <a href="#src-1">[1] the book</a>, Preface (Scope)</p>
+                </section>
+
+                <section class="bs-sec" id="c1">
+                    <span class="bs-sec-num">Chapter 1 &middot; page 3</span>
+                    <h2>Network security monitoring rationale</h2>
+                    <p>Network security monitoring is the collection, analysis and escalation of indications and warnings, used to detect and respond to intrusions. The word that matters is <em>collection</em>: NSM starts from the idea that you cannot analyse what you did not record. The practice is older than the definition. It began informally with Todd Heberlein's Network Security Monitor in 1988, the first intrusion detection system to use network traffic as its main source of alerts. In 1993 the Air Force Computer Emergency Response Team (AFCERT) worked with Heberlein to deploy it as ASIM. Bejtlich joined the AFCERT in 1998 and, with incident handler Bamm Visscher, wrote down the definition for a SearchSecurity webcast in late 2002.<sup class="bs-cite"><a href="#src-1" title="The book">[1]</a></sup></p>
+
+                    <h3>Why prevention is not enough</h3>
+                    <p>Security people usually think in terms of prevention: firewalls, patching, hardening. The book's argument is that a determined adversary eventually gets in anyway, so the useful question is how fast you notice and how well you can scope the damage. The worked example is the 2012 South Carolina Department of Revenue breach, taken only from the public Mandiant report. The intruder was already inside, with malicious software installed and reconnaissance done, well before any data was stolen. The database backups were copied, packed into encrypted archives and sent out on 12 to 14 September. The state reportedly owes Experian at least $12 million for credit monitoring for victims. The point of the timeline is that every day between the first foothold and the theft was a chance to catch the intruder.</p>
+                    <p>NSM is also not the same thing as continuous monitoring in the compliance sense. Continuous monitoring is vulnerability-centric: it counts missing patches and configuration drift. NSM is threat-centric: it watches for what an adversary is actually doing. Both are useful; they answer different questions.</p>
+
+                    <figure class="bs-fig">
+                        <svg viewBox="0 0 720 250" role="img" aria-label="Collect, analyse, escalate, repeated as a loop">
+                            <rect x="40" y="70" width="170" height="90" rx="8" fill="#121a24" stroke="#39d0d8" stroke-opacity="0.6"/>
+                            <rect x="275" y="70" width="170" height="90" rx="8" fill="#121a24" stroke="#58a6ff" stroke-opacity="0.6"/>
+                            <rect x="510" y="70" width="170" height="90" rx="8" fill="#121a24" stroke="#f0c419" stroke-opacity="0.6"/>
+                            <text x="125" y="108" text-anchor="middle" class="lbl-strong">COLLECT</text>
+                            <text x="125" y="130" text-anchor="middle" class="lbl-sm">sensors, taps, logs</text>
+                            <text x="360" y="108" text-anchor="middle" class="lbl-strong">ANALYSE</text>
+                            <text x="360" y="130" text-anchor="middle" class="lbl-sm">alerts, sessions, packets</text>
+                            <text x="595" y="108" text-anchor="middle" class="lbl-strong">ESCALATE</text>
+                            <text x="595" y="130" text-anchor="middle" class="lbl-sm">hand to incident response</text>
+                            <path d="M212 115 L272 115" stroke="#39d0d8" stroke-width="1.5" fill="none"/>
+                            <path d="M447 115 L507 115" stroke="#58a6ff" stroke-width="1.5" fill="none"/>
+                            <path d="M595 165 Q595 225 360 225 Q125 225 125 165" stroke="#2b3542" stroke-width="1.5" fill="none" stroke-dasharray="5 4"/>
+                            <text x="360" y="215" text-anchor="middle" class="lbl lbl-cyan">what you learn changes what you collect</text>
+                        </svg>
+                        <figcaption>The NSM cycle. Escalation is a handoff: the monitoring team finds and describes the problem, and the incident responders take it from there.</figcaption>
+                    </figure>
+
+                    <h3>What NSM is and is not</h3>
+                    <p>NSM is about visibility, not blocking. The book uses a sheepdog and wolf picture: the monitoring team is the sheepdog that notices the wolf, not a fence that stops it. That is why NSM sensors are passive. They sit on a copy of the traffic, so they cannot take the network down, and they are hard for an intruder to see.</p>
+                    <p>There are places NSM does not work well. Traffic between two wireless nodes never crosses your wired sensor. Cellular, cloud and ISP networks give you no point to attach a tap. In those cases you move collection to the endpoint or to the edge you do control.</p>
+
+                    <h3>Legal and privacy limits</h3>
+                    <p>Monitoring network traffic is regulated. In the United States the Wiretap Act (18 USC section 2511) forbids interception in general but has exceptions: 2511 (2)(a)(i) lets a service provider monitor to protect itself and its users from fraudulent, unlawful or abusive use of the service, and 2511 (2)(d) allows it where a party to the conversation consents. The book also points at state law such as Virginia section 19.2-62. In the European Union the burden is higher: expect long talks with works councils and privacy teams, and add a 6 to 12 month delay to rollout plans in privacy-heightened areas. The book also advises running NSM so it focuses on the adversary and not on authorised users, which is why it separates the incident response team (watching the external threat) from internal-privacy-sensitive forensic work.</p>
+                    <div class="bs-note"><span class="bs-note-label">The line I keep</span>Read the law for your own country before the sensor goes in. The book gives examples, not legal advice.</div>
+
+                    <h3>The seven kinds of NSM data</h3>
+                    <p>This is the heart of Chapter 1. NSM data comes in seven types, from most detailed and expensive to lightest and cheapest. Knowing which one answers which question is most of the skill.</p>
+                    <figure class="bs-fig">
+                        <svg viewBox="0 0 720 360" role="img" aria-label="Seven NSM data types from full content down to alert data, with example tools">
+                            <g class="lbl-sm">
+                            <rect x="30" y="20" width="660" height="38" rx="6" fill="#39d0d8" fill-opacity="0.22" stroke="#2b3542"/>
+                            <rect x="30" y="64" width="660" height="38" rx="6" fill="#39d0d8" fill-opacity="0.17" stroke="#2b3542"/>
+                            <rect x="30" y="108" width="660" height="38" rx="6" fill="#58a6ff" fill-opacity="0.2" stroke="#2b3542"/>
+                            <rect x="30" y="152" width="660" height="38" rx="6" fill="#58a6ff" fill-opacity="0.15" stroke="#2b3542"/>
+                            <rect x="30" y="196" width="660" height="38" rx="6" fill="#f0c419" fill-opacity="0.18" stroke="#2b3542"/>
+                            <rect x="30" y="240" width="660" height="38" rx="6" fill="#f0c419" fill-opacity="0.13" stroke="#2b3542"/>
+                            <rect x="30" y="284" width="660" height="38" rx="6" fill="#f0c419" fill-opacity="0.09" stroke="#2b3542"/>
+                            </g>
+                            <text x="46" y="44" class="lbl-strong">FULL CONTENT</text><text x="250" y="44" class="lbl">every packet, in a pcap</text><text x="500" y="44" class="lbl lbl-cyan">Tcpdump, Wireshark</text>
+                            <text x="46" y="88" class="lbl-strong">EXTRACTED CONTENT</text><text x="250" y="88" class="lbl">files and objects pulled out</text><text x="500" y="88" class="lbl lbl-cyan">Xplico, Bro</text>
+                            <text x="46" y="132" class="lbl-strong">SESSION</text><text x="250" y="132" class="lbl">who talked to whom, when</text><text x="500" y="132" class="lbl lbl-cyan">Argus, Bro conn.log, SANCP</text>
+                            <text x="46" y="176" class="lbl-strong">TRANSACTION</text><text x="250" y="176" class="lbl">protocol requests and replies</text><text x="500" y="176" class="lbl lbl-cyan">Bro http.log, dns.log</text>
+                            <text x="46" y="220" class="lbl-strong">STATISTICAL</text><text x="250" y="220" class="lbl">summaries of a capture or period</text><text x="500" y="220" class="lbl lbl-cyan">Capinfos</text>
+                            <text x="46" y="264" class="lbl-strong">METADATA</text><text x="250" y="264" class="lbl">facts about an address or name</text><text x="500" y="264" class="lbl lbl-cyan">WHOIS, Robtex</text>
+                            <text x="46" y="308" class="lbl-strong">ALERT</text><text x="250" y="308" class="lbl">a rule or detector fired</text><text x="500" y="308" class="lbl lbl-cyan">Snort, Suricata, Snorby, Sguil</text>
+                        </svg>
+                        <figcaption>Full content is the most detailed and the most storage-hungry. Chapter 2 does the storage math, and the later chapters show each type in use. The tools named are the ones the book uses for each.</figcaption>
+                    </figure>
+                    <p>Bejtlich shows the types on a small sample, the testmyids.com request that is commonly used to trigger an intrusion detection alert, viewed with the tools in the figure. The lesson is that one type is rarely enough: each answers a different question, and an analyst moves between them.</p>
+                    <div class="bs-points">
+                        <div class="bs-point"><span class="bs-point-label">Alert data</span><p>A detector such as Snort or Suricata fired. Consoles like Sguil and Snorby present these.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Session and transaction data</span><p>Conversations and protocol requests, from Argus, SANCP and Bro logs such as conn.log, http.log and dns.log.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Full content</span><p>The packets themselves, read with Tcpdump and Wireshark. Extracted content (files and objects) comes from tools like Xplico and Bro.</p></div>
+                    </div>
+                    <p>The chapter closes with the drawbacks, listed honestly. NSM struggles when traffic is encrypted (and with VPNs even addresses can be hidden), when heavy or repeated NAT hides source and destination addresses, when mobile devices never touch a monitored segment, when traffic volume is more than the platform can handle, and when privacy concerns limit the traffic you may look at. Chapter 2 addresses some of these. Bejtlich's view is that since 1998 NSM has always helped his detection and response work.</p>
+                    <div class="bs-note"><span class="bs-note-label">The line I keep</span>Collect, analyse, escalate. NSM ends with a handoff to incident response, so collect with that handoff in mind.</div>
+                    <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 1 (pages 3 to 31)</p>
+                </section>
+
+                <section class="bs-sec" id="c2">
+                    <span class="bs-sec-num">Chapter 2 &middot; page 33</span>
+                    <h2>Collecting network traffic: access, storage and management</h2>
+                    <p>Chapter 2 is about where the sensor goes and what it needs. The running example is a small company, Vivian's Pets, with an internal network, a wireless network, a DMZ for public servers, a firewall and an external gateway to the internet. The first step is to trace how traffic flows, because you can only monitor a path you understand. The company owns only its own side: the boundary is its external gateway. Wireless traffic is harder to monitor than wired traffic because on a well-run network it is encrypted at a low level.</p>
+
+                    <figure class="bs-fig">
+                        <svg viewBox="0 0 720 300" role="img" aria-label="A network diagram: internet, firewall, DMZ, internal and wireless zones, with sensors at the chokepoints">
+                            <rect x="30" y="110" width="110" height="60" rx="8" fill="#121a24" stroke="#2b3542"/>
+                            <text x="85" y="145" text-anchor="middle" class="lbl-strong">INTERNET</text>
+                            <rect x="215" y="100" width="130" height="80" rx="8" fill="#121a24" stroke="#39d0d8" stroke-opacity="0.6"/>
+                            <text x="280" y="135" text-anchor="middle" class="lbl-strong">FIREWALL</text>
+                            <text x="280" y="155" text-anchor="middle" class="lbl-sm">NAT / NPAT</text>
+                            <rect x="430" y="20" width="130" height="60" rx="8" fill="#121a24" stroke="#2b3542"/>
+                            <text x="495" y="56" text-anchor="middle" class="lbl-strong">DMZ</text>
+                            <rect x="430" y="120" width="130" height="60" rx="8" fill="#121a24" stroke="#2b3542"/>
+                            <text x="495" y="156" text-anchor="middle" class="lbl-strong">INTERNAL</text>
+                            <rect x="430" y="220" width="130" height="60" rx="8" fill="#121a24" stroke="#2b3542"/>
+                            <text x="495" y="256" text-anchor="middle" class="lbl-strong">WIRELESS</text>
+                            <path d="M142 140 L213 140 M347 125 L428 55 M347 140 L428 150 M347 160 L428 245" stroke="#2b3542" stroke-width="1.5" fill="none"/>
+                            <circle cx="177" cy="140" r="11" fill="#f0c419" fill-opacity="0.35" stroke="#f0c419"/><text x="177" y="144" text-anchor="middle" class="lbl-sm">G</text>
+                            <circle cx="388" cy="95" r="11" fill="#f0c419" fill-opacity="0.35" stroke="#f0c419"/><text x="388" y="99" text-anchor="middle" class="lbl-sm">B</text>
+                            <circle cx="388" cy="148" r="11" fill="#f0c419" fill-opacity="0.35" stroke="#f0c419"/><text x="388" y="152" text-anchor="middle" class="lbl-sm">H</text>
+                            <text x="600" y="140" class="lbl lbl-cyan">sensor points</text>
+                            <text x="600" y="162" class="lbl-sm">before NAT (G), at the DMZ link (B),</text>
+                            <text x="600" y="180" class="lbl-sm">at the internal link (H)</text>
+                        </svg>
+                        <figcaption>Where a sensor can see matters because of address rewriting. Outside the firewall, every wireless and internal host looks like one rewritten address. Inside, the real host addresses are still visible. The G, B and H points in the book sit on the inside, close to the zone switches. The layout here is simplified from the book's figures.</figcaption>
+                    </figure>
+
+                    <h3>Why some placements fail and others work</h3>
+                    <p>The chapter gives each segment its own address block and then shows how NAT and NPAT rewrite them. The DMZ uses one-to-one NAT, so 198.51.100.100, 192.168.1.100 and 192.168.2.100 are plainly the same web server. The wireless and internal networks use NPAT, which maps many hosts onto shared addresses and ports: a laptop at 172.16.1.50 appears as 192.168.1.3 after the firewall, and as 198.51.100.1 after the gateway. The firewall and gateway keep a table of every connection. That is why the book rejects locations C, D and E for traffic that stays inside the company: from there, many different internal hosts look like the same address, so an alert does not tell you which computer is affected. G, B and H are the places where the real source addresses are still visible. The rule: choose a collection point where you can still tell which internal host is involved. If no single place shows both ends, use several.</p>
+
+                    <h3>Ways to get a copy of the traffic</h3>
+                    <div class="bs-points">
+                        <div class="bs-point"><span class="bs-point-label">SPAN / port mirroring</span><p>Switch ports are configured to copy traffic to an unused port. Cisco calls it SPAN; Juniper and Dell call it port mirroring. Cheap, but easy to misconfigure, easy to unplug during troubleshooting, and it can be oversubscribed.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Network tap</span><p>Physical hardware on the link, one at each location (G, B, H), that keeps traffic flowing even if its power fails and gives a separate port with a copy. The book shows the Net Optics iTap Port Aggregator.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">On a device or endpoint</span><p>Capturing on a firewall or router is not a viable long-term answer, since they lack the storage. Collecting on a server may be the only option for a CIRT, for example in the cloud. Laptops and workstations hold only short buffers.</p></div>
+                    </div>
+                    <p>Bejtlich prefers taps. His reasons: SPAN ports are too easy to misconfigure, easy to disconnect, even an intruder could disable one to hide, and they can be oversubscribed. He recommends building visibility into every new network segment, with taps preferred, and choosing a vendor with a solid reputation because a visibility device should never be the reason the network is down.</p>
+
+                    <h3>Sizing the sensor</h3>
+                    <p>Typical NSM platforms have large RAID storage, at least 4 GB of RAM plus 1 GB more for every monitored interface, one CPU core per monitored interface, and several network interfaces of the right type. The book says to buy as much disk as you can afford, then as much RAM, and to learn the real sizing by running a pilot in your own environment.</p>
+                    <p>The storage formula: daily full-content storage is average utilisation in Mbps, divided by 8, times 60 x 60 x 24. At an average of 100 Mbps that is 1,080,000 MB, or 1.08 TB per day (12.5 MB per second, 750 MB per minute, 45 GB per hour). Thirty days is 32.4 TB. Database needs are about one tenth of that, around 3.3 TB, and text logs about one twentieth, around 1.6 TB, so about 38 TB for a month at 100 Mbps.</p>
+                    <div class="bs-note"><span class="bs-note-label">The line I keep</span>Size storage from the formula and a pilot before you promise a retention period.</div>
+
+                    <h3>Ten recommendations for managing the platform</h3>
+                    <p>The chapter ends with ten rules to protect the sensor and its data. In short: (1) limit shell access, analysts use tools instead of logging in; (2) no shared or root logins, use keys or two-factor; (3) administer over a secure channel such as OpenSSH; (4) do not manage sensor accounts with the system that manages normal IT assets; (5) equip production sensors with remote-access cards; (6) assume the sensor defends itself, so limit exposed services and keep them updated; (7) export logs to another platform so its status can be watched; (8) put the management interface on a private management-only network where possible; (9) use full disk encryption where possible; (10) have a plan to keep the software up to date. Treat the sensor like an appliance but keep it a defensible platform, and monitor it as you would any server.</p>
+                    <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 2 (pages 33 to 52)</p>
+                </section>
+
+                <section class="bs-sec" id="c3">
+                    <span class="bs-sec-num">Chapter 3 · page 55</span>
+                    <h2>Stand-alone NSM deployment and installation</h2>
+                    <p><em>Summary in progress.</em> This chapter is next in the queue and will be added in a later update to this page.</p>
+                </section>
+
+                <section class="bs-sec" id="c4">
+                    <span class="bs-sec-num">Chapter 4 · page 75</span>
+                    <h2>Distributed deployment</h2>
+                    <p><em>Summary in progress.</em> This chapter is next in the queue and will be added in a later update to this page.</p>
+                </section>
+
+                <section class="bs-sec" id="c5">
+                    <span class="bs-sec-num">Chapter 5 · page 99</span>
+                    <h2>SO platform housekeeping</h2>
+                    <p><em>Summary in progress.</em> This chapter is next in the queue and will be added in a later update to this page.</p>
+                </section>
+
+                <section class="bs-sec" id="c6">
+                    <span class="bs-sec-num">Chapter 6 · page 113</span>
+                    <h2>Command line packet analysis tools</h2>
+                    <p><em>Summary in progress.</em> This chapter is next in the queue and will be added in a later update to this page.</p>
+                </section>
+
+                <section class="bs-sec" id="c7">
+                    <span class="bs-sec-num">Chapter 7 · page 135</span>
+                    <h2>Graphical packet analysis tools</h2>
+                    <p><em>Summary in progress.</em> This chapter is next in the queue and will be added in a later update to this page.</p>
+                </section>
+
+                <section class="bs-sec" id="c8">
+                    <span class="bs-sec-num">Chapter 8 · page 159</span>
+                    <h2>NSM consoles</h2>
+                    <p><em>Summary in progress.</em> This chapter is next in the queue and will be added in a later update to this page.</p>
+                </section>
+
+                <section class="bs-sec" id="c9">
+                    <span class="bs-sec-num">Chapter 9 · page 185</span>
+                    <h2>NSM operations</h2>
+                    <p><em>Summary in progress.</em> This chapter is next in the queue and will be added in a later update to this page.</p>
+                </section>
+
+                <section class="bs-sec" id="c10">
+                    <span class="bs-sec-num">Chapter 10 · page 207</span>
+                    <h2>Server-side compromise</h2>
+                    <p><em>Summary in progress.</em> This chapter is next in the queue and will be added in a later update to this page.</p>
+                </section>
+
+                <section class="bs-sec" id="c11">
+                    <span class="bs-sec-num">Chapter 11 · page 235</span>
+                    <h2>Client-side compromise</h2>
+                    <p><em>Summary in progress.</em> This chapter is next in the queue and will be added in a later update to this page.</p>
+                </section>
+
+                <section class="bs-sec" id="c12">
+                    <span class="bs-sec-num">Chapter 12 · page 263</span>
+                    <h2>Extending SO</h2>
+                    <p><em>Summary in progress.</em> This chapter is next in the queue and will be added in a later update to this page.</p>
+                </section>
+
+                <section class="bs-sec" id="c13">
+                    <span class="bs-sec-num">Chapter 13 · page 289</span>
+                    <h2>Proxies and checksums</h2>
+                    <p><em>Summary in progress.</em> This chapter is next in the queue and will be added in a later update to this page.</p>
+                </section>
+
+                <section class="bs-sec" id="conclusion">
+                    <span class="bs-sec-num">Conclusion &middot; page 303 &middot; Appendix &middot; page 311</span>
+                    <h2>Conclusion and appendix</h2>
+                    <p><em>Summary in progress.</em> This will be added in a later update to this page.</p>
+                </section>
+
+                <section class="bs-sec" id="sources">
+                    <span class="bs-sec-num">Sources</span>
+                    <h2>Where this comes from</h2>
+                    <ul class="bs-sources">
+                        <li id="src-1"><span class="bs-srcnum">[1]</span> Richard Bejtlich, <em>The Practice of Network Security Monitoring: Understanding Incident Detection and Response</em>, No Starch Press, 2013 (<a href="https://nostarch.com/nsm" target="_blank" rel="noopener">publisher page</a>) <span class="bs-kind">book</span><span class="bs-cited">cited in: <a href="#how">Intro</a>, <a href="#c1">Chapter 1</a>, <a href="#c2">Chapter 2</a></span></li>
+                    </ul>
+                    <p class="bs-src">Written as a study summary in my own words, not as a replacement for the book. If a sentence here matters to a decision, read the chapter it came from. Page numbers are the book's own.</p>
+                </section>
+
+            </article>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-main">
+            <div class="footer-brand">
+                <a href="https://khaledak74.github.io/index.html" class="logo" aria-label="Motaw3 - home"><img src="https://khaledak74.github.io/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <p>Blue team work, documented end to end: labs, detections, research.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="https://khaledak74.github.io/blue-team.html">Blue Team</a>
+                <a href="https://khaledak74.github.io/detections.html">Detections</a>
+                <a href="https://khaledak74.github.io/red-team.html">Red Team</a>
+                <a href="https://khaledak74.github.io/research.html">Research</a>
+                <a href="books.html">Books</a>
+                <a href="https://khaledak74.github.io/about.html">About</a>
+            </nav>
+        </div>
+        <div class="container footer-base">
+            <span class="footer-text">&copy; 2026 Motaw3</span>
+            <a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a>
+            <div class="social-links">
+                <a href="mailto:motaweak226@gmail.com" aria-label="Email">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </a>
+                <a href="https://github.com/Khaledak74" target="_blank" rel="noopener" aria-label="GitHub">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                </a>
+                <a href="https://www.linkedin.com/in/khaled-motawea-0861b1265/" target="_blank" rel="noopener" aria-label="LinkedIn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                </a>
+                <a href="https://www.youtube.com/@Kmotawea" target="_blank" rel="noopener" aria-label="YouTube">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                </a>
+                <a href="https://medium.com/@motaweak226" target="_blank" rel="noopener" aria-label="Medium">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75s-1.19-2.58-1.19-5.75.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg>
+                </a>
+                <a href="https://www.instagram.com/kmotawea16" target="_blank" rel="noopener" aria-label="Instagram">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.17.054 1.805.249 2.227.412.56.216.96.474 1.38.894.42.42.678.82.894 1.38.163.422.358 1.057.412 2.227.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.054 1.17-.249 1.805-.412 2.227-.216.56-.474.96-.894 1.38-.42.42-.82.678-1.38.894-.422.163-1.057.358-2.227.412-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.17-.054-1.805-.249-2.227-.412-.56-.216-.96-.474-1.38-.894-.42-.42-.678-.82-.894-1.38-.163-.422-.358-1.057-.412-2.227-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.054-1.17.249-1.805.412-2.227.216-.56.474-.96.894-1.38.42-.42.82-.678 1.38-.894.422-.163 1.057-.358 2.227-.412 1.266-.058 1.646-.07 4.85-.07zM12 0C8.741 0 8.333.014 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.132 5.775.072 7.053.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126s1.384 1.078 2.126 1.384c.766.296 1.636.499 2.913.558C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.717 2.126-1.384s1.078-1.384 1.384-2.126c.296-.765.499-1.636.558-2.913.058-1.28.072-1.687.072-4.947s-.014-3.667-.072-4.947c-.06-1.277-.262-2.148-.558-2.913-.306-.788-.717-1.459-1.384-2.126s-1.384-1.078-2.126-1.384c-.765-.296-1.636-.499-2.913-.558C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
+            </div>
+            <span class="footer-text">Built with caffeine &amp; curiosity</span>
+        </div>
+    </footer>
+
+    <script>
+/* ============================================
+   BOOK SUMMARY — index behaviour
+   Scroll-spy for the left index and the
+   collapsible index on small screens.
+   ============================================ */
+
+document.addEventListener('DOMContentLoaded', function () {
+    var toc = document.getElementById('bs-toc');
+    var nav = document.getElementById('bs-toc-nav');
+    if (!toc || !nav) return;
+
+    var toggle = toc.querySelector('.bs-toc-toggle');
+    if (toggle) {
+        toggle.addEventListener('click', function () {
+            var open = toc.classList.toggle('is-open');
+            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+        nav.addEventListener('click', function (e) {
+            if (e.target.closest('a') && window.matchMedia('(max-width: 1000px)').matches) {
+                toc.classList.remove('is-open');
+                toggle.setAttribute('aria-expanded', 'false');
+            }
+        });
+    }
+
+    function hashOf(a) {
+        var h = a.getAttribute('href') || '';
+        var i = h.indexOf('#');
+        return i >= 0 ? h.slice(i + 1) : '';
+    }
+    var links = Array.prototype.slice.call(nav.querySelectorAll('a')).filter(function (a) {
+        return document.getElementById(hashOf(a));
+    });
+    var sections = links.map(function (a) {
+        return document.getElementById(hashOf(a));
+    });
+    function setActive(id) {
+        links.forEach(function (a) {
+            a.classList.toggle('is-active', hashOf(a) === id);
+        });
+        sections.forEach(function (s) {
+            s.classList.toggle('is-focus', s.id === id);
+        });
+    }
+
+    /* Scroll spotlight: the section under a reading line (38% down the
+       viewport) is in focus, the rest are dimmed and blurred. The left
+       index follows the same choice. */
+    var fill = document.createElement('span');
+    fill.className = 'bs-toc-progress';
+    fill.setAttribute('aria-hidden', 'true');
+    nav.appendChild(fill);
+
+    function linkMid(a) {
+        return a.offsetTop + a.offsetHeight / 2;
+    }
+
+    /* The blue line runs down the index with the scroll position: it
+       sits on the active item and moves on toward the next one as the
+       section is read, reaching the last item at the end of the page. */
+    function progress(line, idx) {
+        var cur = sections[idx];
+        var top = cur.getBoundingClientRect().top;
+        var nextTop = idx + 1 < sections.length
+            ? sections[idx + 1].getBoundingClientRect().top
+            : cur.getBoundingClientRect().bottom;
+        var span = Math.max(nextTop - top, 1);
+        var f = Math.min(Math.max((line - top) / span, 0), 1);
+        var y0 = linkMid(links[idx]);
+        var y1 = idx + 1 < links.length
+            ? linkMid(links[idx + 1])
+            : links[idx].offsetTop + links[idx].offsetHeight;
+        var atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+        if (atEnd) { y0 = y1; f = 0; }
+        var h = Math.round(y0 + f * (y1 - y0));
+        fill.style.height = Math.min(h, nav.offsetHeight) + 'px';
+    }
+
+    var ticking = false;
+    function update() {
+        ticking = false;
+        var line = window.innerHeight * 0.38;
+        var current = sections[0];
+        sections.forEach(function (s) {
+            if (s.getBoundingClientRect().top <= line) current = s;
+        });
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+            current = sections[sections.length - 1];
+        }
+        if (current) {
+            setActive(current.id);
+            progress(line, sections.indexOf(current));
+        }
+    }
+    function onScroll() {
+        if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    update();
+
+    /* Reveal: blocks fade in once, figures build up step by step. */
+    var blocks = document.querySelectorAll('.bs-sec > p, .bs-sec > ul, .bs-sec > h3, .bs-sec > .bs-grid, .bs-sec > table, .bs-sec > div');
+    var figs = document.querySelectorAll('.bs-fig');
+    if (!reduce && 'IntersectionObserver' in window) {
+        Array.prototype.forEach.call(blocks, function (b) { b.classList.add('bs-rv'); });
+        Array.prototype.forEach.call(figs, function (f) {
+            var kids = f.querySelectorAll('svg > *:not(defs):not(title):not(desc)');
+            var n = kids.length || 1;
+            var step = Math.min(80, 1100 / n);
+            Array.prototype.forEach.call(kids, function (k, idx) {
+                k.style.setProperty('--d', Math.round(idx * step) + 'ms');
+                if (k.tagName.toLowerCase() === 'line' && !k.getAttribute('stroke-dasharray') && k.getTotalLength) {
+                    try {
+                        var len = Math.ceil(k.getTotalLength());
+                        k.style.setProperty('--len', len);
+                        k.classList.add('bs-draw');
+                    } catch (e) {}
+                }
+            });
+            f.classList.add('bs-fig-pre');
+        });
+        var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (en) {
+                if (en.isIntersecting) {
+                    en.target.classList.add('is-in');
+                    io.unobserve(en.target);
+                }
+            });
+        }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+        Array.prototype.forEach.call(blocks, function (b) { io.observe(b); });
+        Array.prototype.forEach.call(figs, function (f) { io.observe(f); });
+    }
+});
+
+
+/* In-page jumps: every link that points at this page scrolls to its
+   target below the header, flashes the target only, and (for citations)
+   offers a way back. Works when a host such as htmlpreview rewrites the
+   link addresses into full URLs, which would otherwise reload the page. */
+document.addEventListener('DOMContentLoaded', function () {
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function norm(u) { return (u || '').replace(/^https?:/, '').split('#')[0]; }
+    var here = norm(location.href);
+
+    var pill = document.createElement('button');
+    pill.type = 'button';
+    pill.className = 'bs-back';
+    pill.hidden = true;
+    document.body.appendChild(pill);
+    var back = null;
+    var pillTimer = null;
+
+    function flash(el) {
+        el.classList.remove('bs-flash');
+        void el.offsetWidth;
+        el.classList.add('bs-flash');
+        setTimeout(function () { el.classList.remove('bs-flash'); }, 2000);
+    }
+
+    function scrollToEl(el) {
+        var y = el.getBoundingClientRect().top + window.scrollY - 96;
+        window.scrollTo({ top: Math.max(y, 0), behavior: reduce ? 'auto' : 'smooth' });
+    }
+
+    function hidePill() {
+        pill.hidden = true;
+        back = null;
+        clearTimeout(pillTimer);
+    }
+
+    pill.addEventListener('click', function () {
+        if (!back) return;
+        var b = back;
+        hidePill();
+        window.scrollTo({ top: b.y, behavior: reduce ? 'auto' : 'smooth' });
+        setTimeout(function () { flash(b.el); }, reduce ? 0 : 450);
+    });
+
+    document.addEventListener('click', function (e) {
+        var a = e.target.closest ? e.target.closest('a') : null;
+        if (!a) return;
+        var href = a.getAttribute('href') || '';
+        var i = href.indexOf('#');
+        if (i < 0) return;
+        var base = norm(href.slice(0, i));
+        if (base !== '' && base !== here) return;
+        var t = document.getElementById(decodeURIComponent(href.slice(i + 1)));
+        if (!t) return;
+        e.preventDefault();
+
+        var fromText = a.closest('.bs-cite, .bs-cited, .bs-src');
+        var origin = { y: window.scrollY, el: fromText ? (a.closest('.bs-cite') || a) : a };
+        var mark = t.matches('.bs-sec') ? (t.querySelector('h2') || t) : t;
+
+        scrollToEl(t);
+        [450, 1000, 1800].forEach(function (d) {
+            setTimeout(function () {
+                if (Math.abs(t.getBoundingClientRect().top - 96) > 40) {
+                    window.scrollTo({ top: Math.max(t.getBoundingClientRect().top + window.scrollY - 96, 0), behavior: 'auto' });
+                }
+            }, d);
+        });
+        setTimeout(function () { flash(mark); }, reduce ? 0 : 400);
+
+        if (fromText) {
+            back = origin;
+            pill.textContent = '\u21A9 Back to where I was reading';
+            pill.hidden = false;
+            clearTimeout(pillTimer);
+            pillTimer = setTimeout(hidePill, 15000);
+        } else {
+            hidePill();
+        }
+    }, true); /* capture phase: runs before the site's page-fade handler, which skips handled clicks */
+});
+
+</script>
+    <script>
+/* ============================================
+   MOTAW3 PORTFOLIO - MAIN SCRIPTS
+   ============================================ */
+
+document.addEventListener('DOMContentLoaded', function() {
+    // --- Preview-host fixup: htmlpreview rewrites cross-page hash links (page.html#filter)
+    // back to the current page, so the target page + filter never load. Rebuild them there.
+    if (location.hostname === 'htmlpreview.github.io') {
+        var HASH_TARGET = { labs: 'blue-team.html', projects: 'blue-team.html', rules: 'detections.html', blog: 'research.html', 'sdn-nfv': 'research.html' };
+        var RAW_BASE = 'https://raw.githubusercontent.com/Khaledak74/Khaledak74.github.io/blog-cards/';
+        document.querySelectorAll('a[href*="#"]').forEach(function (a) {
+            var m = (a.getAttribute('href') || '').match(/#([\w-]+)$/);
+            if (m && HASH_TARGET[m[1]]) {
+                a.href = 'https://htmlpreview.github.io/?' + RAW_BASE + HASH_TARGET[m[1]] + '#' + m[1];
+            }
+        });
+    }
+
+    // --- Navbar scroll effect ---
+    const navbar = document.querySelector('.navbar');
+
+    function handleScroll() {
+        if (window.scrollY > 10) {
+            navbar.classList.add('scrolled');
+        } else {
+            navbar.classList.remove('scrolled');
+        }
+    }
+
+    window.addEventListener('scroll', handleScroll);
+    handleScroll(); // Check on load
+
+    // --- Mobile menu toggle ---
+    const hamburger = document.querySelector('.hamburger');
+    const navLinks = document.querySelector('.nav-links');
+
+    if (hamburger && navLinks) {
+        hamburger.addEventListener('click', function() {
+            navLinks.classList.toggle('active');
+
+            // Animate hamburger to X
+            const spans = hamburger.querySelectorAll('span');
+            if (navLinks.classList.contains('active')) {
+                spans[0].style.transform = 'rotate(45deg) translate(5px, 5px)';
+                spans[1].style.opacity = '0';
+                spans[2].style.transform = 'rotate(-45deg) translate(5px, -5px)';
+            } else {
+                spans[0].style.transform = 'none';
+                spans[1].style.opacity = '1';
+                spans[2].style.transform = 'none';
+            }
+        });
+
+        // Close menu when clicking a link
+        navLinks.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', () => {
+                navLinks.classList.remove('active');
+                const spans = hamburger.querySelectorAll('span');
+                spans[0].style.transform = 'none';
+                spans[1].style.opacity = '1';
+                spans[2].style.transform = 'none';
+            });
+        });
+    }
+
+    // --- Active nav link highlighting ---
+    const currentPage = window.location.pathname.split('/').pop() || 'index.html';
+    document.querySelectorAll('.nav-links a').forEach(link => {
+        const linkPage = link.getAttribute('href');
+        if (linkPage === currentPage || (currentPage === '' && linkPage === 'index.html')) {
+            link.classList.add('active');
+        }
+    });
+
+    // --- Smooth reveal on scroll ---
+    const revealElements = document.querySelectorAll('.card, .blog-item, .skill-item, .cert-card, .contact-method, .contact-card');
+
+    const revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.opacity = '1';
+                entry.target.style.transform = 'translateY(0)';
+            }
+        });
+    }, { threshold: 0.1 });
+
+    revealElements.forEach(el => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(20px)';
+        el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+        revealObserver.observe(el);
+    });
+
+    // --- Typing effect for hero (optional) ---
+    const heroTitle = document.querySelector('.hero h1');
+    if (heroTitle && !sessionStorage.getItem('heroAnimated')) {
+        const text = heroTitle.textContent;
+        heroTitle.textContent = '';
+        let i = 0;
+
+        function typeWriter() {
+            if (i < text.length) {
+                heroTitle.textContent += text.charAt(i);
+                i++;
+                setTimeout(typeWriter, 80);
+            }
+        }
+
+        setTimeout(typeWriter, 300);
+        sessionStorage.setItem('heroAnimated', 'true');
+    }
+
+    // --- Console easter egg ---
+    console.log('%c🔒 SOC Analyst Portfolio', 'color: #39d0d8; font-size: 20px; font-weight: bold;');
+    console.log('%cBuilt with curiosity & caffeine', 'color: #8b949e; font-size: 12px;');
+});
+
+/* --- Page transition: simple smooth fade between pages ---
+   Departure fades the page out briefly; arrival uses the page-fade-in
+   animation already on body. Skipped for reduced-motion users. */
+(function () {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.addEventListener('click', function (e) {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        var a = e.target.closest ? e.target.closest('a[href]') : null;
+        if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+        var href = a.getAttribute('href');
+        if (!href || href.charAt(0) === '#' || /^(mailto:|tel:)/i.test(href)) return;
+        if (/^(https?:)/i.test(href)) {
+            try {
+                var u = new URL(href, location.href);
+                if (u.origin !== location.origin || u.pathname === location.pathname) return;
+            } catch (err) { return; }
+        }
+        e.preventDefault();
+        document.body.classList.add('page-exit');
+        setTimeout(function () { location.href = href; }, 160);
+    });
+})();
+
+/* --- Figure lightbox: click any article figure to zoom; click or Esc closes --- */
+(function () {
+    var overlay = null;
+    function close() {
+        if (!overlay) return;
+        overlay.classList.remove('open');
+        var o = overlay; overlay = null;
+        setTimeout(function () { o.remove(); }, 260);
+        document.removeEventListener('keydown', onKey);
+    }
+    function onKey(e) { if (e.key === 'Escape') close(); }
+    document.addEventListener('click', function (e) {
+        var img = e.target.closest ? e.target.closest('.post-content .figure img') : null;
+        if (!img) return;
+        overlay = document.createElement('div');
+        overlay.className = 'lightbox';
+        var big = document.createElement('img');
+        big.src = img.currentSrc || img.src;
+        big.alt = img.alt || '';
+        overlay.appendChild(big);
+        document.body.appendChild(overlay);
+        requestAnimationFrame(function () { if (overlay) overlay.classList.add('open'); });
+        overlay.addEventListener('click', close);
+        document.addEventListener('keydown', onKey);
+    });
+})();
+
+/* --- Hero photo dissolve: play the Luffy clip while shown; tap toggles on touch --- */
+(function () {
+    var clip = document.getElementById('hero-clip');
+    if (!clip) return;
+    var vid = clip.querySelector('.hero-luffy');
+    if (!vid) return;
+    function play() { if (vid.paused) { var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); } }
+    function pause() { if (!vid.paused) vid.pause(); }
+    clip.addEventListener('mouseenter', play);
+    clip.addEventListener('mouseleave', pause);
+    clip.addEventListener('click', function () {
+        clip.classList.toggle('show-luffy');
+        if (clip.classList.contains('show-luffy')) play(); else pause();
+    });
+})();
+
+/* --- Copy email button --- */
+(function () {
+    document.querySelectorAll('[data-copy-email]').forEach(function (btn) {
+        var label = btn.textContent;
+        function done() {
+            btn.textContent = 'Copied \u2713';
+            btn.classList.add('copied');
+            setTimeout(function () { btn.textContent = label; btn.classList.remove('copied'); }, 1600);
+        }
+        function fallback() {
+            var ta = document.createElement('textarea');
+            ta.value = btn.getAttribute('data-copy-email');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); done(); } catch (err) {}
+            document.body.removeChild(ta);
+        }
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(btn.getAttribute('data-copy-email')).then(done).catch(fallback);
+            } else { fallback(); }
+        });
+    });
+})();
+
+</script>
+    
+</body>
+                                  </html>
