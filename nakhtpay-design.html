@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NakhtPay System Design | Motaw3</title>
+    <link rel="preload" href="style.css?v=14" as="style">
+    <link rel="stylesheet" href="style.css?v=14">
+    <link rel="icon" href="assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <link rel="stylesheet" href="theme.css?v=3">
+    <script src="theme.js?v=3"></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="blue-team.html">Blue Team</a></li>
+                <li><a href="detections.html">Detections</a></li>
+                <li><a href="red-team.html">Red Team</a></li>
+                <li><a href="research.html">Research</a></li>
+                <li><a href="books.html">Books</a></li>
+                <li><a href="about.html">About</a></li>
+            </ul>
+        </div>
+    </nav>
+
+<main>
+<style>
+/* NakhtPay system design explorer (preview). All selectors are prefixed npd- */
+#npd{--npd-c:var(--accent-cyan);padding-top:2rem;padding-bottom:3rem}
+#npd button{font:inherit;color:inherit}
+#npd :focus-visible{outline:2px solid var(--accent-cyan);outline-offset:2px}
+#npd .npd-kicker{font-family:var(--font-mono);font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;color:var(--accent-cyan);margin:0 0 .5rem}
+#npd .npd-sub{max-width:70ch;margin:0 0 1.25rem;font-size:.92rem;color:var(--text-secondary)}
+#npd h3.npd-h{font-family:var(--font-mono);font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--text-secondary);margin:1.75rem 0 .6rem}
+#npd .npd-tabs{display:flex;flex-wrap:wrap;gap:.4rem;margin:0 0 .9rem}
+#npd .npd-btn{font-family:var(--font-mono);font-size:.72rem;letter-spacing:.04em;line-height:1.2;padding:.5rem .85rem;border-radius:var(--radius-sm);background:var(--bg-card);color:var(--text-secondary);border:1px solid var(--border-light);cursor:pointer}
+#npd .npd-btn:hover:not(:disabled){border-color:var(--accent-cyan);color:var(--accent-cyan)}
+#npd .npd-btn:disabled{opacity:.45;cursor:not-allowed}
+#npd .npd-btn[aria-pressed="true"]{border-color:var(--accent-cyan);color:var(--accent-cyan);background:var(--bg-hover)}
+#npd .npd-layout{display:block}
+#npd .npd-mapwrap{border:1px solid var(--border-light);border-radius:var(--radius);background:var(--bg-card);padding:.5rem;overflow:hidden}
+#npd svg.npd-map{display:block;width:100%;height:auto}
+#npd .npd-band{fill:var(--bg-primary);stroke:var(--border-light);stroke-width:1}
+#npd .npd-bandlbl{font:600 10px var(--font-mono);letter-spacing:.14em;fill:var(--text-secondary);text-transform:uppercase}
+#npd .npd-cloud{fill:none;stroke:var(--accent-blue);stroke-dasharray:5 4;stroke-width:1}
+#npd .npd-node rect{fill:var(--bg-card);stroke:var(--border-light);stroke-width:1;rx:5}
+#npd .npd-node text{font:500 11px var(--font-body);fill:var(--text-primary);pointer-events:none}
+#npd .npd-node{cursor:pointer}
+#npd .npd-node.npd-tel rect{stroke:var(--accent-cyan);stroke-opacity:.5}
+#npd .npd-node.npd-soc rect{stroke:var(--accent-green);stroke-opacity:.6}
+#npd .npd-node.npd-cl rect{stroke:var(--accent-blue);stroke-opacity:.6}
+#npd .npd-node.npd-out rect{stroke-dasharray:3 3}
+#npd .npd-map.npd-has-hl .npd-node{opacity:.28}
+#npd .npd-map.npd-has-hl .npd-node.npd-on{opacity:1}
+#npd .npd-node.npd-on rect{stroke:var(--accent-cyan);stroke-width:2;fill:var(--bg-hover)}
+#npd .npd-node.npd-cur rect{stroke:#ffb020;stroke-width:2.5}
+#npd .npd-node:focus-visible rect{stroke:var(--accent-cyan);stroke-width:2.5}
+#npd .npd-node:focus-visible{outline:none}
+#npd .npd-edge{fill:none;stroke:var(--accent-cyan);stroke-width:1.6;stroke-opacity:.85}
+#npd .npd-edge.npd-old{stroke-opacity:.35;stroke-dasharray:none}
+#npd .npd-dot{fill:#ffb020}
+#npd .npd-panel{position:sticky;bottom:.6rem;z-index:3;margin-top:.9rem;max-height:44vh;overflow:auto;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:0 1.6rem;border:1px solid var(--border-light);border-radius:var(--radius);background:var(--bg-card);box-shadow:0 -8px 26px rgba(0,0,0,.35);padding:1rem 1.1rem;font-size:.86rem;color:var(--text-secondary)}
+#npd .npd-panel h4{margin:.1rem 0 .15rem;font-size:1.05rem;color:var(--text-primary);font-family:var(--font-mono)}
+#npd .npd-panel .npd-tag{font-family:var(--font-mono);font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent-cyan)}
+#npd .npd-panel dl{margin:0}
+#npd .npd-panel dt{font-family:var(--font-mono);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--text-secondary);margin-top:.7rem}
+#npd .npd-panel dd{margin:.15rem 0 0;color:var(--text-primary)}
+#npd .npd-chip{display:inline-block;margin:.15rem .25rem 0 0;padding:.12rem .5rem;border:1px solid var(--border-light);border-radius:999px;font-family:var(--font-mono);font-size:.7rem;color:var(--accent-cyan);background:transparent;cursor:pointer}
+#npd .npd-chip:hover{border-color:var(--accent-cyan)}
+#npd .npd-lab-yes{color:var(--accent-green)}
+#npd .npd-lab-plan{color:#ffb020}
+#npd .npd-legend{display:flex;flex-wrap:wrap;gap:.4rem 1.1rem;list-style:none;margin:.7rem 0 0;padding:0;font-size:.74rem;color:var(--text-secondary)}
+#npd .npd-legend li:before{content:"";display:inline-block;width:.75rem;height:.75rem;margin-right:.4rem;border-radius:3px;border:1px solid var(--accent-cyan);vertical-align:-1px}
+#npd .npd-legend li.npd-lg-soc:before{border-color:var(--accent-green)}
+#npd .npd-legend li.npd-lg-cl:before{border-color:var(--accent-blue)}
+#npd .npd-legend li.npd-lg-out:before{border-style:dashed;border-color:var(--text-secondary)}
+/* flow */
+#npd .npd-flow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.25rem;margin-top:.4rem}
+#npd .npd-step{border:1px solid var(--border-light);border-radius:var(--radius);background:var(--bg-card);padding:1rem 1.1rem}
+#npd .npd-step .npd-n{font-family:var(--font-mono);font-size:.7rem;letter-spacing:.14em;color:var(--accent-cyan);text-transform:uppercase}
+#npd .npd-step p{margin:.35rem 0 0;color:var(--text-primary);font-size:.95rem;line-height:1.5}
+#npd .npd-bar{display:flex;gap:.3rem;margin:.8rem 0 0}
+#npd .npd-bar i{flex:1;height:4px;border-radius:2px;background:var(--border-light)}
+#npd .npd-bar i.npd-done{background:var(--accent-cyan)}
+#npd .npd-bar i.npd-now{background:#ffb020}
+#npd .npd-ctl{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.8rem}
+#npd .npd-log{margin:.8rem 0 0;padding:.6rem .75rem;border-radius:var(--radius-sm);background:var(--bg-primary);border:1px solid var(--border-light);font-family:var(--font-mono);font-size:.7rem;line-height:1.55;color:var(--accent-green);white-space:pre-wrap;word-break:break-word;min-height:3.2rem}
+#npd .npd-screen{border:1px solid var(--border-light);border-radius:var(--radius);background:var(--bg-card);padding:.8rem;min-height:15rem;display:flex;flex-direction:column;gap:.6rem}
+#npd .npd-screen .npd-cap{font-family:var(--font-mono);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--text-secondary)}
+/* mock screens: fixed light/dark colours on purpose, they imitate other products */
+#npd .npd-gm{background:#fff;color:#202124;border-radius:8px;overflow:hidden;font:13px/1.45 Arial,Helvetica,sans-serif;border:1px solid #dadce0}
+#npd .npd-gm-top{display:flex;align-items:center;gap:.6rem;padding:.5rem .7rem;background:#f6f8fc;border-bottom:1px solid #e0e0e0}
+#npd .npd-gm-top b{font-weight:500;color:#5f6368;font-size:15px}
+#npd .npd-gm-top span{margin-left:auto;font-size:11px;color:#5f6368}
+#npd .npd-gm-body{padding:.7rem .85rem}
+#npd .npd-gm-sub{font-size:16px;font-weight:500;margin:0 0 .35rem}
+#npd .npd-gm-from{font-size:12px;color:#5f6368;margin-bottom:.5rem}
+#npd .npd-gm-att{display:inline-flex;align-items:center;gap:.4rem;margin-top:.55rem;padding:.3rem .6rem;border:1px solid #dadce0;border-radius:6px;font-size:12px;background:#fff}
+#npd .npd-gm-att i{display:inline-block;width:16px;height:16px;border-radius:3px;background:#2b579a;color:#fff;font:700 11px/16px Arial;text-align:center;font-style:normal}
+#npd .npd-wd{background:#fff;color:#202124;border-radius:8px;overflow:hidden;font:13px/1.45 Arial,Helvetica,sans-serif;border:1px solid #dadce0}
+#npd .npd-wd-top{background:#2b579a;color:#fff;padding:.4rem .7rem;font-size:12px}
+#npd .npd-wd-warn{background:#fff4ce;border-bottom:1px solid #e0c36a;padding:.45rem .7rem;font-size:12px;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+#npd .npd-wd-warn u{background:#e1e1e1;border:1px solid #999;padding:.05rem .5rem;text-decoration:none;font-size:11px}
+#npd .npd-wd-body{padding:.8rem;font-size:12px;color:#444}
+#npd .npd-term{background:#0c0c0c;color:#cccccc;border-radius:8px;padding:.7rem .8rem;font:11.5px/1.55 Consolas,Menlo,monospace;overflow:hidden;white-space:pre-wrap;word-break:break-all}
+#npd .npd-term b{color:#61d6d6;font-weight:400}
+#npd .npd-term em{color:#f0c674;font-style:normal}
+#npd .npd-spl{background:#1b1d21;color:#d6d8da;border-radius:8px;padding:.7rem .8rem;font:11.5px/1.55 Menlo,Consolas,monospace;overflow:hidden;white-space:pre-wrap;word-break:break-word}
+#npd .npd-spl b{color:#65a637;font-weight:600}
+#npd .npd-spl em{color:#ff7a59;font-style:normal}
+#npd .npd-tk{background:var(--bg-primary);border:1px solid var(--border-light);border-radius:8px;padding:.7rem .85rem;font-size:.82rem;color:var(--text-primary)}
+#npd .npd-tk b{font-family:var(--font-mono);color:var(--accent-cyan);font-weight:600}
+#npd .npd-tk ul{margin:.4rem 0 0;padding-left:1.1rem}
+/* case */
+#npd .npd-case{margin-top:1.1rem;border:1px solid var(--border-light);border-radius:var(--radius);background:var(--bg-card);padding:1rem 1.1rem}
+#npd .npd-case[hidden]{display:none}
+#npd .npd-case h4{margin:0 0 .2rem;font-family:var(--font-mono);color:var(--text-primary);font-size:1rem}
+#npd .npd-chain{list-style:none;margin:.7rem 0 .2rem;padding:0;display:flex;flex-wrap:wrap;gap:.4rem .25rem;align-items:center}
+#npd .npd-chain li{font-family:var(--font-mono);font-size:.72rem;padding:.3rem .6rem;border:1px solid var(--border-light);border-radius:var(--radius-sm);color:var(--text-primary);background:var(--bg-primary)}
+#npd .npd-chain li+li:before{content:"\2192";margin-right:.5rem;color:var(--accent-cyan)}
+#npd .npd-chain li{display:inline-flex;align-items:center}
+#npd .npd-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.4rem 1.2rem;margin-top:.5rem;font-size:.82rem}
+#npd .npd-grid2 div span{display:block;font-family:var(--font-mono);font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text-secondary)}
+#npd .npd-note{margin-top:1.4rem;padding:.8rem 1rem;border-left:3px solid var(--accent-cyan);background:var(--bg-card);font-size:.84rem;color:var(--text-secondary)}
+#npd .npd-list{display:none}
+#npd .npd-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:980px){#npd .npd-flow{grid-template-columns:minmax(0,1fr)}#npd .npd-panel{grid-template-columns:minmax(0,1fr);max-height:52vh}}
+@media (max-width:700px){#npd .npd-panel{position:static;max-height:none;box-shadow:none}}
+@media (max-width:699px){#npd .npd-mapwrap{display:none}#npd .npd-list{display:block}
+ #npd .npd-list details{border:1px solid var(--border-light);border-radius:var(--radius-sm);background:var(--bg-card);margin-bottom:.5rem}
+ #npd .npd-list summary{padding:.7rem .9rem;font-family:var(--font-mono);font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-primary);cursor:pointer}
+ #npd .npd-list .npd-li{display:block;width:100%;text-align:left;padding:.7rem .9rem;min-height:44px;border:0;border-top:1px solid var(--border-light);background:transparent;cursor:pointer;font-size:.88rem}
+ #npd .npd-list .npd-li.npd-on{color:var(--accent-cyan);background:var(--bg-hover)}
+ #npd .npd-list .npd-li.npd-cur{box-shadow:inset 3px 0 0 #ffb020}
+ #npd .npd-btn{min-height:44px}}
+@media (prefers-reduced-motion:reduce){#npd *{animation:none!important;transition:none!important}}
+@media (forced-colors:active){#npd .npd-node rect,#npd .npd-btn{border-color:CanvasText;stroke:CanvasText}}
+</style>
+
+<section id="npd" class="container" aria-labelledby="npd-title">
+  <header>
+    <div class="npd-kicker">SOC Range // System design v2 (preview)</div>
+    <h2 id="npd-title" class="section-title">How NakhtPay traffic reaches the SIEM</h2>
+    <p class="npd-sub">NakhtPay is a fictional payment company. Every service it runs, the sensor that sees it, and the way its logs get to the SOC floor. Click any box to follow its path. Then replay a case and watch an attack travel through the floors.</p>
+  </header>
+
+  <div class="npd-layout">
+    <div class="npd-tabs" role="group" aria-label="Map mode">
+      <button class="npd-btn" id="npd-clear" type="button">Clear selection</button>
+    </div>
+    <div class="npd-mapwrap"><svg class="npd-map" id="npd-map" viewBox="0 0 1000 830" role="group" aria-label="NakhtPay system map. Use Tab to move between boxes and Enter to select one."></svg></div>
+    <ul class="npd-legend" aria-label="Legend"><li>Telemetry sensor</li><li class="npd-lg-soc">SOC floor</li><li class="npd-lg-cl">Cloud provider</li><li class="npd-lg-out">Outside the company</li></ul>
+    <div class="npd-list" id="npd-list"></div>
+    <aside class="npd-panel" id="npd-panel" aria-live="polite" aria-label="Details"></aside>
+  </div>
+
+  <h3 class="npd-h">Live flow: follow a case through the floors</h3>
+  <div class="npd-tabs" id="npd-cases" role="group" aria-label="Choose a case"></div>
+  <div class="npd-flow">
+    <div class="npd-step" aria-live="polite">
+      <div class="npd-n" id="npd-sn"></div>
+      <p id="npd-st"></p>
+      <div class="npd-bar" id="npd-bar" aria-hidden="true"></div>
+      <pre class="npd-log" id="npd-log"></pre>
+      <div class="npd-ctl">
+        <button class="npd-btn" id="npd-back" type="button">Step back</button>
+        <button class="npd-btn" id="npd-play" type="button">Play</button>
+        <button class="npd-btn" id="npd-fwd" type="button">Step forward</button>
+        <button class="npd-btn" id="npd-rst" type="button">Restart</button>
+      </div>
+    </div>
+    <div class="npd-screen"><div class="npd-cap" id="npd-cap"></div><div id="npd-scr"></div></div>
+  </div>
+
+  <div class="npd-case" id="npd-case" hidden></div>
+
+  <p class="npd-note">NakhtPay does not exist. Every address, host, user and domain here is synthetic (documentation IP ranges and .example domains). Product names in the mock screens are only there to make the scenario recognisable. Sensors marked "planned" are not in the home lab yet.</p>
+  <div class="npd-sr" id="npd-status" role="status"></div>
+</section>
+
+<script>
+(function(){
+'use strict';
+/* ---------- DATA ---------- */
+var BANDS=[
+ {id:'internet',label:'Internet and partners',rows:2},
+ {id:'edge',label:'Edge and DMZ',rows:2},
+ {id:'apps',label:'Payment platform (app zone)',rows:2},
+ {id:'data',label:'Data zone (card data environment)',rows:1},
+ {id:'corp',label:'Corporate and DevOps',rows:1},
+ {id:'tel',label:'Telemetry layer (sensors and collectors)',rows:2},
+ {id:'soc',label:'SOC floor',rows:3}
+];
+var N=[
+ /* internet */
+ {id:'mobile',band:'internet',name:'Customer mobile app',desc:'Wallet app on customers\u2019 phones. Talks only to the public API.',logs:['waf','apigw'],owner:'Mobile team',alert:'Credential stuffing against the login API'},
+ {id:'web',band:'internet',name:'Customer web checkout',desc:'Browsers paying on merchant sites through the hosted payment page.',logs:['waf','apigw'],owner:'Web team',alert:'SQL injection patterns on the checkout form'},
+ {id:'merchant',band:'internet',name:'Merchant systems (API, webhooks)',desc:'Shops and apps that call the payment API and receive webhooks.',logs:['apigw','waf'],owner:'Merchant integrations',alert:'API key used from a new country'},
+ {id:'pos',band:'internet',name:'POS terminals in the field',desc:'Card and QR terminals at shops. They connect over the mobile network to the terminal gateway.',logs:['fw','zeek'],owner:'POS operations',alert:'Terminal talking to an unknown host'},
+ {id:'bank',band:'internet',name:'Banks, card schemes, billers',desc:'Partners that authorise cards and receive settlements. Reached over leased lines or VPN.',logs:['fw','zeek'],owner:'Partner integrations',alert:'Partner tunnel down, or unusual volume'},
+ {id:'sender',band:'internet',name:'Email senders (Gmail, M365, attackers)',desc:'Anyone who can email an NakhtPay employee. Phishing starts here.',logs:['mailgw'],owner:'IT',alert:'Macro attachment from a new sender'},
+ /* edge */
+ {id:'cdn',band:'edge',name:'CDN and WAF',desc:'First stop for web and API traffic. Blocks known bad patterns and rate limits.',logs:['waf'],owner:'Network team',alert:'WAF block spike from one ASN'},
+ {id:'lb',band:'edge',name:'Load balancer, reverse proxy',desc:'Terminates TLS and spreads traffic to the app zone. Nginx in the lab.',logs:['waf'],owner:'Network team',alert:'5xx surge or odd user agents'},
+ {id:'apigw',band:'edge',name:'API gateway',desc:'Authenticates every API call: keys, tokens, quotas, per-merchant routing.',logs:['apigw'],owner:'Platform team',alert:'401/403 burst on one account'},
+ {id:'mailgw',band:'edge',name:'Mail gateway',desc:'Filters inbound email: SPF/DKIM, attachment rules, sandbox if available.',logs:['mailgw'],owner:'IT',alert:'Office attachment with macros delivered'},
+ {id:'vpn',band:'edge',name:'VPN and remote access',desc:'Staff and partner tunnels into the corporate zone.',logs:['fw','idp'],owner:'Network team',alert:'VPN login from impossible location'},
+ {id:'fw',band:'edge',name:'Perimeter firewall',desc:'Controls every zone boundary. pfSense in the lab, Firepower planned on EVE-NG.',logs:['fw','zeek'],owner:'Network team',alert:'Outbound to a rare destination'},
+ /* apps */
+ {id:'mbe',band:'apps',name:'Mobile backend (wallet APIs)',desc:'Accounts, wallet balances, transfers, bill payments for the app.',logs:['apigw','auditd','dbaud'],owner:'Backend team',alert:'Many transfers to a new beneficiary'},
+ {id:'checkout',band:'apps',name:'Hosted checkout',desc:'The payment page merchants redirect to. Collects card data so merchants never touch it.',logs:['waf','auditd'],owner:'Web team',alert:'Card testing: many small failed payments'},
+ {id:'mportal',band:'apps',name:'Merchant portal',desc:'Merchants view transactions, refunds, settlements and API keys.',logs:['waf','apigw','idp'],owner:'Web team',alert:'Merchant admin login from new device'},
+ {id:'switch',band:'apps',name:'Payment gateway and switch',desc:'Routes each authorisation to the right bank or scheme. Core of the platform.',logs:['auditd','zeek','dbaud'],owner:'Payments platform',alert:'Authorisation timeouts with partner'},
+ {id:'threeds',band:'apps',name:'3-D Secure server',desc:'Runs customer authentication with the card scheme and issuer.',logs:['auditd','apigw'],owner:'Payments platform',alert:'Challenge failures from one BIN range'},
+ {id:'fraud',band:'apps',name:'Fraud and risk engine',desc:'Scores each transaction in real time and can decline or hold it.',logs:['auditd','dbaud'],owner:'Fraud team',alert:'Rule disabled outside change window'},
+ {id:'tms',band:'apps',name:'POS terminal management',desc:'Pushes keys, software and settings to terminals.',logs:['auditd','fw'],owner:'POS operations',alert:'Config push to unexpected terminals'},
+ {id:'biller',band:'apps',name:'Bill payment and billers',desc:'Connects wallets and terminals to utilities, telecoms and other billers.',logs:['auditd','zeek'],owner:'Partner integrations',alert:'Biller file with changed account numbers'},
+ {id:'settle',band:'apps',name:'Settlement and reconciliation',desc:'Matches transactions to bank files and prepares merchant payouts.',logs:['auditd','dbaud'],owner:'Finance systems',alert:'Payout destination changed before run'},
+ {id:'kyc',band:'apps',name:'KYC and merchant onboarding',desc:'Collects IDs and bank details when merchants sign up.',logs:['waf','auditd','dbaud'],owner:'Compliance',alert:'Bulk document download'},
+ /* data */
+ {id:'vault',band:'data',name:'Token vault',desc:'Stores card numbers once, hands out tokens everywhere else.',logs:['dbaud','auditd'],owner:'Security engineering',alert:'Bulk detokenisation'},
+ {id:'hsm',band:'data',name:'HSM and key management',desc:'Holds the keys that protect card data and PINs.',logs:['auditd'],owner:'Security engineering',alert:'Key export attempt'},
+ {id:'txdb',band:'data',name:'Transactions database',desc:'Every payment and its state. The most valuable data in the company.',logs:['dbaud','auditd'],owner:'DBA team',alert:'Large export by a service account'},
+ {id:'ledger',band:'data',name:'Ledger and merchant balances',desc:'The financial record: who is owed what.',logs:['dbaud','auditd'],owner:'Finance systems',alert:'Manual balance adjustment'},
+ /* corp */
+ {id:'ws',band:'corp',name:'Staff workstations (Win 10/11)',desc:'Where finance, support and engineers work. The usual target of phishing.',logs:['sysmon','zeek'],owner:'IT',alert:'Office spawns PowerShell'},
+ {id:'ad',band:'corp',name:'Active Directory',desc:'Staff identities and group policy.',logs:['idp','sysmon'],owner:'IT',alert:'Privileged group change'},
+ {id:'files',band:'corp',name:'File and print servers',desc:'Shared drives for departments.',logs:['sysmon','idp'],owner:'IT',alert:'Mass file rename'},
+ {id:'jump',band:'corp',name:'Admin jump host (PAM)',desc:'The only door admins use to reach production.',logs:['sysmon','idp','auditd'],owner:'Security engineering',alert:'Admin session outside shift'},
+ {id:'ci',band:'corp',name:'CI/CD and build servers',desc:'Build and release the platform code. Holds secrets.',logs:['auditd','sysmon'],owner:'DevOps',alert:'Pipeline modified, new secret read'},
+ /* telemetry */
+ {id:'fwl',band:'tel',alias:'fw',name:'Firewall logs',how:'Syslog (UDP 514) to the collector',st:'pfsense / firewall filterlog',lab:'planned',desc:'Allowed and blocked connections at every zone boundary.'},
+ {id:'wafl',band:'tel',alias:'waf',name:'WAF and web logs',how:'Universal Forwarder tails nginx access, error and ModSecurity audit logs',st:'access_combined, modsecurity',lab:'partly (nginx yes, ModSecurity planned)',desc:'Every HTTP request to web and API entry points, with the rule that blocked it.'},
+ {id:'apil',band:'tel',alias:'apigw',name:'API gateway logs',how:'JSON logs forwarded over HTTP Event Collector',st:'apigw:json',lab:'planned',desc:'Which key or token called which endpoint, with status and latency.'},
+ {id:'mail',band:'tel',alias:'mailgw',name:'Mail gateway logs',how:'Syslog or API pull',st:'mail:gateway',lab:'planned',desc:'Who sent what to whom, attachment types, verdicts.'},
+ {id:'zeekl',band:'tel',alias:'zeek',name:'Zeek and Suricata (network)',how:'Sensor on a TAP or SPAN port; logs forwarded by the Universal Forwarder',st:'bro:conn:json, bro:dns:json, suricata',lab:'yes',desc:'Connections, DNS, TLS, files and IDS alerts, seen from the wire.'},
+ {id:'sysl',band:'tel',alias:'sysmon',name:'Sysmon and Windows events',how:'Universal Forwarder on each Windows host',st:'XmlWinEventLog:Microsoft-Windows-Sysmon/Operational',lab:'yes',desc:'Process creation, network connections, file and registry changes on endpoints.'},
+ {id:'idpl',band:'tel',alias:'idp',name:'Identity and Windows Security logs',how:'Universal Forwarder on domain controllers and servers',st:'WinEventLog:Security (4624, 4625, 4720, 4728)',lab:'yes',desc:'Logons, failures, account and group changes.'},
+ {id:'audl',band:'tel',alias:'auditd',name:'Linux auditd and syslog',how:'Universal Forwarder or rsyslog',st:'linux:audit, syslog',lab:'yes',desc:'Commands, file access and service logs on Linux servers.'},
+ {id:'dbl',band:'tel',alias:'dbaud',name:'Database audit logs',how:'DB audit plugin writes to a file, forwarder reads it',st:'db:audit',lab:'planned',desc:'Who queried or exported which tables.'},
+ {id:'cloudl',band:'tel',alias:'cloud',name:'Cloud audit logs',how:'Scheduled pull from the provider\u2019s audit API into HEC (or replayed sample files in the free lab)',st:'cloud:audit',lab:'planned (replay files, no paid cloud)',desc:'Who changed what in the cloud console and APIs.'},
+ /* cloud */
+ {id:'cwl',band:'cloud',name:'Cloud workloads (VMs, containers)',desc:'Parts of the platform run in a cloud provider.',logs:['cloud','auditd'],owner:'DevOps',alert:'New instance in an unused region'},
+ {id:'cst',band:'cloud',name:'Object storage',desc:'Backups, exports and documents.',logs:['cloud'],owner:'DevOps',alert:'Bucket made public'},
+ {id:'ciam',band:'cloud',name:'Cloud IAM and console',desc:'Who can do what in the cloud account.',logs:['cloud'],owner:'DevOps',alert:'New admin key created'},
+ {id:'csaas',band:'cloud',name:'SaaS (email, code, chat)',desc:'Business tools outside the company network.',logs:['cloud'],owner:'IT',alert:'OAuth app granted wide access'},
+ /* soc */
+ {id:'siem',band:'soc',name:'Splunk SIEM',desc:'Collects, normalises and searches every log. Detection rules run here.',owner:'SOC'},
+ {id:'soar',band:'soc',name:'SOAR and playbooks',desc:'Runs repeatable steps automatically: enrich an IP, open a ticket, block after approval.',owner:'SOC'},
+ {id:'ticket',band:'soc',name:'Case management',desc:'Tickets, evidence, timeline and hand-offs between tiers and teams.',owner:'SOC'},
+ {id:'t1',band:'soc',name:'Tier 1: monitor and triage',desc:'Watches the queue, checks context, closes false positives, escalates real ones.',owner:'SOC'},
+ {id:'t2',band:'soc',name:'Tier 2: investigate and respond',desc:'Scopes the incident, collects evidence, contains the host or account.',owner:'SOC'},
+ {id:'t3',band:'soc',name:'Tier 3: hunt, intel, detections',desc:'Hunts for what rules missed, builds new detections, tracks threat actors.',owner:'SOC'},
+ {id:'mgr',band:'soc',name:'SOC manager',desc:'Metrics, staffing, reports to management.',owner:'SOC'},
+ {id:'grc',band:'soc',name:'GRC team',desc:'Risk, policy and compliance. Receives incident reports; relays requests like blocks.',owner:'Outside the SOC'},
+ {id:'netteam',band:'soc',name:'Network and firewall team',desc:'Owns firewall and WAF rules. Applies blocks after a request or approval.',owner:'Outside the SOC'},
+ {id:'itteam',band:'soc',name:'IT and helpdesk',desc:'Resets accounts, reimages laptops, owns Active Directory.',owner:'Outside the SOC'},
+ {id:'fraudteam',band:'soc',name:'Fraud team',desc:'Decides on holds and merchant action when money is at risk.',owner:'Outside the SOC'},
+ {id:'devops',band:'soc',name:'DevOps and cloud team',desc:'Owns cloud accounts and pipelines. Fixes cloud misconfigurations.',owner:'Outside the SOC'}
+];
+var BYID={};N.forEach(function(n){BYID[n.id]=n});
+var TELKEY={};N.forEach(function(n){if(n.band==='tel')TELKEY[n.alias]=n.id});
+/* a node's log list uses sensor aliases; translate to telemetry node ids */
+function sensorsOf(n){return (n.logs||[]).map(function(a){return TELKEY[a]}).filter(Boolean)}
+
+var FLOWS=[
+ {id:'phish',name:'Phishing, macro, PowerShell',case:{id:'INC-1042',title:'Office document started PowerShell on a Finance workstation',sev:'High',rule:'Office app spawns script host',index:'main',st:'XmlWinEventLog:Microsoft-Windows-Sysmon/Operational',collector:'Splunk Universal Forwarder on FIN-WS01',sensor:'Sysmon (event ID 1, process create)',host:'FIN-WS01 (user a.hassan)',zone:'Corporate zone, Finance VLAN',chain:['sender','mailgw','ws','sysl','siem','ticket','t1']},
+  steps:[
+  {t:'An attacker emails a Finance employee an invoice. The message looks like it comes from a supplier.',nodes:['sender'],screen:'gmail',log:'sender: ap-desk@vendor-pay.example  ->  a.hassan@nakhtpay.example\nsubject: Invoice Q4 - action required\nattachment: Invoice_Q4.docm (84 KB)'},
+  {t:'The mail gateway accepts it. SPF only soft-fails and there is no sandbox for Office files in this setup.',nodes:['sender','mailgw','mail'],screen:'gmail',log:'mail:gateway  action=delivered  spf=softfail  dkim=none\nattach_types=docm  verdict=clean(no sandbox)  rcpt=a.hassan'},
+  {t:'The user opens the attachment on FIN-WS01 and clicks Enable Content. The macro runs.',nodes:['mailgw','ws'],screen:'word',log:'Windows: WINWORD.EXE opened Invoice_Q4.docm from the Downloads folder\nuser=a.hassan  host=FIN-WS01'},
+  {t:'Word starts PowerShell with an encoded command. Sysmon records the parent and the child.',nodes:['ws','sysl'],screen:'ps',log:'Sysmon EventCode=1 host=FIN-WS01\nParentImage=...\\WINWORD.EXE  Image=...\\powershell.exe\nCommandLine=powershell -nop -w hidden -enc JABz...'},
+  {t:'PowerShell calls out. DNS and HTTPS to a domain nobody in the company has ever visited, seen by the firewall and Zeek.',nodes:['ws','fw','zeekl'],screen:'zeek',log:'zeek dns: FIN-WS01 -> cdn-updates.example  qtype=A  first_seen=today\nzeek conn: 10.20.5.31 -> 203.0.113.77:443  duration=62s'},
+  {t:'The Universal Forwarder sends the Sysmon events to Splunk. A correlation rule matches Office spawning PowerShell.',nodes:['sysl','siem'],screen:'splunk',log:'index=main sourcetype=XmlWinEventLog:...Sysmon...\nrule="Office app spawns script host"  severity=high  count=1'},
+  {t:'The alert becomes a ticket in the Tier 1 queue, with the host, user and process tree attached.',nodes:['siem','ticket','t1'],screen:'ticket',log:'INC-1042 created  queue=T1  sla=15m  source=Splunk correlation search'},
+  {t:'Tier 1 confirms it is real and escalates to Tier 2. Tier 2 isolates the host and asks the network team to block the domain and IP.',nodes:['t1','t2','netteam','fw'],screen:'ticket2',log:'INC-1042 escalated T1->T2  action: isolate FIN-WS01\nrequest to Network team: block cdn-updates.example and 203.0.113.77'}
+  ]},
+ {id:'api',name:'API credential stuffing',case:{id:'INC-1077',title:'Credential stuffing against the wallet login API',sev:'Medium',rule:'Many 401 responses from one ASN',index:'main',st:'apigw:json',collector:'HTTP Event Collector',sensor:'API gateway access log',host:'api-gw-01',zone:'Edge and DMZ',chain:['mobile','cdn','apigw','apil','siem','ticket','t1']},
+  steps:[
+  {t:'A botnet tries leaked email and password pairs against the wallet login API.',nodes:['mobile'],screen:'apilog',log:'POST /v2/auth/login  from many IPs in AS64500 (documentation ASN)\n~1,200 attempts per minute'},
+  {t:'The CDN and WAF see the traffic first. The rate limit slows it down but does not stop it.',nodes:['mobile','cdn','wafl'],screen:'apilog',log:'waf action=allow rate_limit=soft  uri=/v2/auth/login  ua=okhttp/4.9 (rotating)'},
+  {t:'The API gateway logs every call with the result. Most return 401.',nodes:['cdn','apigw','apil'],screen:'apilog',log:'apigw status=401 route=/v2/auth/login client_ip=198.51.100.x  (x varies)\n38 attempts returned 200'},
+  {t:'Logs reach Splunk. A search finds one ASN with a very high 401 rate and some 200s.',nodes:['apil','siem'],screen:'splunk',log:'rule="Many 401 responses from one ASN"  asn=AS64500  401=7,400  200=38'},
+  {t:'Ticket to Tier 1. They check the 38 successes: those accounts may be taken over.',nodes:['siem','ticket','t1'],screen:'ticket',log:'INC-1077 created  queue=T1  accounts_to_review=38'},
+  {t:'Tier 1 asks the Network team to block the ASN at the WAF and the Fraud team to force password resets on the 38 accounts. The SOAR playbook can do the first part after approval.',nodes:['t1','soar','netteam','cdn','fraudteam'],screen:'ticket2',log:'playbook: block_asn_at_waf  approval=pending (Network team)\nrequest to Fraud team: reset 38 accounts, review recent transfers'}
+  ]},
+ {id:'cloud',name:'Cloud storage made public',case:{id:'INC-1103',title:'Object storage bucket with exports became public',sev:'High',rule:'Storage policy changed to public read',index:'main',st:'cloud:audit',collector:'Scheduled pull into HEC',sensor:'Cloud audit log',host:'bucket nakhtpay-exports (cloud account prod)',zone:'Cloud provider',chain:['ciam','cloudl','siem','ticket','t2','devops']},
+  steps:[
+  {t:'A DevOps engineer, rushing a fix, changes an export bucket policy to public read.',nodes:['ciam','cst'],screen:'policy',log:'cloud audit: PutBucketPolicy  principal=devops-eng-3\nbucket=nakhtpay-exports  effect=Allow  principal=*'},
+  {t:'The cloud provider writes the change to its audit log. A scheduled job pulls the log into Splunk.',nodes:['cst','cloudl','siem'],screen:'splunk',log:'sourcetype=cloud:audit eventName=PutBucketPolicy  public=true'},
+  {t:'A rule matches "storage became public" and opens a high severity ticket.',nodes:['siem','ticket','t1'],screen:'ticket',log:'INC-1103 created  queue=T1  severity=high'},
+  {t:'Tier 1 sees the bucket holds merchant exports and escalates straight to Tier 2.',nodes:['t1','t2'],screen:'ticket2',log:'INC-1103 escalated T1->T2  reason: sensitive data class = merchant'},
+  {t:'Tier 2 asks DevOps to revert the policy, then checks the access logs for reads while it was public. GRC is told in case of a data exposure report.',nodes:['t2','devops','grc'],screen:'ticket2',log:'request to DevOps: revert policy now\nquery: object reads by anonymous principals since change time\nnotify GRC: possible exposure, scope pending'}
+  ]}
+];
+
+/* ---------- LAYOUT ---------- */
+var NS='http://www.w3.org/2000/svg';
+var W=1000,LEFT=10,MAINW=760,NW=140,NH=34,PITCH=148,GAP=6,TOP=4;
+var pos={},bandY={};
+var y=TOP;
+BANDS.forEach(function(b){var h=22+b.rows*44+8;bandY[b.id]={y:y,h:h};y+=h+GAP});
+var H=y;
+var perBand={};N.forEach(function(n){(perBand[n.band]=perBand[n.band]||[]).push(n)});
+BANDS.forEach(function(b){var list=perBand[b.id]||[];var per=Math.ceil(list.length/b.rows);
+ if(b.id==='soc')per=5; if(b.id==='tel')per=5;
+ list.forEach(function(n,i){var r=Math.floor(i/per),c=i%per;
+  pos[n.id]={x:LEFT+14+c*PITCH,y:bandY[b.id].y+22+r*44,w:NW,h:NH}})});
+var cl=perBand.cloud||[];var cy0=bandY.edge.y;
+cl.forEach(function(n,i){pos[n.id]={x:790,y:cy0+34+i*70,w:196,h:NH}});
+var svg=document.getElementById('npd-map');
+svg.setAttribute('viewBox','0 0 '+W+' '+H);
+function el(t,a,p){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+var gBands=el('g',{},svg),gEdges=el('g',{},svg),gNodes=el('g',{},svg);
+BANDS.forEach(function(b){var by=bandY[b.id];
+ el('rect',{x:LEFT,y:by.y,width:MAINW,height:by.h,rx:8,class:'npd-band'},gBands);
+ var t=el('text',{x:LEFT+14,y:by.y+14,class:'npd-bandlbl'},gBands);t.textContent=b.label});
+var cyTop=bandY.edge.y,cyBot=bandY.corp.y+bandY.corp.h;
+el('rect',{x:778,y:cyTop,width:212,height:cyBot-cyTop,rx:8,class:'npd-cloud'},gBands);
+var ct=el('text',{x:792,y:cyTop+16,class:'npd-bandlbl'},gBands);ct.textContent='Cloud provider';
+var gEl={};
+var OUTSIDE={mobile:1,web:1,merchant:1,pos:1,bank:1,sender:1};
+function short(s,n){return s.length>n?s.slice(0,n-1)+'\u2026':s}
+N.forEach(function(n){var p=pos[n.id];
+ var cls='npd-node'+(n.band==='tel'?' npd-tel':n.band==='soc'?' npd-soc':n.band==='cloud'?' npd-cl':'')+(OUTSIDE[n.id]?' npd-out':'');
+ var g=el('g',{class:cls,tabindex:0,role:'button','aria-label':n.name+'. '+n.desc,'data-id':n.id},gNodes);
+ el('rect',{x:p.x,y:p.y,width:p.w,height:p.h},g);
+ /* wrap name into up to 2 lines of ~24 chars */
+ var words=n.name.split(' '),l1='',l2='';
+ words.forEach(function(w){if((l1+' '+w).trim().length<=(p.w>150?32:24)&&!l2)l1=(l1+' '+w).trim();else l2=(l2+' '+w).trim()});
+ var t1=el('text',{x:p.x+p.w/2,y:l2?p.y+15:p.y+21,'text-anchor':'middle'},g);t1.textContent=l1;
+ if(l2){var t2=el('text',{x:p.x+p.w/2,y:p.y+28,'text-anchor':'middle'},g);t2.textContent=short(l2,32)}
+ gEl[n.id]=g;
+ g.addEventListener('click',function(){selectNode(n.id)});
+ g.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();selectNode(n.id)}});
+});
+
+/* ---------- LIST (phone) ---------- */
+var list=document.getElementById('npd-list'),liEl={};
+BANDS.concat([{id:'cloud',label:'Cloud provider'}]).forEach(function(b){var items=perBand[b.id];if(!items)return;
+ var d=document.createElement('details');if(b.id==='internet')d.open=true;
+ var s=document.createElement('summary');s.textContent=b.label;d.appendChild(s);
+ items.forEach(function(n){var bt=document.createElement('button');bt.type='button';bt.className='npd-li';bt.textContent=n.name;bt.setAttribute('data-id',n.id);bt.addEventListener('click',function(){selectNode(n.id)});d.appendChild(bt);liEl[n.id]=bt});
+ list.appendChild(d)});
+
+/* ---------- HIGHLIGHT + EDGES ---------- */
+var panel=document.getElementById('npd-panel'),status=document.getElementById('npd-status');
+var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function center(id,top){var p=pos[id];return {x:p.x+p.w/2,y:top?p.y:p.y+p.h}}
+function clearHL(){gEdges.textContent='';svg.classList.remove('npd-has-hl');
+ Object.keys(gEl).forEach(function(k){gEl[k].classList.remove('npd-on','npd-cur')});
+ Object.keys(liEl).forEach(function(k){liEl[k].classList.remove('npd-on','npd-cur')})}
+function setOn(ids,cur){svg.classList.add('npd-has-hl');ids.forEach(function(k){if(gEl[k])gEl[k].classList.add('npd-on');if(liEl[k])liEl[k].classList.add('npd-on')});
+ (cur||[]).forEach(function(k){if(gEl[k])gEl[k].classList.add('npd-cur');if(liEl[k])liEl[k].classList.add('npd-cur')})}
+function edge(a,b,old,animate){if(!pos[a]||!pos[b]||a===b)return;
+ var pa=pos[a],pb=pos[b],x1,y1,x2,y2;
+ if(pa.y<pb.y){x1=pa.x+pa.w/2;y1=pa.y+pa.h;x2=pb.x+pb.w/2;y2=pb.y}
+ else if(pa.y>pb.y){x1=pa.x+pa.w/2;y1=pa.y;x2=pb.x+pb.w/2;y2=pb.y+pb.h}
+ else{x1=pa.x+(pa.x<pb.x?pa.w:0);y1=pa.y+pa.h/2;x2=pb.x+(pa.x<pb.x?0:pb.w);y2=pb.y+pb.h/2}
+ var my=(y1+y2)/2,d=(pa.y===pb.y)?('M'+x1+' '+y1+' L'+x2+' '+y2):('M'+x1+' '+y1+' C'+x1+' '+my+' '+x2+' '+my+' '+x2+' '+y2);
+ var pth=el('path',{d:d,class:'npd-edge'+(old?' npd-old':'')},gEdges);
+ if(animate&&!reduce&&pth.getTotalLength){var L=pth.getTotalLength();pth.style.strokeDasharray=L;pth.style.strokeDashoffset=L;
+  pth.getBoundingClientRect();pth.style.transition='stroke-dashoffset .9s ease';pth.style.strokeDashoffset=0;
+  pth.addEventListener('transitionend',function(){pth.style.strokeDasharray='';pth.style.transition=''},{once:true})}
+}
+
+/* ---------- PANEL ---------- */
+var selected=null;
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function chip(id){return '<button type="button" class="npd-chip" data-go="'+id+'">'+esc(BYID[id].name)+'</button>'}
+function panelFor(n){var h='<div><div class="npd-tag">'+esc(bandName(n.band))+'</div><h4>'+esc(n.name)+'</h4><p>'+esc(n.desc)+'</p></div><dl>';
+ if(n.band==='tel'){
+  h+='<dt>How it reaches the SIEM</dt><dd>'+esc(n.how)+'</dd><dt>Sourcetype</dt><dd>'+esc(n.st)+'</dd>';
+  h+='<dt>In the home lab</dt><dd class="'+(n.lab==='yes'?'npd-lab-yes':'npd-lab-plan')+'">'+esc(n.lab)+'</dd>';
+  var feeds=N.filter(function(x){return x.logs&&x.logs.indexOf(n.alias)>-1});
+  h+='<dt>Sees traffic or logs from</dt><dd>'+feeds.map(function(f){return chip(f.id)}).join('')+'</dd>';
+ }else if(n.band==='soc'){
+  h+='<dt>Who</dt><dd>'+esc(n.owner)+'</dd>';
+ }else{
+  h+='<dt>Owner</dt><dd>'+esc(n.owner)+'</dd>';
+  var s=sensorsOf(n);
+  if(s.length){h+='<dt>Seen by</dt><dd>'+s.map(chip).join('')+'</dd><dt>Then</dt><dd>Collector, then '+chip('siem')+'</dd>'}
+  if(n.alert)h+='<dt>Typical alert from here</dt><dd>'+esc(n.alert)+'</dd>';
+ }
+ return h+'</dl>'}
+function bandName(id){if(id==='cloud')return 'Cloud provider';for(var i=0;i<BANDS.length;i++)if(BANDS[i].id===id)return BANDS[i].label;return ''}
+function defaultPanel(){panel.innerHTML='<div><div class="npd-tag">How to read this</div><h4>Pick a box</h4><p>Top to bottom: the internet, the edge, the payment platform, the card data zone, the corporate network, the sensors, and the SOC floor. Select a service to see which sensors watch it and how its logs reach Splunk. Select a sensor to see everything it covers.</p></div><dl><dt>Cloud</dt><dd>The cloud provider sits beside the floors because its services connect to the internet and to the platform. Its logs come through audit APIs.</dd><dt>Case replay</dt><dd>Below the map: pick a case and press Play.</dd></dl>'}
+panel.addEventListener('click',function(e){var b=e.target.closest('[data-go]');if(b)selectNode(b.getAttribute('data-go'))});
+function selectNode(id){stopFlow(true);flowActive=false;selected=id;var n=BYID[id];clearHL();
+ var ids=[id],edges=[];
+ if(n.band==='tel'){var feeds=N.filter(function(x){return x.logs&&x.logs.indexOf(n.alias)>-1}).map(function(x){return x.id});ids=ids.concat(feeds,['siem']);feeds.forEach(function(f){edges.push([f,id])});edges.push([id,'siem'])}
+ else if(n.band==='soc'){ids=[id]}
+ else{var s=sensorsOf(n);ids=ids.concat(s,['siem']);s.forEach(function(t){edges.push([id,t]);edges.push([t,'siem'])})}
+ setOn(ids,[id]);edges.forEach(function(e){edge(e[0],e[1],false,true)});
+ panel.innerHTML=panelFor(n);status.textContent='Selected '+n.name}
+document.getElementById('npd-clear').addEventListener('click',function(){stopFlow(true);flowActive=false;selected=null;clearHL();defaultPanel();status.textContent='Selection cleared'});
+
+/* ---------- FLOW ENGINE ---------- */
+var flowIdx=0,stepIdx=0,flowActive=false,timer=0,playing=false;
+var casesEl=document.getElementById('npd-cases'),sn=document.getElementById('npd-sn'),st=document.getElementById('npd-st'),barEl=document.getElementById('npd-bar'),logEl=document.getElementById('npd-log'),capEl=document.getElementById('npd-cap'),scrEl=document.getElementById('npd-scr'),caseEl=document.getElementById('npd-case');
+var bPlay=document.getElementById('npd-play'),bBack=document.getElementById('npd-back'),bFwd=document.getElementById('npd-fwd'),bRst=document.getElementById('npd-rst');
+FLOWS.forEach(function(f,i){var b=document.createElement('button');b.type='button';b.className='npd-btn';b.textContent=f.name;b.setAttribute('aria-pressed',i===0?'true':'false');b.addEventListener('click',function(){stopFlow(true);flowIdx=i;stepIdx=0;[].forEach.call(casesEl.children,function(c,j){c.setAttribute('aria-pressed',j===i?'true':'false')});flowActive=true;draw()});casesEl.appendChild(b)});
+var SCREENS={
+ gmail:function(){return '<div class="npd-gm"><div class="npd-gm-top"><svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><rect x="1" y="1" width="24" height="18" rx="3" fill="#fff" stroke="#dadce0"/><path d="M3 4l10 8 10-8" fill="none" stroke="#ea4335" stroke-width="2.4"/><path d="M3 4v13M23 4v13" stroke="#c5221f" stroke-width="2.4"/></svg><b>Mail</b><span>Inbox</span></div><div class="npd-gm-body"><p class="npd-gm-sub">Invoice Q4 - action required</p><div class="npd-gm-from">Accounts Payable &lt;ap-desk@vendor-pay.example&gt; to me</div><div>Hello,<br>Please find the Q4 invoice attached. The amount is overdue. Open the document and enable content to view the details.<br>Regards, Accounts Payable</div><div class="npd-gm-att"><i>W</i>Invoice_Q4.docm &middot; 84 KB</div></div></div>'},
+ word:function(){return '<div class="npd-wd"><div class="npd-wd-top">Invoice_Q4.docm - Word</div><div class="npd-wd-warn"><b>SECURITY WARNING</b> Macros have been disabled. <u>Enable Content</u></div><div class="npd-wd-body"><b>Invoice Q4</b><br>This document was created in an earlier version. Click Enable Content to view the full invoice.</div></div>'},
+ ps:function(){return '<div class="npd-term"><b>Process tree on FIN-WS01</b>\nexplorer.exe\n  \u2514 <em>WINWORD.EXE</em> "Invoice_Q4.docm"\n      \u2514 <em>powershell.exe</em> -nop -w hidden -enc JABz...\n          \u2514 connection to 203.0.113.77:443</div>'},
+ splunk:function(){return '<div class="npd-spl"><b>Search</b>  index=main  \u2026\n<em>1 result</em>\n_time           host         rule\n08:12:41  FIN-WS01   Office app spawns script host\n                 user=a.hassan  severity=high</div>'},
+ ticket:function(){return '<div class="npd-tk"><b>Ticket created</b><ul><li>Queue: Tier 1</li><li>Evidence: host, user, process tree, source logs</li><li>SLA: 15 minutes to first action</li></ul></div>'},
+ ticket2:function(){return '<div class="npd-tk"><b>Escalation and requests</b><ul><li>Tier 1 confirms it is real and hands over to Tier 2</li><li>Tier 2 contains the asset</li><li>Other teams are asked to act on their own systems</li><li>When the ticket closes, GRC is told what happened</li></ul></div>'},
+ zeek:function(){return '<div class="npd-spl"><b>zeek dns.log</b>\nts        src          query                 first_seen\n08:12:52  10.20.5.31   <em>cdn-updates.example</em>   <em>yes</em>\n08:12:52  10.20.5.31   login.microsoftonline.com  no\n<b>zeek conn.log</b>\n08:12:53  10.20.5.31 -> <em>203.0.113.77</em>:443  62s  18 KB out</div>'},
+ apilog:function(){return '<div class="npd-term"><b>api-gw-01 access log (last minute)</b>\n<em>401</em> POST /v2/auth/login 198.51.100.14  okhttp/4.9\n<em>401</em> POST /v2/auth/login 198.51.100.62  okhttp/4.9\n<em>401</em> POST /v2/auth/login 198.51.100.9   okhttp/4.9\n200 POST /v2/auth/login 198.51.100.31  okhttp/4.9\n<em>401</em> POST /v2/auth/login 198.51.100.77  okhttp/4.9\n... 1,200 more, one ASN</div>'},
+ policy:function(){return '<div class="npd-term"><b>bucket policy: nakhtpay-exports</b>\n{\n  "Effect": "Allow",\n  "Principal": <em>"*"</em>,\n  "Action": "read",\n  "Resource": "nakhtpay-exports/*"\n}</div>'},
+ none:function(){return '<div class="npd-tk">No product screen for this step. Read the log line on the left, and follow the lit boxes on the map.</div>'}
+};
+function draw(){var f=FLOWS[flowIdx],s=f.steps[stepIdx];clearHL();
+ var seen=[];for(var i=0;i<=stepIdx;i++)f.steps[i].nodes.forEach(function(k){if(seen.indexOf(k)<0)seen.push(k)});
+ setOn(seen,s.nodes);
+ for(var j=0;j<=stepIdx;j++){var nd=f.steps[j].nodes;for(var k=1;k<nd.length;k++){edge(nd[k-1],nd[k],j<stepIdx,j===stepIdx)}
+  if(j>0){var pv=f.steps[j-1].nodes,cu=f.steps[j].nodes;edge(pv[pv.length-1],cu[0],j<stepIdx,j===stepIdx)}}
+ sn.textContent='Case replay: '+f.name+'. Step '+(stepIdx+1)+' of '+f.steps.length;
+ st.textContent=s.t;logEl.textContent=s.log;
+ capEl.textContent=({gmail:'What the user sees',word:'What the user sees',ps:'What the endpoint sees',splunk:'What the SIEM shows',ticket:'What the ticket queue shows',ticket2:'What the ticket queue shows',zeek:'What the network sensor sees',apilog:'What the API gateway sees',policy:'What changed in the cloud',none:'Screen'})[s.screen];
+ scrEl.innerHTML=SCREENS[s.screen]();
+ barEl.innerHTML='';f.steps.forEach(function(x,i){var b=document.createElement('i');b.className=i<stepIdx?'npd-done':i===stepIdx?'npd-now':'';barEl.appendChild(b)});
+ bBack.disabled=stepIdx===0;bFwd.disabled=stepIdx===f.steps.length-1;
+ bPlay.textContent=playing?'Pause':'Play';
+ if(stepIdx===f.steps.length-1)showCase(f);else caseEl.hidden=true;
+ status.textContent='Step '+(stepIdx+1)+': '+s.t}
+function showCase(f){var c=f.case;caseEl.hidden=false;
+ caseEl.innerHTML='<div class="npd-tag" style="font-family:var(--font-mono);font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent-cyan)">Case view</div><h4>'+esc(c.id)+': '+esc(c.title)+'</h4>'
+  +'<div class="npd-grid2"><div><span>Severity</span>'+esc(c.sev)+'</div><div><span>Detection rule</span>'+esc(c.rule)+'</div><div><span>Where the alert came from</span>'+esc(c.host)+'</div><div><span>Zone</span>'+esc(c.zone)+'</div><div><span>Sensor</span>'+esc(c.sensor)+'</div><div><span>Collector</span>'+esc(c.collector)+'</div><div><span>Index and sourcetype</span>'+esc(c.index)+' / '+esc(c.st)+'</div></div>'
+  +'<ol class="npd-chain" aria-label="Path of the alert">'+c.chain.map(function(id){return '<li>'+esc(BYID[id].name)+'</li>'}).join('')+'</ol>';}
+function stopFlow(silent){playing=false;if(timer){clearTimeout(timer);timer=0}bPlay.textContent='Play'}
+function tick(){if(!playing)return;var f=FLOWS[flowIdx];if(stepIdx<f.steps.length-1){stepIdx++;draw();timer=setTimeout(tick,3600)}else{playing=false;bPlay.textContent='Play'}}
+bPlay.addEventListener('click',function(){flowActive=true;if(playing){stopFlow();draw();return}var f=FLOWS[flowIdx];if(stepIdx>=f.steps.length-1)stepIdx=0;playing=true;draw();timer=setTimeout(tick,3600)});
+bFwd.addEventListener('click',function(){stopFlow();flowActive=true;var f=FLOWS[flowIdx];if(stepIdx<f.steps.length-1){stepIdx++}draw()});
+bBack.addEventListener('click',function(){stopFlow();flowActive=true;if(stepIdx>0)stepIdx--;draw()});
+bRst.addEventListener('click',function(){stopFlow();flowActive=true;stepIdx=0;draw()});
+document.addEventListener('visibilitychange',function(){if(document.hidden&&playing){stopFlow();draw()}});
+
+defaultPanel();
+/* first paint of the flow panel without lighting the map until the user acts */
+(function(){var f=FLOWS[0],s=f.steps[0];sn.textContent='Case replay: '+f.name+'. Step 1 of '+f.steps.length;st.textContent=s.t;logEl.textContent=s.log;capEl.textContent='What the user sees';scrEl.innerHTML=SCREENS.gmail();
+ f.steps.forEach(function(x,i){var b=document.createElement('i');b.className=i===0?'npd-now':'';barEl.appendChild(b)});bBack.disabled=true})();
+})();
+</script>
+
+</main>
+
+    <footer class="footer">
+        <div class="container footer-main">
+            <div class="footer-brand">
+                <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <p>Blue team work, documented end to end: labs, detections, research.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="blue-team.html">Blue Team</a>
+                <a href="detections.html">Detections</a>
+                <a href="red-team.html">Red Team</a>
+                <a href="research.html">Research</a>
+                <a href="books.html">Books</a>
+                <a href="about.html">About</a>
+            </nav>
+        </div>
+        <div class="container footer-base">
+            <span class="footer-text">&copy; 2026 Motaw3</span>
+            <a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a>
+            <div class="social-links">
+                <a href="mailto:motaweak226@gmail.com" aria-label="Email">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </a>
+                <a href="https://github.com/Khaledak74" target="_blank" rel="noopener" aria-label="GitHub">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                </a>
+                <a href="https://www.linkedin.com/in/khaled-motawea-0861b1265/" target="_blank" rel="noopener" aria-label="LinkedIn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                </a>
+                <a href="https://www.youtube.com/@Kmotawea" target="_blank" rel="noopener" aria-label="YouTube">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                </a>
+                <a href="https://medium.com/@motaweak226" target="_blank" rel="noopener" aria-label="Medium">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75s-1.19-2.58-1.19-5.75.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg>
+                </a>
+                <a href="https://www.instagram.com/kmotawea16" target="_blank" rel="noopener" aria-label="Instagram">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.17.054 1.805.249 2.227.412.56.216.96.474 1.38.894.42.42.678.82.894 1.38.163.422.358 1.057.412 2.227.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.054 1.17-.249 1.805-.412 2.227-.216.56-.474.96-.894 1.38-.42.42-.82.678-1.38.894-.422.163-1.057.358-2.227.412-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.17-.054-1.805-.249-2.227-.412-.56-.216-.96-.474-1.38-.894-.42-.42-.678-.82-.894-1.38-.163-.422-.358-1.057-.412-2.227-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.054-1.17.249-1.805.412-2.227.216-.56.474-.96.894-1.38.42-.42.82-.678 1.38-.894.422-.163 1.057-.358 2.227-.412 1.266-.058 1.646-.07 4.85-.07zM12 0C8.741 0 8.333.014 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.132 5.775.072 7.053.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126s1.384 1.078 2.126 1.384c.766.296 1.636.499 2.913.558C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.717 2.126-1.384s1.078-1.384 1.384-2.126c.296-.765.499-1.636.558-2.913.058-1.28.072-1.687.072-4.947s-.014-3.667-.072-4.947c-.06-1.277-.262-2.148-.558-2.913-.306-.788-.717-1.459-1.384-2.126s-1.384-1.078-2.126-1.384c-.765-.296-1.636-.499-2.913-.558C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
+            </div>
+            <span class="footer-text">Built with caffeine &amp; curiosity</span>
+        </div>
+    </footer>
+
+    <script src="main.js?v=8"></script>
+</body>
+</html>
