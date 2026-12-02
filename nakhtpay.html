@@ -1,0 +1,2041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NakhtPay SOC Range | Motaw3</title>
+    <link rel="preload" href="style.css?v=14" as="style">
+    <link rel="stylesheet" href="style.css?v=14">
+    <link rel="icon" href="assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <link rel="stylesheet" href="theme.css?v=3">
+    <script src="theme.js?v=3"></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="blue-team.html">Blue Team</a></li>
+                <li><a href="detections.html">Detections</a></li>
+                <li><a href="red-team.html">Red Team</a></li>
+                <li><a href="research.html">Research</a></li>
+                <li><a href="books.html">Books</a></li>
+                <li><a href="about.html">About</a></li>
+            </ul>
+        </div>
+    </nav>
+
+<main>
+<!-- NKT:START -->
+<style>
+/* ---- NKT: tokens and floor colours ---- */
+#nkt-campus{--nkt-c:var(--accent-cyan);--nkt-ease:cubic-bezier(.65,0,.35,1);padding-top:2rem;padding-bottom:2.5rem}
+#nkt-campus .nkt-f-business{--nkt-c:var(--silver)}
+#nkt-campus .nkt-f-systems{--nkt-c:var(--accent-blue)}
+#nkt-campus .nkt-f-telemetry{--nkt-c:var(--accent-cyan)}
+#nkt-campus .nkt-f-soc{--nkt-c:var(--accent-green)}
+#nkt-campus button{font:inherit;color:inherit}
+#nkt-campus :focus-visible{outline:2px solid var(--accent-cyan);outline-offset:2px}
+
+/* ---- NKT: header and layout ---- */
+#nkt-campus .nkt-head{margin-bottom:1.25rem}
+#nkt-campus .nkt-kicker{font-family:var(--font-mono);font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;color:var(--accent-cyan);margin:0 0 .5rem}
+#nkt-campus .nkt-head .section-title{margin-bottom:.5rem}
+#nkt-campus .nkt-sub{max-width:62ch;margin:0;font-size:.92rem;color:var(--text-secondary)}
+#nkt-campus .nkt-layout{display:grid;grid-template-columns:minmax(0,1fr) 17rem;gap:1.5rem;align-items:start}
+#nkt-campus .nkt-main{min-width:0}
+
+/* ---- NKT: toolbar ---- */
+#nkt-campus .nkt-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem 1rem;margin-bottom:.75rem}
+#nkt-campus .nkt-seg,#nkt-campus .nkt-acts{display:flex;flex-wrap:wrap;gap:.4rem}
+#nkt-campus .nkt-btn{font-family:var(--font-mono);font-size:.72rem;letter-spacing:.04em;line-height:1.2;padding:.5rem .85rem;border-radius:999px;background:var(--bg-card);color:var(--text-secondary);border:1px solid var(--border-color);cursor:pointer;transition:border-color .2s ease,color .2s ease,background-color .2s ease}
+#nkt-campus .nkt-btn:hover:not(:disabled){border-color:var(--nkt-c);color:var(--nkt-c)}
+#nkt-campus .nkt-btn:disabled{opacity:.45;cursor:not-allowed}
+#nkt-campus .nkt-btn[aria-pressed="true"]{border-color:var(--nkt-c);color:var(--nkt-c);background:var(--bg-hover);background:color-mix(in srgb,var(--nkt-c) 14%,transparent)}
+#nkt-campus .nkt-acts .nkt-btn,#nkt-campus .nkt-tctl .nkt-btn{--nkt-c:var(--accent-cyan);border-radius:var(--radius-sm)}
+#nkt-campus a.nkt-btn{display:inline-block;text-decoration:none}
+
+/* ---- NKT: stage ---- */
+#nkt-campus .nkt-stage{position:relative;display:flex;justify-content:center;overflow:hidden;border:1px solid var(--border-light);border-radius:var(--radius);background:radial-gradient(120% 90% at 30% 0%,var(--bg-hover) 0%,var(--bg-primary) 68%);cursor:grab;touch-action:pan-y pinch-zoom;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#nkt-campus .nkt-stage.nkt-dragging{cursor:grabbing}
+#nkt-campus .nkt-stage:focus-visible{outline-offset:-3px}
+#nkt-campus .nkt-stage::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.45;background-image:linear-gradient(to right,var(--border-light) 1px,transparent 1px),linear-gradient(to bottom,var(--border-light) 1px,transparent 1px);background-size:24px 24px}
+#nkt-campus .nkt-sizer{position:relative;flex:none;width:calc(var(--nkt-sw) * var(--nkt-s,1));height:calc(var(--nkt-sh) * var(--nkt-s,1))}
+#nkt-campus .nkt-world{--nkt-gap:var(--nkt-gap-closed);--nkt-off:var(--nkt-off-closed);--nkt-k:var(--nkt-k-closed);position:absolute;left:0;top:0;width:var(--nkt-sw);height:var(--nkt-sh);transform:scale(var(--nkt-s,1));transform-origin:0 0}
+#nkt-campus .nkt-world.nkt-open{--nkt-gap:var(--nkt-gap-open);--nkt-off:0px;--nkt-k:1}
+/* layers are promoted only while something moves, so text stays sharp at rest */
+#nkt-campus.nkt-moving .nkt-plane,#nkt-campus.nkt-moving .nkt-floor{will-change:transform}
+
+/* ---- NKT: connectors and data-flow particles ---- */
+#nkt-campus .nkt-link{position:absolute;display:block;top:var(--nkt-c0);width:1px;height:var(--nkt-span);transform-origin:0 0;transform:translateY(var(--nkt-off)) scaleY(var(--nkt-k));background:linear-gradient(to bottom,var(--silver),var(--accent-blue) 34%,var(--accent-cyan) 67%,var(--accent-green));opacity:.55;transition:transform var(--nkt-dur) var(--nkt-ease)}
+#nkt-campus .nkt-flow{position:absolute;top:var(--nkt-c0);width:0;height:0;pointer-events:none;opacity:0;transform:translateY(var(--nkt-off));transition:transform var(--nkt-dur) var(--nkt-ease),opacity .2s ease}
+#nkt-campus .nkt-world.nkt-open .nkt-flow{opacity:1;transition:transform var(--nkt-dur) var(--nkt-ease),opacity .4s ease .6s}
+#nkt-campus .nkt-dot{position:absolute;display:block;left:-2px;top:0;width:5px;height:5px;border-radius:50%;background:var(--text-primary);opacity:0;animation:nkt-fall var(--nkt-fall) linear infinite;animation-delay:var(--nkt-dl,0ms)}
+#nkt-campus.nkt-idle .nkt-dot{animation-play-state:paused}
+@keyframes nkt-fall{0%{transform:translateY(0);opacity:0}8%{opacity:.5}92%{opacity:.5}100%{transform:translateY(var(--nkt-span));opacity:0}}
+
+/* ---- NKT: floors and planes (only the blocks themselves take pointer events) ---- */
+#nkt-campus .nkt-floor{position:absolute;left:0;top:calc(var(--nkt-c0) - var(--nkt-fd) / 2);width:var(--nkt-sw);height:var(--nkt-fd);z-index:calc(10 - var(--nkt-row));pointer-events:none;transform:translateY(calc(var(--nkt-row) * var(--nkt-gap) + var(--nkt-off) + var(--nkt-fy,0px)));transition:transform var(--nkt-dur) var(--nkt-ease),opacity .35s ease}
+#nkt-campus .nkt-floor.nkt-dim{opacity:.18}
+#nkt-campus .nkt-floor.nkt-focus{--nkt-fy:-14px}
+#nkt-campus .nkt-plane{position:absolute;left:calc(var(--nkt-cx) - var(--nkt-fw) / 2);top:0;width:var(--nkt-fw);height:var(--nkt-fd);pointer-events:none;transform-style:preserve-3d;transform:rotateX(var(--nkt-tilt)) rotateZ(var(--nkt-yaw))}
+#nkt-campus .nkt-shade{position:absolute;left:18px;top:18px;right:18px;bottom:18px;pointer-events:none;background:rgba(0,0,0,.4);box-shadow:0 0 48px 18px rgba(0,0,0,.55);transform:translateZ(-16px)}
+
+/* ---- NKT: boxes (slab, tiles) ---- */
+#nkt-campus .nkt-box{position:absolute;left:var(--nkt-x);top:var(--nkt-y);width:var(--nkt-w);height:var(--nkt-d);transform-style:preserve-3d;transform:translateZ(var(--nkt-z))}
+#nkt-campus .nkt-box>i{position:absolute;display:block;left:0;top:0;transform-origin:0 0;-webkit-backface-visibility:hidden;backface-visibility:hidden;transition:opacity .3s ease}
+#nkt-campus .nkt-tp{width:100%;height:100%;transform:translateZ(var(--nkt-h));background:var(--bg-hover);border:1px solid var(--nkt-c);background:color-mix(in srgb,var(--nkt-c) 26%,var(--bg-card));border:1px solid color-mix(in srgb,var(--nkt-c) 80%,transparent)}
+#nkt-campus .nkt-lf{width:var(--nkt-d);height:var(--nkt-h);transform:translateZ(var(--nkt-h)) rotateZ(90deg) rotateX(-90deg);background:var(--bg-card);border:1px solid var(--nkt-c);background:color-mix(in srgb,var(--nkt-c) 15%,var(--bg-card));border:1px solid color-mix(in srgb,var(--nkt-c) 55%,transparent)}
+#nkt-campus .nkt-rt{width:var(--nkt-w);height:var(--nkt-h);transform:translate3d(0,var(--nkt-d),var(--nkt-h)) rotateX(-90deg);background:var(--bg-secondary);border:1px solid var(--nkt-c);background:color-mix(in srgb,var(--nkt-c) 8%,var(--bg-secondary));border:1px solid color-mix(in srgb,var(--nkt-c) 45%,transparent)}
+#nkt-campus .nkt-slab .nkt-tp{background-color:var(--bg-secondary);background-color:color-mix(in srgb,var(--nkt-c) 6%,var(--bg-secondary));background-image:linear-gradient(to right,color-mix(in srgb,var(--nkt-c) 16%,transparent) 1px,transparent 1px),linear-gradient(to bottom,color-mix(in srgb,var(--nkt-c) 16%,transparent) 1px,transparent 1px);background-size:24px 24px;border-color:var(--nkt-c);border-color:color-mix(in srgb,var(--nkt-c) 85%,transparent)}
+#nkt-campus .nkt-slab .nkt-lf{background:color-mix(in srgb,var(--nkt-c) 10%,var(--bg-card))}
+#nkt-campus .nkt-slab .nkt-rt{background:color-mix(in srgb,var(--nkt-c) 5%,var(--bg-secondary))}
+#nkt-campus .nkt-tp.nkt-seated{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:8px}
+#nkt-campus .nkt-seat{display:block;width:16px;height:16px;border-radius:3px;border:1px solid var(--nkt-c);background:color-mix(in srgb,var(--nkt-c) 38%,transparent)}
+
+/* ---- NKT: tile states (selected, lit by the journey, keyboard focus, not available) ---- */
+#nkt-campus .nkt-tile{cursor:pointer;pointer-events:auto}
+#nkt-campus .nkt-tile:focus{outline:none}
+#nkt-campus .nkt-sel>i,#nkt-campus .nkt-lit>i,#nkt-campus .nkt-tile:focus-visible>i{box-shadow:0 0 0 1px var(--nkt-c),0 0 16px var(--nkt-c);box-shadow:0 0 0 1px var(--nkt-c),0 0 16px color-mix(in srgb,var(--nkt-c) 85%,transparent)}
+#nkt-campus .nkt-sel .nkt-lbl,#nkt-campus .nkt-lit .nkt-lbl,#nkt-campus .nkt-tile:focus-visible .nkt-lbl{border-color:var(--nkt-c);box-shadow:0 0 12px color-mix(in srgb,var(--nkt-c) 60%,transparent)}
+#nkt-campus .nkt-tile:focus-visible .nkt-lbl{outline:2px solid var(--accent-cyan);outline-offset:2px}
+#nkt-campus .nkt-world.nkt-tour .nkt-tile:not(.nkt-lit)>i{opacity:.35}
+#nkt-campus .nkt-world.nkt-tour .nkt-tile:not(.nkt-lit) .nkt-lbl{opacity:.4;transition-delay:0s}
+#nkt-campus .nkt-floor.nkt-dim .nkt-tile,#nkt-campus .nkt-world.nkt-tour .nkt-tile{pointer-events:none;cursor:default}
+
+/* ---- NKT: billboard labels (always face the screen) ---- */
+#nkt-campus .nkt-lbl{position:absolute;left:calc(var(--nkt-w) / 2);top:calc(var(--nkt-d) / 2);transform-origin:0 0;transform:translateZ(var(--nkt-lz)) rotateZ(calc(var(--nkt-yaw) * -1)) rotateX(calc(var(--nkt-tilt) * -1)) translate(-50%,-100%);white-space:nowrap;padding:2px 7px;border-radius:var(--radius-sm);border:1px solid var(--nkt-c);background:var(--bg-primary);border-color:color-mix(in srgb,var(--nkt-c) 55%,transparent);background:color-mix(in srgb,var(--bg-primary) 90%,transparent);font:600 10.5px/1.25 var(--font-body);color:var(--text-primary);text-align:left;pointer-events:none;opacity:1;transition:opacity .3s ease .45s}
+#nkt-campus .nkt-world:not(.nkt-open) .nkt-lbl{opacity:0;transition-delay:0s}
+#nkt-campus .nkt-lbl.nkt-wrap{white-space:normal;width:max-content;max-width:170px}
+#nkt-campus .nkt-tt{font-weight:400;color:var(--text-secondary)}
+#nkt-campus .nkt-ct{margin-left:6px;font-family:var(--font-mono);font-weight:700;color:var(--nkt-c)}
+
+/* ---- NKT: floor tags and ticket card ---- */
+#nkt-campus .nkt-ftag{position:absolute;display:block}
+#nkt-campus .nkt-ftag-n{display:block;font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--nkt-c)}
+#nkt-campus .nkt-ftag-s{display:block;margin-top:2px;font-size:11px;line-height:1.35;color:var(--text-secondary)}
+#nkt-campus .nkt-fline{position:absolute;display:block;height:1px;background:var(--nkt-c);opacity:.55}
+#nkt-campus .nkt-ticket{position:absolute;left:var(--nkt-tkx);top:calc(var(--nkt-c0) - var(--nkt-fd) / 2 + var(--nkt-tky));width:var(--nkt-tkw);z-index:20;pointer-events:none;transform:translateY(calc(var(--nkt-last) * var(--nkt-gap) + var(--nkt-off)));transition:transform var(--nkt-dur) var(--nkt-ease)}
+#nkt-campus .nkt-ticket-in{padding:6px 8px;border:1px solid var(--nkt-c);border-left-width:3px;border-radius:var(--radius-sm);background:var(--bg-card);opacity:0;transform:translateY(6px);transition:opacity .3s ease,transform .3s ease}
+#nkt-campus .nkt-ticket-in.nkt-on{opacity:1;transform:none}
+#nkt-campus .nkt-tk-h{font:700 9px/1.2 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--nkt-c)}
+#nkt-campus .nkt-tk-t{margin-top:2px;font:700 11px/1.3 var(--font-body);color:var(--text-primary)}
+#nkt-campus .nkt-tk-o{margin-top:1px;font:400 10px/1.3 var(--font-body);color:var(--text-secondary)}
+
+/* ---- NKT: journey ("Follow an alert") ---- */
+#nkt-campus .nkt-tourbar{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;margin-top:.9rem}
+#nkt-campus .nkt-tourbar[hidden],#nkt-campus .nkt-tour[hidden],#nkt-campus .nkt-end[hidden],#nkt-campus .nkt-tctl [hidden]{display:none}
+#nkt-campus .nkt-btn-go{--nkt-c:var(--accent-cyan);color:var(--accent-cyan);border-color:var(--accent-cyan);font-weight:700;background:var(--bg-card);background:color-mix(in srgb,var(--accent-cyan) 14%,transparent)}
+#nkt-campus .nkt-tourhelp{font-size:.8rem;color:var(--text-secondary)}
+#nkt-campus .nkt-tour{margin-top:.9rem;padding:1rem;border:1px solid var(--border-color);border-radius:var(--radius);background:var(--bg-card)}
+#nkt-campus .nkt-tour:focus{outline:none}
+#nkt-campus .nkt-cap{margin:.5rem 0 0;min-height:3em;font-size:.92rem;line-height:1.5;color:var(--text-primary)}
+#nkt-campus .nkt-chain{list-style:none;display:flex;flex-wrap:wrap;gap:.4rem .6rem;margin:.6rem 0;padding:0}
+#nkt-campus .nkt-chain li{display:flex;flex-direction:column;min-width:7.5rem;padding:.4rem .6rem;border:1px solid var(--border-color);border-left:3px solid var(--border-color);border-radius:var(--radius-sm);background:var(--bg-primary);transition:border-color .3s ease}
+#nkt-campus .nkt-chain li.nkt-on{border-color:var(--nkt-c)}
+#nkt-campus .nkt-chain li[hidden]{display:none}
+#nkt-campus .nkt-cl{font-family:var(--font-mono);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text-secondary)}
+#nkt-campus .nkt-chain li.nkt-on .nkt-cl{color:var(--nkt-c)}
+#nkt-campus .nkt-cn{font-size:.82rem;font-weight:600;color:var(--text-primary)}
+#nkt-campus .nkt-tkline{display:none;margin:0 0 .6rem;font-size:.8rem;line-height:1.45;color:var(--text-secondary)}
+#nkt-campus .nkt-prog{display:flex;gap:4px;margin:.6rem 0 .8rem}
+#nkt-campus .nkt-pseg{flex:1;height:3px;border-radius:2px;background:var(--border-color);overflow:hidden}
+#nkt-campus .nkt-pseg i{display:block;height:100%;background:var(--accent-cyan);transform-origin:0 50%;transform:scaleX(0)}
+#nkt-campus .nkt-tctl{display:flex;flex-wrap:wrap;gap:.4rem}
+#nkt-campus .nkt-end{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;margin-top:.8rem;padding:.7rem .9rem;border:1px solid var(--accent-green);border-radius:var(--radius-sm)}
+#nkt-campus .nkt-end p{margin:0;font-family:var(--font-mono);font-size:.85rem;color:var(--text-primary)}
+#nkt-campus .nkt-lab{color:var(--accent-cyan);border-color:var(--accent-cyan)}
+
+/* ---- NKT: hint, legend, key, note ---- */
+#nkt-campus .nkt-hint{margin:.6rem 0 0;font-size:.78rem;color:var(--text-secondary)}
+#nkt-campus .nkt-legend{list-style:none;display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;margin:.6rem 0 0;padding:0}
+#nkt-campus .nkt-legend li{display:inline-flex;align-items:center;gap:.45rem;font-family:var(--font-mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text-secondary)}
+#nkt-campus .nkt-chip{display:inline-block;flex:none;width:10px;height:10px;border-radius:2px;background:var(--nkt-c)}
+#nkt-campus .nkt-key{margin:.5rem 0 0;font-size:.76rem;color:var(--text-secondary)}
+#nkt-campus .nkt-note{margin:.9rem 0 0;padding:.6rem .8rem;border-left:2px solid var(--accent-cyan);border-radius:0 var(--radius-sm) var(--radius-sm) 0;background:var(--bg-card);background:color-mix(in srgb,var(--accent-cyan) 6%,transparent);font-size:.78rem;line-height:1.5;color:var(--text-secondary)}
+
+/* ---- NKT: side panel (overview, floor, inspect) ---- */
+#nkt-campus .nkt-panel{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius);padding:1.1rem}
+#nkt-campus .nkt-panel.nkt-inspecting{border-color:var(--nkt-c)}
+#nkt-campus .nkt-ptop{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+#nkt-campus .nkt-pk{font-family:var(--font-mono);font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--text-secondary)}
+#nkt-campus .nkt-x{font-family:var(--font-mono);font-size:.68rem;padding:.3rem .65rem;border-radius:var(--radius-sm);border:1px solid var(--border-color);background:var(--bg-primary);color:var(--text-secondary);cursor:pointer}
+#nkt-campus .nkt-x:hover{border-color:var(--accent-cyan);color:var(--accent-cyan)}
+#nkt-campus .nkt-ph{font-family:var(--font-mono);font-size:1.05rem;line-height:1.3;margin:.25rem 0 .15rem}
+#nkt-campus .nkt-ph:focus{outline:none}
+#nkt-campus .nkt-panel[class*="nkt-f-"] .nkt-ph{color:var(--nkt-c)}
+#nkt-campus .nkt-pp{margin:0 0 .9rem;font-size:.8rem;line-height:1.5;color:var(--text-secondary)}
+#nkt-campus .nkt-pcount{margin:0 0 .9rem;font-family:var(--font-mono);font-size:.78rem;color:var(--text-secondary)}
+#nkt-campus .nkt-pcount b{font-size:1.4rem;color:var(--nkt-c)}
+#nkt-campus .nkt-sec{margin:0 0 .85rem}
+#nkt-campus .nkt-sech{margin:0 0 .35rem;font-family:var(--font-mono);font-size:.62rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--text-secondary)}
+#nkt-campus .nkt-sect{margin:0;font-size:.82rem;line-height:1.5;color:var(--text-primary)}
+#nkt-campus .nkt-chips{display:flex;flex-wrap:wrap;gap:.35rem}
+#nkt-campus .nkt-chipbtn{font-family:var(--font-mono);font-size:.68rem;line-height:1.3;padding:.3rem .55rem;border-radius:var(--radius-sm);border:1px solid var(--border-color);background:var(--bg-primary);color:var(--nkt-c);text-align:left;cursor:pointer}
+#nkt-campus button.nkt-chipbtn:hover{border-color:var(--nkt-c)}
+#nkt-campus .nkt-stats{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin:0 0 1rem}
+#nkt-campus .nkt-stat{display:flex;flex-direction:column-reverse;border:1px solid var(--border-light);border-radius:var(--radius-sm);padding:.5rem .6rem}
+#nkt-campus .nkt-stat dt{font-family:var(--font-mono);font-size:.64rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-secondary)}
+#nkt-campus .nkt-stat dd{margin:0;font-family:var(--font-mono);font-size:1.2rem;font-weight:700;color:var(--accent-cyan)}
+#nkt-campus .nkt-flist{list-style:none;margin:0;padding:0}
+#nkt-campus .nkt-flist li{border-top:1px solid var(--border-light)}
+#nkt-campus .nkt-flist button{display:flex;gap:.6rem;align-items:flex-start;width:100%;padding:.55rem 0;border:0;background:none;text-align:left;font-size:.78rem;color:var(--text-secondary);cursor:pointer}
+#nkt-campus .nkt-flist .nkt-chip{margin-top:.3rem}
+#nkt-campus .nkt-flist b{display:block;font-family:var(--font-mono);font-size:.72rem;letter-spacing:.08em;color:var(--nkt-c)}
+
+/* ---- NKT: item rows (floor list in the panel and phone accordion) ---- */
+#nkt-campus .nkt-ilist{list-style:none;margin:0;padding:0}
+#nkt-campus .nkt-irow{border-top:1px solid var(--border-light);overflow-wrap:anywhere}
+#nkt-campus .nkt-rowbtn{display:block;width:100%;padding:.55rem 0;border:0;background:none;text-align:left;cursor:pointer}
+#nkt-campus .nkt-rowbtn:hover .nkt-irow-name{color:var(--nkt-c)}
+#nkt-campus .nkt-irow-name{display:block;font-size:.86rem;font-weight:700;color:var(--text-primary)}
+#nkt-campus .nkt-irow-meta{display:block;margin-top:2px;font-family:var(--font-mono);font-size:.68rem;color:var(--nkt-c)}
+#nkt-campus .nkt-irow-text{display:block;margin-top:.25rem;font-size:.78rem;line-height:1.5;color:var(--text-secondary)}
+
+/* ---- NKT: phone accordion ---- */
+#nkt-campus .nkt-acc{display:none}
+#nkt-campus .nkt-acc-item{margin-bottom:.6rem;border:1px solid var(--border-color);border-left:3px solid var(--nkt-c);border-radius:var(--radius);background:var(--bg-card);overflow:hidden}
+#nkt-campus .nkt-acc-head{display:flex;align-items:center;gap:.75rem;width:100%;padding:.8rem .9rem;border:0;background:transparent;text-align:left;cursor:pointer}
+#nkt-campus .nkt-acc-name{display:block;font-family:var(--font-mono);font-size:.8rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--nkt-c)}
+#nkt-campus .nkt-acc-sum{display:block;margin-top:2px;font-size:.76rem;color:var(--text-secondary)}
+#nkt-campus .nkt-acc-chev{flex:none;margin-left:auto;width:8px;height:8px;border-right:2px solid var(--text-secondary);border-bottom:2px solid var(--text-secondary);transform:rotate(45deg);transition:transform .2s ease}
+#nkt-campus .nkt-acc-head[aria-expanded="true"] .nkt-acc-chev{transform:rotate(-135deg)}
+#nkt-campus .nkt-acc-body{padding:0 .9rem .6rem}
+#nkt-campus .nkt-acc-body[hidden]{display:none}
+
+/* ---- NKT: screen-reader status and scrim ---- */
+#nkt-campus .nkt-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+#nkt-campus .nkt-scrim{display:none}
+#nkt-campus.nkt-sheet .nkt-scrim{display:block;position:fixed;inset:0;z-index:1190;background:rgba(0,0,0,.55)}
+
+/* ---- NKT: responsive ---- */
+@media (min-width:900px){
+  #nkt-campus .nkt-panel{position:sticky;top:84px;max-height:calc(100vh - 100px);overflow:auto}
+}
+@media (max-width:899px){
+  #nkt-campus .nkt-layout{grid-template-columns:minmax(0,1fr)}
+  #nkt-campus .nkt-panel.nkt-inspecting{position:fixed;left:0;right:0;bottom:0;z-index:1200;max-height:72vh;overflow:auto;overscroll-behavior:contain;border-radius:var(--radius) var(--radius) 0 0;border-bottom:0;box-shadow:0 -12px 32px rgba(0,0,0,.55);padding-bottom:calc(1.1rem + env(safe-area-inset-bottom,0px));animation:nkt-sheet .25s var(--nkt-ease)}
+}
+@media (max-width:899px),(pointer:coarse){
+  #nkt-campus .nkt-shade{display:none}
+}
+@keyframes nkt-sheet{from{transform:translateY(100%)}to{transform:none}}
+@media (max-width:640px){
+  #nkt-campus .nkt-bar,#nkt-campus .nkt-stage,#nkt-campus .nkt-hint,#nkt-campus .nkt-legend,#nkt-campus .nkt-key,#nkt-campus .nkt-flist{display:none}
+  #nkt-campus .nkt-acc{display:block}
+  #nkt-campus .nkt-tkline:not([hidden]){display:block}
+  #nkt-campus .nkt-head .section-title{font-size:1.25rem}
+}
+
+/* ---- NKT: reduced motion and forced colours ---- */
+@media (prefers-reduced-motion:reduce){
+  #nkt-campus *{transition:none !important;animation:none !important}
+  #nkt-campus .nkt-flow{display:none}
+}
+@media (forced-colors:active){
+  #nkt-campus :focus-visible{outline-color:Highlight}
+  #nkt-campus .nkt-tp,#nkt-campus .nkt-lf,#nkt-campus .nkt-rt,#nkt-campus .nkt-lbl{border-color:CanvasText}
+  #nkt-campus .nkt-sel>i,#nkt-campus .nkt-lit>i{border-color:Highlight}
+  #nkt-campus .nkt-btn[aria-pressed="true"],#nkt-campus .nkt-chain li.nkt-on{border-color:Highlight}
+}
+
+/* ---- NKT: label declutter (added after first browser render): labels that would overlap a higher-priority label are hidden until their tile is hovered, focused or selected ---- */
+#nkt-campus .nkt-lbl.nkt-lbl-off{opacity:0;transition-delay:0s}
+#nkt-campus .nkt-tile:hover .nkt-lbl.nkt-lbl-off,#nkt-campus .nkt-tile:focus-visible .nkt-lbl.nkt-lbl-off,#nkt-campus .nkt-sel .nkt-lbl.nkt-lbl-off,#nkt-campus .nkt-lit .nkt-lbl.nkt-lbl-off{opacity:1;transition-delay:0s}
+#nkt-campus .nkt-tile:hover,#nkt-campus .nkt-tile:focus-visible,#nkt-campus .nkt-sel{z-index:5}
+@media (pointer:coarse){#nkt-campus .nkt-btn{min-height:44px}}
+#nkt-campus .npd-bridge-row{display:flex;flex-wrap:wrap;gap:.5rem}
+#nkt-campus .npd-go{min-height:40px;text-align:left}
+#nkt-campus .nkt-jump{margin:.4rem 0 0;font-size:.85rem}
+#nkt-campus .nkt-jump a{color:var(--accent-cyan)}
+</style>
+
+<section id="nkt-campus" class="container" aria-labelledby="nkt-title">
+  <header class="nkt-head">
+    <div class="nkt-kicker">SOC Range // Campus</div>
+    <h2 id="nkt-title" class="section-title">NakhtPay Campus</h2>
+    <p class="nkt-sub" id="nkt-sub"></p>
+    <p class="nkt-jump"><a href="#npd">Jump to the system map and live case replays</a></p>
+  </header>
+  <div class="nkt-layout">
+    <div class="nkt-main">
+      <div class="nkt-bar" id="nkt-bar">
+        <div class="nkt-seg" id="nkt-seg" role="group" aria-label="Focus floor"></div>
+        <div class="nkt-acts" id="nkt-acts" role="group" aria-label="View controls"></div>
+      </div>
+      <div class="nkt-stage" id="nkt-stage" role="group" tabindex="0">
+        <div class="nkt-sizer"><div class="nkt-world" id="nkt-world"></div></div>
+      </div>
+      <div class="nkt-tourbar" id="nkt-tourbar"></div>
+      <div class="nkt-tour" id="nkt-tour" tabindex="-1" hidden></div>
+      <p class="nkt-hint" id="nkt-hint"></p>
+      <ul class="nkt-legend" id="nkt-legend" aria-label="Floor colours"></ul>
+      <p class="nkt-key" id="nkt-key"></p>
+      <div class="nkt-acc" id="nkt-acc"></div>
+      <p class="nkt-note" id="nkt-note"></p>
+      <div class="nkt-sr" id="nkt-status" role="status"></div>
+    </div>
+    <aside class="nkt-panel" id="nkt-panel" aria-label="Company overview"></aside>
+  </div>
+  <div class="nkt-scrim" data-nkt-do="scrim"></div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---- DATA (copy of nakhtpay-data.json; everything on screen is rendered from this) ---- */
+  const NKT_DATA = {
+    "company": {
+      "name": "NakhtPay",
+      "tagline": "A fictional payment company. A working SOC floor.",
+      "fictionalNote": "NakhtPay does not exist. All people, systems and data in this range are synthetic and generated in a home lab.",
+      "merchants": 2400,
+      "staff": 180,
+      "location": "Cairo, Egypt (fictional)",
+      "floors": ["soc", "telemetry", "systems", "business"]
+    },
+    "floors": {
+      "business": { "label": "BUSINESS", "accent": "#b8bcc2", "summary": "12 departments, 180 staff" },
+      "systems": { "label": "SYSTEMS", "accent": "#58a6ff", "summary": "what the business runs on" },
+      "telemetry": { "label": "TELEMETRY", "accent": "#39d0d8", "summary": "what those systems report" },
+      "soc": { "label": "SOC FLOOR", "accent": "#3fb950", "summary": "8 analysts across 4 roles" }
+    },
+    "departments": [
+      { "id": "ops", "name": "Payments Ops", "headcount": 22, "purpose": "Runs settlement batches, merchant payouts and daily reconciliation.", "systems": ["settlement", "switch"], "telemetry": ["Windows Security", "Splunk"], "typicalAlert": "Login at 03:00 by a night-shift settlement operator (benign)." },
+      { "id": "onboarding", "name": "Merchant Onboarding", "headcount": 14, "purpose": "Collects KYC files and bank details and creates merchant portal accounts.", "systems": ["portal", "ad"], "telemetry": ["Nginx", "Windows Security"], "typicalAlert": "Burst of failed portal logins right after a password reset." },
+      { "id": "card", "name": "Card & 3-D Secure", "headcount": 12, "purpose": "Card authorisation, chargebacks and the scope of card data.", "systems": ["switch", "carddb"], "telemetry": ["Firewall", "Windows Security"], "typicalAlert": "Unusual query volume against the card database." },
+      { "id": "mobile", "name": "Mobile App", "headcount": 18, "purpose": "Builds and ships the agent wallet app for Android and iOS.", "systems": ["wallet", "ci"], "telemetry": ["Nginx", "auditd"], "typicalAlert": "New API key used from an unfamiliar network." },
+      { "id": "backend", "name": "Backend & APIs", "headcount": 20, "purpose": "Merchant API, webhooks and integrations with banks.", "systems": ["switch", "portal", "wallet"], "telemetry": ["Nginx", "auditd"], "typicalAlert": "Spike of 4xx/5xx on the merchant API." },
+      { "id": "devops", "name": "DevOps & Cloud", "headcount": 12, "purpose": "CI/CD pipelines, build agents and cloud accounts.", "systems": ["ci", "ad"], "telemetry": ["Sysmon", "auditd"], "typicalAlert": "Encoded PowerShell on a build agent (benign, a known deploy script)." },
+      { "id": "it", "name": "IT & Helpdesk", "headcount": 14, "purpose": "Endpoints, VPN, Active Directory accounts and tickets.", "systems": ["ad", "vpn", "mail"], "telemetry": ["Windows Security", "Firewall"], "typicalAlert": "Admin RDP from the IT jump host (benign, on the approved list)." },
+      { "id": "finance", "name": "Finance", "headcount": 16, "purpose": "Invoices, bank transfers and payroll.", "systems": ["mail", "ad", "settlement"], "telemetry": ["Sysmon", "Windows Security", "Zeek"], "typicalAlert": "Word spawning PowerShell on Finance-WS01 (real, Lab 01)." },
+      { "id": "hr", "name": "HR", "headcount": 8, "purpose": "Staff records, onboarding and offboarding.", "systems": ["ad", "mail"], "telemetry": ["Windows Security"], "typicalAlert": "Account disabled and re-enabled the same day." },
+      { "id": "support", "name": "Customer Support", "headcount": 24, "purpose": "Merchant and customer cases that contain personal data.", "systems": ["portal", "mail"], "telemetry": ["Nginx", "Windows Security"], "typicalAlert": "Mass export of customer cases by one agent." },
+      { "id": "compliance", "name": "Compliance & AML", "headcount": 12, "purpose": "PCI DSS evidence, audits and regulatory reporting.", "systems": ["carddb", "ad"], "telemetry": ["Splunk", "Windows Security"], "typicalAlert": "Antivirus test file on a Compliance laptop (benign, scheduled audit test)." },
+      { "id": "soc", "name": "SOC", "headcount": 8, "purpose": "Monitoring, triage, investigation and threat hunting.", "systems": ["splunk"], "telemetry": ["Splunk"], "typicalAlert": "Everything on this page ends here." }
+    ],
+    "systems": [
+      { "id": "switch", "name": "Payment Switch", "purpose": "Routes card and wallet transactions between merchants and banks.", "telemetry": ["Firewall", "Nginx"] },
+      { "id": "portal", "name": "Merchant Portal", "purpose": "Where 2,400 merchants view settlements and manage accounts.", "telemetry": ["Nginx", "Windows Security"] },
+      { "id": "settlement", "name": "Settlement Service", "purpose": "Batches and pays out merchant balances every day.", "telemetry": ["Windows Security", "Splunk"] },
+      { "id": "wallet", "name": "Wallet App Backend", "purpose": "API behind the agent wallet app.", "telemetry": ["Nginx", "auditd"] },
+      { "id": "ad", "name": "Active Directory", "purpose": "Accounts, groups and logons for all staff.", "telemetry": ["Windows Security", "Sysmon"] },
+      { "id": "vpn", "name": "VPN", "purpose": "Remote access for staff.", "telemetry": ["Firewall"] },
+      { "id": "mail", "name": "Mail Gateway", "purpose": "Inbound and outbound email filtering.", "telemetry": ["Zeek", "Windows Security"] },
+      { "id": "ci", "name": "Build Servers (CI)", "purpose": "Builds and deploys the apps.", "telemetry": ["Sysmon", "auditd"] },
+      { "id": "carddb", "name": "Card Data Database", "purpose": "The PCI-scoped store. The most protected system.", "telemetry": ["auditd", "Windows Security"] }
+    ],
+    "telemetry": [
+      { "id": "sysmon", "name": "Sysmon", "source": "Windows endpoints and servers", "events": "Process create (1), network (3), file create (11), registry (13), DNS query (22)" },
+      { "id": "winsec", "name": "Windows Security", "source": "Domain controller and endpoints", "events": "Logons 4624/4625, privileges 4672, scheduled task 4698, lockout 4740" },
+      { "id": "zeek", "name": "Zeek", "source": "Network sensor", "events": "dns.log, conn.log, http.log, files.log" },
+      { "id": "firewall", "name": "Firewall (pfSense)", "source": "Network edge", "events": "Allow/deny, NAT, VPN sessions" },
+      { "id": "nginx", "name": "Nginx", "source": "Web tier", "events": "Access and error logs for the portal and API" },
+      { "id": "auditd", "name": "auditd", "source": "Linux servers", "events": "execve, file access, user changes" },
+      { "id": "splunk", "name": "Splunk (SIEM)", "source": "Central index: nakhtpay", "events": "Everything above, searchable in one place" }
+    ],
+    "soc": {
+      "analysts": 8,
+      "roles": [
+        { "id": "t1", "name": "T1", "title": "Monitoring & triage", "owns": "The alert queue: triage, enrichment, the first ticket.", "decides": "True positive or noise, and who it goes to.", "handsOver": "An escalation with evidence, in 15 minutes.", "headcount": 3 },
+        { "id": "t2", "name": "T2", "title": "Investigation & response", "owns": "The case: timeline, scope, containment.", "decides": "Isolate the host, disable the account, what to preserve.", "handsOver": "A contained incident and notes someone else can read.", "headcount": 3 },
+        { "id": "t3", "name": "T3", "title": "Hunting, intel & detection engineering", "owns": "The hypothesis and the rules.", "decides": "What to hunt next and what to tune.", "handsOver": "Hunt report, tuned detections, ATT&CK coverage.", "headcount": 1 },
+        { "id": "mgr", "name": "Manager", "title": "Metrics, reporting, process", "owns": "The numbers and the reporting line.", "decides": "What the business hears, when, and what changes.", "handsOver": "Weekly summary, lessons learned, process fixes.", "headcount": 1 }
+      ]
+    },
+    "lab01Story": {
+      "title": "Lab 01: The First Shift",
+      "when": "Monday 08:12, twelve alerts land in the queue. Three are real.",
+      "steps": [
+        { "n": 1, "caption": "A Finance employee opens a Word attachment from an email.", "department": "finance", "system": "mail", "telemetry": "zeek", "soc": null },
+        { "n": 2, "caption": "The Word macro starts PowerShell on Finance-WS01. Sysmon records the parent and child process.", "department": "finance", "system": "ad", "telemetry": "sysmon", "soc": "t1" },
+        { "n": 3, "caption": "A scheduled task is created so the code survives a reboot. Security event 4698 is logged.", "department": "finance", "system": "ad", "telemetry": "winsec", "soc": "t1" },
+        { "n": 4, "caption": "The host starts calling an unknown domain every 60 seconds. Sysmon event 22 and firewall DNS logs show the rhythm.", "department": "finance", "system": "vpn", "telemetry": "firewall", "soc": "t1" },
+        { "n": 5, "caption": "T1 links the three real alerts into one incident, writes the ticket and escalates to T2.", "department": "soc", "system": null, "telemetry": "splunk", "soc": "t2" }
+      ],
+      "closing": "This is Lab 01: The First Shift."
+    },
+    "labsSummary": [
+      { "n": "01", "name": "The First Shift", "tier": "T1", "status": "Live" },
+      { "n": "02", "name": "Password Spray on the Staff Portal", "tier": "T1/T2", "status": "In build" },
+      { "n": "03", "name": "A Scheduled Task That Isn't Ours", "tier": "T2", "status": "Planned" },
+      { "n": "04", "name": "Webshell on the Payment Server", "tier": "T2", "status": "Planned" },
+      { "n": "05", "name": "The Beacon at 02:00", "tier": "T2", "status": "Planned" },
+      { "n": "06", "name": "Parent-Child That Shouldn't Exist", "tier": "T3", "status": "Planned" },
+      { "n": "07", "name": "The Monday Report", "tier": "Manager", "status": "Planned" }
+    ]
+  };
+
+  /* ---- EXTRAS (NOT from your JSON: layout numbers, motion numbers and UI words) ---- */
+  const NKT_EXTRAS = {
+    floorOrder: ['business', 'systems', 'telemetry', 'soc'],   /* top to bottom */
+    kindFloor: { dept: 'business', system: 'systems', sensor: 'telemetry', desk: 'soc' },
+    geo: {
+      sw: 720, sh: 900,
+      cx: 270, c0: 134,
+      gapOpen: 216, gapClosed: 60,
+      links: [-132, 0, 132],
+      fw: 416, fd: 304, slab: 10,
+      tilt: 70, yaw: -45, yawMin: -80, yawMax: -10,
+      maxScale: 1.1,
+      tile: { w: 80, d: 64 }, pitch: 96, bizCols: 4, sysCols: 3, siemId: 'splunk',
+      hcBase: 12, hcPerHead: 0.8, sysH: 28, senH: 22, siemH: 26,
+      desk: { w: 150, d: 80, h: 16, px: 190, py: 130 },
+      lift: 4, tagX: 566, tagW: 146, lineX: 536, lineW: 24,
+      ticket: { x: 6, y: 24, w: 176 }
+    },
+    motion: {
+      dur: 800, autoDelay: 1000,
+      orbitK: 0.35, step: 10, stepMs: 280, resetMs: 520,
+      maxV: 0.25, friction: 0.94, doubleTapMs: 350,
+      settleMs: 250                          /* how long layers stay promoted after movement stops */
+    },
+    flow: { dots: 3, durMs: 9000 },          /* 3 connectors x 3 dots = 9 particles */
+    tour: { stepMs: 5000, at: [0, 700, 1400, 2100] },   /* 5 steps x 5 s = 25 s */
+    ui: {
+      overview: 'Company overview', floorKicker: 'Floor',
+      merchants: 'Merchants', staff: 'Staff', departments: 'Departments', analysts: 'Analysts',
+      key: 'Block height and the number beside a department show its headcount.',
+      hint: 'Drag to rotate. Click anything to inspect. Double-click to reset.',
+      staffUnit: 'staff', analystOne: 'analyst', analystMany: 'analysts', ownsPrefix: 'Owns: ',
+      focusButtons: [['all', 'All'], ['business', 'Business'], ['systems', 'Systems'], ['telemetry', 'Telemetry'], ['soc', 'SOC']],
+      explode: 'Explode', collapse: 'Collapse', rotL: 'Rotate left', rotR: 'Rotate right', reset: 'Reset view',
+      stageHelp: 'Each block is a button: press Enter to inspect it. Use the arrow keys on the scene to rotate.',
+      kinds: { dept: 'Department', system: 'System', sensor: 'Telemetry source', desk: 'SOC role' },
+      secSystems: 'Systems it uses', secTelemetry: 'Telemetry it produces', secAlert: 'A typical alert here',
+      secUsedBy: 'Used by', secRecords: 'What it records', secSystemsOut: 'Produced by systems', secDepts: 'Seen in departments',
+      secOwns: 'Owns', secDecides: 'Decides', secHands: 'Hands over', secWorksIn: 'Works in',
+      close: 'Close', closeLabel: 'Close details',
+      tourStart: 'Follow an alert', tourHelp: 'Watch one alert travel from a Finance inbox to the SOC floor.',
+      tourBack: 'Step back', tourPlay: 'Play', tourPause: 'Pause', tourNext: 'Step forward', tourRestart: 'Restart', tourReplay: 'Replay', tourExit: 'Exit',
+      tourOpenLab: 'Open the lab', tourGroup: 'Alert journey controls', chainLabel: 'Where this step shows up',
+      ticket: 'Ticket', owner: 'Owner', stepWord: 'Step', ofWord: 'of',
+      showingAll: 'Showing all floors', showing: 'Showing ', separated: 'Floors separated', stacked: 'Floors stacked'
+    }
+  };
+
+  /* ---- STATE ---- */
+  const NKT = {
+    root: null, stage: null, world: null, acc: null, panel: null, legend: null, note: null, status: null,
+    btnExplode: null, tourbar: null, tourEl: null, cap: null, prog: null, end: null,
+    btnPrev: null, btnToggle: null, btnNext: null, btnRestart: null, ticketIn: null, ticketOwner: null, tkline: null,
+    yaw: NKT_EXTRAS.geo.yaw, tilt: NKT_EXTRAS.geo.tilt,
+    exploded: false, focus: 'all', openFloor: 'business',
+    reduce: false, userToggled: false, timer: 0,
+    raf: 0, dragRaf: 0, moveT: 0, tween: null, drag: null, lastTap: null, ro: null, io: null,
+    tiles: {}, index: {}, sel: null, selEl: null, origin: null, idle: false, inView: true, resumeTour: false,
+    tour: { open: false, step: 0, t: 0, playing: false, done: false, raf: 0, last: 0, mask: -1, litEls: [], chain: [] }
+  };
+
+  /* ---- HELPERS ---- */
+  function h(tag, cls, attrs, kids) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      if (attrs[k] !== null && attrs[k] !== undefined) n.setAttribute(k, attrs[k]);
+    });
+    if (kids !== null && kids !== undefined) [].concat(kids).forEach(function (k) {
+      if (k) n.appendChild(typeof k === 'string' ? document.createTextNode(k) : k);
+    });
+    return n;
+  }
+  function round1(v) { return Math.round(v * 10) / 10; }
+  function isSheet() { return window.matchMedia ? window.matchMedia('(max-width: 899px)').matches : false; }
+  /* clear first so a repeated message is announced again */
+  function announce(msg) {
+    if (!NKT.status) return;
+    NKT.status.textContent = '';
+    window.setTimeout(function () { NKT.status.textContent = msg; }, 40);
+  }
+
+  /* ---- ITEMS (one normalised list per floor; "raw" keeps the original JSON record) ---- */
+  function floorItems(id) {
+    const D = NKT_DATA, U = NKT_EXTRAS.ui;
+    if (id === 'business') return D.departments.map(function (d) {
+      return { id: d.id, kind: 'dept', name: d.name, title: '', count: d.headcount, meta: d.headcount + ' ' + U.staffUnit, text: d.purpose, raw: d };
+    });
+    if (id === 'systems') return D.systems.map(function (s) {
+      return { id: s.id, kind: 'system', name: s.name, title: '', count: null, meta: '', text: s.purpose, raw: s };
+    });
+    if (id === 'telemetry') return D.telemetry.map(function (t) {
+      return { id: t.id, kind: 'sensor', name: t.name, title: '', count: null, meta: t.source, text: t.events, raw: t };
+    });
+    return D.soc.roles.map(function (r) {
+      return { id: r.id, kind: 'desk', name: r.name, title: r.title, count: r.headcount,
+        meta: r.title + ' \u00b7 ' + r.headcount + ' ' + (r.headcount === 1 ? U.analystOne : U.analystMany),
+        text: U.ownsPrefix + r.owns, raw: r };
+    });
+  }
+
+  function buildIndex() {
+    NKT.index = {};
+    NKT_EXTRAS.floorOrder.forEach(function (id) {
+      floorItems(id).forEach(function (it) { NKT.index[it.kind + ':' + it.id] = it; });
+    });
+  }
+
+  /* resolve the loose names used in the JSON ("Firewall", "splunk") to real items */
+  function telMatch(label, t) { return t.name.toLowerCase().indexOf(label.toLowerCase()) === 0; }
+  function telRef(label) {
+    const t = NKT_DATA.telemetry.filter(function (x) { return telMatch(label, x); })[0];
+    return t ? { kind: 'sensor', id: t.id, name: t.name } : { kind: null, name: label };
+  }
+  function sysRef(id) {
+    const s = NKT_DATA.systems.filter(function (x) { return x.id === id; })[0];
+    if (s) return { kind: 'system', id: s.id, name: s.name };
+    const t = NKT_DATA.telemetry.filter(function (x) { return x.id === id; })[0];
+    return t ? { kind: 'sensor', id: t.id, name: t.name } : { kind: null, name: id };
+  }
+
+  /* ---- LAYOUT (plane coordinates in px) ---- */
+  function layoutFloor(id) {
+    const g = NKT_EXTRAS.geo, T = g.tile, P = g.pitch, items = floorItems(id), out = [];
+    if (id === 'business' || id === 'systems') {
+      const cols = id === 'business' ? g.bizCols : g.sysCols;
+      const rows = Math.ceil(items.length / cols);
+      const x0 = (g.fw - ((cols - 1) * P + T.w)) / 2, y0 = (g.fd - ((rows - 1) * P + T.d)) / 2;
+      items.forEach(function (it, i) {
+        out.push(Object.assign({}, it, {
+          x: x0 + (i % cols) * P, y: y0 + Math.floor(i / cols) * P, w: T.w, d: T.d,
+          h: id === 'business' ? round1(g.hcBase + it.count * g.hcPerHead) : g.sysH
+        }));
+      });
+    } else if (id === 'telemetry') {
+      const sensors = items.filter(function (i) { return i.id !== g.siemId; });
+      const siem = items.filter(function (i) { return i.id === g.siemId; })[0];
+      const per = Math.ceil(sensors.length / 2);
+      const x0 = (g.fw - ((per - 1) * P + T.w)) / 2, y0 = (g.fd - (2 * P + T.d)) / 2;
+      sensors.forEach(function (it, i) {
+        out.push(Object.assign({}, it, { x: x0 + (i % per) * P, y: y0 + (i < per ? 0 : 2 * P), w: T.w, d: T.d, h: g.senH }));
+      });
+      if (siem) out.push(Object.assign({}, siem, { x: x0, y: y0 + P, w: (per - 1) * P + T.w, d: T.d, h: g.siemH }));
+    } else {
+      const D = g.desk;
+      const x0 = (g.fw - (D.px + D.w)) / 2, y0 = (g.fd - (D.py + D.d)) / 2;
+      items.forEach(function (it, i) {
+        out.push(Object.assign({}, it, { x: x0 + (i % 2) * D.px, y: y0 + Math.floor(i / 2) * D.py, w: D.w, d: D.d, h: D.h, seats: it.count, wrap: true }));
+      });
+    }
+    return out;
+  }
+
+  /* ---- SCENE ---- */
+  function box(cls, p, topKids, extra) {
+    const tp = h('i', 'nkt-tp' + (topKids ? ' nkt-seated' : ''), null, topKids);
+    const n = h('div', 'nkt-box ' + cls, null, [h('i', 'nkt-lf'), h('i', 'nkt-rt'), tp].concat(extra || []));
+    n.style.setProperty('--nkt-x', p.x + 'px');
+    n.style.setProperty('--nkt-y', p.y + 'px');
+    n.style.setProperty('--nkt-w', p.w + 'px');
+    n.style.setProperty('--nkt-d', p.d + 'px');
+    n.style.setProperty('--nkt-h', p.h + 'px');
+    n.style.setProperty('--nkt-z', p.z);
+    n.style.setProperty('--nkt-lz', p.lz + 'px');
+    return n;
+  }
+
+  function buildTile(p, lz) {
+    const kids = [h('span', 'nkt-nm', null, p.name)];
+    if (p.title) kids.push(h('span', 'nkt-tt', null, ' ' + p.title));
+    if (p.count !== null) kids.push(h('span', 'nkt-ct', null, String(p.count)));
+    const lbl = h('span', 'nkt-lbl' + (p.wrap ? ' nkt-wrap' : ''), null, kids);
+    const seats = p.seats ? Array.apply(null, Array(p.seats)).map(function () { return h('span', 'nkt-seat'); }) : null;
+    const n = box('nkt-tile', { x: p.x, y: p.y, w: p.w, d: p.d, h: p.h, z: 'var(--nkt-slab)', lz: lz }, seats, [lbl]);
+    n.setAttribute('data-nkt-kind', p.kind);
+    n.setAttribute('data-nkt-id', p.id);
+    n.setAttribute('role', 'button');
+    n.setAttribute('tabindex', '0');
+    n.setAttribute('aria-label', [p.name, p.meta].filter(Boolean).join(', '));
+    NKT.tiles[p.kind + ':' + p.id] = n;
+    return n;
+  }
+
+  function buildFloor(id) {
+    const g = NKT_EXTRAS.geo, f = NKT_DATA.floors[id];
+    const row = NKT_EXTRAS.floorOrder.indexOf(id);
+    const floor = h('div', 'nkt-floor nkt-f-' + id, { 'data-nkt-floor': id });
+    floor.style.setProperty('--nkt-row', String(row));
+    const plane = h('div', 'nkt-plane');
+    plane.appendChild(h('div', 'nkt-shade'));
+    plane.appendChild(box('nkt-slab', { x: 0, y: 0, w: g.fw, d: g.fd, h: g.slab, z: '0px', lz: 0 }, null, null));
+    const tiles = layoutFloor(id);
+    const hmax = tiles.reduce(function (m, t) { return Math.max(m, t.h); }, 0);
+    tiles.forEach(function (t) { plane.appendChild(buildTile(t, round1(hmax + g.lift))); });
+    floor.appendChild(plane);
+    const line = h('i', 'nkt-fline');
+    line.style.left = g.lineX + 'px'; line.style.top = (g.fd / 2) + 'px'; line.style.width = g.lineW + 'px';
+    const tag = h('div', 'nkt-ftag', null, [h('span', 'nkt-ftag-n', null, f.label), h('span', 'nkt-ftag-s', null, f.summary)]);
+    tag.style.left = g.tagX + 'px'; tag.style.top = (g.fd / 2 - 8) + 'px'; tag.style.width = g.tagW + 'px';
+    floor.appendChild(line);
+    floor.appendChild(tag);
+    return floor;
+  }
+
+  function buildScene() {
+    const g = NKT_EXTRAS.geo, F = NKT_EXTRAS.flow, U = NKT_EXTRAS.ui;
+    NKT.world.textContent = '';
+    NKT.tiles = {};
+    /* connector lines and data-flow particles sit behind every floor */
+    g.links.forEach(function (dx, li) {
+      const l = h('i', 'nkt-link');
+      l.style.left = (g.cx + dx) + 'px';
+      NKT.world.appendChild(l);
+      const fl = h('div', 'nkt-flow');
+      fl.style.left = (g.cx + dx) + 'px';
+      for (let k = 0; k < F.dots; k++) {
+        const d = h('i', 'nkt-dot');
+        d.style.setProperty('--nkt-dl', '-' + Math.round((F.durMs / F.dots) * k + li * 700) + 'ms');
+        fl.appendChild(d);
+      }
+      NKT.world.appendChild(fl);
+    });
+    /* floors are painted by z-index (higher floor in front), so DOM and tab order run top to bottom */
+    NKT_EXTRAS.floorOrder.forEach(function (id) { NKT.world.appendChild(buildFloor(id)); });
+    /* ticket card for the journey, drawn over the SOC floor */
+    NKT.ticketOwner = h('div', 'nkt-tk-o');
+    NKT.ticketIn = h('div', 'nkt-ticket-in', null, [
+      h('div', 'nkt-tk-h', null, U.ticket), h('div', 'nkt-tk-t', null, NKT_DATA.lab01Story.title), NKT.ticketOwner
+    ]);
+    NKT.world.appendChild(h('div', 'nkt-ticket nkt-f-soc', { 'aria-hidden': 'true' }, NKT.ticketIn));
+    const order = NKT_EXTRAS.floorOrder.map(function (id) {
+      const f = NKT_DATA.floors[id];
+      return f.label + ', ' + f.summary;
+    }).join('; ');
+    NKT.stage.setAttribute('aria-label', NKT_DATA.company.name + ' drawn as a four-floor building. From top to bottom: ' + order + '. ' + U.stageHelp);
+    if (NKT.exploded) NKT.world.classList.add('nkt-open');
+  }
+
+  /* ---- MOVEMENT FLAG (layers are promoted only while something moves) ---- */
+  function setMoving(on) {
+    if (NKT.moveT) { window.clearTimeout(NKT.moveT); NKT.moveT = 0; }
+    NKT.root.classList.toggle('nkt-moving', !!on);
+  }
+  function releaseMoving(ms) {
+    if (NKT.moveT) window.clearTimeout(NKT.moveT);
+    NKT.moveT = window.setTimeout(function () { NKT.moveT = 0; NKT.root.classList.remove('nkt-moving'); }, ms);
+  }
+
+  /* ---- CONTROLS ---- */
+  function buildControls() {
+    const U = NKT_EXTRAS.ui, M = NKT_EXTRAS.motion;
+    const seg = document.getElementById('nkt-seg'), acts = document.getElementById('nkt-acts');
+    seg.textContent = ''; acts.textContent = '';
+    U.focusButtons.forEach(function (b) {
+      seg.appendChild(h('button', 'nkt-btn' + (b[0] === 'all' ? '' : ' nkt-f-' + b[0]),
+        { type: 'button', 'data-nkt-focus': b[0], 'aria-pressed': b[0] === NKT.focus ? 'true' : 'false' }, b[1]));
+    });
+    [['explode', U.explode], ['left', U.rotL], ['right', U.rotR], ['reset', U.reset]].forEach(function (a) {
+      acts.appendChild(h('button', 'nkt-btn', { type: 'button', 'data-nkt-act': a[0] }, a[1]));
+    });
+    NKT.btnExplode = acts.querySelector('[data-nkt-act="explode"]');
+    document.getElementById('nkt-bar').addEventListener('click', function (e) {
+      const b = e.target.closest ? e.target.closest('button') : null;
+      if (!b) return;
+      const f = b.getAttribute('data-nkt-focus');
+      if (f) { setFloorFocus(f, false); return; }
+      const a = b.getAttribute('data-nkt-act');
+      if (a === 'explode') { NKT.userToggled = true; setExploded(!NKT.exploded); }
+      else if (a === 'left') rotateBy(M.step);
+      else if (a === 'right') rotateBy(-M.step);
+      else if (a === 'reset') resetView();
+    });
+    syncExplodeButton();
+  }
+
+  function syncExplodeButton() {
+    if (NKT.btnExplode) NKT.btnExplode.textContent = NKT.exploded ? NKT_EXTRAS.ui.collapse : NKT_EXTRAS.ui.explode;
+  }
+
+  /* blocks that cannot be used right now (dimmed floor, journey running) leave the tab order */
+  function syncTabs() {
+    Object.keys(NKT.tiles).forEach(function (k) {
+      const el = NKT.tiles[k];
+      const fid = NKT_EXTRAS.kindFloor[el.getAttribute('data-nkt-kind')];
+      const off = NKT.tour.open || (NKT.focus !== 'all' && NKT.focus !== fid);
+      el.setAttribute('tabindex', off ? '-1' : '0');
+      if (off) el.setAttribute('aria-disabled', 'true'); else el.removeAttribute('aria-disabled');
+    });
+  }
+
+  /* the journey owns floor focus and explode/collapse while it runs */
+  function syncLocks() {
+    const lock = NKT.tour.open;
+    if (NKT.btnExplode) NKT.btnExplode.disabled = lock;
+    NKT.root.querySelectorAll('[data-nkt-focus]').forEach(function (b) { b.disabled = lock; });
+    syncTabs();
+  }
+
+  /* ---- EXPLODE / COLLAPSE ---- */
+  function setExploded(on, silent) {
+    NKT.exploded = !!on;
+    if (!NKT.reduce) { setMoving(true); releaseMoving(NKT_EXTRAS.motion.dur + 150); }
+    NKT.world.classList.toggle('nkt-open', NKT.exploded);
+    syncExplodeButton();
+    if (!silent) announce(NKT.exploded ? NKT_EXTRAS.ui.separated : NKT_EXTRAS.ui.stacked);
+  }
+
+  /* ---- FLOOR FOCUS ---- */
+  function setFloorFocus(name, fromPanel) {
+    if (NKT.tour.open) return;
+    if (name !== 'all' && !NKT_DATA.floors[name]) return;
+    NKT.focus = name;
+    NKT.sel = null; NKT.origin = null;
+    markSelected();
+    NKT.world.querySelectorAll('.nkt-floor').forEach(function (f) {
+      const id = f.getAttribute('data-nkt-floor');
+      f.classList.toggle('nkt-dim', name !== 'all' && id !== name);
+      f.classList.toggle('nkt-focus', name !== 'all' && id === name);
+    });
+    NKT.root.querySelectorAll('[data-nkt-focus]').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-nkt-focus') === name ? 'true' : 'false');
+    });
+    renderPanel(null);
+    syncSheet();
+    syncTabs();
+    if (fromPanel) { const hd = NKT.panel.querySelector('.nkt-ph'); if (hd) hd.focus({ preventScroll: true }); }
+    announce(name === 'all' ? NKT_EXTRAS.ui.showingAll : NKT_EXTRAS.ui.showing + NKT_DATA.floors[name].label);
+  }
+
+  /* ---- ORBIT ---- */
+  function clampYaw(y) { const g = NKT_EXTRAS.geo; return Math.max(g.yawMin, Math.min(g.yawMax, y)); }
+
+  function writeYaw() { NKT.world.style.setProperty('--nkt-yaw', NKT.yaw.toFixed(2) + 'deg'); scheduleDeclutter(); }
+  function setYaw(y) { NKT.yaw = y; writeYaw(); }
+  /* drag moves arrive faster than frames: keep the latest value and write it once per frame */
+  function queueYaw(y) {
+    NKT.yaw = y;
+    if (!NKT.dragRaf) NKT.dragRaf = requestAnimationFrame(function () { NKT.dragRaf = 0; writeYaw(); });
+  }
+  function flushYaw() {
+    if (NKT.dragRaf) { cancelAnimationFrame(NKT.dragRaf); NKT.dragRaf = 0; writeYaw(); }
+  }
+
+  function cancelAnim() {
+    if (NKT.raf) cancelAnimationFrame(NKT.raf);
+    NKT.raf = 0; NKT.tween = null;
+  }
+
+  function animateYaw(target, ms) {
+    cancelAnim();
+    flushYaw();
+    target = clampYaw(target);
+    if (NKT.reduce || !ms) { setYaw(target); return; }
+    const from = NKT.yaw, t0 = performance.now();
+    NKT.tween = target;
+    setMoving(true);
+    function step(now) {
+      const t = Math.min(1, (now - t0) / ms);
+      const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      setYaw(from + (target - from) * e);
+      if (t < 1) NKT.raf = requestAnimationFrame(step);
+      else { NKT.raf = 0; NKT.tween = null; releaseMoving(NKT_EXTRAS.motion.settleMs); }
+    }
+    NKT.raf = requestAnimationFrame(step);
+  }
+
+  function startInertia(v) {
+    const M = NKT_EXTRAS.motion;
+    cancelAnim();
+    v = Math.max(-M.maxV, Math.min(M.maxV, v));
+    let last = performance.now();
+    function step(now) {
+      const dt = Math.min(40, now - last); last = now;
+      const want = NKT.yaw + v * dt, got = clampYaw(want);
+      setYaw(got);
+      v *= Math.pow(M.friction, dt / 16);
+      if (got !== want || Math.abs(v) < 0.004) { NKT.raf = 0; releaseMoving(M.settleMs); return; }
+      NKT.raf = requestAnimationFrame(step);
+    }
+    NKT.raf = requestAnimationFrame(step);
+  }
+
+  function rotateBy(deg) { animateYaw(NKT.yaw + deg, NKT_EXTRAS.motion.stepMs); }
+  function resetView() { animateYaw(NKT_EXTRAS.geo.yaw, NKT_EXTRAS.motion.resetMs); }
+
+  function attachOrbit() {
+    const st = NKT.stage, M = NKT_EXTRAS.motion;
+
+    st.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      cancelAnim();
+      NKT.drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, lx: e.clientX, lt: e.timeStamp, v: 0, moved: false };
+    });
+
+    st.addEventListener('pointermove', function (e) {
+      const d = NKT.drag;
+      if (!d || d.id !== e.pointerId) return;
+      if (!d.moved) {
+        if (Math.abs(e.clientX - d.sx) + Math.abs(e.clientY - d.sy) <= 4) return;
+        d.moved = true;
+        st.classList.add('nkt-dragging');
+        setMoving(true);
+        /* capture only once a real drag starts, so plain taps still reach the blocks */
+        try { st.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
+      }
+      const dx = e.clientX - d.lx, dt = Math.max(1, e.timeStamp - d.lt);
+      const dy = -dx * M.orbitK;
+      queueYaw(clampYaw(NKT.yaw + dy));
+      d.v = d.v * 0.6 + (dy / dt) * 0.4;
+      d.lx = e.clientX; d.lt = e.timeStamp;
+    });
+
+    function end(e) {
+      const d = NKT.drag;
+      if (!d || d.id !== e.pointerId) return;
+      NKT.drag = null;
+      st.classList.remove('nkt-dragging');
+      try { st.releasePointerCapture(e.pointerId); } catch (err) { /* not captured */ }
+      flushYaw();
+      if (d.moved) {
+        if (e.type !== 'pointerup' || e.timeStamp - d.lt > 80) d.v = 0;
+        if (e.type === 'pointerup' && !NKT.reduce && Math.abs(d.v) > 0.01) startInertia(d.v);
+        else releaseMoving(M.settleMs);
+        return;
+      }
+      if (e.type !== 'pointerup') return;
+      /* a tap on a block inspects it; two quick taps on empty space reset the view */
+      if (e.target.closest && e.target.closest('.nkt-tile')) { NKT.lastTap = null; return; }
+      const lt = NKT.lastTap;
+      if (lt && e.timeStamp - lt.t < M.doubleTapMs && Math.abs(e.clientX - lt.x) < 30 && Math.abs(e.clientY - lt.y) < 30) {
+        NKT.lastTap = null;
+        resetView();
+      } else {
+        NKT.lastTap = { t: e.timeStamp, x: e.clientX, y: e.clientY };
+      }
+    }
+    st.addEventListener('pointerup', end);
+    st.addEventListener('pointercancel', end);
+
+    /* arrow keys work with focus on the scene or on any block inside it */
+    st.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.target !== st && !(e.target.closest && e.target.closest('.nkt-tile'))) return;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); rotateBy(M.step); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); rotateBy(-M.step); }
+      else if (e.key === 'Home') { e.preventDefault(); resetView(); }
+    });
+  }
+
+  /* ---- PAUSE / RESUME ---- */
+  function setIdle(on) {
+    NKT.idle = !!on;
+    NKT.root.classList.toggle('nkt-idle', NKT.idle);
+  }
+
+  /* stop everything that moves: orbit frames, the journey clock, the particles */
+  function pauseAll() {
+    flushYaw();
+    if (NKT.tween !== null) setYaw(NKT.tween);     /* a half-finished turn lands on its target */
+    cancelAnim();
+    releaseMoving(0);
+    if (NKT.tour.open && NKT.tour.playing) NKT.resumeTour = true;
+    tourPause();
+    setIdle(true);
+  }
+
+  /* back on screen and tab visible again: restart the particles and, if it was playing, the journey */
+  function resumeAll() {
+    if (document.hidden || !NKT.inView) return;
+    setIdle(false);
+    if (NKT.resumeTour && NKT.tour.open && !NKT.reduce) {
+      NKT.resumeTour = false;
+      NKT.tour.playing = true;
+      syncTour();
+      tourLoop();
+    }
+  }
+
+  /* ---- LEGEND, NOTE ---- */
+  function buildLegend() {
+    NKT.legend.textContent = '';
+    NKT_EXTRAS.floorOrder.forEach(function (id) {
+      NKT.legend.appendChild(h('li', 'nkt-f-' + id, null, [h('span', 'nkt-chip', { 'aria-hidden': 'true' }), NKT_DATA.floors[id].label]));
+    });
+    document.getElementById('nkt-key').textContent = NKT_EXTRAS.ui.key;
+    document.getElementById('nkt-hint').textContent = NKT_EXTRAS.ui.hint;
+  }
+
+  function buildNotes() {
+    document.getElementById('nkt-sub').textContent = NKT_DATA.company.tagline;
+    NKT.note.textContent = NKT_DATA.company.fictionalNote;
+  }
+
+  /* ---- ROWS (floor list in the panel, phone accordion) ---- */
+  function rowEl(it, withText) {
+    return h('li', 'nkt-irow nkt-f-' + NKT_EXTRAS.kindFloor[it.kind], null,
+      h('button', 'nkt-rowbtn', { type: 'button', 'data-nkt-go': it.kind + ':' + it.id }, [
+        h('span', 'nkt-irow-name', null, it.name),
+        it.meta ? h('span', 'nkt-irow-meta', null, it.meta) : null,
+        (withText || !it.meta) ? h('span', 'nkt-irow-text', null, it.text) : null
+      ]));
+  }
+
+  /* ---- PANEL ---- */
+  function chipEl(r) {
+    if (!r.kind) return h('span', 'nkt-chipbtn', null, r.name);
+    return h('button', 'nkt-chipbtn nkt-f-' + NKT_EXTRAS.kindFloor[r.kind], { type: 'button', 'data-nkt-go': r.kind + ':' + r.id }, r.name);
+  }
+  function chipsSec(label, refs) { return refs.length ? [label, h('div', 'nkt-chips', null, refs.map(chipEl))] : null; }
+  function textSec(label, txt) { return [label, h('p', 'nkt-sect', null, txt)]; }
+
+  function itemSections(it) {
+    const D = NKT_DATA, U = NKT_EXTRAS.ui, r = it.raw;
+    if (it.kind === 'dept') return [
+      chipsSec(U.secSystems, r.systems.map(sysRef)),
+      chipsSec(U.secTelemetry, r.telemetry.map(telRef)),
+      textSec(U.secAlert, r.typicalAlert)
+    ];
+    if (it.kind === 'system') return [
+      chipsSec(U.secUsedBy, D.departments.filter(function (d) { return d.systems.indexOf(r.id) > -1; })
+        .map(function (d) { return { kind: 'dept', id: d.id, name: d.name }; })),
+      chipsSec(U.secTelemetry, r.telemetry.map(telRef))
+    ];
+    if (it.kind === 'sensor') return [
+      textSec(U.secRecords, r.events),
+      chipsSec(U.secSystemsOut, D.systems.filter(function (s) { return s.telemetry.some(function (l) { return telMatch(l, r); }); })
+        .map(function (s) { return { kind: 'system', id: s.id, name: s.name }; })),
+      chipsSec(U.secDepts, D.departments.filter(function (d) { return d.telemetry.some(function (l) { return telMatch(l, r); }); })
+        .map(function (d) { return { kind: 'dept', id: d.id, name: d.name }; }))
+    ];
+    const socDept = D.departments.filter(function (d) { return d.id === 'soc'; })[0];
+    return [
+      textSec(U.secOwns, r.owns), textSec(U.secDecides, r.decides), textSec(U.secHands, r.handsOver),
+      socDept ? chipsSec(U.secWorksIn, socDept.systems.map(sysRef)) : null
+    ];
+  }
+
+  function renderItem(sel) {
+    const U = NKT_EXTRAS.ui, it = NKT.index[sel.kind + ':' + sel.id], p = NKT.panel;
+    p.className = 'nkt-panel nkt-f-' + NKT_EXTRAS.kindFloor[sel.kind] + ' nkt-inspecting';
+    p.setAttribute('aria-label', it.name);
+    const lead = sel.kind === 'desk' ? it.title : (sel.kind === 'sensor' ? it.meta : it.text);
+    p.appendChild(h('div', 'nkt-ptop', null, [
+      h('span', 'nkt-pk', null, U.kinds[sel.kind]),
+      h('button', 'nkt-x', { type: 'button', 'data-nkt-do': 'close', 'aria-label': U.closeLabel }, U.close)
+    ]));
+    p.appendChild(h('h3', 'nkt-ph', { tabindex: '-1' }, it.name));
+    p.appendChild(h('p', 'nkt-pp', null, lead));
+    if (it.count !== null) {
+      const unit = sel.kind === 'desk' ? (it.count === 1 ? U.analystOne : U.analystMany) : U.staffUnit;
+      p.appendChild(h('p', 'nkt-pcount', null, [h('b', null, null, String(it.count)), ' ' + unit]));
+    }
+    itemSections(it).filter(Boolean).forEach(function (s) {
+      p.appendChild(h('section', 'nkt-sec', null, [h('h4', 'nkt-sech', null, s[0]), s[1]]));
+    });
+    if (window.NPD) {
+      const nid = window.NPD.nodeFor(sel.kind, sel.id);
+      if (nid) {
+        const flows = window.NPD.flowsFor(nid);
+        const kids = [h('button', 'nkt-btn npd-go', { type: 'button', 'data-npd-node': nid }, 'Open in the system map')];
+        flows.forEach(function (i) { kids.push(h('button', 'nkt-btn npd-go', { type: 'button', 'data-npd-flow': String(i) }, 'Replay: ' + window.NPD.flowName(i))); });
+        p.appendChild(h('section', 'nkt-sec npd-bridge', null, [h('h4', 'nkt-sech', null, 'Follow it through the floors'), h('div', 'npd-bridge-row', null, kids)]));
+      }
+    }
+  }
+
+  function renderOverview() {
+    const D = NKT_DATA, U = NKT_EXTRAS.ui, p = NKT.panel;
+    p.className = 'nkt-panel';
+    p.setAttribute('aria-label', U.overview);
+    const stats = [
+      [U.merchants, D.company.merchants.toLocaleString('en-US')],
+      [U.staff, String(D.company.staff)],
+      [U.departments, String(D.departments.length)],
+      [U.analysts, String(D.soc.analysts)]
+    ];
+    p.appendChild(h('div', 'nkt-pk', null, U.overview));
+    p.appendChild(h('h3', 'nkt-ph', { tabindex: '-1' }, D.company.name));
+    p.appendChild(h('p', 'nkt-pp', null, D.company.location));
+    p.appendChild(h('dl', 'nkt-stats', null, stats.map(function (s) {
+      return h('div', 'nkt-stat', null, [h('dt', null, null, s[0]), h('dd', null, null, s[1])]);
+    })));
+    p.appendChild(h('ul', 'nkt-flist', null, NKT_EXTRAS.floorOrder.map(function (id) {
+      const f = D.floors[id];
+      return h('li', 'nkt-f-' + id, null, h('button', null, { type: 'button', 'data-nkt-fgo': id }, [
+        h('span', 'nkt-chip', { 'aria-hidden': 'true' }),
+        h('span', null, null, [h('b', null, null, f.label), f.summary])
+      ]));
+    })));
+  }
+
+  function renderFloor(id) {
+    const f = NKT_DATA.floors[id], U = NKT_EXTRAS.ui, p = NKT.panel;
+    p.className = 'nkt-panel nkt-f-' + id;
+    p.setAttribute('aria-label', f.label);
+    p.appendChild(h('div', 'nkt-pk', null, U.floorKicker));
+    p.appendChild(h('h3', 'nkt-ph', { tabindex: '-1' }, f.label));
+    p.appendChild(h('p', 'nkt-pp', null, f.summary));
+    p.appendChild(h('ul', 'nkt-ilist', null, floorItems(id).map(function (it) { return rowEl(it, false); })));
+  }
+
+  /* item === null shows the overview (or the focused floor); item === {kind, id} shows the inspect view */
+  function renderPanel(item) {
+    NKT.panel.textContent = '';
+    if (item) renderItem(item);
+    else if (NKT.focus === 'all') renderOverview();
+    else renderFloor(NKT.focus);
+  }
+
+  /* ---- INSPECT ---- */
+  function markSelected() {
+    if (NKT.selEl) { NKT.selEl.classList.remove('nkt-sel'); NKT.selEl.removeAttribute('aria-current'); NKT.selEl = null; }
+    if (NKT.sel) {
+      const el = NKT.tiles[NKT.sel.kind + ':' + NKT.sel.id];
+      if (el) { el.classList.add('nkt-sel'); el.setAttribute('aria-current', 'true'); NKT.selEl = el; }
+    }
+  }
+
+  /* on tablets and phones the inspect panel becomes a bottom sheet */
+  function syncSheet() {
+    const on = !!NKT.sel && isSheet(), p = NKT.panel;
+    NKT.root.classList.toggle('nkt-sheet', on);
+    if (on) { p.setAttribute('role', 'dialog'); p.setAttribute('aria-modal', 'true'); }
+    else { p.removeAttribute('role'); p.removeAttribute('aria-modal'); }
+  }
+
+  function inspect(kind, id) {
+    if (NKT.tour.open || !NKT.index[kind + ':' + id]) return;
+    const prev = NKT.sel ? NKT.origin : document.activeElement;
+    /* an item on a dimmed floor: bring every floor back first */
+    if (NKT.focus !== 'all' && NKT.focus !== NKT_EXTRAS.kindFloor[kind]) setFloorFocus('all', false);
+    NKT.origin = prev;
+    NKT.sel = { kind: kind, id: id };
+    if (!NKT.exploded && NKT.stage.clientWidth) { NKT.userToggled = true; setExploded(true, true); }
+    markSelected();
+    renderPanel(NKT.sel);
+    syncSheet();
+    const hd = NKT.panel.querySelector('.nkt-ph');
+    if (hd) hd.focus({ preventScroll: true });
+  }
+
+  function closeInspect(restore) {
+    if (!NKT.sel) return;
+    NKT.sel = null;
+    markSelected();
+    renderPanel(null);
+    syncSheet();
+    const o = NKT.origin; NKT.origin = null;
+    if (!restore || !o || o === document.body) return;
+    let tgt = o;
+    if (!document.body.contains(tgt)) {
+      const k = o.getAttribute && o.getAttribute('data-nkt-go');
+      tgt = k ? NKT.root.querySelector('[data-nkt-go="' + k + '"]') : null;
+    }
+    if (tgt && tgt.focus) tgt.focus({ preventScroll: true });
+  }
+
+  function trapTab(e) {
+    const f = [].slice.call(NKT.panel.querySelectorAll('button:not([disabled]),a[href]'));
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1], a = document.activeElement;
+    if (e.shiftKey && (a === first || a === NKT.panel || (a.classList && a.classList.contains('nkt-ph')))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
+  }
+
+  function attachInspect() {
+    const root = NKT.root;
+    root.addEventListener('click', function (e) {
+      const t = e.target;
+      if (!t.closest) return;
+      const go = t.closest('[data-nkt-go]');
+      if (go) { const p = go.getAttribute('data-nkt-go').split(':'); inspect(p[0], p[1]); return; }
+      const fg = t.closest('[data-nkt-fgo]');
+      if (fg) { setFloorFocus(fg.getAttribute('data-nkt-fgo'), true); return; }
+      const tile = t.closest('.nkt-tile');
+      if (tile && NKT.stage.contains(tile)) { inspect(tile.getAttribute('data-nkt-kind'), tile.getAttribute('data-nkt-id')); return; }
+      const d = t.closest('[data-nkt-do]');
+      if (!d) return;
+      const a = d.getAttribute('data-nkt-do');
+      if (a === 'close' || a === 'scrim') closeInspect(true);
+      else if (a === 'tour') runJourney();
+      else if (a === 'toggle') tourToggle();
+      else if (a === 'next') tourStep(1);
+      else if (a === 'prev') tourStep(-1);
+      else if (a === 'restart') tourRestart();
+      else if (a === 'exit') exitJourney();
+    });
+    root.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && NKT.sel) { e.preventDefault(); closeInspect(true); return; }
+      const tile = e.target.closest ? e.target.closest('.nkt-tile') : null;
+      if (tile && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        inspect(tile.getAttribute('data-nkt-kind'), tile.getAttribute('data-nkt-id'));
+        return;
+      }
+      if (e.key === 'Tab' && root.classList.contains('nkt-sheet')) trapTab(e);
+    });
+    /* tabbing onto a block while the building is stacked: separate it so the focused label is visible */
+    root.addEventListener('focusin', function (e) {
+      const tile = e.target.closest ? e.target.closest('.nkt-tile') : null;
+      if (tile && !NKT.exploded && NKT.stage.clientWidth) { NKT.userToggled = true; setExploded(true, true); }
+    });
+  }
+
+  /* ---- JOURNEY ("Follow an alert") ---- */
+  function buildTour() {
+    const U = NKT_EXTRAS.ui, S = NKT_DATA.lab01Story, T = NKT.tour;
+    NKT.tourbar.textContent = '';
+    NKT.tourbar.appendChild(h('button', 'nkt-btn nkt-btn-go', { type: 'button', id: 'nkt-tour-start', 'data-nkt-do': 'tour' }, U.tourStart));
+    NKT.tourbar.appendChild(h('span', 'nkt-tourhelp', null, U.tourHelp));
+
+    NKT.cap = h('p', 'nkt-cap', { role: 'status', 'aria-live': 'polite' });
+    T.chain = NKT_EXTRAS.floorOrder.map(function (id) {
+      const cn = h('span', 'nkt-cn');
+      return { li: h('li', 'nkt-f-' + id, null, [h('span', 'nkt-cl', null, NKT_DATA.floors[id].label), cn]), cn: cn };
+    });
+    NKT.tkline = h('p', 'nkt-tkline', { hidden: '' });
+    NKT.prog = h('div', 'nkt-prog', { 'aria-hidden': 'true' }, S.steps.map(function () { return h('span', 'nkt-pseg', null, h('i')); }));
+    const mk = function (act, label) { return h('button', 'nkt-btn', { type: 'button', 'data-nkt-do': act }, label); };
+    NKT.btnPrev = mk('prev', U.tourBack); NKT.btnToggle = mk('toggle', U.tourPlay); NKT.btnNext = mk('next', U.tourNext);
+    NKT.btnRestart = mk('restart', U.tourRestart);
+    NKT.end = h('div', 'nkt-end', { hidden: '' }, [
+      h('p', null, null, S.closing),
+      h('a', 'nkt-btn nkt-lab', { href: '#labs' }, U.tourOpenLab)
+    ]);
+    const wrap = NKT.tourEl;
+    wrap.textContent = '';
+    wrap.setAttribute('role', 'region');
+    wrap.setAttribute('aria-label', S.title);
+    [
+      h('div', null, null, [h('div', 'nkt-pk', null, S.title), h('p', 'nkt-pp', null, S.when)]),
+      NKT.cap,
+      h('ol', 'nkt-chain', { 'aria-label': U.chainLabel }, T.chain.map(function (c) { return c.li; })),
+      NKT.tkline,
+      NKT.prog,
+      h('div', 'nkt-tctl', { role: 'group', 'aria-label': U.tourGroup }, [NKT.btnPrev, NKT.btnToggle, NKT.btnNext, NKT.btnRestart, mk('exit', U.tourExit)]),
+      NKT.end
+    ].forEach(function (n) { wrap.appendChild(n); });
+  }
+
+  /* mask bit 0 = department room, 1 = system, 2 = telemetry source, 3 = SOC desk (and the ticket card) */
+  function setLit(mask) {
+    const T = NKT.tour, st = NKT_DATA.lab01Story.steps[T.step], U = NKT_EXTRAS.ui;
+    T.litEls.forEach(function (el) { el.classList.remove('nkt-lit'); });
+    T.litEls = [];
+    [['dept', st.department], ['system', st.system], ['sensor', st.telemetry], ['desk', st.soc]].forEach(function (k, b) {
+      const on = !!k[1] && !!(mask & (1 << b));
+      T.chain[b].li.classList.toggle('nkt-on', on);
+      if (on) {
+        const el = NKT.tiles[k[0] + ':' + k[1]];
+        if (el) { el.classList.add('nkt-lit'); T.litEls.push(el); }
+      }
+    });
+    if (st.soc) {
+      const r = NKT.index['desk:' + st.soc];
+      NKT.ticketOwner.textContent = U.owner + ': ' + r.name + ' \u00b7 ' + r.title;
+    }
+    const showTk = !!st.soc && !!(mask & 8);
+    NKT.ticketIn.classList.toggle('nkt-on', showTk);
+    NKT.tkline.hidden = !showTk;
+    if (showTk) NKT.tkline.textContent = U.ticket + ': ' + NKT_DATA.lab01Story.title + '. ' + NKT.ticketOwner.textContent;
+  }
+
+  function applyLights() {
+    const T = NKT.tour, at = NKT_EXTRAS.tour.at;
+    let m = 0;
+    at.forEach(function (a, b) { if (T.t >= a) m |= (1 << b); });
+    if (m !== T.mask) { T.mask = m; setLit(m); }
+  }
+
+  function syncTour() {
+    const T = NKT.tour, S = NKT_DATA.lab01Story, U = NKT_EXTRAS.ui, n = S.steps.length, st = S.steps[T.step];
+    NKT.cap.textContent = U.stepWord + ' ' + (T.step + 1) + ' ' + U.ofWord + ' ' + n + ': ' + st.caption;
+    const ref = [NKT.index['dept:' + st.department], st.system ? NKT.index['system:' + st.system] : null,
+      NKT.index['sensor:' + st.telemetry], st.soc ? NKT.index['desk:' + st.soc] : null];
+    T.chain.forEach(function (c, b) { c.li.hidden = !ref[b]; if (ref[b]) c.cn.textContent = ref[b].name; });
+    updateProgress();
+    NKT.btnPrev.disabled = (T.step === 0 && !T.done);
+    NKT.btnNext.disabled = T.done;
+    NKT.btnToggle.hidden = NKT.reduce;
+    NKT.btnToggle.textContent = T.done ? U.tourReplay : (T.playing ? U.tourPause : U.tourPlay);
+    NKT.end.hidden = !T.done;
+    /* a button that just became disabled must not leave keyboard focus on nothing */
+    const a = document.activeElement;
+    if (a && a.disabled && NKT.tourEl.contains(a)) (NKT.btnToggle.hidden ? NKT.btnRestart : NKT.btnToggle).focus({ preventScroll: true });
+  }
+
+  function updateProgress() {
+    const T = NKT.tour, ms = NKT_EXTRAS.tour.stepMs;
+    NKT.prog.querySelectorAll('i').forEach(function (f, i) {
+      const v = (i < T.step || T.done) ? 1 : (i === T.step ? Math.min(1, T.t / ms) : 0);
+      f.style.transform = 'scaleX(' + v.toFixed(3) + ')';
+    });
+  }
+
+  function gotoStep(i) {
+    const T = NKT.tour, at = NKT_EXTRAS.tour.at;
+    T.step = i; T.done = false; T.mask = -1;
+    /* playing: start the step from zero; paused or reduced motion: show the whole step at once */
+    T.t = (T.playing && !NKT.reduce) ? 0 : at[at.length - 1] + 1;
+    applyLights();
+    syncTour();
+  }
+
+  function tourLoop() {
+    const T = NKT.tour;
+    if (T.playing && !T.raf) { T.last = performance.now(); T.raf = requestAnimationFrame(tick); }
+  }
+
+  function tick(now) {
+    const T = NKT.tour, ms = NKT_EXTRAS.tour.stepMs, n = NKT_DATA.lab01Story.steps.length;
+    T.raf = 0;
+    if (!T.playing) return;
+    T.t += Math.min(60, now - T.last); T.last = now;
+    applyLights();
+    if (T.t >= ms) {
+      if (T.step < n - 1) gotoStep(T.step + 1);
+      else { finishTour(); return; }
+    } else {
+      updateProgress();
+    }
+    T.raf = requestAnimationFrame(tick);
+  }
+
+  function finishTour() {
+    const T = NKT.tour;
+    T.done = true; T.playing = false;
+    if (T.raf) { cancelAnimationFrame(T.raf); T.raf = 0; }
+    syncTour();
+    announce(NKT_DATA.lab01Story.closing);
+  }
+
+  function tourPause() {
+    const T = NKT.tour;
+    if (!T.open || !T.playing) return;
+    T.playing = false;
+    if (T.raf) { cancelAnimationFrame(T.raf); T.raf = 0; }
+    syncTour();
+  }
+
+  /* reduced motion switched on mid-journey: stop and show the whole current step */
+  function tourSettle() {
+    const T = NKT.tour;
+    if (!T.open) return;
+    T.playing = false; NKT.resumeTour = false;
+    if (T.raf) { cancelAnimationFrame(T.raf); T.raf = 0; }
+    T.t = NKT_EXTRAS.tour.at[NKT_EXTRAS.tour.at.length - 1] + 1;
+    T.mask = -1;
+    applyLights();
+    syncTour();
+  }
+
+  function tourToggle() {
+    const T = NKT.tour;
+    if (T.done) { tourRestart(); return; }
+    if (T.playing) { NKT.resumeTour = false; tourPause(); return; }
+    if (NKT.reduce) return;
+    T.playing = true;
+    syncTour();
+    tourLoop();
+  }
+
+  function tourStep(d) {
+    const T = NKT.tour, n = NKT_DATA.lab01Story.steps.length;
+    if (!T.open) return;
+    if (d > 0) {
+      if (T.done) return;
+      if (T.step < n - 1) gotoStep(T.step + 1);
+      else { T.t = NKT_EXTRAS.tour.stepMs; applyLights(); finishTour(); }
+    } else if (T.done) {
+      T.done = false; T.t = NKT_EXTRAS.tour.at[NKT_EXTRAS.tour.at.length - 1] + 1; T.playing = false; syncTour();
+    } else if (T.step > 0) {
+      gotoStep(T.step - 1);
+    }
+  }
+
+  function tourRestart() {
+    const T = NKT.tour;
+    T.playing = !NKT.reduce;
+    gotoStep(0);
+    tourLoop();
+  }
+
+  /* start the journey: open the panel, separate the floors, light step 1 and (unless reduced motion) play */
+  function runJourney() {
+    const T = NKT.tour;
+    if (T.open) return;
+    closeInspect(false);
+    if (NKT.focus !== 'all') setFloorFocus('all', false);
+    if (NKT.stage.clientWidth && !NKT.exploded) { NKT.userToggled = true; setExploded(true, true); }
+    T.open = true;
+    NKT.world.classList.add('nkt-tour');
+    NKT.tourbar.hidden = true;
+    NKT.tourEl.hidden = false;
+    syncLocks();
+    T.playing = !NKT.reduce && NKT.inView && !document.hidden;
+    gotoStep(0);
+    tourLoop();
+    NKT.tourEl.focus({ preventScroll: true });
+    if (NKT.tourEl.scrollIntoView) NKT.tourEl.scrollIntoView({ block: 'nearest', behavior: NKT.reduce ? 'auto' : 'smooth' });
+  }
+
+  function exitJourney() {
+    const T = NKT.tour;
+    if (!T.open) return;
+    T.playing = false; T.open = false; T.done = false; NKT.resumeTour = false;
+    if (T.raf) { cancelAnimationFrame(T.raf); T.raf = 0; }
+    T.mask = -1; T.t = 0; T.step = 0;
+    setLit(0);
+    NKT.world.classList.remove('nkt-tour');
+    NKT.tourEl.hidden = true;
+    NKT.tourbar.hidden = false;
+    syncLocks();
+    const b = document.getElementById('nkt-tour-start');
+    if (b) b.focus({ preventScroll: true });
+  }
+
+  /* ---- ACCORDION (phones) ---- */
+  function syncAccordion() {
+    NKT.acc.querySelectorAll('.nkt-acc-item').forEach(function (item) {
+      const open = item.getAttribute('data-nkt-floor') === NKT.openFloor;
+      item.querySelector('.nkt-acc-head').setAttribute('aria-expanded', open ? 'true' : 'false');
+      item.querySelector('.nkt-acc-body').hidden = !open;
+    });
+  }
+
+  function buildAccordion() {
+    NKT.acc.textContent = '';
+    NKT_EXTRAS.floorOrder.forEach(function (id) {
+      const f = NKT_DATA.floors[id];
+      const hid = 'nkt-acc-h-' + id, bid = 'nkt-acc-b-' + id;
+      const head = h('button', 'nkt-acc-head', { type: 'button', id: hid, 'aria-expanded': 'false', 'aria-controls': bid }, [
+        h('span', null, null, [h('span', 'nkt-acc-name', null, f.label), h('span', 'nkt-acc-sum', null, f.summary)]),
+        h('span', 'nkt-acc-chev', { 'aria-hidden': 'true' })
+      ]);
+      const body = h('div', 'nkt-acc-body', { id: bid, role: 'region', 'aria-labelledby': hid, hidden: '' },
+        h('ul', 'nkt-ilist', null, floorItems(id).map(function (it) { return rowEl(it, true); })));
+      NKT.acc.appendChild(h('div', 'nkt-acc-item nkt-f-' + id, { 'data-nkt-floor': id }, [head, body]));
+    });
+    NKT.acc.addEventListener('click', function (e) {
+      const btn = e.target.closest ? e.target.closest('.nkt-acc-head') : null;
+      if (!btn) return;
+      const id = btn.parentNode.getAttribute('data-nkt-floor');
+      NKT.openFloor = NKT.openFloor === id ? null : id;
+      syncAccordion();
+    });
+    syncAccordion();
+  }
+
+  /* ---- FIT TO WIDTH ---- */
+  function fitStage() {
+    const g = NKT_EXTRAS.geo;
+    const w = NKT.stage.clientWidth;
+    if (!w) return;                       /* stage is hidden (phone layout) */
+    NKT.stage.style.setProperty('--nkt-s', Math.min(g.maxScale, w / g.sw).toFixed(4));
+  }
+
+  /* ---- SETUP ---- */
+  function applyGeometry() {
+    const g = NKT_EXTRAS.geo, M = NKT_EXTRAS.motion, s = NKT.root.style;
+    const n = NKT_EXTRAS.floorOrder.length;
+    s.setProperty('--nkt-sw', g.sw + 'px');
+    s.setProperty('--nkt-sh', g.sh + 'px');
+    s.setProperty('--nkt-fw', g.fw + 'px');
+    s.setProperty('--nkt-fd', g.fd + 'px');
+    s.setProperty('--nkt-slab', g.slab + 'px');
+    s.setProperty('--nkt-cx', g.cx + 'px');
+    s.setProperty('--nkt-c0', g.c0 + 'px');
+    s.setProperty('--nkt-gap-open', g.gapOpen + 'px');
+    s.setProperty('--nkt-gap-closed', g.gapClosed + 'px');
+    s.setProperty('--nkt-off-closed', ((n - 1) * (g.gapOpen - g.gapClosed) / 2) + 'px');
+    s.setProperty('--nkt-k-closed', (g.gapClosed / g.gapOpen).toFixed(4));
+    s.setProperty('--nkt-span', ((n - 1) * g.gapOpen) + 'px');
+    s.setProperty('--nkt-last', String(n - 1));
+    s.setProperty('--nkt-dur', M.dur + 'ms');
+    s.setProperty('--nkt-fall', NKT_EXTRAS.flow.durMs + 'ms');
+    s.setProperty('--nkt-tkx', g.ticket.x + 'px');
+    s.setProperty('--nkt-tky', g.ticket.y + 'px');
+    s.setProperty('--nkt-tkw', g.ticket.w + 'px');
+    s.setProperty('--nkt-tilt', NKT.tilt + 'deg');
+    s.setProperty('--nkt-yaw', NKT.yaw + 'deg');
+  }
+
+  function selfCheck() {
+    const D = NKT_DATA;
+    const staff = D.departments.reduce(function (a, d) { return a + d.headcount; }, 0);
+    const analysts = D.soc.roles.reduce(function (a, r) { return a + r.headcount; }, 0);
+    if (staff !== D.company.staff) console.warn('NakhtPay campus: department headcounts add up to ' + staff + ', data says ' + D.company.staff);
+    if (analysts !== D.soc.analysts) console.warn('NakhtPay campus: SOC role headcounts add up to ' + analysts + ', data says ' + D.soc.analysts);
+    D.lab01Story.steps.forEach(function (st) {
+      [['dept:' + st.department], st.system ? ['system:' + st.system] : null, ['sensor:' + st.telemetry], st.soc ? ['desk:' + st.soc] : null]
+        .filter(Boolean).forEach(function (k) {
+          if (!NKT.index[k[0]]) console.warn('NakhtPay campus: story step ' + st.n + ' points at "' + k[0] + '", which is not in the data');
+        });
+    });
+  }
+
+
+  /* ---- LABEL DECLUTTER ---- */
+  let declutterTimer = 0;
+  function declutter() {
+    declutterTimer = 0;
+    if (!NKT.world || !NKT.world.classList.contains('nkt-open')) return;
+    const labels = Array.prototype.slice.call(NKT.world.querySelectorAll('.nkt-lbl'));
+    const items = labels.map(function (el) {
+      const tile = el.closest('.nkt-tile');
+      const strong = tile && (tile.classList.contains('nkt-sel') || tile.classList.contains('nkt-lit'));
+      const dim = el.closest('.nkt-dim') ? 1 : 0;
+      const m = el.textContent.match(/(\d+)\s*$/);
+      return { el: el, r: el.getBoundingClientRect(), pri: (strong ? 1000 : 0) - dim * 100 + (m ? +m[1] : 0) };
+    });
+    items.sort(function (a, b) { return b.pri - a.pri; });
+    const kept = [];
+    items.forEach(function (it) {
+      const hit = kept.some(function (k) {
+        return Math.min(k.right, it.r.right) - Math.max(k.left, it.r.left) > 2 && Math.min(k.bottom, it.r.bottom) - Math.max(k.top, it.r.top) > 2;
+      });
+      if (!hit) kept.push(it.r);
+      it.el.classList.toggle('nkt-lbl-off', hit);
+    });
+  }
+  function scheduleDeclutter() {
+    if (!declutterTimer) declutterTimer = setTimeout(declutter, 90);
+  }
+
+  function init() {
+    const root = document.getElementById('nkt-campus');
+    if (!root) return;
+    NKT.root = root;
+    NKT.stage = root.querySelector('#nkt-stage');
+    NKT.world = root.querySelector('#nkt-world');
+    NKT.acc = root.querySelector('#nkt-acc');
+    NKT.panel = root.querySelector('#nkt-panel');
+    NKT.legend = root.querySelector('#nkt-legend');
+    NKT.note = root.querySelector('#nkt-note');
+    NKT.status = root.querySelector('#nkt-status');
+    NKT.tourbar = root.querySelector('#nkt-tourbar');
+    NKT.tourEl = root.querySelector('#nkt-tour');
+
+    const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    NKT.reduce = !!(mq && mq.matches);
+    if (mq) {
+      const onMq = function (e) {
+        NKT.reduce = e.matches;
+        if (e.matches) { pauseAll(); tourSettle(); resumeAll(); }
+        else if (NKT.tour.open) syncTour();
+      };
+      if (mq.addEventListener) mq.addEventListener('change', onMq); else if (mq.addListener) mq.addListener(onMq);
+    }
+    const mqs = window.matchMedia ? window.matchMedia('(max-width: 899px)') : null;
+    if (mqs) {
+      const onSheet = function () { syncSheet(); };
+      if (mqs.addEventListener) mqs.addEventListener('change', onSheet); else if (mqs.addListener) mqs.addListener(onSheet);
+    }
+    NKT.exploded = NKT.reduce;           /* calm static state: reduced motion starts already separated */
+
+    buildIndex();
+    selfCheck();
+    applyGeometry();
+    buildScene();
+    buildControls();
+    buildLegend();
+    buildNotes();
+    buildAccordion();
+    buildTour();
+    renderPanel(null);
+    attachOrbit();
+    attachInspect();
+    syncTabs();
+    fitStage();
+    if ('ResizeObserver' in window) {
+      NKT.ro = new ResizeObserver(fitStage);
+      NKT.ro.observe(NKT.stage);
+    } else {
+      window.addEventListener('resize', fitStage);
+    }
+
+    /* pause everything that moves when the tab is hidden or the section is off-screen, resume when it is back */
+    document.addEventListener('visibilitychange', function () { if (document.hidden) pauseAll(); else resumeAll(); });
+    window.addEventListener('pagehide', pauseAll);
+    if ('IntersectionObserver' in window) {
+      NKT.io = new IntersectionObserver(function (es) {
+        NKT.inView = es[es.length - 1].isIntersecting;
+        if (!NKT.inView) pauseAll(); else resumeAll();
+      }, { threshold: 0 });
+      NKT.io.observe(root);
+    }
+
+    /* collapsed first, then separate once after a short delay (unless the visitor already used the controls) */
+    if (!NKT.reduce) {
+      NKT.timer = window.setTimeout(function () {
+        if (!NKT.userToggled) setExploded(true, true);
+      }, NKT_EXTRAS.motion.autoDelay);
+    }
+  }
+
+  init();
+  window.nktInspect = inspect;
+  NKT.panel.addEventListener('click', function (e) {
+    const b = e.target.closest('[data-npd-node],[data-npd-flow]');
+    if (!b || !window.NPD) return;
+    const node = b.getAttribute('data-npd-node'), flow = b.getAttribute('data-npd-flow');
+    const x = NKT.panel.querySelector('[data-nkt-do="close"]');
+    if (x) x.click();
+    window.setTimeout(function () { if (node) window.NPD.select(node); else window.NPD.flow(Number(flow)); }, 60);
+  });
+  NKT.world.addEventListener('transitionend', scheduleDeclutter);
+  window.addEventListener('resize', scheduleDeclutter);
+  scheduleDeclutter();
+})();
+</script>
+<!-- NKT:END -->
+
+
+<style>
+/* NakhtPay system design explorer (preview). All selectors are prefixed npd- */
+#npd{--npd-c:var(--accent-cyan);padding-top:2rem;padding-bottom:3rem}
+#npd button{font:inherit;color:inherit}
+#npd :focus-visible{outline:2px solid var(--accent-cyan);outline-offset:2px}
+#npd .npd-kicker{font-family:var(--font-mono);font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;color:var(--accent-cyan);margin:0 0 .5rem}
+#npd .npd-sub{max-width:70ch;margin:0 0 1.25rem;font-size:.92rem;color:var(--text-secondary)}
+#npd h3.npd-h{font-family:var(--font-mono);font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--text-secondary);margin:1.75rem 0 .6rem}
+#npd .npd-tabs{display:flex;flex-wrap:wrap;gap:.4rem;margin:0 0 .9rem}
+#npd .npd-btn{font-family:var(--font-mono);font-size:.72rem;letter-spacing:.04em;line-height:1.2;padding:.5rem .85rem;border-radius:var(--radius-sm);background:var(--bg-card);color:var(--text-secondary);border:1px solid var(--border-light);cursor:pointer}
+#npd .npd-btn:hover:not(:disabled){border-color:var(--accent-cyan);color:var(--accent-cyan)}
+#npd .npd-btn:disabled{opacity:.45;cursor:not-allowed}
+#npd .npd-btn[aria-pressed="true"]{border-color:var(--accent-cyan);color:var(--accent-cyan);background:var(--bg-hover)}
+#npd .npd-layout{display:block}
+#npd .npd-mapwrap{border:1px solid var(--border-light);border-radius:var(--radius);background:var(--bg-card);padding:.5rem;overflow:hidden}
+#npd svg.npd-map{display:block;width:100%;height:auto}
+#npd .npd-band{fill:var(--bg-primary);stroke:var(--border-light);stroke-width:1}
+#npd .npd-bandlbl{font:600 10px var(--font-mono);letter-spacing:.14em;fill:var(--text-secondary);text-transform:uppercase}
+#npd .npd-cloud{fill:none;stroke:var(--accent-blue);stroke-dasharray:5 4;stroke-width:1}
+#npd .npd-node rect{fill:var(--bg-card);stroke:var(--border-light);stroke-width:1;rx:5}
+#npd .npd-node text{font:500 11px var(--font-body);fill:var(--text-primary);pointer-events:none}
+#npd .npd-node{cursor:pointer}
+#npd .npd-node.npd-tel rect{stroke:var(--accent-cyan);stroke-opacity:.5}
+#npd .npd-node.npd-soc rect{stroke:var(--accent-green);stroke-opacity:.6}
+#npd .npd-node.npd-cl rect{stroke:var(--accent-blue);stroke-opacity:.6}
+#npd .npd-node.npd-out rect{stroke-dasharray:3 3}
+#npd .npd-map.npd-has-hl .npd-node{opacity:.28}
+#npd .npd-map.npd-has-hl .npd-node.npd-on{opacity:1}
+#npd .npd-node.npd-on rect{stroke:var(--accent-cyan);stroke-width:2;fill:var(--bg-hover)}
+#npd .npd-node.npd-cur rect{stroke:#ffb020;stroke-width:2.5}
+#npd .npd-node:focus-visible rect{stroke:var(--accent-cyan);stroke-width:2.5}
+#npd .npd-node:focus-visible{outline:none}
+#npd .npd-edge{fill:none;stroke:var(--accent-cyan);stroke-width:1.6;stroke-opacity:.85}
+#npd .npd-edge.npd-old{stroke-opacity:.35;stroke-dasharray:none}
+#npd .npd-dot{fill:#ffb020}
+#npd .npd-panel{position:sticky;bottom:.6rem;z-index:3;margin-top:.9rem;max-height:44vh;overflow:auto;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:0 1.6rem;border:1px solid var(--border-light);border-radius:var(--radius);background:var(--bg-card);box-shadow:0 -8px 26px rgba(0,0,0,.35);padding:1rem 1.1rem;font-size:.86rem;color:var(--text-secondary)}
+#npd .npd-panel h4{margin:.1rem 0 .15rem;font-size:1.05rem;color:var(--text-primary);font-family:var(--font-mono)}
+#npd .npd-panel .npd-tag{font-family:var(--font-mono);font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent-cyan)}
+#npd .npd-panel dl{margin:0}
+#npd .npd-panel dt{font-family:var(--font-mono);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--text-secondary);margin-top:.7rem}
+#npd .npd-panel dd{margin:.15rem 0 0;color:var(--text-primary)}
+#npd .npd-chip{display:inline-block;margin:.15rem .25rem 0 0;padding:.12rem .5rem;border:1px solid var(--border-light);border-radius:999px;font-family:var(--font-mono);font-size:.7rem;color:var(--accent-cyan);background:transparent;cursor:pointer}
+#npd .npd-chip:hover{border-color:var(--accent-cyan)}
+#npd .npd-lab-yes{color:var(--accent-green)}
+#npd .npd-lab-plan{color:#ffb020}
+#npd .npd-legend{display:flex;flex-wrap:wrap;gap:.4rem 1.1rem;list-style:none;margin:.7rem 0 0;padding:0;font-size:.74rem;color:var(--text-secondary)}
+#npd .npd-legend li:before{content:"";display:inline-block;width:.75rem;height:.75rem;margin-right:.4rem;border-radius:3px;border:1px solid var(--accent-cyan);vertical-align:-1px}
+#npd .npd-legend li.npd-lg-soc:before{border-color:var(--accent-green)}
+#npd .npd-legend li.npd-lg-cl:before{border-color:var(--accent-blue)}
+#npd .npd-legend li.npd-lg-out:before{border-style:dashed;border-color:var(--text-secondary)}
+/* flow */
+#npd .npd-flow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.25rem;margin-top:.4rem}
+#npd .npd-step{border:1px solid var(--border-light);border-radius:var(--radius);background:var(--bg-card);padding:1rem 1.1rem}
+#npd .npd-step .npd-n{font-family:var(--font-mono);font-size:.7rem;letter-spacing:.14em;color:var(--accent-cyan);text-transform:uppercase}
+#npd .npd-step p{margin:.35rem 0 0;color:var(--text-primary);font-size:.95rem;line-height:1.5}
+#npd .npd-bar{display:flex;gap:.3rem;margin:.8rem 0 0}
+#npd .npd-bar i{flex:1;height:4px;border-radius:2px;background:var(--border-light)}
+#npd .npd-bar i.npd-done{background:var(--accent-cyan)}
+#npd .npd-bar i.npd-now{background:#ffb020}
+#npd .npd-ctl{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.8rem}
+#npd .npd-log{margin:.8rem 0 0;padding:.6rem .75rem;border-radius:var(--radius-sm);background:var(--bg-primary);border:1px solid var(--border-light);font-family:var(--font-mono);font-size:.7rem;line-height:1.55;color:var(--accent-green);white-space:pre-wrap;word-break:break-word;min-height:3.2rem}
+#npd .npd-screen{border:1px solid var(--border-light);border-radius:var(--radius);background:var(--bg-card);padding:.8rem;min-height:15rem;display:flex;flex-direction:column;gap:.6rem}
+#npd .npd-screen .npd-cap{font-family:var(--font-mono);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--text-secondary)}
+/* mock screens: fixed light/dark colours on purpose, they imitate other products */
+#npd .npd-gm{background:#fff;color:#202124;border-radius:8px;overflow:hidden;font:13px/1.45 Arial,Helvetica,sans-serif;border:1px solid #dadce0}
+#npd .npd-gm-top{display:flex;align-items:center;gap:.6rem;padding:.5rem .7rem;background:#f6f8fc;border-bottom:1px solid #e0e0e0}
+#npd .npd-gm-top b{font-weight:500;color:#5f6368;font-size:15px}
+#npd .npd-gm-top span{margin-left:auto;font-size:11px;color:#5f6368}
+#npd .npd-gm-body{padding:.7rem .85rem}
+#npd .npd-gm-sub{font-size:16px;font-weight:500;margin:0 0 .35rem}
+#npd .npd-gm-from{font-size:12px;color:#5f6368;margin-bottom:.5rem}
+#npd .npd-gm-att{display:inline-flex;align-items:center;gap:.4rem;margin-top:.55rem;padding:.3rem .6rem;border:1px solid #dadce0;border-radius:6px;font-size:12px;background:#fff}
+#npd .npd-gm-att i{display:inline-block;width:16px;height:16px;border-radius:3px;background:#2b579a;color:#fff;font:700 11px/16px Arial;text-align:center;font-style:normal}
+#npd .npd-wd{background:#fff;color:#202124;border-radius:8px;overflow:hidden;font:13px/1.45 Arial,Helvetica,sans-serif;border:1px solid #dadce0}
+#npd .npd-wd-top{background:#2b579a;color:#fff;padding:.4rem .7rem;font-size:12px}
+#npd .npd-wd-warn{background:#fff4ce;border-bottom:1px solid #e0c36a;padding:.45rem .7rem;font-size:12px;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+#npd .npd-wd-warn u{background:#e1e1e1;border:1px solid #999;padding:.05rem .5rem;text-decoration:none;font-size:11px}
+#npd .npd-wd-body{padding:.8rem;font-size:12px;color:#444}
+#npd .npd-term{background:#0c0c0c;color:#cccccc;border-radius:8px;padding:.7rem .8rem;font:11.5px/1.55 Consolas,Menlo,monospace;overflow:hidden;white-space:pre-wrap;word-break:break-all}
+#npd .npd-term b{color:#61d6d6;font-weight:400}
+#npd .npd-term em{color:#f0c674;font-style:normal}
+#npd .npd-spl{background:#1b1d21;color:#d6d8da;border-radius:8px;padding:.7rem .8rem;font:11.5px/1.55 Menlo,Consolas,monospace;overflow:hidden;white-space:pre-wrap;word-break:break-word}
+#npd .npd-spl b{color:#65a637;font-weight:600}
+#npd .npd-spl em{color:#ff7a59;font-style:normal}
+#npd .npd-tk{background:var(--bg-primary);border:1px solid var(--border-light);border-radius:8px;padding:.7rem .85rem;font-size:.82rem;color:var(--text-primary)}
+#npd .npd-tk b{font-family:var(--font-mono);color:var(--accent-cyan);font-weight:600}
+#npd .npd-tk ul{margin:.4rem 0 0;padding-left:1.1rem}
+/* case */
+#npd .npd-case{margin-top:1.1rem;border:1px solid var(--border-light);border-radius:var(--radius);background:var(--bg-card);padding:1rem 1.1rem}
+#npd .npd-case[hidden]{display:none}
+#npd .npd-case h4{margin:0 0 .2rem;font-family:var(--font-mono);color:var(--text-primary);font-size:1rem}
+#npd .npd-chain{list-style:none;margin:.7rem 0 .2rem;padding:0;display:flex;flex-wrap:wrap;gap:.4rem .25rem;align-items:center}
+#npd .npd-chain li{font-family:var(--font-mono);font-size:.72rem;padding:.3rem .6rem;border:1px solid var(--border-light);border-radius:var(--radius-sm);color:var(--text-primary);background:var(--bg-primary)}
+#npd .npd-chain li+li:before{content:"\2192";margin-right:.5rem;color:var(--accent-cyan)}
+#npd .npd-chain li{display:inline-flex;align-items:center}
+#npd .npd-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.4rem 1.2rem;margin-top:.5rem;font-size:.82rem}
+#npd .npd-grid2 div span{display:block;font-family:var(--font-mono);font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text-secondary)}
+#npd .npd-note{margin-top:1.4rem;padding:.8rem 1rem;border-left:3px solid var(--accent-cyan);background:var(--bg-card);font-size:.84rem;color:var(--text-secondary)}
+#npd .npd-list{display:none}
+#npd .npd-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:980px){#npd .npd-flow{grid-template-columns:minmax(0,1fr)}#npd .npd-panel{grid-template-columns:minmax(0,1fr);max-height:52vh}}
+@media (max-width:700px){#npd .npd-panel{position:static;max-height:none;box-shadow:none}}
+@media (max-width:699px){#npd .npd-mapwrap{display:none}#npd .npd-list{display:block}
+ #npd .npd-list details{border:1px solid var(--border-light);border-radius:var(--radius-sm);background:var(--bg-card);margin-bottom:.5rem}
+ #npd .npd-list summary{padding:.7rem .9rem;font-family:var(--font-mono);font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-primary);cursor:pointer}
+ #npd .npd-list .npd-li{display:block;width:100%;text-align:left;padding:.7rem .9rem;min-height:44px;border:0;border-top:1px solid var(--border-light);background:transparent;cursor:pointer;font-size:.88rem}
+ #npd .npd-list .npd-li.npd-on{color:var(--accent-cyan);background:var(--bg-hover)}
+ #npd .npd-list .npd-li.npd-cur{box-shadow:inset 3px 0 0 #ffb020}
+ #npd .npd-btn{min-height:44px}}
+@media (prefers-reduced-motion:reduce){#npd *{animation:none!important;transition:none!important}}
+@media (forced-colors:active){#npd .npd-node rect,#npd .npd-btn{border-color:CanvasText;stroke:CanvasText}}
+
+/* ---- skin: same design language as the 3D campus (floor colours, grid stage, pill buttons, depth tiles) ---- */
+#npd{--silver-c:var(--silver,#aeb6c2)}
+#npd .npd-b-internet{--c:var(--silver,#aeb6c2)}
+#npd .npd-b-edge,#npd .npd-b-apps,#npd .npd-b-data,#npd .npd-b-corp,#npd .npd-b-cloud{--c:var(--accent-blue)}
+#npd .npd-b-tel{--c:var(--accent-cyan)}
+#npd .npd-b-soc{--c:var(--accent-green)}
+#npd .npd-panel[data-band=internet]{--npd-c:var(--silver,#aeb6c2)}
+#npd .npd-panel[data-band=edge],#npd .npd-panel[data-band=apps],#npd .npd-panel[data-band=data],#npd .npd-panel[data-band=corp],#npd .npd-panel[data-band=cloud]{--npd-c:var(--accent-blue)}
+#npd .npd-panel[data-band=tel]{--npd-c:var(--accent-cyan)}
+#npd .npd-panel[data-band=soc]{--npd-c:var(--accent-green)}
+#npd .npd-mapwrap{position:relative;padding:.6rem;background:radial-gradient(120% 90% at 30% 0%,var(--bg-hover) 0%,var(--bg-primary) 68%);border-color:var(--border-light)}
+#npd .npd-mapwrap::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.45;background-image:linear-gradient(to right,var(--border-light) 1px,transparent 1px),linear-gradient(to bottom,var(--border-light) 1px,transparent 1px);background-size:24px 24px}
+#npd svg.npd-map{position:relative}
+#npd .npd-band{fill:color-mix(in srgb,var(--c) 5%,transparent);stroke:color-mix(in srgb,var(--c) 38%,transparent)}
+#npd .npd-bar3{fill:var(--c)}
+#npd .npd-bandlbl{fill:var(--c)}
+#npd .npd-cloud{stroke:var(--accent-blue)}
+#npd .npd-node .npd-depth{fill:color-mix(in srgb,var(--c) 30%,#000);stroke:none;rx:5}
+#npd .npd-node rect.npd-top{fill:color-mix(in srgb,var(--c) 24%,var(--bg-card));stroke:color-mix(in srgb,var(--c) 80%,transparent);stroke-opacity:1;stroke-width:1;rx:5;transition:transform .2s ease}
+#npd .npd-node.npd-tel rect.npd-top,#npd .npd-node.npd-soc rect.npd-top,#npd .npd-node.npd-cl rect.npd-top{stroke-opacity:1}
+#npd .npd-node:hover rect.npd-top,#npd .npd-node:focus-visible rect.npd-top{transform:translate(-1px,-2px);stroke:var(--c);stroke-width:1.6}
+#npd .npd-node.npd-on rect.npd-top{stroke:var(--text-primary);stroke-width:1.8;fill:color-mix(in srgb,var(--c) 38%,var(--bg-card))}
+#npd .npd-node.npd-cur rect.npd-top{stroke:var(--text-primary);stroke-width:2.6}
+#npd .npd-node text{fill:var(--text-primary)}
+#npd .npd-edge{stroke:var(--text-primary);stroke-opacity:.9;filter:drop-shadow(0 0 3px var(--accent-cyan))}
+#npd .npd-edge.npd-old{stroke:var(--accent-cyan);stroke-opacity:.45;filter:none}
+#npd .npd-dot{fill:var(--text-primary)}
+#npd .npd-btn{border-radius:999px;border-color:var(--border-color)}
+#npd .npd-btn:hover:not(:disabled){border-color:var(--accent-cyan)}
+#npd .npd-btn[aria-pressed="true"]{background:color-mix(in srgb,var(--accent-cyan) 14%,transparent)}
+#npd .npd-ctl .npd-btn{border-radius:var(--radius-sm)}
+#npd .npd-panel{border-color:var(--npd-c);background:linear-gradient(180deg,color-mix(in srgb,var(--npd-c) 7%,var(--bg-card)),var(--bg-card))}
+#npd .npd-panel .npd-tag{color:var(--npd-c)}
+#npd .npd-panel h4{color:var(--npd-c)}
+#npd .npd-chip{border-color:var(--border-color)}
+#npd .npd-step{border-left:3px solid var(--accent-cyan)}
+#npd .npd-screen{border-left:3px solid var(--accent-blue)}
+#npd .npd-case{border-left:3px solid var(--accent-green)}
+#npd .npd-bar i.npd-now{background:var(--text-primary)}
+#npd .npd-chain li{border-color:var(--border-color)}
+#npd h3.npd-h{color:var(--text-secondary)}
+#npd .npd-li.npd-cur{box-shadow:inset 3px 0 0 var(--text-primary)}
+
+#npd .npd-bdg{stroke:none}
+#npd .npd-bdg-yes{fill:#16a34a}
+#npd .npd-bdg-plan{fill:#d97706}
+#npd .npd-bdg-t{font:700 7.5px var(--font-body);fill:#fff;pointer-events:none;letter-spacing:.04em}
+#npd .npd-pill{display:inline-block;padding:.1rem .6rem;border-radius:999px;font-size:.78rem;font-weight:600;color:#fff}
+#npd .npd-pill-yes{background:#15803d}
+#npd .npd-pill-plan{background:#b45309}
+#npd .npd-legend li.npd-lg-yes:before{background:#16a34a;border-color:#16a34a;border-radius:6px}
+#npd .npd-legend li.npd-lg-plan:before{background:#d97706;border-color:#d97706;border-radius:6px}
+#npd .npd-back{margin-top:.7rem}
+#npd .npd-flash{animation:npdflash 1.4s ease-out 1}
+@keyframes npdflash{0%{box-shadow:0 0 0 3px var(--accent-cyan)}100%{box-shadow:0 0 0 0 transparent}}
+@media (prefers-reduced-motion:reduce){#npd .npd-flash{animation:none}}
+</style>
+
+<section id="npd" class="container" aria-labelledby="npd-title">
+  <header>
+    <div class="npd-kicker">SOC Range // System design v2 (preview)</div>
+    <h2 id="npd-title" class="section-title">How NakhtPay traffic reaches the SIEM</h2>
+    <p class="npd-sub">NakhtPay is a fictional payment company. Every service it runs, the sensor that sees it, and the way its logs get to the SOC floor. Click any box to follow its path. Then replay a case and watch an attack travel through the floors.</p>
+  </header>
+
+  <div class="npd-layout">
+    <div class="npd-tabs" role="group" aria-label="Map mode">
+      <button class="npd-btn" id="npd-clear" type="button">Clear selection</button>
+    </div>
+    <div class="npd-mapwrap"><svg class="npd-map" id="npd-map" viewBox="0 0 1000 830" role="group" aria-label="NakhtPay system map. Use Tab to move between boxes and Enter to select one."></svg></div>
+    <ul class="npd-legend" aria-label="Legend"><li>Telemetry sensor</li><li class="npd-lg-soc">SOC floor</li><li class="npd-lg-cl">Cloud provider</li><li class="npd-lg-out">Outside the company</li><li class="npd-lg-yes">Sensor built in the lab</li><li class="npd-lg-plan">Sensor planned</li></ul>
+    <div class="npd-list" id="npd-list"></div>
+    <aside class="npd-panel" id="npd-panel" aria-live="polite" aria-label="Details"></aside>
+  </div>
+
+  <h3 class="npd-h">Live flow: follow a case through the floors</h3>
+  <div class="npd-tabs" id="npd-cases" role="group" aria-label="Choose a case"></div>
+  <div class="npd-flow">
+    <div class="npd-step" aria-live="polite">
+      <div class="npd-n" id="npd-sn"></div>
+      <p id="npd-st"></p>
+      <div class="npd-bar" id="npd-bar" aria-hidden="true"></div>
+      <pre class="npd-log" id="npd-log"></pre>
+      <div class="npd-ctl">
+        <button class="npd-btn" id="npd-back" type="button">Step back</button>
+        <button class="npd-btn" id="npd-play" type="button">Play</button>
+        <button class="npd-btn" id="npd-fwd" type="button">Step forward</button>
+        <button class="npd-btn" id="npd-rst" type="button">Restart</button>
+      </div>
+    </div>
+    <div class="npd-screen"><div class="npd-cap" id="npd-cap"></div><div id="npd-scr"></div></div>
+  </div>
+
+  <div class="npd-case" id="npd-case" hidden></div>
+
+  <p class="npd-note">NakhtPay does not exist. Every address, host, user and domain here is synthetic (documentation IP ranges and .example domains). Product names in the mock screens are only there to make the scenario recognisable. Sensors marked "planned" are not in the home lab yet.</p>
+  <div class="npd-sr" id="npd-status" role="status"></div>
+</section>
+
+<script>
+(function(){
+'use strict';
+/* ---------- DATA ---------- */
+var BANDS=[
+ {id:'internet',label:'Internet and partners',rows:2},
+ {id:'edge',label:'Edge and DMZ',rows:2},
+ {id:'apps',label:'Payment platform (app zone)',rows:2},
+ {id:'data',label:'Data zone (card data environment)',rows:1},
+ {id:'corp',label:'Corporate and DevOps',rows:1},
+ {id:'tel',label:'Telemetry layer (sensors and collectors)',rows:2},
+ {id:'soc',label:'SOC floor',rows:3}
+];
+var N=[
+ /* internet */
+ {id:'mobile',band:'internet',name:'Customer mobile app',desc:'Wallet app on customers\u2019 phones. Talks only to the public API.',logs:['waf','apigw'],owner:'Mobile team',alert:'Credential stuffing against the login API'},
+ {id:'web',band:'internet',name:'Customer web checkout',desc:'Browsers paying on merchant sites through the hosted payment page.',logs:['waf','apigw'],owner:'Web team',alert:'SQL injection patterns on the checkout form'},
+ {id:'merchant',band:'internet',name:'Merchant systems (API, webhooks)',desc:'Shops and apps that call the payment API and receive webhooks.',logs:['apigw','waf'],owner:'Merchant integrations',alert:'API key used from a new country'},
+ {id:'pos',band:'internet',name:'POS terminals in the field',desc:'Card and QR terminals at shops. They connect over the mobile network to the terminal gateway.',logs:['fw','zeek'],owner:'POS operations',alert:'Terminal talking to an unknown host'},
+ {id:'bank',band:'internet',name:'Banks, card schemes, billers',desc:'Partners that authorise cards and receive settlements. Reached over leased lines or VPN.',logs:['fw','zeek'],owner:'Partner integrations',alert:'Partner tunnel down, or unusual volume'},
+ {id:'sender',band:'internet',name:'Email senders (Gmail, M365, attackers)',desc:'Anyone who can email an NakhtPay employee. Phishing starts here.',logs:['mailgw'],owner:'IT',alert:'Macro attachment from a new sender'},
+ /* edge */
+ {id:'cdn',band:'edge',name:'CDN and WAF',desc:'First stop for web and API traffic. Blocks known bad patterns and rate limits.',logs:['waf'],owner:'Network team',alert:'WAF block spike from one ASN'},
+ {id:'lb',band:'edge',name:'Load balancer, reverse proxy',desc:'Terminates TLS and spreads traffic to the app zone. Nginx in the lab.',logs:['waf'],owner:'Network team',alert:'5xx surge or odd user agents'},
+ {id:'apigw',band:'edge',name:'API gateway',desc:'Authenticates every API call: keys, tokens, quotas, per-merchant routing.',logs:['apigw'],owner:'Platform team',alert:'401/403 burst on one account'},
+ {id:'mailgw',band:'edge',name:'Mail gateway',desc:'Filters inbound email: SPF/DKIM, attachment rules, sandbox if available.',logs:['mailgw'],owner:'IT',alert:'Office attachment with macros delivered'},
+ {id:'vpn',band:'edge',name:'VPN and remote access',desc:'Staff and partner tunnels into the corporate zone.',logs:['fw','idp'],owner:'Network team',alert:'VPN login from impossible location'},
+ {id:'fw',band:'edge',name:'Perimeter firewall',desc:'Controls every zone boundary. pfSense in the lab, Firepower planned on EVE-NG.',logs:['fw','zeek'],owner:'Network team',alert:'Outbound to a rare destination'},
+ /* apps */
+ {id:'mbe',band:'apps',name:'Mobile backend (wallet APIs)',desc:'Accounts, wallet balances, transfers, bill payments for the app.',logs:['apigw','auditd','dbaud'],owner:'Backend team',alert:'Many transfers to a new beneficiary'},
+ {id:'checkout',band:'apps',name:'Hosted checkout',desc:'The payment page merchants redirect to. Collects card data so merchants never touch it.',logs:['waf','auditd'],owner:'Web team',alert:'Card testing: many small failed payments'},
+ {id:'mportal',band:'apps',name:'Merchant portal',desc:'Merchants view transactions, refunds, settlements and API keys.',logs:['waf','apigw','idp'],owner:'Web team',alert:'Merchant admin login from new device'},
+ {id:'switch',band:'apps',name:'Payment gateway and switch',desc:'Routes each authorisation to the right bank or scheme. Core of the platform.',logs:['auditd','zeek','dbaud'],owner:'Payments platform',alert:'Authorisation timeouts with partner'},
+ {id:'threeds',band:'apps',name:'3-D Secure server',desc:'Runs customer authentication with the card scheme and issuer.',logs:['auditd','apigw'],owner:'Payments platform',alert:'Challenge failures from one BIN range'},
+ {id:'fraud',band:'apps',name:'Fraud and risk engine',desc:'Scores each transaction in real time and can decline or hold it.',logs:['auditd','dbaud'],owner:'Fraud team',alert:'Rule disabled outside change window'},
+ {id:'tms',band:'apps',name:'POS terminal management',desc:'Pushes keys, software and settings to terminals.',logs:['auditd','fw'],owner:'POS operations',alert:'Config push to unexpected terminals'},
+ {id:'biller',band:'apps',name:'Bill payment and billers',desc:'Connects wallets and terminals to utilities, telecoms and other billers.',logs:['auditd','zeek'],owner:'Partner integrations',alert:'Biller file with changed account numbers'},
+ {id:'settle',band:'apps',name:'Settlement and reconciliation',desc:'Matches transactions to bank files and prepares merchant payouts.',logs:['auditd','dbaud'],owner:'Finance systems',alert:'Payout destination changed before run'},
+ {id:'kyc',band:'apps',name:'KYC and merchant onboarding',desc:'Collects IDs and bank details when merchants sign up.',logs:['waf','auditd','dbaud'],owner:'Compliance',alert:'Bulk document download'},
+ /* data */
+ {id:'vault',band:'data',name:'Token vault',desc:'Stores card numbers once, hands out tokens everywhere else.',logs:['dbaud','auditd'],owner:'Security engineering',alert:'Bulk detokenisation'},
+ {id:'hsm',band:'data',name:'HSM and key management',desc:'Holds the keys that protect card data and PINs.',logs:['auditd'],owner:'Security engineering',alert:'Key export attempt'},
+ {id:'txdb',band:'data',name:'Transactions database',desc:'Every payment and its state. The most valuable data in the company.',logs:['dbaud','auditd'],owner:'DBA team',alert:'Large export by a service account'},
+ {id:'ledger',band:'data',name:'Ledger and merchant balances',desc:'The financial record: who is owed what.',logs:['dbaud','auditd'],owner:'Finance systems',alert:'Manual balance adjustment'},
+ /* corp */
+ {id:'ws',band:'corp',name:'Staff workstations (Win 10/11)',desc:'Where finance, support and engineers work. The usual target of phishing.',logs:['sysmon','zeek'],owner:'IT',alert:'Office spawns PowerShell'},
+ {id:'ad',band:'corp',name:'Active Directory',desc:'Staff identities and group policy.',logs:['idp','sysmon'],owner:'IT',alert:'Privileged group change'},
+ {id:'files',band:'corp',name:'File and print servers',desc:'Shared drives for departments.',logs:['sysmon','idp'],owner:'IT',alert:'Mass file rename'},
+ {id:'jump',band:'corp',name:'Admin jump host (PAM)',desc:'The only door admins use to reach production.',logs:['sysmon','idp','auditd'],owner:'Security engineering',alert:'Admin session outside shift'},
+ {id:'ci',band:'corp',name:'CI/CD and build servers',desc:'Build and release the platform code. Holds secrets.',logs:['auditd','sysmon'],owner:'DevOps',alert:'Pipeline modified, new secret read'},
+ /* telemetry */
+ {id:'fwl',band:'tel',alias:'fw',name:'Firewall logs',how:'Syslog (UDP 514) to the collector',st:'pfsense / firewall filterlog',lab:'planned',desc:'Allowed and blocked connections at every zone boundary.'},
+ {id:'wafl',band:'tel',alias:'waf',name:'WAF and web logs',how:'Universal Forwarder tails nginx access, error and ModSecurity audit logs',st:'access_combined, modsecurity',lab:'partly (nginx yes, ModSecurity planned)',desc:'Every HTTP request to web and API entry points, with the rule that blocked it.'},
+ {id:'apil',band:'tel',alias:'apigw',name:'API gateway logs',how:'JSON logs forwarded over HTTP Event Collector',st:'apigw:json',lab:'planned',desc:'Which key or token called which endpoint, with status and latency.'},
+ {id:'mail',band:'tel',alias:'mailgw',name:'Mail gateway logs',how:'Syslog or API pull',st:'mail:gateway',lab:'planned',desc:'Who sent what to whom, attachment types, verdicts.'},
+ {id:'zeekl',band:'tel',alias:'zeek',name:'Zeek and Suricata (network)',how:'Sensor on a TAP or SPAN port; logs forwarded by the Universal Forwarder',st:'bro:conn:json, bro:dns:json, suricata',lab:'yes',desc:'Connections, DNS, TLS, files and IDS alerts, seen from the wire.'},
+ {id:'sysl',band:'tel',alias:'sysmon',name:'Sysmon and Windows events',how:'Universal Forwarder on each Windows host',st:'XmlWinEventLog:Microsoft-Windows-Sysmon/Operational',lab:'yes',desc:'Process creation, network connections, file and registry changes on endpoints.'},
+ {id:'idpl',band:'tel',alias:'idp',name:'Identity and Windows Security logs',how:'Universal Forwarder on domain controllers and servers',st:'WinEventLog:Security (4624, 4625, 4720, 4728)',lab:'yes',desc:'Logons, failures, account and group changes.'},
+ {id:'audl',band:'tel',alias:'auditd',name:'Linux auditd and syslog',how:'Universal Forwarder or rsyslog',st:'linux:audit, syslog',lab:'yes',desc:'Commands, file access and service logs on Linux servers.'},
+ {id:'dbl',band:'tel',alias:'dbaud',name:'Database audit logs',how:'DB audit plugin writes to a file, forwarder reads it',st:'db:audit',lab:'planned',desc:'Who queried or exported which tables.'},
+ {id:'cloudl',band:'tel',alias:'cloud',name:'Cloud audit logs',how:'Scheduled pull from the provider\u2019s audit API into HEC (or replayed sample files in the free lab)',st:'cloud:audit',lab:'planned (replay files, no paid cloud)',desc:'Who changed what in the cloud console and APIs.'},
+ /* cloud */
+ {id:'cwl',band:'cloud',name:'Cloud workloads (VMs, containers)',desc:'Parts of the platform run in a cloud provider.',logs:['cloud','auditd'],owner:'DevOps',alert:'New instance in an unused region'},
+ {id:'cst',band:'cloud',name:'Object storage',desc:'Backups, exports and documents.',logs:['cloud'],owner:'DevOps',alert:'Bucket made public'},
+ {id:'ciam',band:'cloud',name:'Cloud IAM and console',desc:'Who can do what in the cloud account.',logs:['cloud'],owner:'DevOps',alert:'New admin key created'},
+ {id:'csaas',band:'cloud',name:'SaaS (email, code, chat)',desc:'Business tools outside the company network.',logs:['cloud'],owner:'IT',alert:'OAuth app granted wide access'},
+ /* soc */
+ {id:'siem',band:'soc',name:'Splunk SIEM',desc:'Collects, normalises and searches every log. Detection rules run here.',owner:'SOC'},
+ {id:'soar',band:'soc',name:'SOAR and playbooks',desc:'Runs repeatable steps automatically: enrich an IP, open a ticket, block after approval.',owner:'SOC'},
+ {id:'ticket',band:'soc',name:'Case management',desc:'Tickets, evidence, timeline and hand-offs between tiers and teams.',owner:'SOC'},
+ {id:'t1',band:'soc',name:'Tier 1: monitor and triage',desc:'Watches the queue, checks context, closes false positives, escalates real ones.',owner:'SOC'},
+ {id:'t2',band:'soc',name:'Tier 2: investigate and respond',desc:'Scopes the incident, collects evidence, contains the host or account.',owner:'SOC'},
+ {id:'t3',band:'soc',name:'Tier 3: hunt, intel, detections',desc:'Hunts for what rules missed, builds new detections, tracks threat actors.',owner:'SOC'},
+ {id:'mgr',band:'soc',name:'SOC manager',desc:'Metrics, staffing, reports to management.',owner:'SOC'},
+ {id:'grc',band:'soc',name:'GRC team',desc:'Risk, policy and compliance. Receives incident reports; relays requests like blocks.',owner:'Outside the SOC'},
+ {id:'netteam',band:'soc',name:'Network and firewall team',desc:'Owns firewall and WAF rules. Applies blocks after a request or approval.',owner:'Outside the SOC'},
+ {id:'itteam',band:'soc',name:'IT and helpdesk',desc:'Resets accounts, reimages laptops, owns Active Directory.',owner:'Outside the SOC'},
+ {id:'fraudteam',band:'soc',name:'Fraud team',desc:'Decides on holds and merchant action when money is at risk.',owner:'Outside the SOC'},
+ {id:'devops',band:'soc',name:'DevOps and cloud team',desc:'Owns cloud accounts and pipelines. Fixes cloud misconfigurations.',owner:'Outside the SOC'}
+];
+var BYID={};N.forEach(function(n){BYID[n.id]=n});
+var TELKEY={};N.forEach(function(n){if(n.band==='tel')TELKEY[n.alias]=n.id});
+/* a node's log list uses sensor aliases; translate to telemetry node ids */
+function sensorsOf(n){return (n.logs||[]).map(function(a){return TELKEY[a]}).filter(Boolean)}
+
+var FLOWS=[
+ {id:'phish',name:'Phishing, macro, PowerShell',case:{id:'INC-1042',title:'Office document started PowerShell on a Finance workstation',sev:'High',rule:'Office app spawns script host',index:'main',st:'XmlWinEventLog:Microsoft-Windows-Sysmon/Operational',collector:'Splunk Universal Forwarder on FIN-WS01',sensor:'Sysmon (event ID 1, process create)',host:'FIN-WS01 (user a.hassan)',zone:'Corporate zone, Finance VLAN',chain:['sender','mailgw','ws','sysl','siem','ticket','t1']},
+  steps:[
+  {t:'An attacker emails a Finance employee an invoice. The message looks like it comes from a supplier.',nodes:['sender'],screen:'gmail',log:'sender: ap-desk@vendor-pay.example  ->  a.hassan@nakhtpay.example\nsubject: Invoice Q4 - action required\nattachment: Invoice_Q4.docm (84 KB)'},
+  {t:'The mail gateway accepts it. SPF only soft-fails and there is no sandbox for Office files in this setup.',nodes:['sender','mailgw','mail'],screen:'gmail',log:'mail:gateway  action=delivered  spf=softfail  dkim=none\nattach_types=docm  verdict=clean(no sandbox)  rcpt=a.hassan'},
+  {t:'The user opens the attachment on FIN-WS01 and clicks Enable Content. The macro runs.',nodes:['mailgw','ws'],screen:'word',log:'Windows: WINWORD.EXE opened Invoice_Q4.docm from the Downloads folder\nuser=a.hassan  host=FIN-WS01'},
+  {t:'Word starts PowerShell with an encoded command. Sysmon records the parent and the child.',nodes:['ws','sysl'],screen:'ps',log:'Sysmon EventCode=1 host=FIN-WS01\nParentImage=...\\WINWORD.EXE  Image=...\\powershell.exe\nCommandLine=powershell -nop -w hidden -enc JABz...'},
+  {t:'PowerShell calls out. DNS and HTTPS to a domain nobody in the company has ever visited, seen by the firewall and Zeek.',nodes:['ws','fw','zeekl'],screen:'zeek',log:'zeek dns: FIN-WS01 -> cdn-updates.example  qtype=A  first_seen=today\nzeek conn: 10.20.5.31 -> 203.0.113.77:443  duration=62s'},
+  {t:'The Universal Forwarder sends the Sysmon events to Splunk. A correlation rule matches Office spawning PowerShell.',nodes:['sysl','siem'],screen:'splunk',log:'index=main sourcetype=XmlWinEventLog:...Sysmon...\nrule="Office app spawns script host"  severity=high  count=1'},
+  {t:'The alert becomes a ticket in the Tier 1 queue, with the host, user and process tree attached.',nodes:['siem','ticket','t1'],screen:'ticket',log:'INC-1042 created  queue=T1  sla=15m  source=Splunk correlation search'},
+  {t:'Tier 1 confirms it is real and escalates to Tier 2. Tier 2 isolates the host and asks the network team to block the domain and IP.',nodes:['t1','t2','netteam','fw'],screen:'ticket2',log:'INC-1042 escalated T1->T2  action: isolate FIN-WS01\nrequest to Network team: block cdn-updates.example and 203.0.113.77'}
+  ]},
+ {id:'api',name:'API credential stuffing',case:{id:'INC-1077',title:'Credential stuffing against the wallet login API',sev:'Medium',rule:'Many 401 responses from one ASN',index:'main',st:'apigw:json',collector:'HTTP Event Collector',sensor:'API gateway access log',host:'api-gw-01',zone:'Edge and DMZ',chain:['mobile','cdn','apigw','apil','siem','ticket','t1']},
+  steps:[
+  {t:'A botnet tries leaked email and password pairs against the wallet login API.',nodes:['mobile'],screen:'apilog',log:'POST /v2/auth/login  from many IPs in AS64500 (documentation ASN)\n~1,200 attempts per minute'},
+  {t:'The CDN and WAF see the traffic first. The rate limit slows it down but does not stop it.',nodes:['mobile','cdn','wafl'],screen:'apilog',log:'waf action=allow rate_limit=soft  uri=/v2/auth/login  ua=okhttp/4.9 (rotating)'},
+  {t:'The API gateway logs every call with the result. Most return 401.',nodes:['cdn','apigw','apil'],screen:'apilog',log:'apigw status=401 route=/v2/auth/login client_ip=198.51.100.x  (x varies)\n38 attempts returned 200'},
+  {t:'Logs reach Splunk. A search finds one ASN with a very high 401 rate and some 200s.',nodes:['apil','siem'],screen:'splunk',log:'rule="Many 401 responses from one ASN"  asn=AS64500  401=7,400  200=38'},
+  {t:'Ticket to Tier 1. They check the 38 successes: those accounts may be taken over.',nodes:['siem','ticket','t1'],screen:'ticket',log:'INC-1077 created  queue=T1  accounts_to_review=38'},
+  {t:'Tier 1 asks the Network team to block the ASN at the WAF and the Fraud team to force password resets on the 38 accounts. The SOAR playbook can do the first part after approval.',nodes:['t1','soar','netteam','cdn','fraudteam'],screen:'ticket2',log:'playbook: block_asn_at_waf  approval=pending (Network team)\nrequest to Fraud team: reset 38 accounts, review recent transfers'}
+  ]},
+ {id:'cloud',name:'Cloud storage made public',case:{id:'INC-1103',title:'Object storage bucket with exports became public',sev:'High',rule:'Storage policy changed to public read',index:'main',st:'cloud:audit',collector:'Scheduled pull into HEC',sensor:'Cloud audit log',host:'bucket nakhtpay-exports (cloud account prod)',zone:'Cloud provider',chain:['ciam','cloudl','siem','ticket','t2','devops']},
+  steps:[
+  {t:'A DevOps engineer, rushing a fix, changes an export bucket policy to public read.',nodes:['ciam','cst'],screen:'policy',log:'cloud audit: PutBucketPolicy  principal=devops-eng-3\nbucket=nakhtpay-exports  effect=Allow  principal=*'},
+  {t:'The cloud provider writes the change to its audit log. A scheduled job pulls the log into Splunk.',nodes:['cst','cloudl','siem'],screen:'splunk',log:'sourcetype=cloud:audit eventName=PutBucketPolicy  public=true'},
+  {t:'A rule matches "storage became public" and opens a high severity ticket.',nodes:['siem','ticket','t1'],screen:'ticket',log:'INC-1103 created  queue=T1  severity=high'},
+  {t:'Tier 1 sees the bucket holds merchant exports and escalates straight to Tier 2.',nodes:['t1','t2'],screen:'ticket2',log:'INC-1103 escalated T1->T2  reason: sensitive data class = merchant'},
+  {t:'Tier 2 asks DevOps to revert the policy, then checks the access logs for reads while it was public. GRC is told in case of a data exposure report.',nodes:['t2','devops','grc'],screen:'ticket2',log:'request to DevOps: revert policy now\nquery: object reads by anonymous principals since change time\nnotify GRC: possible exposure, scope pending'}
+  ]}
+];
+
+/* ---------- LAYOUT ---------- */
+var NS='http://www.w3.org/2000/svg';
+var W=1000,LEFT=10,MAINW=760,NW=140,NH=34,PITCH=148,GAP=6,TOP=4;
+var pos={},bandY={};
+var y=TOP;
+BANDS.forEach(function(b){var h=22+b.rows*44+8;bandY[b.id]={y:y,h:h};y+=h+GAP});
+var H=y;
+var perBand={};N.forEach(function(n){(perBand[n.band]=perBand[n.band]||[]).push(n)});
+BANDS.forEach(function(b){var list=perBand[b.id]||[];var per=Math.ceil(list.length/b.rows);
+ if(b.id==='soc')per=5; if(b.id==='tel')per=5;
+ list.forEach(function(n,i){var r=Math.floor(i/per),c=i%per;
+  pos[n.id]={x:LEFT+14+c*PITCH,y:bandY[b.id].y+22+r*44,w:NW,h:NH}})});
+var cl=perBand.cloud||[];var cy0=bandY.edge.y;
+cl.forEach(function(n,i){pos[n.id]={x:790,y:cy0+34+i*70,w:196,h:NH}});
+var svg=document.getElementById('npd-map');
+svg.setAttribute('viewBox','0 0 '+W+' '+H);
+function el(t,a,p){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+var gBands=el('g',{},svg),gEdges=el('g',{},svg),gNodes=el('g',{},svg);
+BANDS.forEach(function(b){var by=bandY[b.id];
+ el('rect',{x:LEFT,y:by.y,width:MAINW,height:by.h,rx:8,class:'npd-band npd-b-'+b.id},gBands);
+ el('rect',{x:LEFT,y:by.y+6,width:3,height:by.h-12,rx:1.5,class:'npd-bar3 npd-b-'+b.id},gBands);
+ var t=el('text',{x:LEFT+14,y:by.y+14,class:'npd-bandlbl npd-b-'+b.id},gBands);t.textContent=b.label});
+var cyTop=bandY.edge.y,cyBot=bandY.corp.y+bandY.corp.h;
+el('rect',{x:778,y:cyTop,width:212,height:cyBot-cyTop,rx:8,class:'npd-cloud'},gBands);
+var ct=el('text',{x:792,y:cyTop+16,class:'npd-bandlbl'},gBands);ct.textContent='Cloud provider';
+var gEl={};
+var OUTSIDE={mobile:1,web:1,merchant:1,pos:1,bank:1,sender:1};
+function short(s,n){return s.length>n?s.slice(0,n-1)+'\u2026':s}
+N.forEach(function(n){var p=pos[n.id];
+ var cls='npd-node'+(n.band==='tel'?' npd-tel':n.band==='soc'?' npd-soc':n.band==='cloud'?' npd-cl':'')+(OUTSIDE[n.id]?' npd-out':'')+' npd-b-'+n.band;
+ var g=el('g',{class:cls,tabindex:0,role:'button','aria-label':n.name+'. '+n.desc,'data-id':n.id},gNodes);
+ el('rect',{x:p.x+3,y:p.y+4,width:p.w,height:p.h,class:'npd-depth'},g);
+ el('rect',{x:p.x,y:p.y,width:p.w,height:p.h,class:'npd-top'},g);
+ if(n.band==='tel'){var bt=n.lab==='yes';el('rect',{x:p.x+p.w-46,y:p.y-6,width:46,height:12,rx:6,class:'npd-bdg '+(bt?'npd-bdg-yes':'npd-bdg-plan')},g);var bx=el('text',{x:p.x+p.w-23,y:p.y+3,'text-anchor':'middle',class:'npd-bdg-t'},g);bx.textContent=bt?'BUILT':'PLANNED'}
+ /* wrap name into up to 2 lines of ~24 chars */
+ var words=n.name.split(' '),l1='',l2='';
+ words.forEach(function(w){if((l1+' '+w).trim().length<=(p.w>150?32:24)&&!l2)l1=(l1+' '+w).trim();else l2=(l2+' '+w).trim()});
+ var t1=el('text',{x:p.x+p.w/2,y:l2?p.y+15:p.y+21,'text-anchor':'middle'},g);t1.textContent=l1;
+ if(l2){var t2=el('text',{x:p.x+p.w/2,y:p.y+28,'text-anchor':'middle'},g);t2.textContent=short(l2,32)}
+ gEl[n.id]=g;
+ g.addEventListener('click',function(){selectNode(n.id)});
+ g.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();selectNode(n.id)}});
+});
+
+/* ---------- LIST (phone) ---------- */
+var list=document.getElementById('npd-list'),liEl={};
+BANDS.concat([{id:'cloud',label:'Cloud provider'}]).forEach(function(b){var items=perBand[b.id];if(!items)return;
+ var d=document.createElement('details');if(b.id==='internet')d.open=true;
+ var s=document.createElement('summary');s.textContent=b.label;d.appendChild(s);
+ items.forEach(function(n){var bt=document.createElement('button');bt.type='button';bt.className='npd-li';bt.textContent=n.name+(n.band==='tel'?(n.lab==='yes'?'  [built]':'  [planned]'):'');bt.setAttribute('data-id',n.id);bt.addEventListener('click',function(){selectNode(n.id)});d.appendChild(bt);liEl[n.id]=bt});
+ list.appendChild(d)});
+
+/* ---------- HIGHLIGHT + EDGES ---------- */
+var panel=document.getElementById('npd-panel'),status=document.getElementById('npd-status');
+var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function center(id,top){var p=pos[id];return {x:p.x+p.w/2,y:top?p.y:p.y+p.h}}
+function clearHL(){gEdges.textContent='';svg.classList.remove('npd-has-hl');
+ Object.keys(gEl).forEach(function(k){gEl[k].classList.remove('npd-on','npd-cur')});
+ Object.keys(liEl).forEach(function(k){liEl[k].classList.remove('npd-on','npd-cur')})}
+function setOn(ids,cur){svg.classList.add('npd-has-hl');ids.forEach(function(k){if(gEl[k])gEl[k].classList.add('npd-on');if(liEl[k])liEl[k].classList.add('npd-on')});
+ (cur||[]).forEach(function(k){if(gEl[k])gEl[k].classList.add('npd-cur');if(liEl[k])liEl[k].classList.add('npd-cur')})}
+function edge(a,b,old,animate){if(!pos[a]||!pos[b]||a===b)return;
+ var pa=pos[a],pb=pos[b],x1,y1,x2,y2;
+ if(pa.y<pb.y){x1=pa.x+pa.w/2;y1=pa.y+pa.h;x2=pb.x+pb.w/2;y2=pb.y}
+ else if(pa.y>pb.y){x1=pa.x+pa.w/2;y1=pa.y;x2=pb.x+pb.w/2;y2=pb.y+pb.h}
+ else{x1=pa.x+(pa.x<pb.x?pa.w:0);y1=pa.y+pa.h/2;x2=pb.x+(pa.x<pb.x?0:pb.w);y2=pb.y+pb.h/2}
+ var my=(y1+y2)/2,d=(pa.y===pb.y)?('M'+x1+' '+y1+' L'+x2+' '+y2):('M'+x1+' '+y1+' C'+x1+' '+my+' '+x2+' '+my+' '+x2+' '+y2);
+ var pth=el('path',{d:d,class:'npd-edge'+(old?' npd-old':'')},gEdges);
+ if(animate&&!reduce&&pth.getTotalLength){var L=pth.getTotalLength();pth.style.strokeDasharray=L;pth.style.strokeDashoffset=L;
+  pth.getBoundingClientRect();pth.style.transition='stroke-dashoffset .9s ease';pth.style.strokeDashoffset=0;
+  pth.addEventListener('transitionend',function(){pth.style.strokeDasharray='';pth.style.transition=''},{once:true})}
+}
+
+/* ---------- PANEL ---------- */
+var selected=null;
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function chip(id){return '<button type="button" class="npd-chip" data-go="'+id+'">'+esc(BYID[id].name)+'</button>'}
+function panelFor(n){var h='<div><div class="npd-tag">'+esc(bandName(n.band))+'</div><h4>'+esc(n.name)+'</h4><p>'+esc(n.desc)+'</p></div><dl>';
+ if(n.band==='tel'){
+  h+='<dt>How it reaches the SIEM</dt><dd>'+esc(n.how)+'</dd><dt>Sourcetype</dt><dd>'+esc(n.st)+'</dd>';
+  h+='<dt>Status in the home lab</dt><dd><span class="npd-pill '+(n.lab==='yes'?'npd-pill-yes':'npd-pill-plan')+'">'+(n.lab==='yes'?'Built and collecting':'Planned, not built yet')+'</span></dd>';
+  var feeds=N.filter(function(x){return x.logs&&x.logs.indexOf(n.alias)>-1});
+  h+='<dt>Sees traffic or logs from</dt><dd>'+feeds.map(function(f){return chip(f.id)}).join('')+'</dd>';
+ }else if(n.band==='soc'){
+  h+='<dt>Who</dt><dd>'+esc(n.owner)+'</dd>';
+ }else{
+  h+='<dt>Owner</dt><dd>'+esc(n.owner)+'</dd>';
+  var s=sensorsOf(n);
+  if(s.length){h+='<dt>Seen by</dt><dd>'+s.map(chip).join('')+'</dd><dt>Then</dt><dd>Collector, then '+chip('siem')+'</dd>'}
+  if(n.alert)h+='<dt>Typical alert from here</dt><dd>'+esc(n.alert)+'</dd>';
+ }
+ return h+'</dl>'}
+function bandName(id){if(id==='cloud')return 'Cloud provider';for(var i=0;i<BANDS.length;i++)if(BANDS[i].id===id)return BANDS[i].label;return ''}
+function defaultPanel(){panel.removeAttribute('data-band');panel.innerHTML='<div><div class="npd-tag">How to read this</div><h4>Pick a box</h4><p>Top to bottom: the internet, the edge, the payment platform, the card data zone, the corporate network, the sensors, and the SOC floor. Select a service to see which sensors watch it and how its logs reach Splunk. Select a sensor to see everything it covers.</p></div><dl><dt>Cloud</dt><dd>The cloud provider sits beside the floors because its services connect to the internet and to the platform. Its logs come through audit APIs.</dd><dt>Case replay</dt><dd>Below the map: pick a case and press Play.</dd></dl>'}
+panel.addEventListener('click',function(e){var b=e.target.closest('[data-go]');if(b)selectNode(b.getAttribute('data-go'))});
+var NPD=window.NPD={};
+function selectNode(id){stopFlow(true);flowActive=false;selected=id;var n=BYID[id];clearHL();
+ var ids=[id],edges=[];
+ if(n.band==='tel'){var feeds=N.filter(function(x){return x.logs&&x.logs.indexOf(n.alias)>-1}).map(function(x){return x.id});ids=ids.concat(feeds,['siem']);feeds.forEach(function(f){edges.push([f,id])});edges.push([id,'siem'])}
+ else if(n.band==='soc'){ids=[id]}
+ else{var s=sensorsOf(n);ids=ids.concat(s,['siem']);s.forEach(function(t){edges.push([id,t]);edges.push([t,'siem'])})}
+ setOn(ids,[id]);edges.forEach(function(e){edge(e[0],e[1],false,true)});
+ panel.setAttribute('data-band',n.band);panel.innerHTML=panelFor(n)+(NPD.extra?NPD.extra(id):'');status.textContent='Selected '+n.name}
+document.getElementById('npd-clear').addEventListener('click',function(){stopFlow(true);flowActive=false;selected=null;clearHL();defaultPanel();status.textContent='Selection cleared'});
+
+/* ---------- FLOW ENGINE ---------- */
+var flowIdx=0,stepIdx=0,flowActive=false,timer=0,playing=false;
+var casesEl=document.getElementById('npd-cases'),sn=document.getElementById('npd-sn'),st=document.getElementById('npd-st'),barEl=document.getElementById('npd-bar'),logEl=document.getElementById('npd-log'),capEl=document.getElementById('npd-cap'),scrEl=document.getElementById('npd-scr'),caseEl=document.getElementById('npd-case');
+var bPlay=document.getElementById('npd-play'),bBack=document.getElementById('npd-back'),bFwd=document.getElementById('npd-fwd'),bRst=document.getElementById('npd-rst');
+FLOWS.forEach(function(f,i){var b=document.createElement('button');b.type='button';b.className='npd-btn';b.textContent=f.name;b.setAttribute('aria-pressed',i===0?'true':'false');b.addEventListener('click',function(){stopFlow(true);flowIdx=i;stepIdx=0;[].forEach.call(casesEl.children,function(c,j){c.setAttribute('aria-pressed',j===i?'true':'false')});flowActive=true;draw()});casesEl.appendChild(b)});
+var SCREENS={
+ gmail:function(){return '<div class="npd-gm"><div class="npd-gm-top"><svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><rect x="1" y="1" width="24" height="18" rx="3" fill="#fff" stroke="#dadce0"/><path d="M3 4l10 8 10-8" fill="none" stroke="#ea4335" stroke-width="2.4"/><path d="M3 4v13M23 4v13" stroke="#c5221f" stroke-width="2.4"/></svg><b>Mail</b><span>Inbox</span></div><div class="npd-gm-body"><p class="npd-gm-sub">Invoice Q4 - action required</p><div class="npd-gm-from">Accounts Payable &lt;ap-desk@vendor-pay.example&gt; to me</div><div>Hello,<br>Please find the Q4 invoice attached. The amount is overdue. Open the document and enable content to view the details.<br>Regards, Accounts Payable</div><div class="npd-gm-att"><i>W</i>Invoice_Q4.docm &middot; 84 KB</div></div></div>'},
+ word:function(){return '<div class="npd-wd"><div class="npd-wd-top">Invoice_Q4.docm - Word</div><div class="npd-wd-warn"><b>SECURITY WARNING</b> Macros have been disabled. <u>Enable Content</u></div><div class="npd-wd-body"><b>Invoice Q4</b><br>This document was created in an earlier version. Click Enable Content to view the full invoice.</div></div>'},
+ ps:function(){return '<div class="npd-term"><b>Process tree on FIN-WS01</b>\nexplorer.exe\n  \u2514 <em>WINWORD.EXE</em> "Invoice_Q4.docm"\n      \u2514 <em>powershell.exe</em> -nop -w hidden -enc JABz...\n          \u2514 connection to 203.0.113.77:443</div>'},
+ splunk:function(){return '<div class="npd-spl"><b>Search</b>  index=main  \u2026\n<em>1 result</em>\n_time           host         rule\n08:12:41  FIN-WS01   Office app spawns script host\n                 user=a.hassan  severity=high</div>'},
+ ticket:function(){return '<div class="npd-tk"><b>Ticket created</b><ul><li>Queue: Tier 1</li><li>Evidence: host, user, process tree, source logs</li><li>SLA: 15 minutes to first action</li></ul></div>'},
+ ticket2:function(){return '<div class="npd-tk"><b>Escalation and requests</b><ul><li>Tier 1 confirms it is real and hands over to Tier 2</li><li>Tier 2 contains the asset</li><li>Other teams are asked to act on their own systems</li><li>When the ticket closes, GRC is told what happened</li></ul></div>'},
+ zeek:function(){return '<div class="npd-spl"><b>zeek dns.log</b>\nts        src          query                 first_seen\n08:12:52  10.20.5.31   <em>cdn-updates.example</em>   <em>yes</em>\n08:12:52  10.20.5.31   login.microsoftonline.com  no\n<b>zeek conn.log</b>\n08:12:53  10.20.5.31 -> <em>203.0.113.77</em>:443  62s  18 KB out</div>'},
+ apilog:function(){return '<div class="npd-term"><b>api-gw-01 access log (last minute)</b>\n<em>401</em> POST /v2/auth/login 198.51.100.14  okhttp/4.9\n<em>401</em> POST /v2/auth/login 198.51.100.62  okhttp/4.9\n<em>401</em> POST /v2/auth/login 198.51.100.9   okhttp/4.9\n200 POST /v2/auth/login 198.51.100.31  okhttp/4.9\n<em>401</em> POST /v2/auth/login 198.51.100.77  okhttp/4.9\n... 1,200 more, one ASN</div>'},
+ policy:function(){return '<div class="npd-term"><b>bucket policy: nakhtpay-exports</b>\n{\n  "Effect": "Allow",\n  "Principal": <em>"*"</em>,\n  "Action": "read",\n  "Resource": "nakhtpay-exports/*"\n}</div>'},
+ none:function(){return '<div class="npd-tk">No product screen for this step. Read the log line on the left, and follow the lit boxes on the map.</div>'}
+};
+function draw(){var f=FLOWS[flowIdx],s=f.steps[stepIdx];clearHL();
+ var seen=[];for(var i=0;i<=stepIdx;i++)f.steps[i].nodes.forEach(function(k){if(seen.indexOf(k)<0)seen.push(k)});
+ setOn(seen,s.nodes);
+ for(var j=0;j<=stepIdx;j++){var nd=f.steps[j].nodes;for(var k=1;k<nd.length;k++){edge(nd[k-1],nd[k],j<stepIdx,j===stepIdx)}
+  if(j>0){var pv=f.steps[j-1].nodes,cu=f.steps[j].nodes;edge(pv[pv.length-1],cu[0],j<stepIdx,j===stepIdx)}}
+ sn.textContent='Case replay: '+f.name+'. Step '+(stepIdx+1)+' of '+f.steps.length;
+ st.textContent=s.t;logEl.textContent=s.log;
+ capEl.textContent=({gmail:'What the user sees',word:'What the user sees',ps:'What the endpoint sees',splunk:'What the SIEM shows',ticket:'What the ticket queue shows',ticket2:'What the ticket queue shows',zeek:'What the network sensor sees',apilog:'What the API gateway sees',policy:'What changed in the cloud',none:'Screen'})[s.screen];
+ scrEl.innerHTML=SCREENS[s.screen]();
+ barEl.innerHTML='';f.steps.forEach(function(x,i){var b=document.createElement('i');b.className=i<stepIdx?'npd-done':i===stepIdx?'npd-now':'';barEl.appendChild(b)});
+ bBack.disabled=stepIdx===0;bFwd.disabled=stepIdx===f.steps.length-1;
+ bPlay.textContent=playing?'Pause':'Play';
+ if(stepIdx===f.steps.length-1)showCase(f);else caseEl.hidden=true;
+ status.textContent='Step '+(stepIdx+1)+': '+s.t}
+function showCase(f){var c=f.case;caseEl.hidden=false;
+ caseEl.innerHTML='<div class="npd-tag" style="font-family:var(--font-mono);font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent-cyan)">Case view</div><h4>'+esc(c.id)+': '+esc(c.title)+'</h4>'
+  +'<div class="npd-grid2"><div><span>Severity</span>'+esc(c.sev)+'</div><div><span>Detection rule</span>'+esc(c.rule)+'</div><div><span>Where the alert came from</span>'+esc(c.host)+'</div><div><span>Zone</span>'+esc(c.zone)+'</div><div><span>Sensor</span>'+esc(c.sensor)+'</div><div><span>Collector</span>'+esc(c.collector)+'</div><div><span>Index and sourcetype</span>'+esc(c.index)+' / '+esc(c.st)+'</div></div>'
+  +'<ol class="npd-chain" aria-label="Path of the alert">'+c.chain.map(function(id){return '<li>'+esc(BYID[id].name)+'</li>'}).join('')+'</ol>';}
+function stopFlow(silent){playing=false;if(timer){clearTimeout(timer);timer=0}bPlay.textContent='Play'}
+function tick(){if(!playing)return;var f=FLOWS[flowIdx];if(stepIdx<f.steps.length-1){stepIdx++;draw();timer=setTimeout(tick,3600)}else{playing=false;bPlay.textContent='Play'}}
+bPlay.addEventListener('click',function(){flowActive=true;if(playing){stopFlow();draw();return}var f=FLOWS[flowIdx];if(stepIdx>=f.steps.length-1)stepIdx=0;playing=true;draw();timer=setTimeout(tick,3600)});
+bFwd.addEventListener('click',function(){stopFlow();flowActive=true;var f=FLOWS[flowIdx];if(stepIdx<f.steps.length-1){stepIdx++}draw()});
+bBack.addEventListener('click',function(){stopFlow();flowActive=true;if(stepIdx>0)stepIdx--;draw()});
+bRst.addEventListener('click',function(){stopFlow();flowActive=true;stepIdx=0;draw()});
+document.addEventListener('visibilitychange',function(){if(document.hidden&&playing){stopFlow();draw()}});
+
+defaultPanel();
+/* first paint of the flow panel without lighting the map until the user acts */
+(function(){var f=FLOWS[0],s=f.steps[0];sn.textContent='Case replay: '+f.name+'. Step 1 of '+f.steps.length;st.textContent=s.t;logEl.textContent=s.log;capEl.textContent='What the user sees';scrEl.innerHTML=SCREENS.gmail();
+ f.steps.forEach(function(x,i){var b=document.createElement('i');b.className=i===0?'npd-now':'';barEl.appendChild(b)});bBack.disabled=true})();
+
+/* ---- bridge with the 3D campus ---- */
+var CAMP={'system:switch':'switch','system:portal':'mportal','system:settlement':'settle','system:wallet':'mbe','system:ad':'ad','system:vpn':'vpn','system:mail':'mailgw','system:ci':'ci','system:carddb':'txdb',
+'sensor:sysmon':'sysl','sensor:winsec':'idpl','sensor:zeek':'zeekl','sensor:firewall':'fwl','sensor:nginx':'wafl','sensor:auditd':'audl','sensor:splunk':'siem',
+'desk:t1':'t1','desk:t2':'t2','desk:t3':'t3','desk:mgr':'mgr',
+'dept:ops':'switch','dept:onboarding':'kyc','dept:card':'threeds','dept:mobile':'mbe','dept:backend':'apigw','dept:devops':'devops','dept:it':'itteam','dept:finance':'ledger','dept:support':'ticket','dept:compliance':'grc','dept:soc':'siem'};
+var REV={};Object.keys(CAMP).forEach(function(k){if(!REV[CAMP[k]]||/^(system|sensor|desk):/.test(k))REV[CAMP[k]]=k});
+var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function flowsFor(id){var out=[];FLOWS.forEach(function(f,i){if(f.steps.some(function(s){return s.nodes&&s.nodes.indexOf(id)>-1}))out.push(i)});return out}
+function reveal(){var t=document.getElementById('npd');t.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});}
+NPD.nodeFor=function(kind,id){return CAMP[kind+':'+id]||null};
+NPD.flowsFor=flowsFor;
+NPD.flowName=function(i){return FLOWS[i].name};
+NPD.select=function(id){selectNode(id);reveal();var g=gEl[id];if(g){g.classList.add('npd-flash')}};
+NPD.flow=function(i){var b=casesEl.children[i];if(b)b.click();reveal()};
+NPD.extra=function(id){var k=REV[id];if(!k||!window.nktInspect)return '';var p=k.split(':');
+ return '<div class="npd-back"><button type="button" class="npd-btn" data-camp="'+k+'">Show this on the 3D campus</button></div>'};
+panel.addEventListener('click',function(e){var b=e.target.closest('[data-camp]');if(!b)return;var p=b.getAttribute('data-camp').split(':');
+ document.getElementById('nkt-campus').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});window.nktInspect(p[0],p[1])});
+})();
+</script>
+
+</main>
+
+    <footer class="footer">
+        <div class="container footer-main">
+            <div class="footer-brand">
+                <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <p>Blue team work, documented end to end: labs, detections, research.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="blue-team.html">Blue Team</a>
+                <a href="detections.html">Detections</a>
+                <a href="red-team.html">Red Team</a>
+                <a href="research.html">Research</a>
+                <a href="books.html">Books</a>
+                <a href="about.html">About</a>
+            </nav>
+        </div>
+        <div class="container footer-base">
+            <span class="footer-text">&copy; 2026 Motaw3</span>
+            <a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a>
+            <div class="social-links">
+                <a href="mailto:motaweak226@gmail.com" aria-label="Email">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </a>
+                <a href="https://github.com/Khaledak74" target="_blank" rel="noopener" aria-label="GitHub">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                </a>
+                <a href="https://www.linkedin.com/in/khaled-motawea-0861b1265/" target="_blank" rel="noopener" aria-label="LinkedIn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                </a>
+                <a href="https://www.youtube.com/@Kmotawea" target="_blank" rel="noopener" aria-label="YouTube">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                </a>
+                <a href="https://medium.com/@motaweak226" target="_blank" rel="noopener" aria-label="Medium">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75s-1.19-2.58-1.19-5.75.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg>
+                </a>
+                <a href="https://www.instagram.com/kmotawea16" target="_blank" rel="noopener" aria-label="Instagram">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.17.054 1.805.249 2.227.412.56.216.96.474 1.38.894.42.42.678.82.894 1.38.163.422.358 1.057.412 2.227.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.054 1.17-.249 1.805-.412 2.227-.216.56-.474.96-.894 1.38-.42.42-.82.678-1.38.894-.422.163-1.057.358-2.227.412-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.17-.054-1.805-.249-2.227-.412-.56-.216-.96-.474-1.38-.894-.42-.42-.678-.82-.894-1.38-.163-.422-.358-1.057-.412-2.227-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.054-1.17.249-1.805.412-2.227.216-.56.474-.96.894-1.38.42-.42.82-.678 1.38-.894.422-.163 1.057-.358 2.227-.412 1.266-.058 1.646-.07 4.85-.07zM12 0C8.741 0 8.333.014 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.132 5.775.072 7.053.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126s1.384 1.078 2.126 1.384c.766.296 1.636.499 2.913.558C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.717 2.126-1.384s1.078-1.384 1.384-2.126c.296-.765.499-1.636.558-2.913.058-1.28.072-1.687.072-4.947s-.014-3.667-.072-4.947c-.06-1.277-.262-2.148-.558-2.913-.306-.788-.717-1.459-1.384-2.126s-1.384-1.078-2.126-1.384c-.765-.296-1.636-.499-2.913-.558C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
+            </div>
+            <span class="footer-text">Built with caffeine &amp; curiosity</span>
+        </div>
+    </footer>
+
+    <script src="main.js?v=8"></script>
+</body>
+</html>
