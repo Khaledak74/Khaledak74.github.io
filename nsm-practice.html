@@ -738,7 +738,7 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
             <div class="bs-chips">
                 <span class="bs-chip">13 chapters</span>
                 <span class="bs-chip">free tools: Security Onion, Bro, Snort, Suricata</span>
-                <span class="bs-chip">chapters 1 to 5 done, 6 to 13 next</span>
+                <span class="bs-chip">chapters 1 to 7 done, 8 to 13 next</span>
                 <span class="bs-chip"><a href="https://nostarch.com/nsm" target="_blank" rel="noopener">the book &nearr;</a></span>
             </div>
         </header>
@@ -1032,17 +1032,91 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
                     <div class="bs-note"><span class="bs-note-label">The line I keep</span>Retention is a decision you make twice: once when you size the disk, and again when the cleaner starts deleting.</div>
                     <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 5 (pages 99 to 109)</p>
                 </section>
-
                 <section class="bs-sec" id="c6">
-                    <span class="bs-sec-num">Chapter 6 · page 113</span>
+                    <span class="bs-sec-num">Chapter 6 &middot; page 113</span>
                     <h2>Command line packet analysis tools</h2>
-                    <p><em>Summary in progress.</em> This chapter is next in the queue and will be added in a later update to this page.</p>
-                </section>
+                    <p>Part III is about looking at the data. Bejtlich sorts the SO toolset into three layers before touching any of it: <strong>collection</strong> (Argus server, Netsniff-ng, PRADS, Snort, Suricata, Bro, and Dumpcap when you enable it), <strong>presentation</strong> (packet analysis tools and the consoles), and <strong>delivery</strong> in between (PulledPork for rules, Barnyard2 for alert spooling, CapMe for pcap access, the Sguil agents such as pcap_agent, snort_agent, sancp_agent, pads_agent and http_agent, plus Apache, MySQL, Sphinx, OSSEC and Syslog-ng).</p>
+                    <p>His framing of the packet tools is worth keeping: they were mostly not written for NSM. They help you understand traffic, not run a workflow. The consoles come later.</p>
 
+                    <h3>Tcpdump: display, write, read, filter</h3>
+                    <p>Tcpdump is installed but not running; you invoke it on demand, most often against the pcaps in <code>/nsm/sensor_data/&lt;sensorname&gt;/dailylogs</code>. The core invocation is <code>tcpdump -n -i &lt;interface&gt; -s &lt;snaplen&gt; -c &lt;count&gt;</code>. <code>-n</code> stops DNS lookups so you are not waiting on name resolution, <code>-i</code> picks the interface, <code>-s</code> sets how many bytes of each packet to capture (the default is 68 for IPv4 and 96 for IPv6, and <code>-s 0</code> takes the whole packet), and <code>-c</code> stops after a count or it runs until you press ctrl-C. Sniffing needs <code>sudo</code>.</p>
+                    <p>Reading the output is a skill of its own: timestamp, IP, source address and port, arrow, destination address and port, then the layer 4 protocol and length, and for TCP the flags, sequence and acknowledgement numbers and window. Timestamps are UTC, because SO sets the platform clock to UTC.</p>
+                    <div class="bs-points">
+                        <div class="bs-point"><span class="bs-point-label">Write and read</span><p><code>-w demo1.pcap</code> saves while capturing; <code>tcpdump -n -r demo1.pcap</code> reads it back. No sudo needed to read a file.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">BPF filters</span><p>Berkeley Packet Filter syntax goes at the end of the command: <code>icmp</code>, <code>tcp</code>, <code>udp</code>, <code>port 53</code>, <code>port 53 and tcp</code>, <code>host 192.168.2.127</code>, <code>src host</code>, <code>dst host</code>, <code>dst net 192.168.2.0</code>.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Protocol primitives</span><p>You can match a field, for example <code>'icmp[icmptype] = icmp-echoreply' and dst host 192.168.2.127</code>. The full list is in <code>man pcap-filter</code>.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">More detail</span><p><code>-tttt</code> for full timestamps, <code>-e</code> for layer 2 headers, <code>-XX</code> for hex and ASCII of the whole packet.</p></div>
+                    </div>
+                    <p>The move I use most from this chapter: search <em>every</em> saved trace for one host with a shell loop, <code>for i in `find /nsm/sensor_data/sademo-eth1/dailylogs/ -type f`; do tcpdump -n -c 1 -r $i host 8.8.8.8 and tcp; done</code>. It prints the file it is reading and stops at the first match in each, which is enough to know which day's capture holds the conversation.</p>
+
+                    <h3>Dumpcap and Tshark: capture low, analyse high</h3>
+                    <p>Tshark is Wireshark on the command line, and it is better than Tcpdump at decoding a specific protocol, because it understands hundreds of them and lets you address individual fields. The catch is a security one: Wireshark's protocol dissectors have had vulnerabilities, and a crafted packet that exploits one while the tool runs as root hands the sensor to the intruder. So the Wireshark team's advice, which the book repeats, is to capture with <strong>Dumpcap</strong> and analyse the saved file with Tshark or Wireshark.</p>
+                    <p>To capture without <code>sudo</code> every time: <code>sudo dpkg-reconfigure wireshark-common</code> and answer yes to letting non-superusers capture, which creates a <code>wireshark</code> group; then <code>sudo usermod -a -G wireshark sademo</code>, and log out and back in or the group is not active. Dumpcap uses BPF too: <code>dumpcap -i eth1 -c 2 -w /tmp/tshark-icmp.pcap -f "icmp and host 192.168.2.108"</code>. It has a default maximum snaplen, so no <code>-s</code>. Write to <code>/tmp</code> when using sudo, because root cannot write into your home directory.</p>
+                    <p>Then <code>tshark -r tshark-icmp.pcap</code>. By default the time column is seconds since the first packet; <code>-t ad</code> gives absolute date and time. <code>-V</code> prints a full protocol decode and <code>-x</code> adds hex and ASCII. Display filters are the real power, and they are a different language from BPF: BPF decides what gets captured, display filters decide what gets shown. Examples from the book: <code>-R "icmp.type == 0"</code>, <code>-R 'smtp.req.command'</code>, <code>-R 'http.user_agent contains "curl" and http.request.method == GET'</code>, and a range test <code>-R 'ip.dst &gt;= 192.168.2.100 and ip.dst &lt;= 192.168.2.110 and not tcp and not udp'</code>.</p>
+
+                    <h3>Argus and the Ra client: session data you can mine</h3>
+                    <p>The Argus server runs by default and writes one binary file per day into <code>/nsm/sensor_data/&lt;sensorname&gt;/argus/YYYY-MM-DD.log</code>. Check it with <code>sudo nsm_sensor_ps-status --only-argus</code>; stop and start it with <code>nsm_sensor_ps-stop/start --only-argus</code>, which appends to the same file rather than destroying it. The binary format is what makes session data cheap: on the book's sensor, 48 days of pcap took 83 GB and 48 days of Argus took 1.8 GB, about one forty-sixth.</p>
+                    <figure class="bs-fig">
+                        <svg viewBox="0 0 720 200" role="img" aria-label="48 days of data: full content 83GB against session data 1.8GB">
+                            <rect x="40" y="40" width="620" height="34" rx="4" fill="#39d0d8" fill-opacity="0.22" stroke="#2b3542"/>
+                            <text x="52" y="63" class="lbl">full content (pcap), 48 days</text>
+                            <text x="600" y="63" text-anchor="end" class="lbl-strong">83 GB</text>
+                            <rect x="40" y="96" width="14" height="34" rx="3" fill="#f0c419" fill-opacity="0.5" stroke="#2b3542"/>
+                            <text x="70" y="119" class="lbl">session data (Argus), same 48 days</text>
+                            <text x="600" y="119" text-anchor="end" class="lbl-strong">1.8 GB</text>
+                            <text x="40" y="168" class="lbl-sm">If you only need who talked to whom, session data answers it for a fraction of the disk.</text>
+                        </svg>
+                        <figcaption>The ratio is the argument for keeping session data long and full content short. On a different network the ratio changes; the direction does not.</figcaption>
+                    </figure>
+                    <p>The client is <code>ra</code>. <code>ra -n -r 2014-02-10.log - tcp and dst port 21 -s stime saddr sport daddr dport sbytes dbytes</code> lists FTP sessions with the fields you chose, where <code>-s</code> names the output columns. <code>sbytes</code> and <code>dbytes</code> count transaction bytes including headers; use <code>sappbytes</code> and <code>dappbytes</code> for application bytes. A long-lived connection shows up as several records, one per update; <code>racluster</code> collapses them and the byte counts still add up.</p>
+                    <p>His actual method is subtraction. Instead of hunting for something specific, exclude what you know is boring and read what is left: <code>racluster -F /tmp/ra.conf -n -r day1.log day2.log day3.log - udp and not \(port 53 or port 123 or host 192.168.2.120\) -m saddr daddr -s stime:20 saddr sport daddr dport sbytes dbytes</code>. <code>-m saddr daddr</code> groups by address pair, and a small <code>ra.conf</code> with <code>RA_TIME_FORMAT="%Y-%m-%d %T"</code> makes the timestamps readable. A destination port of 0 in the output means several ports were aggregated into one record.</p>
+                    <p>Then you interpret: who owns the net block, and what uses that port. Robtex for the owner (Apple owns 17.0.0.0/8, Microsoft 157.56.0.0/14, Amazon 23.20.0.0/14, Verizon 96.224.0.0/11), the SANS ISC port report for the service (3544 UDP is Apple push, 16386 UDP is FaceTime, 33434 is traceroute). In his example that turns an odd-looking list into Apple notifications and traceroute, and he is careful to say that confirming it would still need full content or logs from elsewhere.</p>
+                    <div class="bs-note"><span class="bs-note-label">The line I keep</span>Session data tells you where to look. It almost never tells you what happened, and that is fine, because it costs a fraction of the space.</div>
+                    <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 6 (pages 113 to 133)</p>
+                </section>
                 <section class="bs-sec" id="c7">
-                    <span class="bs-sec-num">Chapter 7 · page 135</span>
+                    <span class="bs-sec-num">Chapter 7 &middot; page 135</span>
                     <h2>Graphical packet analysis tools</h2>
-                    <p><em>Summary in progress.</em> This chapter is next in the queue and will be added in a later update to this page.</p>
+                    <p>Three GUI tools, three different jobs: Wireshark for understanding a protocol, Xplico and NetworkMiner for pulling content out of a capture fast. All three ship with SO and all three are on demand.</p>
+
+                    <h3>Wireshark</h3>
+                    <p>The advice that saves the most time: do not open a huge trace and start scrolling. Find the traffic of interest through session or alert data first, then open only that. Wireshark also opens from Sguil, which is how it gets used in practice.</p>
+                    <p>Two setup details worth doing once. Uncheck MAC and transport name resolution when opening a file, so you see numbers instead of names. Then fix the columns: absolute date and time, unresolved source and destination addresses, plus source and destination ports, and drop the length column. You can do it in the GUI (Edit &rarr; Preferences &rarr; Columns) or by editing <code>~/.wireshark/preferences</code>, where <code>column.format</code> maps a title to a format code: <code>%Yt</code> for absolute time, <code>%us</code> and <code>%ud</code> for unresolved addresses, <code>%uS</code> and <code>%uD</code> for ports.</p>
+                    <div class="bs-points">
+                        <div class="bs-point"><span class="bs-point-label">Omit to find</span><p>Build the filter up by subtraction: <code>not http and not ntp and not dns and not tcp.port==443 and not tcp.port==80 and not icmp and not tcp.port==5223 and not arp</code>. What survives is worth a look.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Follow the stream</span><p>Right-click a packet, Follow TCP Stream. Wireshark reassembles the conversation and shows it as text, decompressing gzip on the way.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Decode As</span><p>Traffic on a nonstandard port can be told to decode as HTTP, and the protocol column changes with it. That is how the book turns port 10002 into a readable GET and 200 OK.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Export objects</span><p>File &rarr; Export Objects &rarr; HTTP lists every object in the trace and saves the one you want. The 1x1 gif he pulls out turns out to be a tracking pixel from an ad network.</p></div>
+                    </div>
+
+                    <h3>Xplico</h3>
+                    <p>Xplico is a network forensic analysis tool: it parses protocols and carves out content. Its home is a saved capture, not a live interface, and the authors say live capture is for demonstrations. It runs as a web application on port 9876, reachable only from the platform by default, so you either tunnel to it as in Chapter 5 or open the port. If the page complains, <code>sudo service xplico start</code>; log in with <code>xplico</code> / <code>xplico</code>.</p>
+                    <p>Its model is cases and sessions. Create a case, leave the acquisition method on uploading pcaps, create a session inside it, upload the file, wait for decoding to finish. The book uses the 55 MB <em>nitroba.pcap</em> from the Digital Corpora project, a harassment scenario, which is a nice reminder that these tools were built for investigations.</p>
+                    <p>What you do afterwards is browse extracted content rather than packets. He checks whether video was transferred, finds one, and opens a reconstruction of the video as it was downloaded, not streamed. He browses thumbnails of images and finds someone shopping for a backpack on eBay. Under Graphs &rarr; DNS, a host popularity chart ranks the domains by how often they were queried.</p>
+
+                    <h3>NetworkMiner</h3>
+                    <p>NetworkMiner is a Windows application that SO runs under Mono. The free version is the core; the commercial one adds things like remote capture over IP and protocol identification independent of port. Expect it to be slow under Mono: the book warns the nitroba trace can take an hour or two and keep the platform busy, and suggests Windows or smaller files.</p>
+                    <p>Where it earns its place is the Hosts tab. For one address it shows the MAC vendor (a TRENDnet device), the UPnP queries that suggest an audiovisual device, the browser user-agent strings, how many sessions it opened, and even screen resolutions harvested from Google Analytics. The Messages tab reassembles email, and that is where the harassment case becomes obvious: a message from an address at nitroba.org to a Yahoo account.</p>
+                    <figure class="bs-fig">
+                        <svg viewBox="0 0 720 190" role="img" aria-label="Three tools: Wireshark for protocol depth, Xplico and NetworkMiner for content extraction">
+                            <rect x="30" y="40" width="200" height="100" rx="8" fill="#121a24" stroke="#39d0d8" stroke-opacity="0.6"/>
+                            <text x="130" y="72" text-anchor="middle" class="lbl-strong">WIRESHARK</text>
+                            <text x="130" y="94" text-anchor="middle" class="lbl-sm">protocol depth, streams,</text>
+                            <text x="130" y="112" text-anchor="middle" class="lbl-sm">decode as, export objects</text>
+                            <rect x="260" y="40" width="200" height="100" rx="8" fill="#121a24" stroke="#58a6ff" stroke-opacity="0.6"/>
+                            <text x="360" y="72" text-anchor="middle" class="lbl-strong">XPLICO</text>
+                            <text x="360" y="94" text-anchor="middle" class="lbl-sm">cases and sessions,</text>
+                            <text x="360" y="112" text-anchor="middle" class="lbl-sm">web UI, reconstructed media</text>
+                            <rect x="490" y="40" width="200" height="100" rx="8" fill="#121a24" stroke="#f0c419" stroke-opacity="0.6"/>
+                            <text x="590" y="72" text-anchor="middle" class="lbl-strong">NETWORKMINER</text>
+                            <text x="590" y="94" text-anchor="middle" class="lbl-sm">host metadata, messages,</text>
+                            <text x="590" y="112" text-anchor="middle" class="lbl-sm">images, in one list</text>
+                            <text x="30" y="172" class="lbl-sm">one question each: what is this packet, what content came out, what hosts were here</text>
+                        </svg>
+                        <figcaption>None of the three is a console. They answer questions about a capture you already decided to look at.</figcaption>
+                    </figure>
+                    <div class="bs-note"><span class="bs-note-label">The line I keep</span>Pick the tool from the question: a protocol you do not understand is Wireshark, content exchanged between machines is Xplico or NetworkMiner.</div>
+                    <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 7 (pages 135 to 157)</p>
                 </section>
 
                 <section class="bs-sec" id="c8">
@@ -1091,7 +1165,7 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
                     <span class="bs-sec-num">Sources</span>
                     <h2>Where this comes from</h2>
                     <ul class="bs-sources">
-                        <li id="src-1"><span class="bs-srcnum">[1]</span> Richard Bejtlich, <em>The Practice of Network Security Monitoring: Understanding Incident Detection and Response</em>, No Starch Press, 2013 (<a href="https://nostarch.com/nsm" target="_blank" rel="noopener">publisher page</a>) <span class="bs-kind">book</span><span class="bs-cited">cited in: <a href="#how">Intro</a>, <a href="#c1">Ch 1</a>, <a href="#c2">Ch 2</a>, <a href="#c3">Ch 3</a>, <a href="#c4">Ch 4</a>, <a href="#c5">Ch 5</a></span></li>
+                        <li id="src-1"><span class="bs-srcnum">[1]</span> Richard Bejtlich, <em>The Practice of Network Security Monitoring: Understanding Incident Detection and Response</em>, No Starch Press, 2013 (<a href="https://nostarch.com/nsm" target="_blank" rel="noopener">publisher page</a>) <span class="bs-kind">book</span><span class="bs-cited">cited in: <a href="#how">Intro</a>, <a href="#c1">Ch 1</a>, <a href="#c2">Ch 2</a>, <a href="#c3">Ch 3</a>, <a href="#c4">Ch 4</a>, <a href="#c5">Ch 5</a>, <a href="#c6">Ch 6</a>, <a href="#c7">Ch 7</a></span></li>
                     </ul>
                     <p class="bs-src">Written as a study summary in my own words, not as a replacement for the book. If a sentence here matters to a decision, read the chapter it came from. Page numbers are the book's own.</p>
                 </section>
