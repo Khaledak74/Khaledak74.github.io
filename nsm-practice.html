@@ -738,7 +738,7 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
             <div class="bs-chips">
                 <span class="bs-chip">13 chapters</span>
                 <span class="bs-chip">free tools: Security Onion, Bro, Snort, Suricata</span>
-                <span class="bs-chip">chapters 1 to 7 done, 8 to 13 next</span>
+                <span class="bs-chip">chapters 1 to 8 done, 9 to 13 next</span>
                 <span class="bs-chip"><a href="https://nostarch.com/nsm" target="_blank" rel="noopener">the book &nearr;</a></span>
             </div>
         </header>
@@ -1118,11 +1118,51 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
                     <div class="bs-note"><span class="bs-note-label">The line I keep</span>Pick the tool from the question: a protocol you do not understand is Wireshark, content exchanged between machines is Xplico or NetworkMiner.</div>
                     <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 7 (pages 135 to 157)</p>
                 </section>
-
                 <section class="bs-sec" id="c8">
-                    <span class="bs-sec-num">Chapter 8 · page 159</span>
+                    <span class="bs-sec-num">Chapter 8 &middot; page 159</span>
                     <h2>NSM consoles</h2>
-                    <p><em>Summary in progress.</em> This chapter is next in the queue and will be added in a later update to this page.</p>
+                    <p>The consoles are the part of SO built for NSM on purpose, by practitioners. Where the packet tools mostly produce or read data, these consume it, and they do three things the packet tools cannot: show several data types in one interface, let you <strong>pivot</strong> from one type to another, and record the analyst's decision. That last one is what turns monitoring into a workflow.</p>
+
+                    <h3>Sguil</h3>
+                    <p>Sguil is the reference console, written by Bamm Visscher, open source since 2003. It is a Tcl/Tk client and server, with agents on the sensors feeding a MySQL database. Two facts change how you use it. First, it is a <em>live</em> tool: you cannot open a saved trace with it, only watch what the sensors collect. Second, even if you never open the client, its agents are collecting the data the rest of SO depends on, and other applications authenticate against its database.</p>
+                    <p>Its six functions, in the book's order: aggregate similar alerts (the CNT column collapses repeats so you review unique events), show metadata (source and destination address and name, WHOIS, the rule that fired and the packet that triggered it), query alert data, query session data, pivot to full content, and classify events so they can be escalated.</p>
+                    <div class="bs-points">
+                        <div class="bs-point"><span class="bs-point-label">Alert data is "event" data</span><p>The table is called event. It holds Snort or Suricata alerts (messages starting ET or GPL), OSSEC host alerts ([OSSEC]), PRADS profiling (PADS) and Bro's HTTP URLs (URL), which are hidden by default.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Session data is the sancp table</span><p>SANCP was replaced by PRADS in SO in late 2012, but the table kept its name. Session data is written whether or not anything alerted, which is exactly what separates NSM from alert-driven monitoring.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Pivot, do not re-search</span><p>Right-click a destination address, Advanced Query, Query Sancp Table, DstIP/1 Hour: Sguil fills in a 30-minute window either side of the event you are looking at.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Transcript</span><p>Right-click an alert ID and choose Transcript, Wireshark or NetworkMiner. Sguil pulls the pcap from the sensor and rebuilds the session as text.</p></div>
+                    </div>
+                    <p>An event query is just SQL through the Query Builder, for example <code>WHERE event.timestamp &gt; '2014-02-10 11:13:00' AND event.timestamp &lt; '2014-02-10 11:16:00' AND event.signature LIKE 'URL%'</code>. The session record it returns can show the TCP flags counted during the conversation, which is a cheap way to see whether a connection completed normally (ACK PSH SYN FIN) or was reset.</p>
+                    <p>One detail worth remembering when comparing tools: PRADS, Bro and NetworkMiner count bytes from the IP header, while Argus and Wireshark include the Ethernet header, so the same session shows fewer bytes in the first group. Neither is wrong; mixing them without knowing this makes you think data is missing.</p>
+                    <p>Classification is the workflow piece. Pick an event, press a function key, and it takes a category: F1 for unauthorized root or admin access, F8 for no consequence, and the event leaves the real-time display while staying in the database. Sguil users work to clear the screen, not to browse it.</p>
+                    <p>Transcripts are also an archive. Every time Sguil retrieves full content it keeps a copy under <code>/nsm/server_data/&lt;servername&gt;/archive/&lt;date&gt;/&lt;sensor&gt;/SourceIP:Port_DestIP:Port-proto.raw</code> on the server, and the client keeps one too. That matters because the housekeeping in Chapter 5 will eventually delete the original pcap; a transcript you asked for survives it.</p>
+
+                    <h3>Squert, Snorby, ELSA</h3>
+                    <p><strong>Squert</strong> is Paul Halliday's web interface onto the same Sguil database, and its contribution is visualisation: alerts grouped by minute and hour so you can see spikes, with supporting detail on each event. It is a lens on Sguil's data rather than a new data source.</p>
+                    <p><strong>Snorby</strong> is the other web console, on port 444, with a dashboard you can click through by severity. It classifies with function keys like Sguil, and it builds transcripts through CapMe: Packet Capture Options, Custom, Fetch Packet, authenticate, and the pcap comes back rendered in the browser.</p>
+                    <p><strong>ELSA</strong> is the odd one out and the one I would miss most. It is a log search engine: Syslog-ng collects, MySQL stores, Sphinx indexes, and you search billions of lines from a browser on port 3154 over HTTPS, logging in with the Sguil credentials. It is closely tied to Bro, so it is how you actually read Bro's logs.</p>
+                    <figure class="bs-fig">
+                        <svg viewBox="0 0 720 230" role="img" aria-label="ELSA: search, then group by program, then drill into one source">
+                            <rect x="30" y="26" width="200" height="46" rx="6" fill="#121a24" stroke="#39d0d8" stroke-opacity="0.6"/>
+                            <text x="130" y="55" text-anchor="middle" class="lbl">query: 192.168.2.127</text>
+                            <rect x="270" y="26" width="180" height="46" rx="6" fill="#121a24" stroke="#58a6ff" stroke-opacity="0.6"/>
+                            <text x="360" y="55" text-anchor="middle" class="lbl">group by program</text>
+                            <rect x="490" y="26" width="200" height="46" rx="6" fill="#121a24" stroke="#f0c419" stroke-opacity="0.6"/>
+                            <text x="590" y="55" text-anchor="middle" class="lbl">click a count, drill in</text>
+                            <path d="M232 49 L268 49 M452 49 L488 49" stroke="#2b3542" stroke-width="1.5" fill="none"/>
+                            <rect x="30" y="100" width="660" height="100" rx="8" fill="#0f1620" stroke="#2b3542"/>
+                            <text x="46" y="126" class="lbl-sm">bro_conn   16261</text>
+                            <text x="46" y="148" class="lbl-sm">bro_http   ...</text>
+                            <text x="46" y="170" class="lbl-sm">snort      alerts for that host</text>
+                            <text x="380" y="126" class="lbl-sm">bro_dns    ...</text>
+                            <text x="380" y="148" class="lbl-sm">bro_smtp   2</text>
+                            <text x="380" y="170" class="lbl lbl-cyan">one host, every data type, one query</text>
+                        </svg>
+                        <figcaption>ELSA's field summary is the pivot: one search for a host, then split by which tool produced the record, then drill into the part that matters.</figcaption>
+                    </figure>
+                    <p>The query syntax is worth learning: <code>+method:POST -country_code:US</code> finds HTTP POSTs to servers outside the United States, and grouping the results by <code>user_agent</code> produces a fingerprint of every device and app on the segment, down to which games were played. He adds the warning that matters: fake user agents exist, so treat it as a lead, not an identification. A <code>getPcap</code> plugin takes you to CapMe for the transcript.</p>
+                    <div class="bs-note"><span class="bs-note-label">The line I keep</span>With NSM the alert is the beginning of the analysis, not the end. If your model is alerts triggering a capture, you are not doing NSM yet.</div>
+                    <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 8 (pages 159 to 182)</p>
                 </section>
 
                 <section class="bs-sec" id="c9">
@@ -1165,7 +1205,7 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
                     <span class="bs-sec-num">Sources</span>
                     <h2>Where this comes from</h2>
                     <ul class="bs-sources">
-                        <li id="src-1"><span class="bs-srcnum">[1]</span> Richard Bejtlich, <em>The Practice of Network Security Monitoring: Understanding Incident Detection and Response</em>, No Starch Press, 2013 (<a href="https://nostarch.com/nsm" target="_blank" rel="noopener">publisher page</a>) <span class="bs-kind">book</span><span class="bs-cited">cited in: <a href="#how">Intro</a>, <a href="#c1">Ch 1</a>, <a href="#c2">Ch 2</a>, <a href="#c3">Ch 3</a>, <a href="#c4">Ch 4</a>, <a href="#c5">Ch 5</a>, <a href="#c6">Ch 6</a>, <a href="#c7">Ch 7</a></span></li>
+                        <li id="src-1"><span class="bs-srcnum">[1]</span> Richard Bejtlich, <em>The Practice of Network Security Monitoring: Understanding Incident Detection and Response</em>, No Starch Press, 2013 (<a href="https://nostarch.com/nsm" target="_blank" rel="noopener">publisher page</a>) <span class="bs-kind">book</span><span class="bs-cited">cited in: <a href="#how">Intro</a>, <a href="#c1">Ch 1</a>, <a href="#c2">Ch 2</a>, <a href="#c3">Ch 3</a>, <a href="#c4">Ch 4</a>, <a href="#c5">Ch 5</a>, <a href="#c6">Ch 6</a>, <a href="#c7">Ch 7</a>, <a href="#c8">Ch 8</a></span></li>
                     </ul>
                     <p class="bs-src">Written as a study summary in my own words, not as a replacement for the book. If a sentence here matters to a decision, read the chapter it came from. Page numbers are the book's own.</p>
                 </section>
