@@ -73,6 +73,28 @@
         { t: 'insider threat', n: 'Risk from people who already have legitimate access, such as an employee misusing it on purpose or by mistake.' }
     ];
 
+
+    // Author cards. Facts come from the book's own "About the Authors" page (2022)
+    // and the public profiles listed in src. Nothing else is added.
+    var BOOK = { l: 'Book: About the Authors (MITRE, 2022)', u: 'https://www.mitre.org/sites/default/files/2022-04/11-strategies-of-a-world-class-cybersecurity-operations-center.pdf' };
+    var AUTHORS = [
+        { t: 'Kathryn Knerler', i: 'KK',
+          role: 'Cybersecurity architect, MITRE Labs (as of the 2022 book)',
+          bio: 'Decades in cybersecurity: cyber analysis, incident response and network security architecture. Specialises in cyber threat intelligence and in advising executives on threat defence strategy. Before MITRE she went from incident responder to Program Director of the Computer Incident Advisory Capability (CIAC) at Lawrence Livermore National Laboratory. Holds a B.S. in Electrical Engineering, an M.S. in Cybersecurity and an MBA.',
+          later: 'Later served as the Intelligence Community Chief Information Security Officer at ODNI (per a Potomac Officers Club speaker bio).',
+          src: [BOOK, { l: 'Potomac Officers Club bio', u: 'https://www.potomacofficersclub.com/speakers/kathryn-knerler/' }] },
+        { t: 'Ingrid Parker', i: 'IP',
+          role: 'Chief Engineer, Homeland Security Enterprise Division, MITRE (as of the 2022 book)',
+          bio: 'Roles from hands-on analysis up to working with the CISOs of large federal agencies. Before MITRE she was a malware, forensic and cyber threat intelligence analyst at Northrop Grumman, and served in the U.S. Army as a systems administrator and network engineer. Holds a B.F.A. in Graphic Design and an M.A. in Information Management.',
+          later: 'Her SANS profile lists her at Red Canary, working in threat intelligence and hunting.',
+          src: [BOOK, { l: 'SANS profile', u: 'https://www.sans.org/profiles/ingrid-parker' }] },
+        { t: 'Carson Zimmerman', i: 'CZ',
+          role: 'Leads an investigations team at Microsoft (as of the 2022 book)',
+          bio: 'Nearly 20 years in cybersecurity as of 2022. At Microsoft he led a team defending the M365 platform. Before that he was at MITRE, specialising in SOC architecture, consulting and engineering, starting as a tier 1 SOC analyst. Author of the first edition, Ten Strategies of a World-Class Cybersecurity Operations Center. Holds a B.S. in Computer Engineering and an M.S. in Information Systems.',
+          later: 'His SANS profile lists him as Chief Architect of Microsoft\'s Security Operations Center.',
+          src: [BOOK, { l: 'SANS profile', u: 'https://www.sans.org/profiles/carson-zimmerman' }] }
+    ];
+
     var article = document.querySelector('.bs-article');
     if (!article || !document.createTreeWalker) return;
 
@@ -121,6 +143,26 @@
         });
     });
 
+
+    var byline = document.querySelector('.bs-byline');
+    if (byline) {
+        AUTHORS.forEach(function (a) {
+            var w = document.createTreeWalker(byline, NodeFilter.SHOW_TEXT, null), node;
+            while ((node = w.nextNode())) {
+                var idx = node.nodeValue.indexOf(a.t);
+                if (idx < 0) continue;
+                var mid = node.splitText(idx); mid.splitText(a.t.length);
+                var mk = document.createElement('mark');
+                mk.className = 'bn bn-author'; mk.tabIndex = 0;
+                var id = 'bn' + (++idc);
+                mk.setAttribute('data-bn', id);
+                mid.parentNode.replaceChild(mk, mid); mk.appendChild(mid);
+                data[id] = a;
+                break;
+            }
+        });
+    }
+
     // --- card ---
     var card = document.createElement('div');
     card.id = 'bn-card';
@@ -135,13 +177,13 @@
         var vw = document.documentElement.clientWidth;
         var gutter = vw - ar.right;
         card.classList.remove('is-margin');
-        if (gutter >= 300) {
+        if (gutter >= 300 && !mk.classList.contains('bn-author')) {
             card.classList.add('is-margin');
             card.style.width = Math.min(300, gutter - 40) + 'px';
             card.style.left = (ar.right + 28 + sx) + 'px';
             card.style.top = (r.top + sy - 8) + 'px';
         } else {
-            var w = Math.min(290, vw - 24);
+            var w = Math.min(mk.classList.contains('bn-author') ? 360 : 290, vw - 24);
             card.style.width = w + 'px';
             var left = Math.max(12, Math.min(r.left, vw - w - 12));
             card.style.left = (left + sx) + 'px';
@@ -157,6 +199,31 @@
         if (current && current !== mk) current.classList.remove('is-open');
         var note = data[mk.getAttribute('data-bn')];
         card.innerHTML = '';
+        card.classList.toggle('is-author', !!note.bio);
+        if (note.bio) {
+            var top = document.createElement('div'); top.className = 'bn-person';
+            var av = document.createElement('div'); av.className = 'bn-avatar'; av.setAttribute('aria-hidden', 'true'); av.textContent = note.i;
+            var who = document.createElement('div');
+            var nm = document.createElement('div'); nm.className = 'bn-name'; nm.textContent = note.t;
+            var rl = document.createElement('div'); rl.className = 'bn-role'; rl.textContent = note.role;
+            who.appendChild(nm); who.appendChild(rl); top.appendChild(av); top.appendChild(who);
+            var bd = document.createElement('div'); bd.className = 'bn-body'; bd.textContent = note.bio;
+            card.appendChild(top); card.appendChild(bd);
+            if (note.later) { var lt = document.createElement('div'); lt.className = 'bn-later'; lt.textContent = note.later; card.appendChild(lt); }
+            var sc = document.createElement('div'); sc.className = 'bn-src'; sc.appendChild(document.createTextNode('Sources: '));
+            note.src.forEach(function (x, k) {
+                if (k) sc.appendChild(document.createTextNode(' \u00b7 '));
+                var a = document.createElement('a'); a.href = x.u; a.target = '_blank'; a.rel = 'noopener'; a.textContent = x.l; sc.appendChild(a);
+            });
+            card.appendChild(sc);
+            card.id = 'bn-card';
+            mk.setAttribute('aria-describedby', 'bn-card');
+            mk.classList.add('is-open');
+            current = mk;
+            place(mk);
+            card.classList.add('is-visible');
+            return;
+        }
         var head = document.createElement('div'); head.className = 'bn-head';
         head.appendChild(document.createTextNode('Note \u00b7 '));
         var t = document.createElement('span'); t.className = 'bn-term'; t.textContent = mk.textContent; head.appendChild(t);
@@ -177,24 +244,24 @@
         }, now ? 0 : 140);
     }
 
-    article.addEventListener('mouseover', function (e) {
+    document.addEventListener('mouseover', function (e) {
         var mk = e.target.closest && e.target.closest('mark.bn');
         if (mk) show(mk);
     });
-    article.addEventListener('mouseout', function (e) {
+    document.addEventListener('mouseout', function (e) {
         var mk = e.target.closest && e.target.closest('mark.bn');
         if (mk) hide();
     });
     card.addEventListener('mouseenter', function () { clearTimeout(hideTimer); });
     card.addEventListener('mouseleave', function () { hide(); });
-    article.addEventListener('focusin', function (e) {
+    document.addEventListener('focusin', function (e) {
         var mk = e.target.closest && e.target.closest('mark.bn');
         if (mk) show(mk);
     });
-    article.addEventListener('focusout', function (e) {
+    document.addEventListener('focusout', function (e) {
         if (e.target.closest && e.target.closest('mark.bn')) hide();
     });
-    article.addEventListener('click', function (e) {
+    document.addEventListener('click', function (e) {
         var mk = e.target.closest && e.target.closest('mark.bn');
         if (!mk) return;
         if (current === mk && card.classList.contains('is-visible') && window.matchMedia('(hover: none)').matches) hide(true);

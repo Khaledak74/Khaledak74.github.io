@@ -88,3 +88,19 @@ html[data-theme="light"] #bn-card .bn-head { color: #6b46c1; }
 @media (prefers-reduced-motion: reduce) {
     mark.bn, #bn-card, #bn-card.is-visible { transition: none; transform: none; }
 }
+
+mark.bn-author { background: rgba(167, 139, 250, 0.1); font-weight: 600; color: var(--text-primary); }
+#bn-card.is-author { width: 360px; }
+#bn-card .bn-person { display: flex; align-items: center; gap: 0.7rem; margin-bottom: 0.55rem; }
+#bn-card .bn-avatar {
+    flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono); font-weight: 700; font-size: 0.95rem; letter-spacing: 0.04em;
+    color: #ddd6fe; background: linear-gradient(135deg, #5b3fb5, #3b2a7a);
+}
+html[data-theme="light"] #bn-card .bn-avatar { color: #fff; background: linear-gradient(135deg, #7c5ad1, #5b3fb5); }
+#bn-card .bn-name { color: var(--text-primary); font-weight: 600; font-size: 0.95rem; }
+#bn-card .bn-role { font-size: 0.74rem; color: var(--text-muted); line-height: 1.35; }
+#bn-card .bn-later { margin-top: 0.5rem; font-size: 0.78rem; color: var(--text-secondary); }
+#bn-card .bn-src { margin-top: 0.55rem; padding-top: 0.45rem; border-top: 1px dashed var(--border-color); font-size: 0.7rem; color: var(--text-muted); }
+#bn-card .bn-src a { color: var(--accent-cyan); text-decoration: underline; }
