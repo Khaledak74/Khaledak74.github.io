@@ -267,6 +267,11 @@
     color: var(--accent-cyan);
 }
 
+
+/* --- Long code strings must wrap on phones --- */
+.bs-sec p, .bs-sec li, .bs-point p, .bs-sec h2, .bs-sec h3, .bs-fig figcaption { overflow-wrap: anywhere; }
+.bs-sec code { overflow-wrap: anywhere; word-break: break-word; }
+
 /* --- Figures --- */
 .bs-fig {
     margin: 1.5rem 0;
