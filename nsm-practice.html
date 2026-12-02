@@ -738,7 +738,7 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
             <div class="bs-chips">
                 <span class="bs-chip">13 chapters</span>
                 <span class="bs-chip">free tools: Security Onion, Bro, Snort, Suricata</span>
-                <span class="bs-chip">summary in progress: chapters 1 and 2 done</span>
+                <span class="bs-chip">chapters 1 to 5 done, 6 to 13 next</span>
                 <span class="bs-chip"><a href="https://nostarch.com/nsm" target="_blank" rel="noopener">the book &nearr;</a></span>
             </div>
         </header>
@@ -901,23 +901,136 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
                     <p>The chapter ends with ten rules to protect the sensor and its data. In short: (1) limit shell access, analysts use tools instead of logging in; (2) no shared or root logins, use keys or two-factor; (3) administer over a secure channel such as OpenSSH; (4) do not manage sensor accounts with the system that manages normal IT assets; (5) equip production sensors with remote-access cards; (6) assume the sensor defends itself, so limit exposed services and keep them updated; (7) export logs to another platform so its status can be watched; (8) put the management interface on a private management-only network where possible; (9) use full disk encryption where possible; (10) have a plan to keep the software up to date. Treat the sensor like an appliance but keep it a defensible platform, and monitor it as you would any server.</p>
                     <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 2 (pages 33 to 52)</p>
                 </section>
-
                 <section class="bs-sec" id="c3">
-                    <span class="bs-sec-num">Chapter 3 · page 55</span>
+                    <span class="bs-sec-num">Chapter 3 &middot; page 55</span>
                     <h2>Stand-alone NSM deployment and installation</h2>
-                    <p><em>Summary in progress.</em> This chapter is next in the queue and will be added in a later update to this page.</p>
-                </section>
+                    <p>This is where the book turns into a build. Security Onion (SO), Doug Burks's free suite, is the vehicle: it packages the sensors, the database and the consoles so a single install gives you a working NSM platform. Bejtlich says he uses SO himself rather than assembling his own stack.</p>
 
+                    <h3>Two deployment modes</h3>
+                    <p><strong>Stand-alone</strong> is one box that collects, stores and presents everything. <strong>Server plus sensors</strong> splits the work: sensors collect, a central server aggregates and presents. The advice for a beginner is to start stand-alone, learn the data types on one system, then move up. Stand-alone suits a team with simple needs, for example one segment, or several segments close enough to cable to one platform: the book's example has listening NICs on G, B and H and a separate management NIC on the internal switch.</p>
+                    <p>Server plus sensors is the choice for any team with several networks, especially geographically separate ones. Running a separate stand-alone box at each site would leave the analyst without one unified view; a central server gives it back. Sensors can live anywhere as long as they can reach the server, over a VPN or over public management addresses.</p>
+                    <figure class="bs-fig">
+                        <svg viewBox="0 0 720 250" role="img" aria-label="Stand-alone: one box does everything. Server plus sensors: sensors report to a central server">
+                            <text x="30" y="26" class="lbl-strong">STAND-ALONE</text>
+                            <rect x="30" y="40" width="300" height="80" rx="8" fill="#121a24" stroke="#39d0d8" stroke-opacity="0.6"/>
+                            <text x="180" y="72" text-anchor="middle" class="lbl-strong">ONE PLATFORM</text>
+                            <text x="180" y="94" text-anchor="middle" class="lbl-sm">collect + store + present</text>
+                            <text x="30" y="146" class="lbl-sm">analyst connects to it directly</text>
+                            <text x="390" y="26" class="lbl-strong">SERVER PLUS SENSORS</text>
+                            <rect x="390" y="40" width="150" height="50" rx="8" fill="#121a24" stroke="#58a6ff" stroke-opacity="0.6"/>
+                            <text x="465" y="70" text-anchor="middle" class="lbl-sm">SERVER</text>
+                            <rect x="580" y="40" width="110" height="50" rx="8" fill="#121a24" stroke="#2b3542"/>
+                            <text x="635" y="70" text-anchor="middle" class="lbl-sm">CLIENT</text>
+                            <rect x="390" y="120" width="90" height="44" rx="6" fill="#121a24" stroke="#f0c419" stroke-opacity="0.6"/><text x="435" y="147" text-anchor="middle" class="lbl-sm">SENSOR G</text>
+                            <rect x="490" y="120" width="90" height="44" rx="6" fill="#121a24" stroke="#f0c419" stroke-opacity="0.6"/><text x="535" y="147" text-anchor="middle" class="lbl-sm">SENSOR B</text>
+                            <rect x="590" y="120" width="90" height="44" rx="6" fill="#121a24" stroke="#f0c419" stroke-opacity="0.6"/><text x="635" y="147" text-anchor="middle" class="lbl-sm">SENSOR H</text>
+                            <path d="M435 118 L455 94 M535 118 L520 94 M635 118 L560 94" stroke="#2b3542" stroke-width="1.5" fill="none"/>
+                            <path d="M542 65 L578 65" stroke="#2b3542" stroke-width="1.5" fill="none"/>
+                            <text x="390" y="196" class="lbl-sm">sensors can sit anywhere they can reach the server</text>
+                        </svg>
+                        <figcaption>One box, or one brain and several eyes. The split matters when the networks you watch are not all in one place.</figcaption>
+                    </figure>
+
+                    <h3>Getting the code onto hardware</h3>
+                    <p>Two routes, both in the book. The easy one is the SO <strong>.iso</strong>, burned to a DVD or flashed to a USB stick of 2 GB or more (the book points at the Universal USB Installer). The other uses the SO <strong>PPAs</strong>, which install the SO packages on Ubuntu and its derivatives such as Xubuntu. The .iso at the time was built on 64-bit Xubuntu 12.04 LTS (Precise Pangolin), supported until April 2017.</p>
+                    <p>Hardware for the exercise: at least two NICs, one for management and one for capture, at least 4 GB of RAM and at least a 40 GB disk. RAM matters most; under 4 GB a stand-alone install watching one interface gets slow. The book suggests trying it first in a virtual machine.</p>
+
+                    <h3>The install, step by step</h3>
+                    <p>Boot the media, take the live option, then start <em>Install SecurityOnion</em>. Confirm there is space and connectivity, and take the options to download updates and third-party software while installing. Accept that the disk will be erased, pick the disk, pick a location (SO will override the time zone to UTC anyway), pick a keyboard, then set a username, a computer name and a password.</p>
+                    <div class="bs-points">
+                        <div class="bs-point"><span class="bs-point-label">Do not log in automatically</span><p>It leaves the platform open to anyone who walks up to it after boot.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Skip home-folder encryption</span><p>The data that matters is in <code>/nsm</code> and <code>/var</code>, not in <code>/home</code>, so encrypting the home folder protects nothing useful.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Update before setup</span><p><code>sudo apt-get update &amp;&amp; sudo apt-get dist-upgrade</code>. SO recommends dist-upgrade because it also updates the kernel.</p></div>
+                    </div>
+                    <p>Then configure the interfaces. Choose the management NIC (traditionally the first, eth0) and the sniffing NIC (eth1). A static address is recommended in production, DHCP is fine for a test. SO disables NIC offload features at this step, because they confuse some NSM software. One SO system per monitored interface is the advice for beginners.</p>
+                    <p>The setup wizard is where the platform becomes an NSM system. Quick Setup asks which interface Snort should sniff, a Sguil username, an email address for Snorby, a password, and whether to enable ELSA, the log search engine. Yes to ELSA unless the hardware is very constrained. The wizard sets the time zone to UTC and installs everything; the log of the run is in <code>/var/log/nsm/sosetup.log</code>.</p>
+
+                    <h3>Proving it works</h3>
+                    <p>Two checks, both worth remembering because they are the same checks for every deployment. First, <code>sudo service nsm status</code> should show the whole stack alive: the Sguil server, OSSEC (host intrusion detection), Bro, and then per sensor interface the collectors: <code>netsniff-ng</code> for full packet data, <code>pcap_agent</code>, <code>snort_agent</code>, <code>snort-1</code> for alert data, <code>barnyard2</code> as the unified2 spooler, <code>prads</code> for sessions and assets, <code>sancp_agent</code>, <code>pads_agent</code>, <code>argus</code> and <code>http_agent</code>.</p>
+                    <p>Second, make something happen: <code>curl www.testmyids.com</code>, then open Snorby on port 444 and look for <em>ET Policy curl User-Agent</em> or <em>GPL ATTACK_RESPONSE id check</em>. The browser will complain about the self-signed certificate; that is expected. If either alert shows, the sensor saw traffic and Snort reported it.</p>
+                    <div class="bs-note"><span class="bs-note-label">The line I keep</span>A platform is not installed until you have seen it catch something you caused on purpose.</div>
+                    <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 3 (pages 55 to 74)</p>
+                </section>
                 <section class="bs-sec" id="c4">
-                    <span class="bs-sec-num">Chapter 4 · page 75</span>
+                    <span class="bs-sec-num">Chapter 4 &middot; page 75</span>
                     <h2>Distributed deployment</h2>
-                    <p><em>Summary in progress.</em> This chapter is next in the queue and will be added in a later update to this page.</p>
-                </section>
+                    <p>Same software, split roles. The server is the brain and the store: it runs a central MySQL database that every sensor writes session data into. The sensors keep pcap files locally until they are copied to the server. That split is the whole sizing story: the server needs disk and RAM for the database, the sensors need disk for captures.</p>
 
+                    <h3>What the server needs</h3>
+                    <p>Plenty of RAID disk for session and related data, at least 4 GB of RAM with headroom for MySQL, a multicore CPU and at least one management interface. No taps, no sniffing NICs: from the network's point of view it is an ordinary server that clients connect to. What drives the design is how many sensors and analysts will connect, and how much central data they need to reach.</p>
+
+                    <h3>Building the server from the .iso</h3>
+                    <p>Install as in Chapter 3, then set a static management address (the book uses the desktop's Network Connections dialog, IPv4 set to Manual), reboot, and run Setup with <em>Advanced Setup</em>. Choose <strong>Server</strong>, then choose the IDS engine your sensors will run, Snort or Suricata. For rules, choose <strong>Emerging Threats GPL</strong>, which is free. Enter the Sguil username, Snorby email and password, enable ELSA, and let it run. The console will be empty until a sensor reports in, which is the correct state.</p>
+
+                    <h3>Building the sensor from the .iso</h3>
+                    <p>Install the same way, then run Setup and configure interfaces: management NIC with a static address, sniffing NIC for collection. Run Setup again, skip network configuration, and choose <strong>Sensor</strong>. The wizard asks for the server's address, then for a username to reach it over OpenSSH. In production, make a separate server user for each sensor, so one compromised sensor does not hand over the rest. Pick the monitored interface, enable ELSA, and let it update the ELSA server so the server knows a new node is checking in.</p>
+                    <div class="bs-points">
+                        <div class="bs-point"><span class="bs-point-label">Trust the key on purpose</span><p>OpenSSH will ask whether to trust the server's ECDSA key. Compare the fingerprint against <code>ssh-keygen -lf /etc/ssh/ssh_host_ecdsa_key.pub</code> on the server before typing yes.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Check the tunnel</span><p><code>ps aux | grep autoss[h]</code> should show autossh running with local forwarding of 3306 (MySQL) and remote forwards for the Sguil ports.</p></div>
+                        <div class="bs-point"><span class="bs-point-label">Restart before panicking</span><p>If a component is down, <code>sudo service nsm restart</code> first, then the SO mailing list.</p></div>
+                    </div>
+                    <p>Verification is the Chapter 3 pair again: <code>sudo service nsm status</code> all OK, then trigger testmyids and look for the event in Snorby on the server. That last step is the one that proves the sensor-to-server path, not just the sensor.</p>
+
+                    <h3>The PPA route, for teams with their own Ubuntu</h3>
+                    <p>Some organisations do not want a distribution built by another team, so SO ships packages in PPAs: stable, test and development. Use stable in production. The book walks the whole build on Ubuntu Server 12.04 LTS: install, set a static address by editing <code>/etc/network/interfaces</code>, update, stop debconf prompting for a MySQL root password, install <code>python-software-properties</code>, add <code>ppa:securityonion/stable</code>, then <code>securityonion-server</code> plus <code>securityonion-elsa</code> and <code>securityonion-elsa-extras</code>. Configuration runs through <code>sudo sosetup</code> over <code>ssh -X</code>, because the wizard is a GUI and X forwarding puts it on your desktop. The sensor is the same story with <code>securityonion-sensor</code>.</p>
+                    <figure class="bs-fig">
+                        <svg viewBox="0 0 720 220" role="img" aria-label="Two installation routes: the SO iso, or Ubuntu plus SO PPAs, both ending in a configured server and sensor">
+                            <rect x="30" y="30" width="200" height="56" rx="8" fill="#121a24" stroke="#39d0d8" stroke-opacity="0.6"/>
+                            <text x="130" y="54" text-anchor="middle" class="lbl-strong">SO .iso</text>
+                            <text x="130" y="74" text-anchor="middle" class="lbl-sm">Xubuntu 12.04 base</text>
+                            <rect x="30" y="120" width="200" height="56" rx="8" fill="#121a24" stroke="#58a6ff" stroke-opacity="0.6"/>
+                            <text x="130" y="144" text-anchor="middle" class="lbl-strong">UBUNTU + PPA</text>
+                            <text x="130" y="164" text-anchor="middle" class="lbl-sm">your own base system</text>
+                            <rect x="330" y="75" width="170" height="56" rx="8" fill="#121a24" stroke="#2b3542"/>
+                            <text x="415" y="99" text-anchor="middle" class="lbl-strong">SETUP WIZARD</text>
+                            <text x="415" y="119" text-anchor="middle" class="lbl-sm">iso: GUI / ppa: sosetup</text>
+                            <rect x="560" y="75" width="130" height="56" rx="8" fill="#121a24" stroke="#f0c419" stroke-opacity="0.6"/>
+                            <text x="625" y="99" text-anchor="middle" class="lbl-strong">SERVER</text>
+                            <text x="625" y="119" text-anchor="middle" class="lbl-sm">+ SENSOR</text>
+                            <path d="M232 58 L328 92 M232 148 L328 114 M502 103 L558 103" stroke="#2b3542" stroke-width="1.5" fill="none"/>
+                        </svg>
+                        <figcaption>Two roads to the same platform. The .iso is the easy one; the PPA route exists for teams that insist on their own base image, and it costs you more Linux knowledge, X forwarding included.</figcaption>
+                    </figure>
+                    <div class="bs-note"><span class="bs-note-label">The line I keep</span>Distributed is not more advanced, it is more honest: one box hides the difference between collection and analysis until you have several networks.</div>
+                    <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 4 (pages 75 to 98)</p>
+                </section>
                 <section class="bs-sec" id="c5">
-                    <span class="bs-sec-num">Chapter 5 · page 99</span>
+                    <span class="bs-sec-num">Chapter 5 &middot; page 99</span>
                     <h2>SO platform housekeeping</h2>
-                    <p><em>Summary in progress.</em> This chapter is next in the queue and will be added in a later update to this page.</p>
+                    <p>Three chores that keep every SO box alive: updating, closing the network down, and managing disk. Unglamorous, and the chapter that stops a platform quietly rotting.</p>
+
+                    <h3>Updating</h3>
+                    <p>The GUI update manager works, and the SO project recommends the command line instead, because it gives more control and database updates such as MySQL's can be tricky. <code>sudo apt-get update</code>, then <code>sudo apt-get upgrade</code>, answer yes, reboot, and check the platform still works. Read the SO blog first: if the project has found a bad update, the warning is posted there.</p>
+
+                    <h3>Limiting access</h3>
+                    <p>SO ships with iptables enabled and a policy you can read with <code>sudo ufw status</code>. Out of the box it allows 22 (OpenSSH), 514 (syslog), 1514/udp (OSSEC), 443 (Apache), 444 (Snorby), 7734 and 7736 (Sguil client and agents) and 3154 (ELSA). Everything else is denied, which is why changing a service's port also means changing the firewall.</p>
+                    <p>The tighter pattern is to bind a service to localhost and reach it through an SSH tunnel instead of opening a port. Xplico is the example: it listens on 9876 and is not reachable remotely. From Windows, PuTTY with a dynamic SOCKS tunnel on a local port, then point Firefox at that SOCKS proxy. From Linux, <code>ssh -L 9876:localhost:9876 user@server</code>. Or simply <code>sudo ufw allow 9876/tcp</code> and accept the wider exposure; <code>ufw deny</code> takes it back.</p>
+                    <figure class="bs-fig">
+                        <svg viewBox="0 0 720 230" role="img" aria-label="Where SO keeps data: /nsm for logs and pcaps, /var/lib/mysql for databases, with retention controls">
+                            <rect x="30" y="30" width="300" height="150" rx="8" fill="#121a24" stroke="#39d0d8" stroke-opacity="0.6"/>
+                            <text x="46" y="56" class="lbl-strong">/nsm</text>
+                            <text x="46" y="82" class="lbl-sm">full content: sensor_data/&lt;sensor&gt;/dailylogs/</text>
+                            <text x="46" y="102" class="lbl-sm">pcap named snort.log.&lt;unix time&gt;</text>
+                            <text x="46" y="122" class="lbl-sm">Bro logs, Argus sessions, Snort unified2</text>
+                            <text x="46" y="150" class="lbl lbl-cyan">cleaned hourly at 90% full</text>
+                            <rect x="370" y="30" width="320" height="150" rx="8" fill="#121a24" stroke="#58a6ff" stroke-opacity="0.6"/>
+                            <text x="386" y="56" class="lbl-strong">/var/lib/mysql</text>
+                            <text x="386" y="82" class="lbl-sm">securityonion_db (Sguil): DAYSTOKEEP</text>
+                            <text x="386" y="102" class="lbl-sm">syslog_data (ELSA): log_size_limit</text>
+                            <text x="386" y="122" class="lbl-sm">snorby, syslog, elsa_web</text>
+                            <text x="386" y="150" class="lbl lbl-cyan">two different retention rules</text>
+                            <text x="30" y="208" class="lbl-sm">watch it with df -h and du -csh /nsm</text>
+                        </svg>
+                        <figcaption>Two directories, two sets of rules. Full content is disposable by percentage; the databases are trimmed by age and by size.</figcaption>
+                    </figure>
+
+                    <h3>Managing storage</h3>
+                    <p>Full content lives under <code>/nsm/sensor_data/&lt;sensorname-interface&gt;/dailylogs/YYYY-MM-DD/</code> in files named <code>snort.log.&lt;unix timestamp&gt;</code>. The name says Snort but the content is ordinary pcap. The timestamp is when the file was opened, not when it was last written, and <code>date --date='@1360494635'</code> translates it. In the book's example the file was opened at 11:10 and last written 21 minutes later.</p>
+                    <p>Cleanup is automatic: cron runs <code>/usr/sbin/nsm_sensor_clean</code> hourly, which calls <code>sensor_cleandisk()</code> in <code>/usr/lib/nsmnow/lib-nsm-sensor-utils</code>. At 90 percent used it deletes the oldest full content, old Bro logs, old Argus sessions and old Snort unified2 alerts. Change the 90 in that file if you need to.</p>
+                    <p>The databases have their own controls. Sguil's <code>securityonion_db</code> is trimmed by <code>sguil-db-purge</code> using <code>DAYSTOKEEP=365</code> in <code>/etc/nsm/securityonion.conf</code>. ELSA's <code>syslog_data</code> is capped by <code>log_size_limit</code> in <code>/etc/elsa_node.conf</code>, set in bytes, 200000000000 by default, roughly 187 GB. A SQL query against <code>information_schema</code> shows the size of each database; in the book's example the lot came to 5.5 GB.</p>
+                    <p>None of that makes the platform hands-off. <code>df -h</code> and <code>du -csh /nsm</code> are the two commands to run when you want to know whether the sensor will still be recording tomorrow.</p>
+                    <div class="bs-note"><span class="bs-note-label">The line I keep</span>Retention is a decision you make twice: once when you size the disk, and again when the cleaner starts deleting.</div>
+                    <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 5 (pages 99 to 109)</p>
                 </section>
 
                 <section class="bs-sec" id="c6">
@@ -978,7 +1091,7 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
                     <span class="bs-sec-num">Sources</span>
                     <h2>Where this comes from</h2>
                     <ul class="bs-sources">
-                        <li id="src-1"><span class="bs-srcnum">[1]</span> Richard Bejtlich, <em>The Practice of Network Security Monitoring: Understanding Incident Detection and Response</em>, No Starch Press, 2013 (<a href="https://nostarch.com/nsm" target="_blank" rel="noopener">publisher page</a>) <span class="bs-kind">book</span><span class="bs-cited">cited in: <a href="#how">Intro</a>, <a href="#c1">Chapter 1</a>, <a href="#c2">Chapter 2</a></span></li>
+                        <li id="src-1"><span class="bs-srcnum">[1]</span> Richard Bejtlich, <em>The Practice of Network Security Monitoring: Understanding Incident Detection and Response</em>, No Starch Press, 2013 (<a href="https://nostarch.com/nsm" target="_blank" rel="noopener">publisher page</a>) <span class="bs-kind">book</span><span class="bs-cited">cited in: <a href="#how">Intro</a>, <a href="#c1">Ch 1</a>, <a href="#c2">Ch 2</a>, <a href="#c3">Ch 3</a>, <a href="#c4">Ch 4</a>, <a href="#c5">Ch 5</a></span></li>
                     </ul>
                     <p class="bs-src">Written as a study summary in my own words, not as a replacement for the book. If a sentence here matters to a decision, read the chapter it came from. Page numbers are the book's own.</p>
                 </section>
