@@ -1,0 +1,48 @@
+/* Extra explanatory figures + Arabic page layer for the MITRE 11 Strategies summary */
+.bs-fig.bs-new { position: relative; }
+.bs-fig .bs-guide {
+    margin: 0.6rem 0 0;
+    padding: 0.55rem 0.8rem;
+    font-size: 0.8rem;
+    line-height: 1.6;
+    color: var(--text-secondary);
+    background: rgba(57, 208, 216, 0.06);
+    border-left: 2px solid var(--accent-cyan);
+    border-radius: 0 6px 6px 0;
+}
+.bs-fig .bs-guide strong { color: var(--accent-cyan); font-weight: 600; }
+.bs-fig.bs-new svg text { paint-order: stroke; }
+
+/* language switch */
+.bs-lang { display: inline-flex; gap: 0; margin: 0 0 1rem; border: 1px solid var(--border-color); border-radius: 999px; overflow: hidden; font-family: var(--font-mono); font-size: 0.74rem; }
+.bs-lang a, .bs-lang span { padding: 0.32rem 0.95rem; color: var(--text-secondary); text-decoration: none; }
+.bs-lang .is-on { background: var(--accent-cyan); color: #04141a; font-weight: 600; }
+.bs-lang a:hover { color: var(--accent-cyan); }
+
+/* Arabic (Egyptian) edition */
+html[lang="ar"] body { font-family: 'Cairo', 'Segoe UI', Tahoma, system-ui, sans-serif; }
+html[lang="ar"] .bs-article p, html[lang="ar"] .bs-article li { line-height: 2; font-size: 1.02rem; }
+html[lang="ar"] .bs-article { max-width: 78ch; }
+html[lang="ar"] .bs-article h2, html[lang="ar"] .bs-article h3, html[lang="ar"] .bs-hero h1 { font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif; line-height: 1.5; letter-spacing: 0; }
+html[lang="ar"] .bs-hero h1 { max-width: none; }
+html[lang="ar"] .bs-toc { border-right: 0; border-left: 1px solid var(--border-light); padding-right: 0; padding-left: 0.5rem; }
+html[lang="ar"] .bs-toc a { padding: 0.34rem 0.85rem 0.34rem 0; border-left: 0; border-right: 2px solid transparent; }
+html[lang="ar"] .bs-toc a.is-active { border-right-color: var(--accent-cyan); background: linear-gradient(270deg, rgba(57, 208, 216, 0.08), transparent 70%); }
+html[lang="ar"] .bs-toc a .toc-num { margin-right: 0; margin-left: 0.45rem; }
+html[lang="ar"] .bs-note { border-left: 0; border-right: 2px solid var(--accent-cyan); border-radius: 8px 0 0 8px; }
+html[lang="ar"] .bs-fig .bs-guide { border-left: 0; border-right: 2px solid var(--accent-cyan); border-radius: 6px 0 0 6px; }
+html[lang="ar"] .bs-fig figcaption { line-height: 1.9; font-size: 0.86rem; }
+html[lang="ar"] .bs-fig svg { direction: ltr; }
+html[lang="ar"] .bs-sec-num, html[lang="ar"] .bs-kicker, html[lang="ar"] .bs-point-label, html[lang="ar"] .bs-note-label { letter-spacing: 0; }
+html[lang="ar"] .bs-map th, html[lang="ar"] .bs-map td { text-align: right; }
+html[lang="ar"] .bs-road-when { letter-spacing: 0; }
+html[lang="ar"] .bs-article .ltr, html[lang="ar"] .bs-hero .ltr { direction: ltr; unicode-bidi: isolate; }
+html[lang="ar"] .bs-sources { direction: ltr; text-align: left; }
+html[lang="ar"] .bs-sources .bs-cited { direction: ltr; }
+html[lang="ar"] .bs-chip { letter-spacing: 0; }
+html[lang="ar"] .bs-article ul { padding-right: 1.3rem; padding-left: 0; }
+html[lang="ar"] mark.bn { direction: rtl; }
+html[lang="ar"] #bn-card { direction: rtl; text-align: right; font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif; }
+html[lang="ar"] .bs-hero h1, html[lang="ar"] .bs-byline { direction: ltr; text-align: right; }
+html[lang="ar"] .bs-src { direction: rtl; text-align: right; font-family: inherit; }
+html[lang="ar"] .bs-toc a .toc-num { display: inline-block; min-width: 1.6em; }
