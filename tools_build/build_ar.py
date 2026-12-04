@@ -84,7 +84,7 @@ h = h.replace('<html lang="en">', '<html lang="ar" dir="rtl">')
 h = h.replace('<title>11 Strategies of a World-Class SOC — my notes | Motaw3</title>', '<title>ملخص 11 Strategies لأي SOC عالمي المستوى (بالمصري) | Motaw3</title>')
 h = re.sub(r'<meta name="description" content="[^"]*">', '<meta name="description" content="ملخص بالمصري مخلوط بالإنجليزي لكتاب MITRE: 11 Strategies of a World-Class Cybersecurity Operations Center، بشرح مبسط ورسومات متحركة.">', h, 1)
 h = h.replace('<link rel="stylesheet" href="book-notes.css?v=3">', '<link rel="stylesheet" href="book-notes.css?v=3">\n    <link rel="stylesheet" href="bs-visuals.css?v=1">\n    <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">')
-h = h.replace('<span class="bs-kicker">Book notes</span>', '<div class="bs-lang"><a href="mitre-11-strategies.html">إنجليزي</a><span class="is-on">مصري</span></div><br><span class="bs-kicker">ملخص كتاب</span>')
+h = h.replace('<span class="bs-kicker">Book notes</span>', '<div class="bs-lang"><a href="mitre-11-strategies.html">English</a><span class="is-on">عربي</span></div><br><span class="bs-kicker">ملخص كتاب</span>')
 intro_en = re.search(r'<p class="bs-intro">(.*?)</p>', h, re.S).group(1)
 intro_ar = 'ده الكتاب ال برجعله كل ما سؤال عن الـ SOC مالوش إجابة واضحة: مين بيملك الـ alert، ومين مسموح له يعمل block لـ host، وكام analyst محتاج الـ shift فعلاً، وإيه ال تقيسه من غير ما تكدب على نفسك. قريته جنب خطة المذاكرة، والصفحة دي هي ملخصي الشغال: كل strategy في الكتاب بالترتيب، والأفكار ال احتفظت بيها فعلاً، والـ diagrams معادة الرسم عشان ألاقيها تاني، ومعاها رسومات متحركة جديدة بتبسّط الفكرة.'
 h = h.replace(intro_en, ltr(intro_ar))
