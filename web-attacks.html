@@ -199,7 +199,7 @@ flush privileges;</code></pre>
                 <figure class="figure"><div class="shot">Figure 2. DVWA login page on 192.168.56.10/dvwa, after the database was created.</div></figure>
 
                 <h3>3. Run Juice Shop</h3>
-                <p>Juice Shop ships as a container, so it is one command. Binding it to the host-only address keeps it off every other network the VM is on:</p>
+                <p>Juice Shop ships as a container, so it is one command. If Docker is not on the VM yet, install it first with <code>sudo apt install -y docker.io</code>. Binding the container to the host-only address keeps it off every other network the VM is on:</p>
 <pre dir="ltr"><code>sudo docker run -d --restart unless-stopped \
   -p 192.168.56.10:3000:3000 \
   --name juice-shop bkimminich/juice-shop</code></pre>
