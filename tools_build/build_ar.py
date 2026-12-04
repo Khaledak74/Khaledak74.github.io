@@ -99,5 +99,13 @@ for k, v in toc.items():
 tl = tail
 tl = tl.replace('<script src="book-notes.js?v=3"></script>', '<script src="bs-visuals.js?v=1"></script>\n    <script src="book-notes-ar.js?v=1"></script>')
 out = h + art + tl
+from svg_ar import AR
+import re as _re
+def _t(m):
+    inner=m.group(2)
+    v=AR.get(inner,inner)
+    if v!=inner and any('\u0600'<=c<='\u06ff' for c in v): v='\u202b'+v+'\u202c'
+    return m.group(1)+v+'</text>'
+out=_re.sub(r'(<text\b[^>]*>)([^<]*)</text>',_t,out)
 open('/tmp/repo/mitre-11-strategies-ar.html', 'w', encoding='utf-8').write(out)
 print('written', len(out))

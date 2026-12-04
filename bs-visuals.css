@@ -46,3 +46,15 @@ html[lang="ar"] #bn-card { direction: rtl; text-align: right; font-family: 'Cair
 html[lang="ar"] .bs-hero h1, html[lang="ar"] .bs-byline { direction: ltr; text-align: right; }
 html[lang="ar"] .bs-src { direction: rtl; text-align: right; font-family: inherit; }
 html[lang="ar"] .bs-toc a .toc-num { display: inline-block; min-width: 1.6em; }
+html[lang="ar"] .bs-fig svg text { font-family: 'Cairo', system-ui, sans-serif; letter-spacing: 0; }
+html[lang="ar"] .bs-fig svg .lbl-sm { font-size: 12px; }
+html[lang="ar"] .bs-fig svg .lbl { font-size: 13px; }
+html[lang="ar"] .bs-fig svg .lbl-strong { font-size: 15px; }
+.bs-quiz { margin: 1.6rem 0 .5rem; padding: 1rem 1.2rem; border: 1px solid var(--border, #2a3340); border-radius: 12px; background: rgba(120,200,255,.05); }
+.bs-quiz-t { font-family: ui-monospace, monospace; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: #5ad1e6; margin-bottom: .5rem; }
+html[lang="ar"] .bs-quiz-t { font-family: Cairo, system-ui, sans-serif; letter-spacing: 0; font-size: .9rem; }
+.bs-quiz details { margin: .45rem 0; }
+.bs-quiz summary { cursor: pointer; font-weight: 600; }
+.bs-quiz details[open] summary { color: #5ad1e6; }
+.bs-quiz details p { margin: .4rem 0 .2rem; padding-inline-start: 1rem; border-inline-start: 2px solid #5ad1e6; opacity: .92; }
+@media print { .bs-quiz details p { display: block; } }
