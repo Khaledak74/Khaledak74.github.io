@@ -3,6 +3,16 @@
    and shows a note card on hover, focus or tap. Notes live in NOTES below. */
 (function () {
     'use strict';
+    // put every English run in its own isolated left-to-right span so it never glues to Arabic
+    function rich(el, text) {
+        var re = /[A-Za-z][A-Za-z0-9]*(?:[ \-\/.+'\u2019][A-Za-z0-9]+)*/g, last = 0, m;
+        while ((m = re.exec(text))) {
+            if (m.index > last) { var gap = text.slice(last, m.index); if (last > 0 && gap === ' \u0648 ') { var sp2 = document.createElement('span'); sp2.className = 'sep'; sp2.textContent = '\u0648'; el.appendChild(sp2); } else el.appendChild(document.createTextNode(gap)); }
+            var sp = document.createElement('span'); sp.className = 'ltr'; sp.textContent = m[0]; el.appendChild(sp);
+            last = m.index + m[0].length;
+        }
+        if (last < text.length) el.appendChild(document.createTextNode(text.slice(last)));
+    }
     // t = text to find (case-sensitive), n = explanation, c = optional "double-check" flag
     var NOTES = [
         { t: "constituency", n: "كل الناس وكل الحاجات ال الـ SOC مسؤول عن الدفاع عنها: الـ users والـ sites والـ systems والداتا والـ networks. فكر فيها كـ \"عملاء\" الـ SOC وكل ال يملكوه. في SOC بتاع بنك هي موظفين البنك وفروعه وسيرفراته، مش الإنترنت كله." },
@@ -228,7 +238,7 @@
         var head = document.createElement('div'); head.className = 'bn-head';
         head.appendChild(document.createTextNode('ملاحظة \u00b7 '));
         var t = document.createElement('span'); t.className = 'bn-term'; t.textContent = mk.textContent; head.appendChild(t);
-        var body = document.createElement('div'); body.className = 'bn-body'; body.textContent = note.n;
+        var body = document.createElement('div'); body.className = 'bn-body'; rich(body, note.n);
         card.appendChild(head); card.appendChild(body);
                 card.id = 'bn-card';
         mk.setAttribute('aria-describedby', 'bn-card');

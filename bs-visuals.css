@@ -37,7 +37,7 @@ html[lang="ar"] .bs-fig svg { direction: ltr; }
 html[lang="ar"] .bs-sec-num, html[lang="ar"] .bs-kicker, html[lang="ar"] .bs-point-label, html[lang="ar"] .bs-note-label { letter-spacing: 0; }
 html[lang="ar"] .bs-map th, html[lang="ar"] .bs-map td { text-align: right; }
 html[lang="ar"] .bs-road-when { letter-spacing: 0; }
-html[lang="ar"] .bs-article .ltr, html[lang="ar"] .bs-hero .ltr { direction: ltr; unicode-bidi: isolate; }
+html[lang="ar"] .ltr { direction: ltr; unicode-bidi: isolate; }
 html[lang="ar"] .bs-sources { direction: ltr; text-align: left; }
 html[lang="ar"] .bs-sources .bs-cited { direction: ltr; }
 html[lang="ar"] .bs-chip { letter-spacing: 0; }
@@ -60,3 +60,6 @@ html[lang="ar"] .bs-quiz-t { font-family: Cairo, system-ui, sans-serif; letter-s
 .bs-quiz details p { margin: .4rem 0 .2rem; padding-inline-start: 1rem; border-inline-start: 2px solid #5ad1e6; opacity: .92; }
 @media print { .bs-quiz details p { display: block; } }
 .bs-lang a, .bs-lang span { font-family: 'Cairo', system-ui, sans-serif; font-size: 0.95rem; line-height: 1.4; letter-spacing: 0; }
+html[lang="ar"] .ltr { margin-inline: .08em; }
+html[lang="ar"] .bn-card .ltr, html[lang="ar"] .bn-body .ltr { direction: ltr; unicode-bidi: isolate; }
+html[lang="ar"] .sep { display: inline-block; margin: 0 .4em; padding: 0 .15em; font-family: 'Cairo', system-ui, sans-serif; font-size: 1.05em; font-weight: 400; line-height: 1; color: inherit; opacity: .8; }
