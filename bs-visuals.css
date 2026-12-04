@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap");
 /* Extra explanatory figures + Arabic page layer for the MITRE 11 Strategies summary */
 .bs-fig.bs-new { position: relative; }
 .bs-fig .bs-guide {
@@ -58,3 +59,4 @@ html[lang="ar"] .bs-quiz-t { font-family: Cairo, system-ui, sans-serif; letter-s
 .bs-quiz details[open] summary { color: #5ad1e6; }
 .bs-quiz details p { margin: .4rem 0 .2rem; padding-inline-start: 1rem; border-inline-start: 2px solid #5ad1e6; opacity: .92; }
 @media print { .bs-quiz details p { display: block; } }
+.bs-lang a, .bs-lang span { font-family: 'Cairo', system-ui, sans-serif; font-size: 0.95rem; line-height: 1.4; letter-spacing: 0; }
