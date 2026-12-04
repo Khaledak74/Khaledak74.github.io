@@ -728,6 +728,7 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
     <link rel="apple-touch-icon" href="https://khaledak74.github.io/assets/apple-touch-icon.png">
     <link rel="stylesheet" href="theme.css?v=2">
     <link rel="stylesheet" href="book-notes.css?v=3">
+    <link rel="stylesheet" href="bs-visuals.css?v=1">
     <script src="theme.js?v=2"></script>
 </head>
 <body>
@@ -753,7 +754,7 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
 
     <main class="container">
         <header class="bs-hero">
-            <span class="bs-kicker">Book notes</span>
+            <div class="bs-lang"><span class="is-on">English</span><a href="nsm-practice-ar.html">عربي</a></div><br><span class="bs-kicker">Book notes</span>
             <h1>The Practice of Network Security Monitoring</h1>
             <p class="bs-byline">Richard Bejtlich &middot; No Starch Press, 2013</p>
             <p class="bs-intro">A technical book about one idea: collect network evidence on purpose, so that when prevention fails you can still answer what happened, how far it went, and whether it is over. Bejtlich builds a working NSM platform with free tools, then shows how to use it to find intruders. This page is my chapter-by-chapter summary, with the technical detail kept in, because the details are the point of the book.</p>
@@ -801,7 +802,8 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
                         <div class="bs-point"><span class="bs-point-label">The method</span><p>Collect, analyse, escalate. Three steps repeated, done by people with the right data in front of them.</p></div>
                         <div class="bs-point"><span class="bs-point-label">The toolbox</span><p>Security Onion is the free suite the book uses throughout, with the tools above shipped together on one platform.</p></div>
                     </div>
-                    <p class="bs-src">Source: <a href="#src-1">[1] the book</a>, Preface (Scope)</p>
+                    <div class="bs-quiz"><div class="bs-quiz-t">Quick check</div><details><summary>How many parts is the book split into, and what is Part IV about?</summary><p>Four. Part IV, "NSM in Action" (Chapters 9 to 13), covers running an incident response team, two case studies (server-side and client-side compromise), extending SO, and the proxy and checksum problems.</p></details><details><summary>What are the three repeated steps of the method?</summary><p>Collect, analyse, escalate.</p></details></div>
+<p class="bs-src">Source: <a href="#src-1">[1] the book</a>, Preface (Scope)</p>
                 </section>
 
                 <section class="bs-sec" id="c1">
@@ -879,7 +881,8 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
                     </div>
                     <p>The chapter closes with the drawbacks, listed honestly. NSM struggles when traffic is encrypted (and with VPNs even addresses can be hidden), when heavy or repeated NAT hides source and destination addresses, when mobile devices never touch a monitored segment, when traffic volume is more than the platform can handle, and when privacy concerns limit the traffic you may look at. Chapter 2 addresses some of these. Bejtlich's view is that since 1998 NSM has always helped his detection and response work.</p>
                     <div class="bs-note"><span class="bs-note-label">The line I keep</span>Collect, analyse, escalate. NSM ends with a handoff to incident response, so collect with that handoff in mind.</div>
-                    <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 1 (pages 3 to 31)</p>
+                    <div class="bs-quiz"><div class="bs-quiz-t">Quick check</div><details><summary>Why does the book say prevention alone is not enough?</summary><p>A determined adversary eventually gets in anyway, so the useful question is how fast you notice and how well you can scope the damage.</p></details><details><summary>Name the seven kinds of NSM data.</summary><p>Full content, extracted content, session, transaction, statistical, metadata and alert data.</p></details></div>
+<p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 1 (pages 3 to 31)</p>
                 </section>
 
                 <section class="bs-sec" id="c2">
@@ -951,7 +954,8 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
                         <li><strong>Have a plan to keep the software up to date.</strong></li>
                     </ol>
                     <p>Treat the sensor like an appliance, but keep it a defensible platform, and monitor it as you would any server.</p>
-                    <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 2 (pages 33 to 52)</p>
+                    <div class="bs-quiz"><div class="bs-quiz-t">Quick check</div><details><summary>Why does the book prefer taps to SPAN ports?</summary><p>SPAN ports are too easy to misconfigure, easy to disconnect, can even be disabled by an intruder to hide, and can be oversubscribed.</p></details><details><summary>Why are locations C, D and E rejected for traffic that stays inside the company?</summary><p>They are outside the firewall, where many internal hosts look like the same address because of NAT.</p></details></div>
+<p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 2 (pages 33 to 52)</p>
                 </section>
                 <section class="bs-sec" id="c3">
                     <span class="bs-sec-num">Chapter 3 &middot; page 55</span>
@@ -1001,7 +1005,8 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
                     <p>Two checks, both worth remembering because they are the same checks for every deployment. First, <code>sudo service nsm status</code> should show the whole stack alive: the Sguil server, OSSEC (host intrusion detection), Bro, and then per sensor interface the collectors: <code>netsniff-ng</code> for full packet data, <code>pcap_agent</code>, <code>snort_agent</code>, <code>snort-1</code> for alert data, <code>barnyard2</code> as the unified2 spooler, <code>prads</code> for sessions and assets, <code>sancp_agent</code>, <code>pads_agent</code>, <code>argus</code> and <code>http_agent</code>.</p>
                     <p>Second, make something happen: <code>curl www.testmyids.com</code>, then open Snorby on port 444 and look for <em>ET Policy curl User-Agent</em> or <em>GPL ATTACK_RESPONSE id check</em>. The browser will complain about the self-signed certificate; that is expected. If either alert shows, the sensor saw traffic and Snort reported it.</p>
                     <div class="bs-note"><span class="bs-note-label">The line I keep</span>A platform is not installed until you have seen it catch something you caused on purpose.</div>
-                    <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 3 (pages 55 to 74)</p>
+                    <div class="bs-quiz"><div class="bs-quiz-t">Quick check</div><details><summary>What are the two deployment modes, and which one should a beginner start with?</summary><p>Stand-alone (one box does everything) and server plus sensors. A beginner should start stand-alone.</p></details><details><summary>What is the second check that proves the platform works?</summary><p>Make something happen: run curl www.testmyids.com, open Snorby on port 444 and look for an alert such as ET Policy curl User-Agent or GPL ATTACK_RESPONSE id check.</p></details></div>
+<p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 3 (pages 55 to 74)</p>
                 </section>
                 <section class="bs-sec" id="c4">
                     <span class="bs-sec-num">Chapter 4 &middot; page 75</span>
@@ -1051,7 +1056,8 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
                     </figure>
                     <ol class="bs-steps"><li>Each sensor watches its own network segment. It writes pcap locally and sends the small derived records (alerts, sessions) to the server as they happen.</li><li>The server gathers records from every sensor into one place, so one query can search the whole organisation instead of logging into each sensor.</li><li>The analyst client asks the server a question, for example the transcript of one alert. The server works out which sensor saw that traffic.</li><li>Only then does the pcap move: the sensor sends that one session, the server rebuilds it, and the client displays it. This is why distributed deployment scales: the heavy data stays at the edge.</li></ol>
                     <div class="bs-note"><span class="bs-note-label">The line I keep</span>Distributed is not more advanced, it is more honest: one box hides the difference between collection and analysis until you have several networks.</div>
-                    <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 4 (pages 75 to 98)</p>
+                    <div class="bs-quiz"><div class="bs-quiz-t">Quick check</div><details><summary>In a distributed deployment, what does the server do and what stays on the sensor?</summary><p>The server is the brain and the store, with a central MySQL database. The sensor keeps its pcap locally and only sends small derived records (alerts, sessions).</p></details><details><summary>When does the pcap move from a sensor to the analyst?</summary><p>Only when the analyst asks, for example for the transcript of one alert. The sensor sends that one session, the server rebuilds it, and the client displays it.</p></details></div>
+<p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 4 (pages 75 to 98)</p>
                 </section>
                 <section class="bs-sec" id="c5">
                     <span class="bs-sec-num">Chapter 5 &middot; page 99</span>
@@ -1096,7 +1102,8 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
                     <p>The databases have their own controls. Sguil's <code>securityonion_db</code> is trimmed by <code>sguil-db-purge</code> using <code>DAYSTOKEEP=365</code> in <code>/etc/nsm/securityonion.conf</code>. ELSA's <code>syslog_data</code> is capped by <code>log_size_limit</code> in <code>/etc/elsa_node.conf</code>, set in bytes, 200000000000 by default, roughly 187 GB. A SQL query against <code>information_schema</code> shows the size of each database; in the book's example the lot came to 5.5 GB.</p>
                     <p>None of that makes the platform hands-off. <code>df -h</code> and <code>du -csh /nsm</code> are the two commands to run when you want to know whether the sensor will still be recording tomorrow.</p>
                     <div class="bs-note"><span class="bs-note-label">The line I keep</span>Retention is a decision you make twice: once when you size the disk, and again when the cleaner starts deleting.</div>
-                    <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 5 (pages 99 to 109)</p>
+                    <div class="bs-quiz"><div class="bs-quiz-t">Quick check</div><details><summary>Which two commands tell you whether the sensor will still be recording tomorrow?</summary><p>df -h and du -csh /nsm.</p></details><details><summary>What deletes old pcap, and how are the databases trimmed?</summary><p>Cron runs nsm_sensor_clean hourly and it cleans pcap when the disk reaches 90 percent. Sguil's database is trimmed by age (DAYSTOKEEP=365) and ELSA's data is capped by size (log_size_limit).</p></details></div>
+<p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 5 (pages 99 to 109)</p>
                 </section>
                 <section class="bs-sec" id="c6">
                     <span class="bs-sec-num">Chapter 6 &middot; page 113</span>
@@ -1138,7 +1145,8 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
                     <p>His actual method is subtraction. Instead of hunting for something specific, exclude what you know is boring and read what is left: <code>racluster -F /tmp/ra.conf -n -r day1.log day2.log day3.log - udp and not \(port 53 or port 123 or host 192.168.2.120\) -m saddr daddr -s stime:20 saddr sport daddr dport sbytes dbytes</code>. <code>-m saddr daddr</code> groups by address pair, and a small <code>ra.conf</code> with <code>RA_TIME_FORMAT="%Y-%m-%d %T"</code> makes the timestamps readable. A destination port of 0 in the output means several ports were aggregated into one record.</p>
                     <p>Then you interpret: who owns the net block, and what uses that port. Robtex for the owner (Apple owns 17.0.0.0/8, Microsoft 157.56.0.0/14, Amazon 23.20.0.0/14, Verizon 96.224.0.0/11), the SANS ISC port report for the service (3544 UDP is Apple push, 16386 UDP is FaceTime, 33434 is traceroute). In his example that turns an odd-looking list into Apple notifications and traceroute, and he is careful to say that confirming it would still need full content or logs from elsewhere.</p>
                     <div class="bs-note"><span class="bs-note-label">The line I keep</span>Session data tells you where to look. It almost never tells you what happened, and that is fine, because it costs a fraction of the space.</div>
-                    <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 6 (pages 113 to 133)</p>
+                    <div class="bs-quiz"><div class="bs-quiz-t">Quick check</div><details><summary>How does the chapter use Argus and ra to find something unusual?</summary><p>By subtraction: exclude what you know is boring and read what is left.</p></details><details><summary>Why is Tshark better than Tcpdump at decoding a specific protocol?</summary><p>It understands hundreds of protocols and lets you address individual fields.</p></details></div>
+<p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 6 (pages 113 to 133)</p>
                 </section>
                 <section class="bs-sec" id="c7">
                     <span class="bs-sec-num">Chapter 7 &middot; page 135</span>
@@ -1182,7 +1190,8 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
                         <figcaption>None of the three is a console. They answer questions about a capture you already decided to look at.</figcaption>
                     </figure>
                     <div class="bs-note"><span class="bs-note-label">The line I keep</span>Pick the tool from the question: a protocol you do not understand is Wireshark, content exchanged between machines is Xplico or NetworkMiner.</div>
-                    <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 7 (pages 135 to 157)</p>
+                    <div class="bs-quiz"><div class="bs-quiz-t">Quick check</div><details><summary>What is the advice that saves the most time when using Wireshark?</summary><p>Do not open a huge trace and start scrolling. Find the traffic of interest through session or alert data first, then open only that.</p></details><details><summary>What is Xplico's model, and where does it work best?</summary><p>Cases and sessions: create a case, create a session, upload a pcap and browse the extracted content. Its home is a saved capture, not a live interface.</p></details></div>
+<p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 7 (pages 135 to 157)</p>
                 </section>
                 <section class="bs-sec" id="c8">
                     <span class="bs-sec-num">Chapter 8 &middot; page 159</span>
@@ -1235,7 +1244,8 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
                     </figure>
                     <p>The query syntax is worth learning: <code>+method:POST -country_code:US</code> finds HTTP POSTs to servers outside the United States, and grouping the results by <code>user_agent</code> produces a fingerprint of every device and app on the segment, down to which games were played. He adds the warning that matters: fake user agents exist, so treat it as a lead, not an identification. A <code>getPcap</code> plugin takes you to CapMe for the transcript.</p>
                     <div class="bs-note"><span class="bs-note-label">The line I keep</span>With NSM the alert is the beginning of the analysis, not the end. If your model is alerts triggering a capture, you are not doing NSM yet.</div>
-                    <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 8 (pages 159 to 182)</p>
+                    <div class="bs-quiz"><div class="bs-quiz-t">Quick check</div><details><summary>What separates NSM from alert-driven monitoring, according to the Sguil section?</summary><p>Session data is written whether or not anything alerted.</p></details><details><summary>What makes ELSA the odd one out among the consoles?</summary><p>It is a log search engine: Syslog-ng collects, MySQL stores, Sphinx indexes, and you search billions of lines from a browser.</p></details></div>
+<p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 8 (pages 159 to 182)</p>
                 </section>
                 <section class="bs-sec" id="c9">
                     <span class="bs-sec-num">Chapter 9 &middot; page 185</span>
@@ -1329,7 +1339,8 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
                         </svg>
                         <figcaption>One shape for a team, not the only one. Note the career ladder inside detection and response: event analysts match, incident analysts match and hunt, incident handlers hunt and train the others.</figcaption>
                     </figure>
-                    <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 9 (pages 185 to 205)</p>
+                    <div class="bs-quiz"><div class="bs-quiz-t">Quick check</div><details><summary>What are the four phases of the enterprise security cycle the book places NSM in?</summary><p>Plan, resist, detect and respond.</p></details><details><summary>What two numbers should a team of one bring to management to justify more people?</summary><p>The count and classification of incidents, and the time from detection to containment.</p></details></div>
+<p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 9 (pages 185 to 205)</p>
                 </section>
                 <section class="bs-sec" id="c10">
                     <span class="bs-sec-num">Chapter 10 &middot; page 207</span>
@@ -1410,7 +1421,8 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
                     <h3>Stage 1, stage 2, and what to do next</h3>
                     <p>He then draws the case in two stages, which is the step that turns a pile of sessions into something a business owner can act on. Stage 1: 203.0.113.10 scanned two machines, found port 21 on both, exploited the vulnerable vsftpd on 192.168.3.5 to open a backdoor on 6200, and failed against 192.168.3.13. Stage 2: 203.0.113.77 logged in over SSH, and used the victim to upload mysql-ssl.tar.gz to 203.0.113.4.</p>
                     <p>Now the escalation and resolution steps from Chapter 9, in order. Find the owners of both machines and explain what was taken. Disconnect 192.168.3.5, because an encrypted session of unknown content means it cannot be trusted. Decide whether the theft is Breach 2 or Breach 1 by asking how sensitive those keys are. Ask what else the stolen material opens: reused accounts, configuration that grants access elsewhere, partners or customers now at risk. Bring in legal and the business. And retire the machine rather than clean it, since the book's rule is to rebuild anything the adversary is known to have used.</p>
-                    <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 10 (pages 207 to 233)</p>
+                    <div class="bs-quiz"><div class="bs-quiz-t">Quick check</div><details><summary>Which backdoor did the intruder use on the FTP server, and what version was it?</summary><p>The vsftpd 2.3.4 backdoor: a login with a username ending in a smiley opens a shell on port 6200.</p></details><details><summary>Why can the network data not show what was typed inside the SSH session?</summary><p>The SSH session is encrypted, so you see the consequences, not the commands.</p></details></div>
+<p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 10 (pages 207 to 233)</p>
                 </section>
                 <section class="bs-sec" id="c11">
                     <span class="bs-sec-num">Chapter 11 &middot; page 235</span>
@@ -1484,7 +1496,8 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
                     <h3>What the case teaches</h3>
                     <p>The network evidence answered most of the questions, and it also shows where network evidence stops. The C2 channel happened to be unencrypted, so the transcript could be read. Had the intruder wrapped it in TLS, the team would have known a conversation happened and almost nothing about what was said. That is the argument for having host-based investigation available as well.</p>
                     <p>It also shows two failures that were not the intruder's: a sensor sized for one segment was asked to watch two and dropped nine tenths of the traffic, and only the dumb capture tool saved the day. And it ends with the intruder's own mistake: hours later, the account tweeted a taunting message with a screenshot of the victim's desktop, which is the kind of operational security failure that helps identify an actor.</p>
-                    <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 11 (pages 235 to 262)</p>
+                    <div class="bs-quiz"><div class="bs-quiz-t">Quick check</div><details><summary>What did capture_loss.log reveal, and what saved the analysis?</summary><p>One interface reported 89.977 percent loss, so Bro was blind. Netsniff-ng had written the packets straight to disk, so the full content was intact and Bro could be rerun on it offline.</p></details><details><summary>What is a covert channel, and how was one used in this case?</summary><p>A hidden way to move data inside a protocol that looks normal. The intruder sent data inside DNS queries, using Iodine.</p></details></div>
+<p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 11 (pages 235 to 262)</p>
                 </section>
 
                 <section class="bs-sec" id="c12">
@@ -1590,7 +1603,8 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
                     <h3>What the chapter teaches</h3>
                     <p>Four ways to get more out of a fixed platform: read the fields the tools already fill in, change a policy file to keep something you will want later, load outside intelligence as a module, and let a default integration bring a verdict to you. The order is not accidental. The cheapest capability is the one already running; the most expensive mistake is a new capability nobody tested and nobody sized.</p>
                     <p>Two habits run through all of it. Test on traffic you control, with the trace saved so the test is repeatable. And when you enable something, know what it does not cover, because a quiet detection is not proof of a quiet network.</p>
-                    <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 12 (pages 263 to 288)</p>
+                    <div class="bs-quiz"><div class="bs-quiz-t">Quick check</div><details><summary>Why is a hash a better identifier of a file than its filename?</summary><p>The name is a label someone chose; the hash is the content itself. The same hash over two protocols means the same file.</p></details><details><summary>What does the book say about the APT1 module before installing it?</summary><p>It says what the module does not do: it only matches APT1 domains in DNS traffic, not HTTP Host headers, proxy-style URLs, subdomains or other protocols.</p></details></div>
+<p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 12 (pages 263 to 288)</p>
                 </section>
 
                 <section class="bs-sec" id="c13">
@@ -1664,7 +1678,8 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
                     <p>Both problems come from the same place: a middlebox or a driver changed the packet between the two points you assumed were equivalent, and your tool reported what it saw as if nothing had changed. Proxies hide the pairing of client and destination; offload hides the checksum. Neither leaves a gap in your data that says "gap here".</p>
                     <p>The practical rules are small and worth keeping. If the network has proxies, find out whether they log, whether they add <code>X-Forwarded-For</code>, and whether your sensors sit inside or outside them. If you collect on a machine that offloads checksums, tell your tools to stop verifying them, or you will spend an afternoon investigating a server that answered perfectly well.</p>
                     <p>The chapter ends with a warning about scale: some organisations chain several proxies, and then no single log holds the whole story. The holy grail of "just read the proxy logs" does not exist in that network, which is the argument for collecting packets at more than one point rather than trusting one authoritative source.</p>
-                    <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 13 (pages 289 to 302)</p>
+                    <div class="bs-quiz"><div class="bs-quiz-t">Quick check</div><details><summary>How can you tell from HTTP logs that a proxy is involved?</summary><p>A proxy request carries the whole URL (GET http://www.bejtlich.net/ instead of GET /), and the reply adds headers such as X-Cache and Via.</p></details><details><summary>Why does Bro show only one direction of the conversation in the inside capture, and what is the fix?</summary><p>Bro ignores packets with bad IP checksums, and the proxy's offloaded checksums are recorded as zero. Run bro with -C to turn checksum validation off.</p></details></div>
+<p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Chapter 13 (pages 289 to 302)</p>
                 </section>
 
                 <section class="bs-sec" id="conclusion">
@@ -1703,7 +1718,8 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
                     </div>
                     <p>The configuration files are all under <code>/etc/nsm/</code>, and the ones that matter in daily work are few. <code>securityonion.conf</code> holds <code>IDS_ENGINE</code> (Snort or Suricata), <code>DAYSTOKEEP</code> (how long Sguil keeps data) and whether ELSA is enabled, which is where you go to change retention. <code>pulledpork/</code> holds the rule-tuning files: <code>disablesid.conf</code>, <code>enablesid.conf</code> and <code>modifysid.conf</code>. <code>rules/</code> holds <code>downloaded.rules</code>, which PulledPork overwrites, plus <code>local.rules</code> for your own rules, <code>threshold.conf</code> to tune a noisy rule without disabling it, and <code>bpf.conf</code> for the packet filter that makes the sniffer ignore traffic you never want. <code>sensortab</code> is the list of sensors and the interfaces they watch, and each monitored interface gets its own directory such as <code>/etc/nsm/securityonion-eth1/</code> for its per-interface settings.</p>
                     <p>The appendix also documents the Sguil server files (<code>sguild.conf</code>, <code>sguild.users</code>, <code>sguild.access</code>, <code>autocat.conf</code>, <code>sguild.queries</code>) and the per-application locations for CapMe, ELSA, Squert, Snorby and syslog-ng. None of it needs memorising. What matters is knowing that a single file decides retention, a single file decides which IDS engine runs, and rule tuning belongs in <code>pulledpork/</code> rather than in the downloaded ruleset, so an update does not undo your work.</p>
-                    <p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Conclusion (pages 303 to 309) and Appendix (pages 311 to 333), including the NIST definition cited there: Mell and Grance, <em>The NIST Definition of Cloud Computing</em>, NIST SP 800-145, 2011.</p>
+                    <div class="bs-quiz"><div class="bs-quiz-t">Quick check</div><details><summary>What are the three service models, and which one makes NSM impossible?</summary><p>SaaS, PaaS and IaaS. With SaaS you get only the provider's logs, so NSM is not an option.</p></details><details><summary>What is the book's closing sentence to keep?</summary><p>It is possible to defeat adversaries if you stop them before they accomplish their mission, which is about speed of detection, not perfect defence.</p></details></div>
+<p class="bs-src">Sources: <a href="#src-1">[1] the book</a>, Conclusion (pages 303 to 309) and Appendix (pages 311 to 333), including the NIST definition cited there: Mell and Grance, <em>The NIST Definition of Cloud Computing</em>, NIST SP 800-145, 2011.</p>
                 </section>
 
                 <section class="bs-sec" id="sources">
@@ -2222,6 +2238,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 </script>
     
+    <script src="bs-visuals.js?v=1"></script>
     <script src="nsm-book-notes.js?v=1"></script>
 </body>
                                   </html>

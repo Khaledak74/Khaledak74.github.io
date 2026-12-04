@@ -1,0 +1,110 @@
+##395
+<code>redef HTTP::extract_file_types += /application\/x-dosexec/;</code> ونفس السطر لـ <code>FTP::</code>. <code>application/x-dosexec</code> هو MIME type ال Windows executable بيوصل بيه. الـ <code>+=</code> بيضيف على قايمة Bro الافتراضية بدل ما يستبدلها. الـ slashes بتخليها regular expression، والـ backslash قبل الـ slash مطلوب، لأن <code>/</code> لوحده كان هيقفل التعبير بدري.
+##396
+فين بيروحوا
+##397
+<code>redef HTTP::extraction_prefix = "/nsm/bro/extracted/http/http-item";</code> ومعاه الـ FTP المكافئ. Bro بيبني كل filename من الـ addresses والـ ports بتاعة الـ session، فأي file مستخرج بيرجع دايماً للـ connection ال شالته.
+##398
+ليه مش كل حاجة
+##399
+تقدر توسّع الـ pattern لـ <code>/application\/.*/;</code> وتحفظ كل نوع file Bro بيعرفه. متشغّلش ده في production: على sensor مشغولة بيعيد بناء وبيكتب كل حاجة بيشوفها وبيملا الـ disk. استخدمه بس على traces محفوظة بحجم محدود.
+##400
+نفس الشكل بيشتغل مع protocols تانية: بدّل <code>HTTP</code> بـ <code>SMTP</code> عشان تلقط executables بتيجي كـ mail attachments، أو <code>IRC</code> للشات. معرفة واحدة منهم كفاية، لأن التغيير دايماً هو نفس التغيير.
+##401
+جرّبه على traffic انت متحكم فيه قبل ما تثق فيه
+##402
+ده الانضباط ال الفصل بيكرره، وهو أكتر حاجة قابلة للنقل فيه. متشغّلش قدرة جديدة في production وتستنى تشوف هيحصل إيه. اعمل capture لـ traffic انت ولّدته، شغّل Bro على الـ trace المحفوظ، واقرا الـ logs.
+##403
+الـ file اللي بيجرّب عليه هو PuTTY، الـ Windows SSH client، متنزّل مرتين: مرة عن طريق HTTP ومرة عن طريق FTP، من سيرفرين مختلفين. بيحل السيرفرين بـ <code>host</code> عشان يجيب addresses بتاعتهم، وبعدين بيشغّل نسختين <code>tcpdump</code>، واحدة لكل سيرفر، بيكتبوا <code>putty-http.pcap</code> و<code>putty-ftp.pcap</code>. الـ switches مهمة: <code>-s 0</code> بيلقط الـ packet كله بدل أول 68 byte، و<code>-w</code> بيكتب في file، وفلتر <code>host</code> بيخلي الـ trace صغيرة كفاية إنك تفكر فيها.
+##404
+بعدين <strong>Capinfos</strong> بيتأكد إن كل trace هي ال هو فاكرها: 509 packet و 521,880 byte للـ HTTP، و 558 packet و 525,649 byte للـ FTP، والاتنين Ethernet. trace بحجم غلط أو encapsulation غلط بتطلع logs ملهاش معنى، وCapinfos تمنها ثانية.
+##405
+تشغيل <code>bro -r putty-http.pcap /opt/bro/share/bro/site/local.bro</code> بيكتب مجموعة logs جديدة في الـ directory الحالية. الـ argument التاني هو المهم: بيقول لـ Bro يقرا الـ policy المعدّلة، فالتشغيل ده بيتصرف زي الـ sensor بعد إعادة الضبط.
+##406
+<code>http.log</code> بعدين بيوري 2 records شاريكن tracking ID واحد، لأن كليك واحدة عملت طلبين. الأول <strong>302</strong> redirect من الـ short download URL لـ path فيه version؛ والتاني هو الـ <strong>200</strong> ال شايل الـ file. الـ record التاني هو ال تقراه: 483,328 byte، MIME type <code>application/x-dosexec</code>، MD5 <code>a3ccfd0aa0b17fd23aa9fd0d84b86c05</code>، والـ path ال اتكتب فيه تحت <code>/nsm/bro/extracted/http/</code>.
+##407
+فحصين بيثبتوا إن الـ extraction حقيقية مش مجرد سطر في log. تشغيل <code>file</code> على الـ binary المستخرج بيقول <strong>PE32 executable</strong>، وهو الـ Windows format، وحجمه مطابق لـ <code>response_body_len</code> في الـ log، وده معناه إن إعادة التجميع كانت كاملة ومش مقطوعة. تنزيل الـ FTP بيدّي <code>ftp.log</code> بنفس الحكاية: anonymous login بـ email address كـ password، ونفس الـ MD5. نفس الـ hash على 2 protocols معناه نفس الـ file، وده السبب إن الـ hash هو المعرف الصح والـ filename لأ.
+##408
+خلي التغيير دائم
+##409
+تعديل <code>local.bro</code> مبيغيّرش حاجة على sensor شغالة، لأن Bro بيقرا الـ policy بتاعته لما يبدأ. التسلسل هو <code>broctl</code>، وبعدين <code>check</code> تتأكد إن الـ configuration بتتحلل، و<code>install</code> تنسخ الـ site policy في spool بتاع Bro، و<code>restart</code>. بعدين <code>nsm_sensor_ps-status --only-bro</code> بيسرد الـ manager والـ proxy والـ worker بحالتهم وprocess IDs بتاعتهم، فتعرف إن التلاتة رجعوا.
+##410
+اختبار الـ production بيعيد سلسلة الدليل على file تاني، <code>md5sum.exe</code>، متجاب بـ <code>wget</code>. البحث في الـ logs الحالية عن الاسم ده بيرجّع 2 records: واحد في <code>http.log</code> بالـ MIME type والـ hash <code>eb574b236133e60c989c6f472f07827b</code> والـ extraction path، وواحد في <code>notice.log</code> من نوع <code>HTTP::MD5</code> شايل نفس الـ hash والـ URL. الـ sensor بقى بيعمل الحاجة الجديدة لوحده.
+##411
+intelligence بتاعة حد تاني: module بتاع APT1
+##412
+في فبراير 2013 Mandiant نشرت report عن <strong>APT1</strong>، مجموعة اختراق ربطتها بوحدة عسكرية صينية، وأطلقت 3,000 <strong>IOC</strong>. الـ IOC، يعني <strong>indicator of compromise</strong>، هو observable ملموس بيقول إن فيه اختراق: domain name، IP address، شهادة X.509، file hash. الفصل 9 بيغطيهم كنوع داتا؛ الفصل ده بيشغّلهم.
+##413
+الـ report طلّع الـ indicators بتاعته في <strong>OpenIOC</strong>، وهو format يتقرا بالماكينات، دقيق وبلا فايدة لو الـ sensor بتاعك مبيعرفش يقراه. في خلال يومين Seth Hall من مشروع Bro نشر module لـ Bro شايل indicators بتاعة Mandiant، ومحل فيه SO بقى يقدر يبحث في traffic بتاعه عنها.
+##414
+قبل ما يركّبه، الكتاب بيعمل حاجة أنفع من التركيب: بيقول الـ module <em>مش</em> بيعمله إيه. زي ما هو مكتوب، بيطابق domains بتاعة APT1 في traffic الـ <strong>DNS</strong> بس. مش بيبص في header الـ <code>Host:</code> بتاع طلبات HTTP، ال نفس الـ domain يقدر يظهر فيه من غير أي DNS lookup؛ ومش بيبص في URLs على شكل proxy زي <code>GET http://domain/file</code>؛ ومش بيلقط subdomains زي <code>sub.domain.com</code>؛ ومش بيراقب protocols تانية زي SMTP. Seth كتبه كـ proof of concept، ونشره بسرعة لمصلحة المجتمع، ونقطة الكتاب إن الـ proof of concept مش product.
+##415
+القايمة دي هي الجزء القابل للنقل. لما تحمّل detection بتاع حد تاني، السؤال مش "هو بيشتغل" لكن "هو بيطابق إيه بالظبط، وبيطابق إيه بصمت من غير ما يطابقه". module indicators عمره ما اشتغل ممكن يكون بيقولك إن الـ traffic نضيف، أو إن الـ traffic في شكل الـ module مبيقراهوش. دي استنتاجات مختلفة جداً.
+##416
+تركيبه، واختباره على trace
+##417
+التركيب 3 أوامر وسطر واحد. ركّب Git، انقل لـ <code>/opt/bro/share/bro/site/</code>، وclone الـ repository بتاعة Seth في directory اسمها <code>apt1</code>. الـ module فيه <code>data.bro</code> (الـ indicators)، و<code>main.bro</code> (الـ logic ال بيرفع notices)، و<code>__load__.bro</code> (ال بيحمّل التانيين) وREADME. بعدين ضيف <code>@load apt1</code> في آخر <code>local.bro</code>، وده كل التوصيل.
+##418
+<code>data.bro</code> يستاهل تشوفه لأنه مجرد قوايم: مجموعة certificate serials وsubjects، ومجموعة domains فيها <code>advanbusiness.com</code>، ومجموعة MD5 hashes. إضافة indicators بتاعتك معناه تعدّل file فيه قوايم، وده السبب إن الـ modules دي بتنتشر بسرعة.
+##419
+عشان يختبره، مش بيستنى متسلل. بيشغّل <code>tcpdump</code> على port 53 لـ test host بتاعه، بيكتب في <code>port53.pcap</code>، وفي terminal تاني بيحل واحد من الـ domains المدرجة بـ <code>host advanbusiness.com</code>، ال بيرجّع 50.63.202.91. قراية الـ trace بترجّع استعلامات A وAAAA وMX وإجاباتهم، وده بالظبط الـ traffic ال indicator المبني على DNS محتاجه.
+##420
+بعدين <code>bro -r port53.pcap local.bro</code>، و<code>notice.log</code> بيبقى فيه <code>APT1::Domain_Hit</code> بالرسالة "A domain from the APT1 report seen: advanbusiness.com". الـ module بيشتغل، والـ trace محفوظة كدليل على الاختبار، وبعد كده بس بيشغّل <code>broctl install</code> و<code>restart</code> عشان يحطه في production. نوعين الـ notice التانيين ال الـ module يقدر يرفعهم هما <code>APT1::Certificate_Hit</code> و<code>APT1::File_MD5_Hit</code>.
+##421
+الـ Malware Hash Registry، شغال افتراضياً
+##422
+<strong>Team Cymru</strong> منظمة بحث أمني غير ربحية بتشغّل <strong>Malware Hash Registry</strong> (MHR) مجاني: تديه hash، يقولك هو شاف الـ file ده ولا لأ وتقريباً نسبة محركات الحماية ال علّمت عليه وقت ما شافه. إعداد Bro في SO بيسأله أوتوماتيك على كل hash Bro بيحسبه، فعلى تركيب افتراضي الـ intelligence دي بتيجي أصلاً؛ انت بس محتاج تعرف تقراها.
+##423
+الـ interface هو DNS، وده يستاهل وقفة. أغلب الناس فاكرة DNS كـ name-to-address، بس الـ DNS record ليه types. record الـ <strong>A</strong> بيربط اسم بـ IPv4 address، والـ <strong>AAAA</strong> بـ IPv6، والـ <strong>MX</strong> بـ mail server، والـ <strong>TXT</strong> بنص حر. الـ MHR بيحط إجابته في الـ record types دي، فالـ lookup يتعمل بالأدوات ال عندك أصلاً.
+##424
+اطلب النص
+##425
+<code>dig +short 733a48a9cb49651d72fe824ca91e8d00.malware.hash.cymru.com TXT</code> بيرجّع رقمين: <code>1277221946 79</code>. الأول Unix timestamp، يتحوّل بـ <code>date -d @1277221946</code> لـ 22 يونيو 2010، آخر مرة الـ registry شاف فيها العينة دي. والتاني نسبة اكتشاف تقريبية.
+##426
+اطلب الـ address
+##427
+نفس الـ query من غير <code>TXT</code> بيرجّع A record بـ <code>127.0.0.2</code> لما يبقى فيه match. الـ address الغريب ده هو الإجابة كلها: match أو مفيش، في string قصير سطر log يقدر يشيله.
+##428
+اسأل whois
+##429
+<code>whois -h hash.cymru.com &lt;hash&gt;</code> بيرد بـ timestamp و<code>NO_DATA</code> لما الـ registry ميعرفش حاجة عن الـ file. hash بتاع Firefox بيرجّع بالظبط كده، وده الإجابة الصح لـ installer شرعي.
+##430
+وبما إن SO بيعمل ده أوتوماتيك، الـ queries بتظهر في داتا الـ NSM بتاعتك، وELSA يقدر يلاقيها. البحث في ELSA عن hash ومعاه <code>malware.hash.cymru.com</code> بيرجّع أزواج records، واحد للـ IPv4 lookup وواحد للـ IPv6 lookup. طريقتين تقرا بيهم الإجابة: تبص على النتيجة الخام، ال عدم الـ match بيبان فيها كنمط مميز من fields بينتهي بـ false flags؛ أو تبحث عن اسم الحدث <code>Malware_Hash_Registry_Match</code>، ال Bro بيكتبه بس لما الـ registry يقول أيوه. لو البحث ده رجع فاضي، يبقى مفيش حاجة اتعلّمت عليها.
+##431
+بعدين الحالة ال بتخلي ده ملموس. بحث عن <code>Malware_Hash_Registry_Match</code> بيرجّع record: host 192.168.2.108 اتصل بـ 205.186.148.46 على port 80، hash <code>b4f990cad1d20efab410e98fc7a6c81b</code>، URL <code>http://www.taosecurity.com/helpdesk.exe</code>. حد على الـ network نزّل حاجة اسمها أداة helpdesk والـ registry عرفها.
+##432
+من هنا بقى pivots، واحد ورا التاني، وكل واحد بيضيّق الصورة. البحث في ELSA عن الـ filename بيرجّع 3 records: حساب الـ MD5، والـ registry lookup، والـ extraction path <code>/nsm/bro/extracted/http/http-item_192.168.2.108:62585-205.186.148.46:80_resp_1.dat</code>. البحث عن الـ hash ومعاه domain الـ registry ومعاه <code>+127.0.0.2</code> بيرجّع record واحد، ووجود الـ address ده هو الـ registry بيقول "أيوه، أنا عارف الـ file ده". البادئة <code>+</code> بتقول لـ ELSA يطلب المصطلح ده كمان، وده ال بتقصر بيه result set كبيرة على ال بس ال بيجاوب سؤالك.
+##433
+إرسال الـ hash لـ VirusTotal بيعرّفه كـ variant من <strong>Poison Ivy</strong>، وهو remote-access trojan متاح على نطاق واسع. الـ trojan هو malware بيتظاهر إنه حاجة مفيدة، وده بالظبط ال file اسمه <code>helpdesk.exe</code> بيعمله. الحركة الجاية هي ال الفصل 10 علّمها: ابدأ تدور على traffic command-and-control خارج من 192.168.2.108.
+##434
+تنزيل واحد، 4 أنواع دليل. الـ hash بيجاوب "هل ده معروف إنه وحش"؛ والـ binary المستخرج بيجاوب "بيعمل إيه". مفيش واحد فيهم بيحل مكان التاني، والاتنين كان لازم يتظبطوا قبل ما الحالة تبدأ.
+##435
+الفصل بيعلم إيه
+##436
+4 طرق تطلع بيهم أكتر من platform ثابتة: اقرا الـ fields ال الأدوات بتملاها أصلاً، غيّر policy file عشان تحتفظ بحاجة هتحتاجها بعدين، حمّل intelligence من برّه كـ module، وسيب integration افتراضي يجيبلك حكم. الترتيب مش صدفة. أرخص قدرة هي ال شغالة أصلاً؛ وأغلى غلطة هي قدرة جديدة محدش جرّبها ومحدش قاس حجمها.
+##437
+عادتين بيعدّوا في كل ده. جرّب على traffic انت متحكم فيه، والـ trace محفوظة عشان الاختبار يتكرر. ولما تشغّل حاجة، اعرف هي مش بتغطي إيه، لأن detection ساكتة مش دليل على network ساكتة.
+##438
+الفصل 13 &middot; صفحة 289
+##439
+Proxies وchecksums: حاجتين بيكسّروا الصورة
+##440
+آخر فصل قبل الخاتمة عن خاصيتين في الـ networks الحقيقية بيفسدوا بصمت ال الـ analyst بيشوفه. الـ <strong>proxy</strong> قطعة infrastructure بتقعد بين الـ clients والإنترنت، وبتخبّي مين اتكلم مع مين فعلاً. والـ <strong>checksum</strong> هو field كشف الأخطاء في IP header، ولما جهاز يعمل offload للحساب، أداة الـ capture بتاعتك بتسجّل packets باينة مكسورة. مفيش واحد فيهم هجوم. والاتنين يقدروا يخليوك تستنتج غلط عن حالة، وده أسوأ من packet ناقصة.
+##441
+الـ proxy بيعمل إيه في رؤيتك
+##442
+المؤسسات بتستخدم <strong>web proxies</strong> لسببين. الأداء: الـ proxy بيكاش المحتوى، فتاني واحد يزور صفحة بياخد النسخة المكاشة بدل رحلة عبر الإنترنت. والتحكم: لو كل traffic الـ web لازم يعدي على الـ proxy، الـ proxy يقدر يرفض طلبات لمواقع في block list.
+##443
+التكلفة بنيوية. في مثال الكتاب client على 192.168.2.108 عايز صفحة من server على 205.186.148.46. مش بيتصل بالـ server. بيتصل بالـ proxy، ال عنده internal address 192.168.2.1 وexternal address 172.16.2.1، والـ proxy بيفتح connection تانية للـ server. 2 connections مش واحد، والـ proxy هو endpoint الاتنين.
+##444
+دلوقتي حط sensor على كل ناحية. في location X، جوه، الـ sensor بيشوف 192.168.2.108 بيتكلم مع 192.168.2.1. وفي location Y، برّه، بيشوف 172.16.2.1 بيتكلم مع 205.186.148.46. مفيش مكان فيهم بيشوف الـ client الحقيقي والـ server الحقيقي في نفس الـ packet. دي نفس المشكلة ال <strong>NAT</strong> بيعملها، وده السبب إن الكتاب بيرجع لها دايماً: middlebox بيعيد كتابة addresses بينقل الحقيقة برّه أي نقطة capture واحدة.
+##445
+2 connections، وهويتين للـ proxy. ال الـ analyst بيخسره مش المحتوى لكن الاقتران: أنهي جهاز داخلي طلب الصفحة دي.
+##446
+الـ traffic شكله إيه فعلاً
+##447
+الـ proxy بتاع الـ lab هو firewall pfSense شغّال عليه <strong>Squid</strong>، وهو caching web proxy، على FreeBSD. ولأنه server عام، المؤلف يقدر يشغّل <code>tcpdump</code> على الـ 2 interfaces في نفس الوقت ويعيد بناء المحادثة بـ <strong>tcpflow</strong>، أداة بتعيد تجميع كل TCP stream في file لوحده، مسمّى بالـ source والـ destination، فتقدر تقراهم بـ <code>cat</code>.
+##448
+على الـ inside interface، طلب الـ client بيبدأ <code>GET http://www.bejtlich.net/ HTTP/1.1</code>. ده العلامة. traffic الـ web العادي بيطلب path، <code>GET /</code>، لأن address بتاع الـ server معروف أصلاً من الـ connection. طلب الـ proxy شايل الـ URL كله، لأن الـ proxy لازم يعرف يجيب من أنهي server. لو شفت URLs كاملة في HTTP logs بتاعتك، يبقى فيه حاجة بتعمل proxy.
+##449
+رد الـ proxy بيضيف 4 headers وهما كمان علامات. <code>X-Cache: MISS</code> و<code>X-Cache-Lookup: MISS</code> بيقولوا إن الصفحة دي مكانتش في الـ cache ولازم تتجاب. <code>Via: 1.1 localhost:3128 (squid/2.7.STABLE9)</code> بيسمّي برنامج الـ proxy والـ port ال بيسمع عليه. و<code>Proxy-Connection</code> هو نسخة الـ proxy من connection header. مفيش منهم بيظهر في traffic مباشر.

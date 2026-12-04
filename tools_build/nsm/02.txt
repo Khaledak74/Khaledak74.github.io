@@ -1,0 +1,110 @@
+##45
+Chapter 2 &middot; صفحة 33
+##46
+جمع الـ traffic: الوصول والـ storage والإدارة
+##47
+Chapter 2 عن الـ sensor يتحط فين ومحتاج إيه. المثال المشغّل شركة صغيرة اسمها Vivian's Pets، عندها internal network وwireless network و<strong>DMZ</strong> (segment منفصل في الـ network للـ servers ال الناس العادية لازم توصلها، زي الـ web server) وfirewall وexternal gateway (الـ router ال بيوصل الشركة بالإنترنت). أول خطوة إنك تتتبع الـ traffic ماشي إزاي، لأنك تقدر تراقب بس مسار إنت فاهمه. الشركة بتملك جهتها بس: الحدود هي الـ external gateway بتاعها. الـ traffic اللاسلكي أصعب في المراقبة من السلكي لأنه في network مدارة كويس بيتشفّر على مستوى منخفض.
+##48
+مكان رؤية الـ sensor مهم بسبب إعادة كتابة الـ addresses. برّه الـ firewall، كل host لاسلكي وinternal بيبان كأنه address واحد معاد كتابته. جوه، لسه بتشوف الـ addresses الحقيقية للـ hosts. النقط G وB وH في الكتاب قاعدة جوه، قريبة من الـ zone switches. التصميم هنا مبسّط عن أشكال الكتاب.
+##49
+ليه أماكن بتفشل وأماكن بتنجح
+##50
+الفصل بيدّي كل segment block عناوين خاص بيه، وبعدين بيوري إزاي إعادة كتابة الـ addresses بتغيّر ال الـ sensor بيشوفه. الـ <strong>NAT</strong> (network address translation) بيعيد كتابة الـ addresses لما الـ traffic يعدّي على device. الـ DMZ بتستخدم <strong>one-to-one NAT</strong>: كل server محتفظ بالـ address الخاص بيه وليه كمان address عام خاص بيه، فـ 198.51.100.100 و 192.168.1.100 و 192.168.2.100 واضح إنهم نفس الـ web server متشاف من 3 أماكن. أما الـ wireless والـ internal networks فبيستخدموا <strong>NPAT</strong> (network and port address translation)، بيحط hosts كتير على addresses مشتركة ويفرّق بين المحادثات بالـ port number: لابتوب على 172.16.1.50 بيبان كـ 192.168.1.3 بعد الـ firewall، وكـ 198.51.100.1 بعد الـ gateway. الـ firewall والـ gateway كل واحد فيهم محتفظ بجدول لكل connection، عشان الردود تلاقي طريقها للـ host الصح.
+##51
+عشان كده الكتاب بيرفض الأماكن C وD وE، النقط ال على الرسمة برّه الـ firewall، للـ traffic ال بيفضل جوه الشركة. من هناك hosts internal كتير مختلفة بتبان نفس الـ address، فالـ alert بتقول "198.51.100.1" وإنت متعرفش أنهي جهاز متأثر. أما G وB وH فقاعدين جوه، قريبين من الـ zone switches، وهناك الـ source addresses الحقيقية لسه باينة. القاعدة: اختار نقطة collection تقدر لسه تعرف منها أنهي host internal داخل في الموضوع، ولو مفيش مكان واحد بيوري طرفي المحادثة، استخدم كذا مكان.
+##52
+طرق تاخد نسخة من الـ traffic
+##53
+SPAN / port mirroring
+##54
+بتظبط ports في الـ switch تنسخ الـ traffic لـ port مش مستخدم. Cisco بتسميها SPAN؛ وJuniper وDell بيسموها port mirroring. رخيصة، بس سهل تتظبط غلط، وسهل تتفصل وقت الـ troubleshooting، وممكن تتحمّل أكتر من طاقتها.
+##55
+Network tap
+##56
+hardware مادي على الـ link، واحد في كل مكان (G وB وH)، بيفضّل الـ traffic ماشي حتى لو الكهربا قطعت عنه، وبيدّي port منفصل بنسخة. الكتاب بيعرض Net Optics iTap Port Aggregator.
+##57
+على device أو endpoint
+##58
+الـ capture على firewall أو router مش حل مناسب على المدى الطويل، لأنهم معندهمش storage كفاية. الـ collection على server ممكن تكون الاختيار الوحيد لفريق CIRT، مثلاً في الـ cloud. اللابتوبات والـ workstations بتحتفظ بـ buffers قصيرة بس.
+##59
+<strong>شوفه وهو بيتحرك.</strong> ده المسار ال الـ packet بتمشيه جوه tap، وإيه ال الـ sensor بيستقبله.
+##60
+النقط الصفرا هي الـ packets الحقيقية، والنقط السيان نسخ. الـ tap قاعد في الـ link، بينسخ كل packet، والـ sensor بيشتغل على النسخة بس، فـ sensor بطيء أو واقع عمره ما بيبطّأ الـ network.
+##61
+packet بتوصل من الإنترنت، رايحة لجهاز internal (النقطة الصفرا، من الشمال لليمين).
+##62
+بتعدّي على الـ tap. الـ tap هو hardware في مسار الكابل: بيبعت الأصل زي ما هو، وعلى port منفصل بيطلّع نسخة. عشان كده الكتاب بيفضّل الـ taps على SPAN ports، ال بتعتمد على configuration الـ switch.
+##63
+النسخة (السيان) بتروح للـ sensor على capture interface مخصصة. الـ sensor مستمع بس؛ ومفيش حاجة بيعملها بترجع تأثر على الـ traffic الأصلي.
+##64
+على الـ sensor، النسخة بتتكتب في pcap file (full content) وكمان بتتلخّص في session records وalert records وlogs. دي أنواع الداتا ال فاتت في الفصل ده، متنتجة من نسخة واحدة من الـ wire.
+##65
+Bejtlich بيفضّل الـ taps. أسبابه: الـ SPAN ports سهل جداً تتظبط غلط، وسهل تتفصل، وحتى المتسلل ممكن يعطّلها عشان يستخبى، وممكن تتحمّل أكتر من طاقتها. بيوصي إنك تبني الـ visibility جوه كل network segment جديد، مع تفضيل الـ taps، وتختار vendor سمعته كويسة لأن جهاز الـ visibility عمره ما المفروض يكون سبب وقوع الـ network.
+##66
+تحديد حجم الـ sensor
+##67
+منصات الـ NSM المعتادة فيها storage <strong>RAID</strong> كبير (كذا disk متجمعين في volume واحد كبير يستحمل فشل disk)، و 4 GB RAM على الأقل زائد 1 GB لكل interface متراقب، وcore واحد من الـ CPU لكل interface متراقب، وكذا network interface من النوع الصح (الـ interface ال بتلقط الـ traffic بيتفصل عن ال بتستخدمه لإدارة الجهاز). الكتاب بيقول اشتري disk قد ما تقدر، وبعدين RAM قد ما تقدر، وتعرف الحجم الحقيقي بتشغيل pilot في بيئتك، لأن مفيش جدول أرقام عارف الـ traffic بتاعك.
+##68
+معادلة الـ storage بتجاوب السؤال "الـ full content محتاج disk قد إيه؟". الـ storage اليومي للـ full content هو متوسط استخدام الـ network بالـ Mbps (ميجابت في الثانية)، مقسوم على 8 عشان يتحول من bits لـ bytes، مضروب في 60 x 60 x 24، عدد الثواني في اليوم. بالحساب على متوسط 100 Mbps: 100 / 8 يطلع 12.5 MB في الثانية؛ مضروب في 60 يطلع 750 MB في الدقيقة؛ مضروب في 60 تاني يطلع 45 GB في الساعة؛ مضروب في 24 يطلع 1,080 GB، يعني 1.08 TB في اليوم. و 30 يوم من ده يطلع 32.4 TB.
+##69
+الـ Full content مش الحاجة الوحيدة ال بتتخزن. الـ databases ال شايلة الـ session والـ alert records محتاجة حوالي عُشر ده، تقريباً 3.3 TB للشهر، والـ text logs حوالي عُشرين، تقريباً 1.6 TB، فيطلع حوالي 38 TB للشهر على 100 Mbps، وده رقم الكتاب. درس الحجم إن الـ full content بيتغلب على أي حاجة تانية، وده كمان سبب إن تنضيف Chapter 5 بيمسحه الأول لما الـ disk يتملي.
+##70
+حدد حجم الـ storage من المعادلة والـ pilot قبل ما تعد بمدة retention.
+##71
+10 توصيات لإدارة الـ platform
+##72
+الفصل بيخلّص بـ 10 قواعد لحماية الـ sensor وداتاه. الـ sensor شايل نسخة من كل ال الـ network بتاعك قاله، فمتسلل ياخده بيعرف حاجات كتير، وعشان كده بيتعامل معاه كـ server عالي القيمة مش جهاز صغير. بالترتيب:
+##73
+<strong>قلّل الـ shell access.</strong> الـ analysts يستخدموا consoles وأدوات بدل ما يدخلوا على الـ sensor، فطرق الدخول تقل.
+##74
+<strong>مفيش logins مشتركة أو root.</strong> استخدم keys لكل واحد أو two-factor authentication، فكل action ترجع لشخص واحد.
+##75
+<strong>أدِر عن طريق قناة آمنة</strong> زي OpenSSH، عشان الـ passwords والأوامر متتقراش وهي ماشية.
+##76
+<strong>خلّي حسابات الـ sensor بعيد عن الـ system ال بيدير أصول الـ IT العادية.</strong> اختراق الـ IT directory العادي المفروض ميسلّمش الـ sensors.
+##77
+<strong>ركّب كروت remote-access في الـ sensors بتاعة الـ production،</strong> عشان تصلّح جهاز معلّق من غير ما تسوق له.
+##78
+<strong>افترض إن الـ sensor بيدافع عن نفسه:</strong> قلّل الـ services ال بيعرضها وخليها محدّثة.
+##79
+<strong>صدّر الـ logs لـ platform تانية،</strong> عشان صحة الـ sensor نفسه تتراقب من برّاه.
+##80
+<strong>حط الـ management interface على network خاصة للإدارة بس</strong> لو ينفع.
+##81
+<strong>استخدم full disk encryption</strong> لو ينفع، عشان disk مسروق ميسرّبش الـ traffic ال اتلقط.
+##82
+<strong>عندك خطة تبقي الـ software محدّث.</strong>
+##83
+اتعامل مع الـ sensor كـ appliance، بس خليه platform تقدر تدافع عنها، وراقبه زي أي server.
+##84
+Chapter 3 &middot; صفحة 55
+##85
+تركيب وتشغيل NSM بنظام stand-alone
+##86
+هنا الكتاب بيتحول لبناء فعلي. Security Onion (SO)، الـ suite المجاني بتاع Doug Burks، هو الوسيلة: بيجمّع الـ sensors والـ database والـ consoles، فتركيبة واحدة تدّيك NSM platform شغالة. ببساطة، الـ sensor جهاز بيراقب traffic الـ network، والـ console هو البرنامج ال الـ analyst بيستخدمه يبص على ال الـ sensors شافته. Bejtlich بيقول إنه بيستخدم SO بنفسه بدل ما يجمّع stack بتاعته.
+##87
+وضعين للـ deployment
+##88
+الـ <strong>Stand-alone</strong> هو جهاز واحد بيجمّع ويخزّن ويعرض كل حاجة. الـ <strong>Server plus sensors</strong> بيقسم الشغل: الـ sensors بتجمّع، وserver مركزي بيجمّع النتايج ويعرضها. النصيحة للمبتدئ إنه يبدأ stand-alone، ويتعلم أنواع الداتا على system واحد، وبعدين يطلع لفوق. الـ Stand-alone مناسب لفريق احتياجاته بسيطة، مثلاً segment واحد، أو كذا segment قريبين كفاية إنهم يتوصّلوا بكابل لـ platform واحدة: مثال الكتاب فيه listening NICs على G وB وH وmanagement NIC منفصلة على الـ internal switch.
+##89
+الـ Server plus sensors هو الاختيار لأي فريق عنده كذا network، خصوصاً المنفصلين جغرافياً. تشغيل جهاز stand-alone منفصل في كل موقع هيسيب الـ analyst من غير view موحدة؛ والـ server المركزي بيرجّعها. الـ Sensors ممكن تكون في أي مكان طالما بتوصل للـ server، عن طريق VPN أو عناوين إدارة عامة.
+##90
+جهاز واحد، أو مخ واحد وعيون كتير. التقسيم ده مهم لما الـ networks ال بتراقبها مش كلها في مكان واحد.
+##91
+تنزّل الكود على الـ hardware
+##92
+طريقتين، الاتنين في الكتاب. (الـ .iso هو file واحد نسخة طبق الأصل من disc التركيب؛ بتكتبه على DVD أو USB stick وتعمل boot منه.) الأسهل هو الـ SO <strong>.iso</strong>، بتحرقه على DVD أو بتفلّشه على USB stick حجمه 2 GB أو أكتر (الكتاب بيشاور على Universal USB Installer). التانية بتستخدم الـ SO <strong>PPAs</strong>، ال بتركّب packages الـ SO على Ubuntu ومشتقاته زي Xubuntu. الـ .iso وقتها كان متبني على Xubuntu 12.04 LTS 64-bit (Precise Pangolin)، ومدعوم لحد أبريل 2017. الـ LTS معناها long-term support: الـ vendor بيوعد بتحديثات أمنية لسنين، وده مهم لجهاز عايزه يفضل شغال بهدوء.
+##93
+الـ hardware للتمرين: على الأقل 2 NICs (network interface cards، الـ ports ال بتوصل الكمبيوتر بالـ network)، واحدة للإدارة وواحدة للـ capture، و 4 GB RAM على الأقل وdisk 40 GB على الأقل. الـ RAM هي الأهم؛ تحت 4 GB تركيب stand-alone بيراقب interface واحدة بيبقى بطيء. الكتاب بيقترح تجربه الأول في virtual machine.
+##94
+التركيب، خطوة خطوة
+##95
+اعمل boot للـ media، واختار الـ live option، وبعدين ابدأ <em>Install SecurityOnion</em>. اتأكد إن في مساحة واتصال، واقبل خيارات تنزيل التحديثات والـ software بتاع الأطراف التانية أثناء التركيب. وافق إن الـ disk هيتمسح، واختار الـ disk، واختار مكان (SO هيغيّر الـ time zone لـ UTC على أي حال. الـ UTC هو Coordinated Universal Time، time zone واحدة لكل حاجة، عشان الـ logs من sensors في أماكن مختلفة تتظبط على بعض لما تقارنها)، واختار keyboard، وبعدين حط username واسم للكمبيوتر وpassword.
+##96
+متعملش login أوتوماتيك
+##97
+ده بيسيب الـ platform مفتوحة لأي حد يقرب منها بعد الـ boot.
+##98
+اتخطى تشفير الـ home-folder
+##99
+الداتا المهمة في <code>/nsm</code> و<code>/var</code>، مش في <code>/home</code>، فتشفير الـ home folder مش بيحمي حاجة مفيدة.

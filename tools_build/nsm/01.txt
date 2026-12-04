@@ -1,0 +1,90 @@
+##0
+قبل Chapter 1
+##1
+الكتاب متبني إزاي
+##2
+الكتاب مقسوم 4 أجزاء. Part I اسمه "Getting Started" (Chapters 1 و 2): بيقدّم الـ NSM وإزاي تفكر في مكان الـ sensor. Part II اسمه "Security Onion Deployment" (Chapters 3 لـ 5): بيركّب ويظبط Security Onion (SO) على hardware حقيقي، stand-alone الأول، بعدين distributed، بعدين الصيانة ال بتخليه شغال. Part III اسمه "Tools" (Chapters 6 لـ 8): الـ software ال جاي مع SO: أدوات packets بالـ command line (Tcpdump وTshark وDumpcap وArgus)، وأدوات graphical (Wireshark وXplico وNetworkMiner)، وـ consoles الـ NSM (Sguil وSquert وSnorby وELSA). Part IV اسمه "NSM in Action" (Chapters 9 لـ 13): إدارة فريق incident response، ودراستين حالة (اختراق server-side وclient-side)، وتوسيع SO، وحاجتين بيصعّبوا الـ NSM: الـ proxies والـ checksums.
+##3
+الخاتمة بتبص على الـ NSM في الـ cloud وعلى الـ workflow والـ metrics. والـ appendix، كتبه مع Doug Burks مطوّر SO، فيه scripts وملفات configuration بتاعة SO.
+##4
+الفرضية
+##5
+الـ Prevention في الآخر بتفشل. فريق شايف الـ network يقدر برضه يكتشف ويحدد الـ scope ويرد.
+##6
+الطريقة
+##7
+جمّع، حلّل، صعّد (escalate). 3 خطوات بتتكرر، وبيعملها ناس قدامهم الداتا الصح.
+##8
+صندوق الأدوات
+##9
+Security Onion هو الـ suite المجاني ال الكتاب بيستخدمه طول الوقت، والأدوات اللي فوق جاية معاه كلها على platform واحدة.
+##10
+Chapter 1 &middot; صفحة 3
+##11
+ليه الـ Network Security Monitoring
+##12
+الـ Network security monitoring (NSM) هو جمع وتحليل وتصعيد (escalation) الـ indications والـ warnings، بيتستخدم لاكتشاف الاختراقات والرد عليها. كل كلمة ليها شغل. <strong>Collection</strong> يعني تسجّل أدلة الـ network مقدماً، لأنك متقدرش تحلل حاجة مسجلتهاش. <strong>Analysis</strong> يعني تفحص الأدلة دي وتقرر هل في حاجة وحشة بتحصل. <strong>Escalation</strong> يعني تسلّم المشكلة المؤكدة للناس ال بتتعامل معاها. <strong>Indications and warnings</strong> هي العلامات المبكرة إن في اختراق ممكن يكون شغال: alert، أو connection غريبة، أو file مش مفهوم. والـ <strong>intrusion</strong> هو إن حد، أو program، يدخل على systems بتاعتك من غير إذن.
+##13
+الممارسة أقدم من التعريف. في 1988 Todd Heberlein عمل Network Security Monitor، أول <strong>intrusion detection system</strong> (الـ IDS، أداة بتطلّع alert لما النشاط يطابق حاجة مشبوهة) بتستخدم traffic الـ network كمصدر رئيسي للـ alerts. في 1993 الـ Air Force Computer Emergency Response Team (الـ AFCERT، فريق الـ incident response بتاع الـ Air Force) اشتغل مع Heberlein ونشره باسم ASIM. Bejtlich دخل الـ AFCERT في 1998، ومع الـ incident handler اسمه Bamm Visscher كتبوا التعريف لـ webcast على SearchSecurity في آخر 2002.{1}
+##14
+ليه الـ prevention مش كفاية
+##15
+ناس الأمن عادةً بيفكروا في الـ prevention: firewalls وpatching وhardening. حجة الكتاب إن المهاجم المصمم بيدخل في الآخر على أي حال، فالسؤال المفيد هو: بتلاحظ بسرعة قد إيه، وتقدر تحدد الضرر كويس قد إيه. (<strong>الـ Scoping</strong> يعني تعرف المتسلل لمس إيه ووصل لفين.) المثال المشغّل هو اختراق الـ South Carolina Department of Revenue في 2012، مأخوذ من تقرير Mandiant العام بس. المتسلل كان جوه من بدري قبل ما أي داتا تتسرق: اتركّب malicious software واتعمل <strong>reconnaissance</strong>، يعني المتسلل بيبص حواليه يعرف إيه ال على الـ network. بعد كده نسخوا الـ database backups، وحطوها في archives مشفّرة وبعتوها برّه الـ network من 12 لـ 14 سبتمبر. والولاية بحسب التقارير مدينة لـ Experian، شركة الـ credit monitoring، بـ 12 مليون دولار على الأقل لمراقبة الضحايا. المقصود بالـ timeline إن كل يوم بين أول foothold والسرقة كان فرصة تمسك المتسلل، وإنك تقدر تستفيد من الأيام دي بس لو في حاجة شايفة الـ network.
+##16
+الـ NSM كمان مش هو الـ continuous monitoring بمعنى الـ compliance. الـ Continuous monitoring بيركّز على الـ vulnerabilities: بيعدّ الـ patches الناقصة والـ configuration ال اتغيّر. أما الـ NSM فبيركّز على التهديد: بيراقب المهاجم بيعمل إيه فعلاً. الاتنين مفيدين؛ بيجاوبوا أسئلة مختلفة.
+##17
+دورة الـ NSM. الـ Escalation هو تسليم: فريق المراقبة بيلاقي المشكلة ويوصفها، وفريق الـ incident response بياخدها من هناك.
+##18
+الـ NSM هو إيه وهو مش إيه
+##19
+الـ NSM عن الـ visibility، مش الـ blocking. الكتاب بيستخدم صورة كلب الراعي والديب: فريق المراقبة هو كلب الراعي ال بيلاحظ الديب، مش سور بيوقفه. عشان كده الـ NSM sensors تكون passive. بتقعد على نسخة من الـ traffic، فمتقدرش تقع الـ network، ويصعب على المتسلل يشوفها.
+##20
+في أماكن الـ NSM مش بيشتغل فيها كويس. الـ traffic بين اتنين wireless nodes عمره ما بيعدّي على الـ sensor السلكي بتاعك. شبكات الـ Cellular والـ cloud والـ ISP مش بتدّيك نقطة تركّب فيها tap. في الحالات دي بتنقل الـ collection للـ endpoint أو للـ edge ال تتحكم فيه.
+##21
+الحدود القانونية وحدود الخصوصية
+##22
+مراقبة traffic الـ network متنظمة بقانون، والقانون بيختلف من بلد لبلد. في أمريكا الـ Wiretap Act (قانون 18 USC section 2511) بيمنع الاعتراض عموماً بس فيه استثناءات. Section 2511 (2)(a)(i) بيسمح لمزوّد الخدمة يراقب عشان يحمي نفسه ومستخدميه من الاستخدام الاحتيالي أو غير القانوني أو المسيء للخدمة. وSection 2511 (2)(d) بيسمح بيها لو طرف في المحادثة وافق. الكتاب كمان بيشاور على قانون الولايات زي Virginia section 19.2-62. في الاتحاد الأوروبي العبء أعلى: توقع مفاوضات طويلة مع الـ <strong>works councils</strong> (هيئات الموظفين المنتخبة ال لازم تتستشار في مراقبة مكان الشغل) وفرق الخصوصية، وضيف تأخير 6 لـ 12 شهر على خطط الـ rollout في المناطق الحساسة للخصوصية. والكتاب بينصح كمان تشغّل الـ NSM بحيث يركّز على المهاجم مش على المستخدمين المصرّح لهم، وعشان كده بيفصل فريق الـ incident response (بيراقب التهديد الخارجي) عن شغل الـ forensics الحساس للخصوصية الداخلية. ده ملخص للكتاب، مش نصيحة قانونية.
+##23
+اقرا قانون بلدك قبل ما الـ sensor يتركّب. الكتاب بيدّي أمثلة، مش نصيحة قانونية.
+##24
+الـ 7 أنواع لداتا الـ NSM
+##25
+ده قلب Chapter 1. داتا الـ NSM جاية في 7 أنواع: full content وextracted content وsession وtransaction وstatistical وmetadata وalert data. الشكل بيعرض كل نوع مع الأدوات ال الكتاب بيستخدمها لإنتاجه.
+##26
+الـ Full content هو الأكتر تفصيلاً والأكتر استهلاكاً للـ storage. Chapter 2 بيعمل حسابات الـ storage، والـ chapters ال بعده بتوري كل نوع وهو بيتستخدم. الأدوات المذكورة هي ال الكتاب بيستخدمها لكل نوع.
+##27
+<strong>شوفه وهو بيتحرك.</strong> الـ animation الجاية بتتبع packet واحدة وبتوري كل نوع داتا جاي منين. كل صف بينوّر لما نوعه يتنتج.
+##28
+النقطة بتطلع من الـ wire لكل نوع بالدور، والصف ال بتوصله بيتنوّر. الـ 7 كلهم بيتنتجوا من نفس الـ traffic؛ الفرق هو كل نوع بيحتفظ بقد إيه.
+##29
+الـ Full content هو الـ packets نفسها، الأكتر تفصيلاً والأغلى في الـ storage.
+##30
+الـ Extracted content بيسحب الـ files والـ objects من الـ packets دي، فتقدر تفحصها من غير ما تقرا raw traffic.
+##31
+الـ Session data بيسجّل المحادثة: الطرفين والـ ports ووقت البداية وكمية ال اتبعتت. صغير، فتقدر تحتفظ بيه مدة طويلة.
+##32
+الـ Transaction data بيسجّل تبادل الـ protocol، مثلاً الـ HTTP request والـ reply، أو سؤال الـ DNS وإجابته.
+##33
+الـ Statistical data بيلخّص الـ capture كله (مثلاً عدد الـ packets والمدة)، وده بيقولك هو إيه قبل ما تقراه.
+##34
+الـ Metadata هي معلومات عن الداتا: مين صاحب address، ومسجّل فين.
+##35
+الـ Alert data هي ال detector طلّعه لما rule طابقت. بتقولك تبص فين، مش إيه الحقيقة.
+##36
+Bejtlich بيوري الأنواع على عينة صغيرة، request الـ testmyids.com ال بيتستخدم عادةً عشان يطلّع intrusion detection alert، متشاف بالأدوات ال في الشكل. الدرس إن نوع واحد نادراً ما يكفي: كل نوع بيجاوب سؤال مختلف، والـ analyst بيتنقل بينهم.
+##37
+Alert data
+##38
+detector زي Snort أو Suricata اشتغل. الـ consoles زي Sguil وSnorby هي ال بتعرضها.
+##39
+Session وtransaction data
+##40
+المحادثات والـ protocol requests، من Argus وSANCP وـ Bro logs زي conn.log وhttp.log وdns.log.
+##41
+Full content
+##42
+الـ packets نفسها، بتتقرا بـ Tcpdump وWireshark. والـ Extracted content (الـ files والـ objects) بتيجي من أدوات زي Xplico وBro.
+##43
+الفصل بيخلّص بالعيوب، مكتوبة بأمانة. الـ NSM بيتعب لما الـ traffic يبقى مشفّر (ومع الـ VPNs حتى الـ addresses ممكن تتخبى)، ولما الـ NAT التقيل أو المتكرر يخبّي الـ source والـ destination addresses، ولما الأجهزة المحمولة متلمسش segment متراقب أبداً، ولما حجم الـ traffic يبقى أكبر من ال الـ platform تستحمله، ولما مخاوف الخصوصية تحدّ من الـ traffic ال مسموح تبص عليه. Chapter 2 بيعالج بعض منها. رأي Bejtlich إن من 1998 الـ NSM دايماً ساعده في شغله في الاكتشاف والرد.
+##44
+جمّع، حلّل، صعّد. الـ NSM بينتهي بتسليم لـ incident response، فجمّع وإنت حاطط التسليم ده في بالك.

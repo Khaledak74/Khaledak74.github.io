@@ -1,0 +1,120 @@
+##450
+على الـ outside interface الصورة بتنقلب. الطلب للـ server هو <code>GET / HTTP/1.0</code>، طلب شكله عادي، بس شايل <code>Via</code>، والأهم <code>X-Forwarded-For: 192.168.2.108</code>. الـ header ده هو الـ proxy بيقول للـ server، ولأي حد بيقرا الـ traffic، مين الـ client الحقيقي. ده المكان الوحيد ال نصين الحقيقة بيظهروا فيه مع بعض. رد الـ server مفيش فيه حاجة خاصة خالص، لأن بالنسبة للـ server الـ proxy هو الـ client بتاعه.
+##451
+الـ header ده بيقطع في الاتجاهين، والكتاب بيعلّم الحجة مش بيحلها: فرق الأمن بتكسب address الـ client الحقيقية، وفي نفس الوقت بتقول لكل website بيزوروه الـ internal network بتاعتهم معناها إيه. بعض المؤسسات بتشيله. لو بتاعتك بتشيله، يبقى انت بدّلت الرؤية بالنضافة، ولازم تعرف انت اخترت إيه.
+##452
+4 اختيارات لـ CIRT قدام proxies
+##453
+هات proxy logs
+##454
+الـ proxy سجّل كل طلب أصلاً. اطلبهم، وافتكر إنهم مصدر داتا تاني بلغته ومدّة احتفاظه، مش بديل عن packet data.
+##455
+حط sensors فين الحقيقة
+##456
+إجابة الفصل 2: حط الـ collection بحيث الاقتران يبقى موجود في مكان. جوه الـ proxy بتشوف الـ client؛ وبرّه بتشوف الـ destination. الاتنين، لو جمعت الاتنين.
+##457
+اقرا الـ proxy fields ال أدواتك بتحتفظ بيها أصلاً
+##458
+الـ <code>http.log</code> بتاع Bro فيه field اسمه <code>proxied</code> وبيسجّل <code>Via</code> و<code>X-Forwarded-For</code> في table الـ headers بتاعته، فالـ proxy باين في الداتا ال عندك أصلاً.
+##459
+خلي الـ IDS يقرا الـ header
+##460
+Snort عنده <code>enable_xff</code>، ال بيخلي الـ alerts تبلّغ بالـ address ال من <code>X-Forwarded-For</code> بدل بتاع الـ proxy. من غيره كل alert من الـ segment ده بيسمّي الـ proxy هو المتهم.
+##461
+Checksums، وليه الـ captures بتاعتك باينة مكسورة
+##462
+كل IP header شايل <strong>checksum</strong>: رقم محسوب من bytes الـ header نفسه، وfield الـ checksum بيتحط صفر وقت الحساب. أي جهاز بيتعامل مع الـ packet يقدر يعيد حسابه ويقارن. عدم التطابق معناه إن الـ header اتضرر في الطريق، والجهاز ممكن يرمي الـ packet. ده كشف أخطاء مش أمان.
+##463
+Wireshark بيوري النتيجة بوضوح. packet سليمة بتظهر <code>0x81a4 [correct]</code>. والوحشة بتظهر بـ bar أحمر و<code>0x0000 [incorrect, should be 0x1529 (may be caused by "IP checksum offload"?)]</code>. الـ parenthetical ده هو الفصل كله في 6 كلمات.
+##464
+قراية نفس الـ field بـ <strong>tshark</strong>، نسخة Wireshark للـ command line، بتخلي النمط واضح. اختيار source وports و<code>ip.checksum</code> بـ <code>-T fields -E separator</code> و<code>-e</code> لكل field بيطبع table، وفي الـ inside capture كل packet من الـ proxy الـ checksum بتاعها <code>0x0000</code>، وكل packet من الـ client عندها checksum حقيقية. الفلتر <code>-R "ip.checksum_bad==1"</code> بيرجّع بالظبط الـ 6 packets دول، و<code>ip.checksum_good==1</code> بيرجّع الـ 6 التانيين. نفس النمط بيظهر في الـ outside capture: الـ proxy تاني هو المصدر الوحيد للـ checksums المصفّرة.
+##465
+الاتساق هو الدليل. الضرر العشوائي عبر الإنترنت بيعمل فشل متقطع ومتفرق. 6 من 6 من جهاز واحد، في اتجاه واحد، مش ضرر؛ ده جهاز عمره ما ملا الـ field.
+##466
+الـ offloading، وبيعمل إيه في دليلك
+##467
+<strong>Checksum offload</strong> خاصية أداء. حساب checksum لكل packet بيكلّف CPU، فالـ drivers الـ network الحديثة وكروت الـ network بتعمله في hardware، بعد ما نظام التشغيل يسلّم الـ packet. الـ stack بيبعت الـ packet والـ field لسه صفر ويسيب الكارت يملاه في الطريق. على السلك، الـ packet سليمة. في capture متاخدة فوق الطبقة دي، باينة غلط.
+##468
+الـ proxy في المثال بيعمل offload. الـ packets الخارجة منه بتتسجّل بـ <code>0x0000</code> لأن الـ capture بتحصل قبل ما الكارت يعمل شغله، بينما packets جاية من مكان تاني شايلة checksums حقيقية لأن مفيش حاجة شالتهم. script الإعداد بتاع SO بيقفل الـ offloading على الـ 2 interfaces بتاعته بالظبط للسبب ده، عشان الـ sensor ميعملش المشكلة دي لنفسه.
+##469
+بعدين الضرر بيظهر في الأدوات. <strong>Bro بيتجاهل الـ packets الـ IP checksum بتاعها وحشة.</strong> شغّله على الـ inside capture ومفيش حاجة باينة غلط في الأول، لحد ما تقرا <code>weird.log</code>: <code>bad_IP_checksum</code>، وبعدين <code>possible_split_routing</code>، لأن Bro بيشوف اتجاه واحد بس من المحادثة، وبعدين <code>data_before_established</code>، لأنه عمره ما شاف TCP handshake ال بيفتح الـ session. و<code>http.log</code> بيسجّل طلب الـ GET ومفيش رد. analyst بيقرا الـ log ده بس هيستنتج إن الـ server عمره ما رد، وده غلط.
+##470
+الإصلاح switch واحد: <code>bro -r bej-int.pcap -C local.bro</code>. والتحقق من الـ checksum مقفول، <code>weird.log</code> بيختفي و<code>http.log</code> بيبقى فيه التبادل كامل، الطلب و<code>200 OK</code> بـ <code>text/html</code> و 3,195 byte. شغّله بنفس الطريقة على الـ outside capture، الـ log بيوري الـ GET لـ <code>/</code>، والـ 200، وفي الـ headers سطر <code>Via</code> و<code>X-Forwarded-For: 192.168.2.108</code>. مشكلة الـ proxy ومشكلة الـ checksum بيتحلوا بنفس الـ query.
+##471
+الأدوات التانية عندها نسختها. Snort بياخد <code>-k</code> ومعاه mode: <code>all</code>، <code>noip</code>، <code>notcp</code>، <code>noudp</code>، <code>noicmp</code> أو <code>none</code>، ال بيقول أنهي checksums تبطّل تتحقق منها.
+##472
+الفصل بيعلم إيه
+##473
+المشكلتين جايين من نفس المكان: middlebox أو driver غيّر الـ packet بين نقطتين انت افتكرتهم متكافئين، وأداتك بلّغت بال ال شافته كأن مفيش حاجة اتغيرت. الـ proxies بتخبّي اقتران الـ client بالـ destination؛ والـ offload بيخبّي الـ checksum. مفيش واحد فيهم بيسيب فجوة في داتاك بتقول "فيه فجوة هنا".
+##474
+القواعد العملية صغيرة وتستاهل تتحفظ. لو الـ network فيها proxies، اعرف هل بيسجّلوا، وهل بيضيفوا <code>X-Forwarded-For</code>، وهل sensors بتاعتك جوه ولا برّه. ولو بتجمع على جهاز بيعمل checksum offload، قول لأدواتك تبطّل تتحقق منهم، وإلا هتصرف بعد الظهر كله بتحقق في server رد كويس خالص.
+##475
+الفصل بينتهي بتحذير عن الحجم: بعض المؤسسات بتسلسل كذا proxy، وساعتها مفيش log واحدة شايلة الحكاية كلها. الكأس المقدسة "اقرا proxy logs وخلاص" مش موجودة في الـ network دي، وده الحجة إنك تجمع packets في أكتر من نقطة بدل ما تثق في مصدر واحد معتمد.
+##476
+الخاتمة &middot; صفحة 303 &middot; الملحق &middot; صفحة 311
+##477
+الـ NSM رايح فين بعد كده، والمرجع ال في آخر الكتاب
+##478
+قسم الخاتمة في الكتاب بيرجع خطوة لورا من Security Onion ويسأل سؤالين: بيحصل إيه للموديل ده لما المعالجة تنقل للسحابة، وإيه ال بيحوّل مجموعة أدوات لـ operation. والملحق بعدين بيسلّم المرجع العملي ال admin بتاع SO الحقيقي محتاجه: control scripts وconfiguration files.
+##479
+Cloud computing، وليه بيكسر موديل الفصل 2
+##480
+<strong>Cloud computing</strong>، بتعريف NIST، وصول للـ network عند الطلب لـ pool مشترك من resources قابلة للظبط، بتتجهّز وتتطلق بأقل تفاعل من الـ provider. الجزء المفيد للمدافع هو الـ 3 service models، لأن كل واحد بيديك قد رؤية مختلف.
+##481
+SaaS
+##482
+<strong>Software as a Service</strong>: بتستخدم application الـ provider، زي Salesforce لسجلات العملاء. بتاخد logs الـ provider ومفيش حاجة تانية. الـ NSM مش خيار.
+##483
+PaaS
+##484
+<strong>Platform as a Service</strong>: بتنشر code بتاعك على runtime الـ provider، زي Heroku. NSM على مستوى الـ packet نادراً ما يبقى ممكن، بس تقدر تبني logging في الـ application ال انت كتبته.
+##485
+IaaS
+##486
+<strong>Infrastructure as a Service</strong>: بتاخد virtual machine، زي EC2، وتركّب عليها ال انت عايزه. الـ NSM بيبقى ممكن، بس على حجم الجهاز ده بس، بـ agent عليه.
+##487
+السبب بنيوي مش تجاري. الـ tap أو <strong>SPAN port</strong> محتاج switch مادي أو virtual انت متحكم فيه، وفي cloud عام انت مش متحكم في ال شايل traffic بتاعك. الـ platform <strong>multitenant</strong>، يعني packets بتاعتك بتشارك hardware مع عملاء تانيين، والجيران دول ليهم مصلحة شرعية إنك متقراش traffic بتاعهم. وداتاك كمان بتتعالج برّه الحدود ال sensors بتاعتك اتبنت حواليها.
+##488
+إجابتين تجاريتين بيظهروا، وهم مهمين لأن الاتنين بيستخدموا الـ cloud عشان يحلوا مشكلة cloud. <strong>Threat Stack</strong> بيحط agent خفيف على كل endpoint أو VM، والـ agent بيبلّغ controller في الـ cloud ال analysts بيوصلوه من web console. و<strong>Packetloop</strong> بياخد packet captures مرفوعة ويحللها في الـ cloud، وده بيحوّل مشكلة تحليل بحجم لابتوب لمشكلة بحجم cluster. توقع المؤلف إنه مع نقل الشغل للسحابة، علاقات أمن "cloud-to-cloud" تبقى عادية: تبعت logs أو traffic بتاعك لـ provider أمني لأنك أصلاً مرتاح تبعت business بتاعك لـ provider.
+##489
+ناحية الفايدة حقيقية كمان. الـ NSM بيولّد داتا كتير، وتخزينها والبحث فيها هو بالظبط ال infrastructure السحابية شاطرة فيه. الشرط إنك تكون مرتاح لـ security controls بتاعة الـ provider، لأن الداتا ال بتسلّمها هي سجل network بتاعتك.
+##490
+Workflow وmetrics وتعاون
+##491
+النص التاني من الخاتمة جملة تستاهل تحفظها: الـ NSM مش مجموعة أدوات، هو operation. الـ operation 3 أجزاء. الـ <strong>workflow</strong> هو تسلسل الخطوات ال analyst بيمشي عليها من الاكتشاف للرد، مكتوب عشان اتنين analysts يعملوا نفس الحاجة. والـ <strong>metrics</strong> بتقيس هل الـ workflow ده شغال. والـ <strong>collaboration</strong> بيخلي كذا analyst يشتغلوا نفس الحادثة من غير ما يدوسوا على بعض.
+##492
+مثال الـ metric ملموس وسهل يتقلّد. ارسم عدد الحوادث المفتوحة في اليوم كأعمدة، ومتوسط وقت الإغلاق كخط. في رسم الكتاب، الحوادث المفتوحة بتطلع فجأة يوم 23 أبريل، ومتوسط وقت الإغلاق بيطلع معاها. لو هدف المؤسسة الإغلاق في 10 ساعات، الرسم ده بيوري إن الفريق ميقدرش يحافظ على الهدف لما أكتر من حوالي 10 حالات يبقوا مفتوحين في نفس الوقت. ده مش شكوى؛ ده حجة لزيادة عدد الناس أو الأدوات أو تغيير العملية، بداتا الفريق عنده أصلاً.
+##493
+<strong>Short-term incident containment</strong> (STIC) هو معنى "الإغلاق" هنا: احتواء وصول المتسلل بسرعة، مش خلاص التحقيق. التمييز بين الاتنين هو ال بيخلي الـ metric ليها معنى، لأن فريق بيعد بس التحقيقات الخلصت هيبان دايماً بطيء.
+##494
+للتعاون المثال هو <strong>CloudShark</strong>، جهاز تحليل packets كذا analyst يقدروا يستخدموه من browser، مع comments وtags على كل capture. بالرغم من الاسم، عادةً بيشتغل on-premise. الـ workflow ال بيفتحه صغير ومفيد: لما Sguil يسحب traffic من sensor عشان يبني transcript، الـ capture تتحفظ في CloudShark، فالفريق بيجمّع مكتبة قابلة للبحث من ال traces ال كانت مهمة، معلّق عليها ال اشتغلوا عليها.
+##495
+حجة الكتاب الختامية
+##496
+Bejtlich بينتهي من ال بدأ: الـ NSM طريقة فعّالة من ناحية التكلفة لمواجهة المتسللين، وده من أوائل التسعينات، لأنه بيمشي على افتراض إن المنع هيفشل وإن الدليل هو ال بيخليك ترد. الجملة ال تحتفظ بيها إنه ممكن تغلب الخصوم لو وقفتهم قبل ما يحققوا مهمتهم، وده كلام عن سرعة الاكتشاف، مش عن دفاع مثالي.
+##497
+الملحق: scripts وconfiguration بتاعة SO
+##498
+الملحق، مكتوب بـ Doug Burks ال عمل Security Onion، مرجع مش فصل. يستاهل تعرف فيه إيه، لأن وسط حادثة مش هتبقى عايز تقرا documentation.
+##499
+الـ control scripts في <code>/usr/sbin/</code> وكلها محتاجة <code>sudo</code>. جاية من package الأقدم NSMnow واتوسّعت لـ SO: دعم Suricata وكمان Snort، وكذا instance من Snort عن طريق <strong>PF_RING</strong> (مكتبة بتخلي كذا process يشاركوا capture واحدة بكفاءة)، والتحكم في Argus وBro، وبدايل لمكونات أقدم (<code>prads</code> بدل pads وsancp، و<code>netsniff-ng</code> بدل daemonlogger).
+##500
+النظام كله
+##501
+<code>nsm --all --status</code> بيبلّغ عن كل server وsensor process مرة واحدة، وده الأمر ال تشغّله لما تحس إن فيه حاجة غلط. و<code>nsm --all</code> كمان هو ال <code>/etc/init.d/nsm</code> بيناديه وقت الـ boot.
+##502
+Sensor
+##503
+<code>nsm_sensor</code> بيوري حالة الـ sensor؛ و<code>nsm_sensor_ps-start</code>، <code>-stop</code>، <code>-restart</code>، <code>-status</code> و<code>-daily-restart</code> بيتحكموا في sensor processes؛ و<code>nsm_sensor_edit</code> بيغيّر إعدادات الـ sensor. الـ daily restart موجود لأن أدوات الـ capture ال شغالة فترة طويلة بتسرّب memory وبتزحف.
+##504
+Server
+##505
+<code>nsm_server_ps-*</code> بيعملوا نفس الحاجة لـ Sguil server، و<code>nsm_server_clear</code> بيمسح داتاه، وده الأمر ال لازم تاخد بالك منه.
+##506
+الإزالة
+##507
+<code>nsm_sensor_del</code> و<code>nsm_server_del</code> و<code>nsm_all_del</code> بيشيلوا sensor أو server أو كل حاجة، وده ال بتنضّف بيه تركيب تجريبي.
+##508
+الـ configuration files كلها تحت <code>/etc/nsm/</code>، وال مهم في الشغل اليومي قليل. <code>securityonion.conf</code> فيه <code>IDS_ENGINE</code> (Snort أو Suricata)، و<code>DAYSTOKEEP</code> (Sguil بيحتفظ بالداتا قد إيه) وهل ELSA شغال، وهو ال تروحه تغيّر الـ retention. و<code>pulledpork/</code> فيه files ضبط الـ rules: <code>disablesid.conf</code> و<code>enablesid.conf</code> و<code>modifysid.conf</code>. و<code>rules/</code> فيه <code>downloaded.rules</code>، ال PulledPork بيكتب فوقه، وكمان <code>local.rules</code> لـ rules بتاعتك، و<code>threshold.conf</code> تضبط بيه rule مزعجة من غير ما تقفلها، و<code>bpf.conf</code> لفلتر الـ packets ال بيخلي الـ sniffer يتجاهل traffic انت عمرك ما عايزه. و<code>sensortab</code> هي قايمة الـ sensors والـ interfaces ال بيراقبوها، وكل interface مراقبة بياخد directory لوحدها زي <code>/etc/nsm/securityonion-eth1/</code> لإعداداتها.
+##509
+الملحق كمان بيوثّق files الـ Sguil server (<code>sguild.conf</code>، <code>sguild.users</code>، <code>sguild.access</code>، <code>autocat.conf</code>، <code>sguild.queries</code>) وأماكن كل application لـ CapMe وELSA وSquert وSnorby وsyslog-ng. مفيش منه حاجة محتاجة حفظ. المهم إنك تعرف إن file واحدة بتقرر الـ retention، وfile واحدة بتقرر أنهي IDS engine بيشتغل، وإن ضبط الـ rules مكانه <code>pulledpork/</code> مش الـ downloaded ruleset، عشان update ميمسحش شغلك.

@@ -63,3 +63,6 @@ html[lang="ar"] .bs-quiz-t { font-family: Cairo, system-ui, sans-serif; letter-s
 html[lang="ar"] .ltr { margin-inline: .08em; }
 html[lang="ar"] .bn-card .ltr, html[lang="ar"] .bn-body .ltr { direction: ltr; unicode-bidi: isolate; }
 html[lang="ar"] .sep { display: inline-block; margin: 0 .4em; padding: 0 .15em; font-family: 'Cairo', system-ui, sans-serif; font-size: 1.05em; font-weight: 400; line-height: 1; color: inherit; opacity: .8; }
+
+/* inline code stays left-to-right inside Arabic text */
+html[lang="ar"] code { direction: ltr; unicode-bidi: isolate; }
