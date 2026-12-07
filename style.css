@@ -1126,6 +1126,20 @@ main {
     color: var(--accent-green);
 }
 
+/* Long unbreakable strings in an article - reference URLs, long tokens in a
+   note - wrap instead of pushing the whole page sideways on a phone. Code
+   blocks keep their own horizontal scroll. */
+.post-content {
+    overflow-wrap: break-word;
+}
+
+.post-content pre,
+.post-content pre code {
+    overflow-wrap: normal;
+    word-break: normal;
+    white-space: pre;
+}
+
 /* Page header for subpages */
 .page-header {
     padding: 4rem 0 2rem;
