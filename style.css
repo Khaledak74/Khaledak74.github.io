@@ -822,40 +822,6 @@ main {
     color: #ff6b6b;
 }
 
-/* --- Second source link on a card (e.g. Medium) --- */
-.card-actions {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 1.1rem;
-}
-
-.medium-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    font-family: var(--font-mono);
-    font-size: 0.85rem;
-    color: var(--text-muted);
-    transition: color 0.2s ease;
-}
-
-.medium-link svg {
-    width: 14px;
-    height: 14px;
-    fill: currentColor;
-    flex: none;
-}
-
-.medium-link:hover {
-    color: var(--accent-cyan);
-    text-decoration: none;
-}
-
-.card-red .medium-link:hover {
-    color: var(--accent-red);
-}
-
 /* --- Contact Page --- */
 .contact-section {
     padding: 2rem 0;
