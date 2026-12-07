@@ -92,6 +92,48 @@
                         <a class="blog-card-link" href="hashing-in-security-en.html">read writeup (EN) &rarr;</a>
                     </div>
                 </article>
+
+                <article class="blog-card rs-blog" data-type="blog">
+                    <img class="blog-card-img" src="assets/logons/blog-hero-logons.jpg" alt="Cover: repeated failed logons, MITRE T1110.001 and T1110.003, over the Splunk, Win10 and Kali lab hosts">
+                    <span class="blog-card-badge">Completed</span>
+                    <h2 class="blog-card-title">Repeated Failed Logons</h2>
+                    <p class="blog-card-desc">A full password-guessing scenario across a Splunk + Win10 + Kali home lab: simulated failures, sprays and lockouts, SOC detection and triage in Splunk, endpoint DFIR artifact review, and a NIST 800-61 IR mapping.</p>
+                    <div class="blog-card-tags">
+                        <span>Splunk SIEM</span>
+                        <span>Windows 10</span>
+                        <span>Kali Linux</span>
+                        <span>DFIR</span>
+                        <span>Incident Response</span>
+                        <span>NIST 800-61</span>
+                    </div>
+                    <p class="blog-card-lesson"><span class="lesson-label">&#128161; Lesson:</span> A success after a burst of failures from the same source is the escalation trigger &mdash; the guessing may have worked, so throttle by host + source and never tune it away.</p>
+                    <div class="blog-card-links">
+                        <a class="blog-card-link" href="repeated-failed-logons.html">read writeup (EN) &rarr;</a>
+                    </div>
+                </article>
+
+                <article class="blog-card rs-blog" data-type="blog">
+                    <img class="blog-card-img" src="assets/covers/soc-lsass.jpg" alt="Cover artwork: a memory module breaking apart into glowing credential keys">
+                    <span class="blog-card-badge">Completed</span>
+                    <h2 class="blog-card-title">SOC Analyst Lab: LSASS Credential Dumping Detection &amp; Response</h2>
+                    <p class="blog-card-desc">Four LSASS dumping techniques run against a Windows Server 2022 domain controller across all seven kill chain phases: Task Manager, ProcDump, Mimikatz, and rundll32 with comsvcs.dll. All four were caught in Splunk from Sysmon event IDs 1, 7, 10 and 11.</p>
+                    <div class="blog-card-tags">
+                        <span>Splunk SIEM</span>
+                        <span>Sysmon</span>
+                        <span>Kali Linux</span>
+                        <span>Metasploit</span>
+                        <span>Impacket</span>
+                        <span>Mimikatz</span>
+                        <span>ProcDump</span>
+                        <span>pypykatz</span>
+                        <span>MITRE ATT&amp;CK</span>
+                        <span>Windows Server 2022/AD</span>
+                    </div>
+                    <p class="blog-card-lesson"><span class="lesson-label">&#128161; Lesson:</span> Stealthy LOLBins (rundll32+comsvcs.dll) require behavioral, not signature-based, detection; cross-host correlation is key to SOC investigation.</p>
+                    <div class="blog-card-links">
+                        <a class="blog-card-link" href="lsass-credential-dumping.html">read writeup (EN) &rarr;</a>
+                    </div>
+                </article>
                 </div>
 
                 <div class="card-grid rs-sdn-grid">
