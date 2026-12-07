@@ -730,6 +730,42 @@ html[data-theme="light"] .bs-fig figcaption { color: #93a0b3; }
     <link rel="stylesheet" href="book-notes.css?v=3">
     <link rel="stylesheet" href="bs-visuals.css?v=1">
     <script src="theme.js?v=2"></script>
+<style id="bs-fit">
+/* --- index and long words: never wider than the page --- */
+.bs-layout, .bs-article, .bs-toc { min-width: 0; }
+.bs-toc { overflow-x: hidden; }
+.bs-toc a, .bs-toc-toggle { overflow-wrap: anywhere; }
+.bs-sec p, .bs-sec li, .bs-sec h2, .bs-sec h3, .bs-sec td, .bs-sec th,
+.bs-fig figcaption, .bs-src, .bs-note, .bs-guide { overflow-wrap: anywhere; }
+.bs-sec code { overflow-wrap: anywhere; word-break: break-word; }
+.bs-fig, .bs-fig svg { max-width: 100%; }
+.bs-map { width: 100%; }
+
+/* --- click, tap or Enter on a figure opens it at viewport size --- */
+figure.bs-fig.bs-zoom { cursor: zoom-in; }
+figure.bs-fig.bs-zoom:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 4px; }
+html.lb-open, html.lb-open body { overflow: hidden; }
+#bs-lb-body { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+#bs-lb-body .bs-fig, #bs-lb-body img { pointer-events: auto; }
+#bs-lb-body .bs-fig, #bs-lb-body .bs-fig * { animation: none !important; transition: none !important; }
+#bs-lb { background: rgba(0,0,0,0.96); }
+#bs-lb-body .bs-fig { margin: 0; padding: 16px 18px; border: 1px solid var(--border-color); border-radius: 12px; background: #0c1118; box-shadow: 0 8px 60px rgba(0,0,0,.8); max-width: 94vw; }
+#bs-lb-body .bs-fig svg { width: auto; height: auto; max-width: 94vw; max-height: 84vh; }
+#bs-lb-body img { max-width: 94vw; max-height: 84vh; border-radius: 8px; }
+#bs-lb-close {
+    position: absolute; top: 12px; right: 12px; width: 44px; height: 44px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%; border: 1px solid var(--border-light);
+    background: rgba(13, 17, 23, 0.92); color: var(--text-primary);
+    font-size: 22px; line-height: 1; cursor: pointer; z-index: 2;
+}
+#bs-lb-close:hover, #bs-lb-close:focus-visible { border-color: var(--accent-cyan); color: var(--accent-cyan); outline: none; }
+#bs-lb-hint {
+    position: absolute; bottom: 10px; left: 0; right: 0; text-align: center;
+    font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); pointer-events: none;
+}
+@media (max-width: 600px) { #bs-lb-close { top: 8px; right: 8px; width: 48px; height: 48px; } }
+</style>
 </head>
 <body>
     <nav class="navbar">
@@ -2240,5 +2276,108 @@ document.addEventListener('DOMContentLoaded', function() {
     
     <script src="bs-visuals.js?v=1"></script>
     <script src="nsm-book-notes.js?v=1"></script>
+<script id="bs-lightbox">
+/* click, tap or Enter on any figure opens it enlarged; Escape or a click outside closes */
+(function () {
+    var box = document.createElement('div');
+    box.id = 'bs-lb';
+    box.className = 'lightbox';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-label', 'Enlarged figure');
+    box.innerHTML = '<button id="bs-lb-close" type="button" aria-label="Close enlarged figure">&times;</button>'
+        + '<div id="bs-lb-body"></div>'
+        + '<div id="bs-lb-hint">Esc or click outside to close</div>';
+    document.body.appendChild(box);
+    var body = box.querySelector('#bs-lb-body');
+    var closeBtn = box.querySelector('#bs-lb-close');
+    var last = null;
+
+    function media(f) { return f.querySelector('svg') || f.querySelector('img'); }
+
+    [].slice.call(document.querySelectorAll('figure.bs-fig, .bs-article figure')).forEach(function (f) {
+        if (f.classList.contains('bs-zoom') || !media(f)) { return; }
+        var cap = f.querySelector('figcaption');
+        var svg = f.querySelector('svg');
+        var img = f.querySelector('img');
+        var label = (svg && svg.getAttribute('aria-label')) || (img && img.alt) || (cap ? cap.textContent.trim().slice(0, 90) : '');
+        f.classList.add('bs-zoom');
+        f.tabIndex = 0;
+        f.setAttribute('role', 'button');
+        f.setAttribute('aria-label', 'Enlarge figure' + (label ? ': ' + label : ''));
+    });
+
+    function open(f) {
+        last = f;
+        body.innerHTML = '';
+        var wrap = document.createElement('div');
+        wrap.className = 'bs-fig';
+        var svg = f.querySelector('svg');
+        var img = f.querySelector('img');
+        if (svg) {
+            var c = svg.cloneNode(true);
+            c.removeAttribute('width');
+            c.removeAttribute('height');
+            c.removeAttribute('style');
+            c.classList.remove('bs-anim');
+            /* the animated figures start every stage at opacity 0; in the enlarged
+               view show the finished drawing instead of a dark frame */
+            var shown = [];
+            [].slice.call(c.querySelectorAll('animate, animateTransform, animateMotion, set')).forEach(function (a) {
+                if (a.parentNode && shown.indexOf(a.parentNode) < 0) { shown.push(a.parentNode); }
+                a.parentNode.removeChild(a);
+            });
+            shown.forEach(function (n) { if (n.getAttribute && n.getAttribute('opacity') !== null) { n.setAttribute('opacity', '1'); } });
+            /* size it from its own viewBox: as large as the window allows, never cropped */
+            var vb = (c.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+            if (vb.length === 4 && vb[2] > 0 && vb[3] > 0) {
+                var k = Math.min((window.innerWidth * 0.92) / vb[2], (window.innerHeight * 0.82) / vb[3]);
+                c.setAttribute('width', Math.round(vb[2] * k));
+                c.setAttribute('height', Math.round(vb[3] * k));
+                c.style.width = Math.round(vb[2] * k) + 'px';
+                c.style.height = Math.round(vb[3] * k) + 'px';
+            }
+            wrap.appendChild(c);
+        } else if (img) {
+            var big = document.createElement('img');
+            big.src = img.currentSrc || img.src;
+            big.alt = img.alt || '';
+            wrap.appendChild(big);
+        }
+        body.appendChild(wrap);
+        document.documentElement.classList.add('lb-open');
+        box.classList.add('open');
+        closeBtn.focus();
+    }
+
+    function close() {
+        if (!box.classList.contains('open')) { return; }
+        box.classList.remove('open');
+        document.documentElement.classList.remove('lb-open');
+        body.innerHTML = '';
+        if (last && last.focus) { last.focus(); }
+        last = null;
+    }
+
+    document.addEventListener('click', function (e) {
+        var t = e.target;
+        if (!t || !t.closest) { return; }
+        if (t.closest('#bs-lb-close')) { close(); return; }
+        if (box.classList.contains('open')) { if (!t.closest('#bs-lb-body')) { close(); } return; }
+        if (t.closest('.bs-live-btn')) { return; }
+        var f = t.closest('figure.bs-fig, .bs-article figure');
+        if (f && media(f)) { e.preventDefault(); open(f); }
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { close(); return; }
+        var a = document.activeElement;
+        if ((e.key === 'Enter' || e.key === ' ') && a && a.classList && a.classList.contains('bs-zoom')) {
+            e.preventDefault();
+            open(a);
+        }
+    });
+})();
+</script>
 </body>
                                   </html>
