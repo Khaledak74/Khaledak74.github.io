@@ -2296,8 +2296,20 @@ body.page-exit {
 .track-card .read-more { font-size: 0.82rem; }
 .tk-web { --track: var(--accent-red); }
 .tk-net { --track: var(--accent-blue); }
-.tk-det { --track: var(--accent-green); }
-.tk-soc { --track: var(--accent-purple); }
+.tk-dsa { --track: var(--accent-green); }
+.tk-analyst { --track: var(--accent-cyan); }
+.tk-dfir { --track: var(--accent-orange); }
+.tk-thi { --track: var(--accent-gold); }
+.tk-malware { --track: var(--accent-purple); }
+
+.track-sub {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-top: -0.15rem;
+}
 
 .track-meta {
     font-family: var(--font-mono);
@@ -2307,6 +2319,18 @@ body.page-exit {
     color: var(--text-muted);
     margin-top: 0.9rem;
 }
+
+.track-section {
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    letter-spacing: 0.02em;
+    color: var(--text-primary);
+    margin: 2.2rem 0 0;
+    padding-bottom: 0.55rem;
+    border-bottom: 1px solid var(--border-color);
+}
+.track-section:first-of-type { margin-top: 1.6rem; }
+.track-section + .track-empty { margin-top: 1.1rem; }
 
 .entry-list {
     list-style: none;

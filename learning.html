@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Learning &gt; Motaw3</title>
-    <meta name="description" content="Four learning tracks: web, network, detection and SOC admin. Each entry is a lab or a build with the commands, the output and what did not go to plan.">
-    <link rel="preload" href="style.css?v=17" as="style">
-    <link rel="stylesheet" href="style.css?v=17">
+    <meta name="description" content="Seven learning tracks: Web Attacks, Network Attacks, Detection and SOC Admin, SOC Analyst, DFIR, Threat Hunting and Threat Intelligence, and Malware Analysis. Each entry is a lab or a build with the commands, the output and what did not go to plan.">
+    <link rel="preload" href="style.css?v=18" as="style">
+    <link rel="stylesheet" href="style.css?v=18">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -43,33 +43,52 @@
         <section class="container">
             <div class="page-header">
                 <h1 class="section-title">Learning</h1>
-                <p>Four tracks, one entry per session. Each entry is a lab or a build I ran myself: the commands, the output they produced, and the part that did not go to plan.</p>
+                <p>Seven tracks, one entry per session. Each entry is a lab or a build I ran myself: the commands, the output they produced, and the part that did not go to plan.</p>
             </div>
 
             <div class="track-grid">
             <article class="track-card tk-web">
-                <h2 class="track-name"><a href="learning-web.html">Web</a></h2>
+                <h2 class="track-name"><a href="learning-web.html">Web Attacks</a></h2>
                 <p class="track-what">Web application attacks and the request that carries them: DVWA as the target, one technique at a time, then the same request found again in the access log.</p>
                 <span class="track-status is-live">1 entry &middot; last 2026-12-08</span>
                 <a href="learning-web.html" class="read-more">open track &rarr;</a>
             </article>
             <article class="track-card tk-net">
-                <h2 class="track-name"><a href="learning-network.html">Network</a></h2>
+                <h2 class="track-name"><a href="learning-network.html">Network Attacks</a></h2>
                 <p class="track-what">Packet-level work: capture, protocol analysis, and reading an intrusion out of the traffic itself.</p>
                 <span class="track-status">not started</span>
                 <a href="learning-network.html" class="read-more">open track &rarr;</a>
             </article>
-            <article class="track-card tk-det">
-                <h2 class="track-name"><a href="learning-detection.html">Detection</a></h2>
-                <p class="track-what">Detection engineering from the rule up: the logic, the telemetry it needs, and the false positives it produces before anyone trusts it.</p>
+            <article class="track-card tk-dsa">
+                <h2 class="track-name"><a href="learning-detection-soc-admin.html">Detection and SOC Admin</a></h2>
+                <p class="track-what">Detection engineering and the platform underneath it: the rule logic, the telemetry it needs, the false positives it throws before anyone trusts it, and the SIEM, pipelines and licensing that carry it.</p>
                 <span class="track-status">not started</span>
-                <a href="learning-detection.html" class="read-more">open track &rarr;</a>
+                <a href="learning-detection-soc-admin.html" class="read-more">open track &rarr;</a>
             </article>
-            <article class="track-card tk-soc">
-                <h2 class="track-name"><a href="learning-soc-admin.html">SOC Admin</a></h2>
-                <p class="track-what">The platform side: SIEM deployment, log pipelines, index and license management, and the runbooks that keep an alert queue usable.</p>
+            <article class="track-card tk-analyst">
+                <h2 class="track-name"><a href="learning-soc-analyst.html">SOC Analyst</a></h2>
+                <p class="track-what">The analyst side of the queue: triage, escalation, and a write-up that stands on its own without the person who wrote it in the room.</p>
                 <span class="track-status">not started</span>
-                <a href="learning-soc-admin.html" class="read-more">open track &rarr;</a>
+                <a href="learning-soc-analyst.html" class="read-more">open track &rarr;</a>
+            </article>
+            <article class="track-card tk-dfir">
+                <h2 class="track-name"><a href="learning-dfir.html">DFIR</a></h2>
+                <p class="track-what">Forensics and incident response, sectioned by where the evidence sits: the host on Windows, the host on Linux, and the traffic that crossed the wire.</p>
+                <p class="track-sub">Windows &middot; Linux &middot; Network</p>
+                <span class="track-status">not started</span>
+                <a href="learning-dfir.html" class="read-more">open track &rarr;</a>
+            </article>
+            <article class="track-card tk-thi">
+                <h2 class="track-name"><a href="learning-threat-hunting-intel.html">Threat Hunting and Threat Intelligence</a></h2>
+                <p class="track-what">Hunting from a hypothesis and from what has been reported elsewhere: where the telemetry comes from, what a hunt proves, and how it turns into a detection.</p>
+                <span class="track-status">not started</span>
+                <a href="learning-threat-hunting-intel.html" class="read-more">open track &rarr;</a>
+            </article>
+            <article class="track-card tk-malware">
+                <h2 class="track-name"><a href="learning-malware-analysis.html">Malware Analysis</a></h2>
+                <p class="track-what">Static and dynamic work on samples: what the file claims about itself, and what it actually does once it runs.</p>
+                <span class="track-status">not started</span>
+                <a href="learning-malware-analysis.html" class="read-more">open track &rarr;</a>
             </article>
             </div>
         </section>
