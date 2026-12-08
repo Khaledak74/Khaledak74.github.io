@@ -2231,3 +2231,173 @@ body.page-exit {
 /* Key-text highlights for long-form articles: calm, used sparingly */
 .post-content .key { color: var(--accent-cyan); font-weight: 600; background: rgba(57, 208, 216, 0.08); padding: 0 0.12em; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .post-content .key-warn { color: #e0b765; font-weight: 600; background: rgba(224, 183, 101, 0.08); padding: 0 0.12em; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+
+/* ============================================
+   LEARNING: hub, track pages and their entries
+   ============================================ */
+.track-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.25rem;
+    max-width: 900px;
+    margin: 1.75rem auto 0;
+}
+.track-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 1.5rem 1.4rem 1.2rem;
+    transition: var(--transition);
+}
+.track-card::before {
+    content: '';
+    position: absolute;
+    left: 1.4rem;
+    right: 1.4rem;
+    top: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--track, var(--accent-cyan));
+    opacity: 0.55;
+    transition: var(--transition);
+}
+.track-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--track, var(--accent-cyan));
+    box-shadow: var(--shadow);
+}
+.track-card:hover::before { opacity: 1; }
+.track-name {
+    font-family: var(--font-mono);
+    font-size: 1.1rem;
+    letter-spacing: 0.01em;
+}
+.track-name a { color: var(--text-primary); }
+.track-card:hover .track-name a { color: var(--track, var(--accent-cyan)); }
+.track-what {
+    color: var(--text-secondary);
+    font-size: 0.94rem;
+    line-height: 1.65;
+}
+.track-status {
+    font-family: var(--font-mono);
+    font-size: 0.73rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-top: auto;
+    padding-top: 0.5rem;
+}
+.track-status.is-live { color: var(--accent-cyan); }
+.track-card .read-more { font-size: 0.82rem; }
+.tk-web { --track: var(--accent-red); }
+.tk-net { --track: var(--accent-blue); }
+.tk-det { --track: var(--accent-green); }
+.tk-soc { --track: var(--accent-purple); }
+
+.track-meta {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-top: 0.9rem;
+}
+
+.entry-list {
+    list-style: none;
+    padding: 0;
+    margin: 1.9rem 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+.entry {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: 0.15rem 1.25rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-left: 2px solid var(--track, var(--accent-cyan));
+    border-radius: 10px;
+    padding: 1.15rem 1.35rem;
+    transition: var(--transition);
+}
+.entry:hover {
+    border-color: var(--track, var(--accent-cyan));
+    box-shadow: var(--shadow);
+}
+.entry-date {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    padding-top: 0.2rem;
+}
+.entry-title {
+    font-family: var(--font-mono);
+    font-size: 1.05rem;
+    line-height: 1.4;
+}
+.entry-title a { color: var(--text-primary); }
+.entry:hover .entry-title a { color: var(--track, var(--accent-cyan)); }
+.entry-desc {
+    color: var(--text-secondary);
+    font-size: 0.93rem;
+    line-height: 1.65;
+    margin-top: 0.35rem;
+}
+
+.track-empty {
+    margin-top: 1.9rem;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+    padding: 1.5rem 1.6rem;
+}
+.track-empty-label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.73rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.45rem;
+}
+.track-empty p {
+    color: var(--text-secondary);
+    font-size: 0.94rem;
+    margin: 0;
+}
+
+/* Long-form entries: the lead line under the title and the evidence note
+   under each figure, so every Learning entry presents the same way. */
+.post-header .post-lead {
+    color: var(--text-secondary);
+    font-style: italic;
+    font-size: 1.02rem;
+    line-height: 1.7;
+    max-width: 660px;
+    margin: 1rem auto 0;
+}
+.post-content .fig-evidence {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    line-height: 1.7;
+    color: var(--text-muted);
+    margin: -0.9rem 0 1.9rem;
+}
+.post-content .sources-checked {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-top: 1.75rem;
+}
+
+@media (max-width: 560px) {
+    .entry { grid-template-columns: 1fr; padding: 1rem 1.1rem; }
+    .entry-date { padding-top: 0; }
+}

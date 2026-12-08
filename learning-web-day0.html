@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Day 0: Installing DVWA and Verifying It &gt; Motaw3</title>
+    <meta name="description" content="A full record of the day the web track's target went up: every step, what closed it, and what did not match the plan">
+    <link rel="preload" href="style.css?v=17" as="style">
+    <link rel="stylesheet" href="style.css?v=17">
+    <link rel="icon" href="assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <style>
+.post-content{max-width:860px;margin:0 auto}
+.post-content h3{font-family:var(--font-mono);color:var(--text-primary);margin:2rem 0 .75rem;font-size:1.15rem}
+.post-content .figure{margin:1.5rem 0;text-align:center}
+.post-content .figure img{display:inline-block;max-width:100%;border:1px solid var(--border-color);border-radius:var(--radius-sm);box-shadow:0 2px 14px rgba(0,0,0,.4)}
+.post-content figcaption{font-size:.8rem;color:var(--text-muted);font-family:var(--font-mono)}
+.post-content .tbl{overflow-x:auto;margin:1.5rem 0}
+.post-content pre code{white-space:pre;font-size:.85rem}
+.post-content ol{padding-left:1.5rem;margin-bottom:1.5rem;color:var(--text-secondary)}
+</style>
+    <link rel="stylesheet" href="blog-toc.css?v=1">
+    <link rel="stylesheet" href="theme.css?v=3">
+    <script src="theme.js?v=3"></script>
+    <!-- GoatCounter: private per-page visit counts. Site code lives in goatcounter.js. -->
+    <script src="goatcounter.js" async></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="blue-team.html">Blue Team</a></li>
+                <li><a href="detections.html">Detections</a></li>
+                <li><a href="red-team.html">Red Team</a></li>
+                <li><a href="research.html">Research</a></li>
+                <li><a href="learning.html" class="active">Learning</a></li>
+                <li><a href="books.html">Books</a></li>
+                <li><a href="about.html">About</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main>
+        <article class="container">
+            <header class="post-header">
+                <h1 class="mono">Day 0: Installing DVWA and Verifying It</h1>
+                <p class="post-lead">A full record of the day the web track's target went up: every step, what closed it, and what did not match the plan</p>
+                <p class="post-meta mono">2026-12-08 &middot; Personal lab &middot; NAT network 192.168.1.0/24 &middot; not exposed to the internet</p>
+            </header>
+            <div class="post-content">
+<p>Day 0 of the web track is the day the target goes up and nothing gets attacked. DVWA is a PHP and MariaDB application that is vulnerable on purpose, and every day after this one is measured against it, so the work is install, then proof from the other side of the network that it answers. I worked through the install document's own sequence, step for step, and for each one this says what closed it: a command, a page, a socket, or nothing but the document.</p>
+<h2 id="sec1">1. The target</h2>
+<p>Damn Vulnerable Web Application is a small PHP application on MariaDB, built to be broken. Its own welcome page says it plainly: the aim is to practise the most common web vulnerabilities, with different levels of difficulty and a simple interface. Each module is one bug class, SQL injection, XSS, file upload, command injection, CSRF, file inclusion, and each one exists at four levels. Low has no protection, medium has a weak one, high has a better one that still fails, and impossible is the fixed version of the same feature. That fourth level is the reason this is the target and not a real site: the same request can be sent at all four, and you can see which line of code stopped it.</p>
+<p>It is not a program with a bug. It is a collection of bugs with a login page, and it answers at 192.168.1.11.</p>
+<h2 id="sec2">2. The slice as it is laid out</h2>
+<div class="tbl"><table><thead><tr><th>Host</th><th>Address</th><th>Role</th></tr></thead><tbody><tr><td>Splunk Ubuntu</td><td>192.168.1.3</td><td>SIEM. Not touched today. Day 1 wires the access log into it.</td></tr><tr><td>Kali</td><td>192.168.1.5</td><td>Attacker. Every check below runs from here.</td></tr><tr><td>Target (SIFT workstation)</td><td>192.168.1.11</td><td>DVWA on Apache, MariaDB local to the same host.</td></tr><tr><td>Gateway</td><td>192.168.1.1</td><td>The NAT network gateway. Outbound access for apt and the clone.</td></tr><tr><td>Network</td><td>192.168.1.0/24</td><td>VirtualBox NAT Network. All three VMs attached to it.</td></tr></tbody></table></div>
+<p>All three machines sit on one VirtualBox NAT network behind the gateway at .1. That arrangement does two things at once: the VMs see each other and reach the internet through .1, which is how apt and the clone work, and nothing outside the network can open a connection in. The Windows host cannot reach .11 in a browser either, because a guest on a NAT network is reachable from the host only through a port forwarding rule, and this lab has none. That is why every browser step below happens inside Kali.</p>
+<p>Two rules hold from here on: no port forwarding rule for this VM in VirtualBox or on any router, and the adapter is never set to Bridged. Bridged would put a deliberately vulnerable app on the real home network. The project's README makes the same point in its warning section, that DVWA does not go on a hosting provider's public folder or any internet facing server because it will be compromised, and recommends a VM behind NAT instead <a href="#ref1">[1]</a>.</p>
+<h3>The address on the target</h3>
+<p>The address does not come from DHCP. I set 192.168.1.11 static on the target's interface with NetworkManager, not with netplan and not from the desktop's network panel. The connection profile is what holds it, so it is there again after a reboot.</p>
+<pre dir="ltr"><code>nmcli con
+# NAME                  TYPE      DEVICE
+# Wired connection 1    ethernet  enp0s17
+
+sudo nmcli con mod "Wired connection 1" ipv4.method manual \
+  ipv4.addresses 192.168.1.11/24 ipv4.gateway 192.168.1.1 \
+  ipv4.dns "8.8.8.8,1.1.1.1"
+sudo nmcli con up "Wired connection 1"</code></pre>
+<p><code>nmcli con up</code> answers <code>Connection successfully activated</code>. The address is read back from the interface rather than assumed: <code>ip a show enp0s17</code> reports <code>inet 192.168.1.11/24</code>, and <code>ip route</code> sends the default through the gateway on that interface, <code>default via 192.168.1.1 dev enp0s17 proto static metric 100</code>. The word that matters in that line is <code>proto static</code>, because a leased address shows <code>proto dhcp</code> there: that is the difference between an address that was set and one that was handed out. The interface is <code>enp0s17</code>, not the <code>enp0s3</code> the document's expected output prints, because this machine is not a fresh Ubuntu install.</p>
+<figure class="figure"><img src="assets/learning/day0/fig-01-static-address.jpg" alt="Terminal on the SIFT workstation: nmcli con listing the Wired connection 1 profile on enp0s17, the nmcli con mod command, Connection successfully activated, ip a show enp0s17 with inet 192.168.1.11/24, and ip route showing default via 192.168.1.1 dev enp0s17 proto static" loading="lazy"><figcaption>Figure 1. The static address set on the target with NetworkManager: the Wired connection 1 profile on enp0s17, the nmcli con mod line, Connection successfully activated, ip a show enp0s17 with inet 192.168.1.11/24, and ip route with default via 192.168.1.1 dev enp0s17 proto static.</figcaption></figure>
+<p class="fig-evidence">Evidence: figure 1, the terminal on the target: the profile and its interface, the nmcli con mod line, Connection successfully activated, ip a show enp0s17 with inet 192.168.1.11/24, and ip route with the default via .1 on that interface. There is no ping to the gateway in the capture, so the address and the route are what this shows.</p>
+<h2 id="sec3">3. The build, in the document's order</h2>
+<p>Thirteen steps, each with the command I ran and the check that closed it. Where I have no screenshot behind a step, I say so, and the commands there are the ones from the document I was following.</p>
+<h3>Step 1: Create the VM and put it on the lab network</h3>
+<p>The document's step 1 builds a machine: a new Ubuntu Server 22.04 VM named DVWA-LAB, 2048 MB of RAM, 2 CPUs, a 20 GB disk, its adapter on the NAT network that carries 192.168.1.0/24, and a manual address of 192.168.1.11 with the gateway and DNS at 192.168.1.1.</p>
+<pre dir="ltr"><code>VirtualBox: New VM, DVWA-LAB, Ubuntu (64-bit), 2048 MB, 2 CPUs, 20 GB VDI
+Settings, Network, Adapter 1: Attached to NAT Network, the one carrying 192.168.1.0/24
+Installer network screen: Manual, 192.168.1.11/24, gateway 192.168.1.1, DNS 192.168.1.1</code></pre>
+<p>That is not what happened. The SIFT workstation is the machine at 192.168.1.11, with the address set static on it as section 2 describes, so DVWA went onto the machine that was already there and no second VM was built. The address, the gateway and the network are the ones the document asks for; the host is not. Everything from step 2 down is unchanged by that, and section 5 covers what it does change. The document also asks for the hostname <code>dvwa-lab</code>, and this machine answers as <code>siftworkstation</code>, which is the same difference seen from one more angle.</p>
+<p class="fig-evidence">Evidence: the prompt in figure 3 is on the SIFT workstation, in /var/www/html/DVWA, and the setup page in figure 4 reports SERVER_NAME 192.168.1.11.</p>
+<h3>Step 2: Update the system</h3>
+<p>The update comes before anything goes on top of the package index.</p>
+<pre dir="ltr"><code>sudo apt update
+sudo apt upgrade -y</code></pre>
+<p>The document expects the usual <code>Get:</code> and <code>Hit:</code> lines and no <code>W: Failed to fetch</code>, and names the three failures worth knowing: name resolution, a held dpkg lock, and a 404 on one source.</p>
+<p class="fig-evidence">Evidence: none captured. The commands are the document's step 2.</p>
+<h3>Step 3: The packages</h3>
+<pre dir="ltr"><code>sudo apt install -y apache2 mariadb-server mariadb-client php php-mysqli php-gd libapache2-mod-php git</code></pre>
+<p>Apache takes the requests, MariaDB stores what the app reads and writes, <code>php-mysqli</code> is the extension that lets PHP reach the database, <code>php-gd</code> is the image library the CAPTCHA uses, <code>libapache2-mod-php</code> is what makes Apache execute PHP instead of handing the files out as text, and <code>git</code> pulls the app in step 5. This is the README's own list for a Debian based system <a href="#ref1">[1]</a>.</p>
+<p>The document expects the 22.04 packages, which means PHP 8.1 and Apache 2.4.52. This machine reports PHP 8.3.6. That is the deviation in section 5, and it changes exactly one path in step 9. The document names the case in its own troubleshooting for the step: PHP 8.2 or 8.3 means you are not on 22.04, and the php.ini path in step 9 changes with it.</p>
+<p class="fig-evidence">Evidence: figure 4. The setup page lists gd, mysqli and pdo_mysql as Installed, the backend as MySQL/MariaDB, and the PHP version as 8.3.6.</p>
+<h3>Step 4: Prove Apache is up before DVWA goes anywhere near it</h3>
+<p>I checked the web server on its own before the app landed, because two problems are easier to tell apart than one.</p>
+<pre dir="ltr"><code>systemctl status apache2 --no-pager | head -n 5
+
+# from Kali
+curl -sI http://192.168.1.11/ | head -n 1</code></pre>
+<p>The document expects <code>active (running)</code> on the first and <code>HTTP/1.1 200 OK</code> on the second.</p>
+<p class="fig-evidence">Evidence: no separate capture. Figure 3 shows apache2 holding a socket on 192.168.1.11:80, and figure 4 shows the server name the app itself sees, which is the same fact from the application side.</p>
+<h3>Step 5: Pull DVWA</h3>
+<pre dir="ltr"><code>cd /var/www/html
+sudo git clone https://github.com/digininja/DVWA.git DVWA
+ls /var/www/html/DVWA</code></pre>
+<p>The clone lands in the folder Apache serves, which is why the app answers at <code>/DVWA</code>. The path is case sensitive: <code>/dvwa</code> is a different path and returns 404, which the README calls out by name. The listing the document expects at that point is README.md, composer.json, config, database, dvwa, hackable, index.php, phpinfo.php, robots.txt, setup.php and vulnerabilities.</p>
+<p class="fig-evidence">Evidence: the terminal in figure 3 sits in /var/www/html/DVWA, and every path the setup page reports is under it.</p>
+<h3>Step 6: The config file</h3>
+<pre dir="ltr"><code>cd /var/www/html/DVWA
+sudo cp config/config.inc.php.dist config/config.inc.php
+sudo nano config/config.inc.php</code></pre>
+<p>DVWA reads <code>config.inc.php</code> and ignores the <code>.dist</code> template, so the copy is not optional. The keys that matter:</p>
+<div class="tbl"><table><thead><tr><th>Key</th><th>Value</th><th>What it does</th></tr></thead><tbody><tr><td>db_server</td><td>127.0.0.1</td><td>The database on the same machine.</td></tr><tr><td>db_port</td><td>3306</td><td>The MariaDB port.</td></tr><tr><td>db_user</td><td>dvwa</td><td>The user DVWA signs in with.</td></tr><tr><td>db_password</td><td>p@ssw0rd</td><td>The password, matching step 7.</td></tr><tr><td>db_database</td><td>dvwa</td><td>The database. Setup drops and rebuilds it.</td></tr><tr><td>default_security_level</td><td>impossible, changed to low</td><td>The level a session falls back to. At impossible the vulnerabilities are not in the code at all.</td></tr></tbody></table></div>
+<pre dir="ltr"><code>grep -n "db_\|default_security_level" config/config.inc.php</code></pre>
+<p><code>default_security_level</code> is the one that matters later. The template ships it as <code>impossible</code>, and at that level the vulnerabilities are not in the code at all, so a payload that should work does nothing and looks like a broken tool. The document sets it to <code>low</code>.</p>
+<p class="fig-evidence">Evidence: figure 4 reports the database username as dvwa, which is this file being read. The file itself is not captured, and neither is the DVWA Security page, so the low value here is recorded from the document rather than from a screenshot.</p>
+<h3>Step 7: The database and its user</h3>
+<pre dir="ltr"><code>sudo mariadb</code></pre>
+<p>On Ubuntu and Debian the MariaDB root account authenticates through the unix socket, so <code>sudo mariadb</code> gets root in with no password. The five lines below are the README's own, and they create a user scoped to localhost, which is the narrowest grant that works.</p>
+<pre dir="ltr"><code>create database dvwa;
+create user dvwa@localhost identified by 'p@ssw0rd';
+grant all on dvwa.* to dvwa@localhost;
+flush privileges;
+exit</code></pre>
+<p>Then the same credentials are tested from outside the prompt, because a grant that only works inside the server console is not the grant the app needs:</p>
+<pre dir="ltr"><code>mysql -u dvwa -pp@ssw0rd -D dvwa -e "show tables;"</code></pre>
+<p>No space after <code>-p</code>: with one, the client reads the database name as the password. The document expects <code>Query OK</code> after each of the five lines, then <code>Tables_in_dvwa</code> with nothing in it or <code>Empty set</code>, and above all no <code>Access denied</code>.</p>
+<p class="fig-evidence">Evidence: figure 7 only exists if the tables were built and read, since DVWA will not issue a session before it can query its own database. The SQL session itself is not captured.</p>
+<h3>Step 8: Folder permissions</h3>
+<pre dir="ltr"><code>sudo chown www-data:www-data /var/www/html/DVWA/hackable/uploads
+sudo chown www-data:www-data /var/www/html/DVWA/config
+ls -ld /var/www/html/DVWA/hackable/uploads /var/www/html/DVWA/config</code></pre>
+<p>The first folder is for the File Upload module. The second is because DVWA writes a backup config inside <code>config</code> during setup. Either one not being writable turns a line on the setup page red.</p>
+<p class="fig-evidence">Evidence: figure 4, where both writable-folder lines read Yes.</p>
+<h3>Step 9: PHP settings</h3>
+<pre dir="ltr"><code>sudo nano /etc/php/8.3/apache2/php.ini
+
+# display_errors = On
+# display_startup_errors = On
+# allow_url_include = On
+# allow_url_fopen = On
+
+sudo systemctl restart apache2
+sudo grep -E "^(display_errors|display_startup_errors|allow_url_include|allow_url_fopen)" /etc/php/8.3/apache2/php.ini</code></pre>
+<p>The document's path is <code>/etc/php/8.1/apache2/php.ini</code>, because it assumes the 22.04 packages. The PHP module on this machine is 8.3, so the file I edited is the 8.3 one. The version in that path has to match the version the setup page reports, because Apache reads the php.ini of its own module and not the one the command line reads. Editing the CLI file instead is the usual reason a setting appears to be ignored.</p>
+<p class="fig-evidence">Evidence: figure 2, the grep on the file itself, all four at On; and figure 4, where the running server reports the same four as Enabled.</p>
+<figure class="figure"><img src="assets/learning/day0/fig-02-php-ini.jpg" alt="Terminal at /var/www/html/DVWA: the grep over /etc/php/8.3/apache2/php.ini returning display_errors, display_startup_errors, allow_url_fopen and allow_url_include, all set to On" loading="lazy"><figcaption>Figure 2. The four directives grepped on /etc/php/8.3/apache2/php.ini after the edit, all at On. The path carries the version as well: 8.3, not the 8.1 the document assumes.</figcaption></figure>
+<h3>Step 10: Make Apache listen on the lab address only</h3>
+<pre dir="ltr"><code>sudo nano /etc/apache2/ports.conf
+# Listen 80  -&gt;  Listen 192.168.1.11:80
+sudo systemctl restart apache2
+sudo ss -ltnp | grep ':80'</code></pre>
+<p>Apache ships listening on every address. The change I made leaves a single socket on a single address, which is the difference between a target that is isolated and one that is only meant to be. The Apache manual states the distinction directly: a bare port makes the server listen on all interfaces, and an address with a port makes it listen on that interface only <a href="#ref3">[3]</a>.</p>
+<figure class="figure"><img src="assets/learning/day0/fig-03-listen.jpg" alt="Terminal on the target: sudo ss -ltnp | grep ':80' showing one LISTEN socket on 192.168.1.11:80 with the apache2 workers attached" loading="lazy"><figcaption>Figure 3. sudo ss -ltnp | grep ':80' on the target. One listening socket, bound to 192.168.1.11:80, with the apache2 workers attached to it.</figcaption></figure>
+<p>The <code>0.0.0.0:*</code> at the end of that line is the peer address column, the far side of a listening socket, not the address Apache bound to. On a listening socket the peer is unset, which is why it reads <code>0.0.0.0:*</code> and why it is not a sign that the bind went wrong. The bind address is the column before it: <code>192.168.1.11:80</code>, and nothing else.</p>
+<h3>Step 11 (optional): The API module and reCAPTCHA</h3>
+<p>The API module and reCAPTCHA are both marked optional in the document, and neither is on the path for the next days, so I left them alone.</p>
+<pre dir="ltr"><code>sudo a2enmod rewrite
+sudo systemctl restart apache2
+cd /var/www/html/DVWA/vulnerabilities/api
+sudo composer install</code></pre>
+<p>Left alone, the setup page keeps saying <code>reCAPTCHA key: Missing</code> and, if Composer never ran, <code>Vendor files: Not Installed</code>. The document calls both normal. A red mark on something optional is not a fault; a red mark on something required is.</p>
+<p class="fig-evidence">Evidence: figure 4 reports mod_rewrite Enabled and the reCAPTCHA key Missing.</p>
+<h3>Step 12: First login, the database, and the security level</h3>
+<p>From Kali I opened <code>http://192.168.1.11/DVWA/</code> and signed in with the default <code>admin</code> / <code>password</code>. Create / Reset Database on the setup page is what builds the tables and the seed data, and DVWA Security is where the level goes to low.</p>
+<figure class="figure"><img src="assets/learning/day0/fig-04-setup-check.jpg" alt="The DVWA Setup Check page at 192.168.1.11/DVWA/setup.php loaded in Kali: SERVER_NAME 192.168.1.11, git reference 502ac15, reCAPTCHA key Missing, both writable folders Yes, mod_rewrite Enabled, PHP 8.3.6 with gd, mysqli and pdo_mysql installed, backend MySQL/MariaDB, database username dvwa" loading="lazy"><figcaption>Figure 4. The Setup Check page at /DVWA/setup.php, loaded from Kali. SERVER_NAME 192.168.1.11, PHP 8.3.6, gd, mysqli and pdo_mysql installed, both writable folders Yes, MariaDB as the backend, and the git reference of the clone.</figcaption></figure>
+<figure class="figure"><img src="assets/learning/day0/fig-05-setup-database.jpg" alt="The same setup page scrolled to the Database block: backend MySQL/MariaDB, user dvwa, database dvwa, host 127.0.0.1, port 3306, Vendor files Not Installed, and the Create / Reset Database button" loading="lazy"><figcaption>Figure 5. The same page, scrolled down to its Database block, after Create / Reset Database: the app's own report of the connection it loaded, backend MySQL/MariaDB, user dvwa, database dvwa, host 127.0.0.1, port 3306. Below that block the API section reads Vendor files: Not Installed, the optional module left alone, and the Create / Reset Database button sits at the foot of the page. This capture has no success banner, so what it proves is which connection the app is using; the proof that the database is real is the login and the welcome page in figures 6 and 7.</figcaption></figure>
+<figure class="figure"><img src="assets/learning/day0/fig-06-login.jpg" alt="The DVWA login page at /DVWA/login.php with the default admin account filled in" loading="lazy"><figcaption>Figure 6. The login page at /DVWA/login.php, reached from Kali, with the default admin account filled in. The app is serving the form over the network.</figcaption></figure>
+<figure class="figure"><img src="assets/learning/day0/fig-07-welcome.jpg" alt="The DVWA welcome page at /DVWA/index.php after login, with the full left menu from Setup DVWA and DVWA Security through SQL Injection, XSS and File Upload" loading="lazy"><figcaption>Figure 7. The welcome page at /DVWA/index.php after login. The left menu is complete, from Setup DVWA and DVWA Security through SQL Injection, XSS and File Upload, which means the tables exist and the session is real.</figcaption></figure>
+<p>The login is the database check, not just a screenshot of a menu. DVWA will not issue a session until it can read its own tables, so a successful login is the app telling you the tables are there and the config points at them.</p>
+<p class="fig-evidence">Evidence: figures 4 to 7. The security level is not in any of them; section 6 covers that.</p>
+<h3>Step 13: Snapshot, and the first log line</h3>
+<pre dir="ltr"><code># from Kali
+curl -sI http://192.168.1.11/DVWA/login.php | head -n 1
+
+# on the target
+sudo tail -n 3 /var/log/apache2/access.log
+
+# VirtualBox: Machine, Snapshots, Take, name it day0-dvwa-ready</code></pre>
+<p>What closes the day is a 200 from Kali and a matching line in <code>access.log</code> carrying <code>192.168.1.5</code>, the path that was requested, and a user agent containing <code>curl/</code>. That line is the file the Splunk host reads on Day 1, so it is the first proof that the day will be measurable later, not only working now. The snapshot closes the day: it is what makes the next days safe to break things in.</p>
+<p class="fig-evidence">Evidence: none captured. The commands are the document's, and this is the step where the record is thinnest.</p>
+<p>Taken together, the day closes on four facts: the stack is assembled and reports itself healthy, Apache is bound to one address, a session works, and the database behind it is the app's own. The two pieces still missing from the record are the log line and the security level.</p>
+<h2 id="sec4">4. What the setup page had to say</h2>
+<p>The install is not done when the page opens. The document's section 7 lists every line the Setup Check page reports and the healthy value for each, and that list is what the page was read against. The values on this machine:</p>
+<div class="tbl"><table><thead><tr><th>Setup Check line</th><th>Value here</th><th>If it ever differs</th></tr></thead><tbody><tr><td>Operating system</td><td>*nix</td><td>Windows means a different machine</td></tr><tr><td>DVWA version</td><td>a git reference, 502ac15, hash only</td><td>Unknown means it was not cloned from git</td></tr><tr><td>Writable folder .../hackable/uploads</td><td>Yes</td><td>chown www-data on that folder, step 8</td></tr><tr><td>Writable folder .../config</td><td>Yes</td><td>The same command, on the second folder</td></tr><tr><td>Web Server SERVER_NAME</td><td>192.168.1.11</td><td>The request arrived on another address. Check the Listen line</td></tr><tr><td>mod_rewrite</td><td>Enabled</td><td>Only needed for the API module</td></tr><tr><td>PHP version</td><td>8.3.6</td><td>Below 7.3 is the wrong build for this app</td></tr><tr><td>display_errors / display_startup_errors</td><td>Enabled / Enabled</td><td>This is what produces the blank page</td></tr><tr><td>allow_url_include / allow_url_fopen</td><td>Enabled / Enabled</td><td>Needed for the file inclusion modules</td></tr><tr><td>PHP module gd, mysqli, pdo_mysql</td><td>Installed, all three</td><td>A package from step 3 is missing</td></tr><tr><td>Backend database</td><td>MySQL/MariaDB</td><td>Unknown means the wrong DBMS in the config</td></tr><tr><td>Database user / database / host / port</td><td>dvwa / dvwa / 127.0.0.1 / 3306</td><td>Check the config. This is what produces #1045 and #1044</td></tr><tr><td>reCAPTCHA key</td><td>Missing</td><td>Normal unless the Insecure CAPTCHA module is in play</td></tr><tr><td>Vendor files</td><td>Not Installed</td><td>Normal unless the API module is in play</td></tr></tbody></table></div>
+<p>Figure 4 stops at the database username line; figure 5 carries the rest of the page, including the server, port and database name rows, so the connection details are read from there. Everything on the page reads the way the document's table says it should.</p>
+<p>A page that matches is not yet a working app. The document asks for two checks after it: a login that brings up the full menu, and a module page with an input to type into. The login is figures 6 and 7. The module page is not in this set.</p>
+<h2 id="sec5">5. What did not go to plan</h2>
+<p>Two things in the document did not match the machine, and one line on the setup page needs a sentence of context.</p>
+<h3>The document builds a VM. The machine was already there.</h3>
+<p>The document's step 1 creates a fresh Ubuntu Server 22.04 VM and gives it 192.168.1.11. There is no such machine here: the target is the SIFT workstation, with .11 set static on it as section 2 describes, and DVWA went onto it. The install steps are the same, the host is not, and that matters for one reason. A SIFT workstation carries forensic tooling and, in normal use, case work, and DVWA is the application I am deliberately breaking, including modules that upload files and run commands as the web server. So the rule that comes with this layout: no case data, no evidence images, no client material on that VM, and the snapshot taken today covers the whole machine, SIFT included. If that stops being acceptable, the fix is a separate VM on the same address, and the document's steps are the recipe.</p>
+<h3>PHP 8.3.6, not 8.1</h3>
+<p>The document is written for Ubuntu 22.04, where the packages give PHP 8.1, and every php.ini path in it reads <code>/etc/php/8.1/apache2/php.ini</code>. The setup page reports PHP 8.3.6 and the grep in figure 2 runs against <code>/etc/php/8.3/apache2/php.ini</code>, so the file that was edited is the 8.3 one. Nothing else changes, because the four directives are the same four. The README does not pin a version either: it asks for the latest stable PHP and warns that anything below 7.3 misbehaves <a href="#ref1">[1]</a>. 8.3.6 is inside that, the page reports the four directives as set, and figure 2 shows them at On in the file itself.</p>
+<h3>allow_url_include, on and deprecated</h3>
+<p>The same page shows <code>allow_url_include</code> Enabled, with PHP's note that the directive was deprecated in 7.4. Both halves are true and neither is a fault. The directive is on, the page reports it as on, and it is on because the file inclusion modules need it. What PHP is saying is that the switch is old and will go eventually, not that the install is broken. When it does go, the file inclusion modules are the part that changes, and nothing else in this track touches it.</p>
+<h2 id="sec6">6. What this record does not have yet</h2>
+<p>Three items, marked where they belong rather than filled in with what they are expected to say.</p>
+<ul><li>The success banner after Create / Reset Database. Figure 5 is the page as it stood afterwards, and it shows the connection the app loaded, but the banner itself was not captured. The proof that the tables were built is the login and the welcome page in figures 6 and 7.</li><li>A line in <code>/var/log/apache2/access.log</code> matching a request sent from Kali. Step 13 covers it, and it is the one that matters later.</li><li>The DVWA Security page showing low. The level is not in the database, it is in a cookie named <code>security</code>, and a session without that cookie falls back to <code>default_security_level</code>, which the template ships as <code>impossible</code>. At impossible the vulnerability is not there to find, so that page is what proves the next day's test is testing something.</li></ul>
+<h2 id="refs">7. Sources</h2>
+<ol class="reflist" dir="ltr">
+<li id="ref1">DVWA README: the warning about internet facing hosts, the package list, the php.ini directives, the PHP version guidance - <a href="https://github.com/digininja/DVWA/blob/master/README.md" target="_blank" rel="noopener">https://github.com/digininja/DVWA/blob/master/README.md</a></li>
+<li id="ref2">DVWA setup.php: the Setup Check page and every line it reports - <a href="https://github.com/digininja/DVWA/blob/master/setup.php" target="_blank" rel="noopener">https://github.com/digininja/DVWA/blob/master/setup.php</a></li>
+<li id="ref3">Apache HTTP Server 2.4, Binding to Addresses and Ports: Listen with an address and port binds that interface only, a bare port binds all interfaces - <a href="https://httpd.apache.org/docs/2.4/bind.html" target="_blank" rel="noopener">https://httpd.apache.org/docs/2.4/bind.html</a></li>
+</ol>
+<p class="sources-checked">Sources checked 9 December 2026.</p>
+            </div>
+        </article>
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-main">
+            <div class="footer-brand">
+                <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <p>Blue team work, documented end to end: labs, detections, research.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="blue-team.html">Blue Team</a>
+                <a href="detections.html">Detections</a>
+                <a href="red-team.html">Red Team</a>
+                <a href="research.html">Research</a>
+                <a href="learning.html">Learning</a>
+                <a href="books.html">Books</a>
+                <a href="about.html">About</a>
+            </nav>
+        </div>
+        <div class="container footer-base">
+            <span class="footer-text">&copy; 2026 Motaw3</span>
+            <a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a>
+            <div class="social-links">
+                <a href="mailto:motaweak226@gmail.com" aria-label="Email">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </a>
+                <a href="https://github.com/Khaledak74" target="_blank" rel="noopener" aria-label="GitHub">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                </a>
+                <a href="https://www.linkedin.com/in/khaled-motawea-0861b1265/" target="_blank" rel="noopener" aria-label="LinkedIn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                </a>
+                <a href="https://www.youtube.com/@Kmotawea" target="_blank" rel="noopener" aria-label="YouTube">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                </a>
+                <a href="https://medium.com/@motaweak226" target="_blank" rel="noopener" aria-label="Medium">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75s-1.19-2.58-1.19-5.75.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg>
+                </a>
+                <a href="https://www.instagram.com/kmotawea16" target="_blank" rel="noopener" aria-label="Instagram">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.17.054 1.805.249 2.227.412.56.216.96.474 1.38.894.42.42.678.82.894 1.38.163.422.358 1.057.412 2.227.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.054 1.17-.249 1.805-.412 2.227-.216.56-.474.96-.894 1.38-.42.42-.82.678-1.38.894-.422.163-1.057.358-2.227.412-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.17-.054-1.805-.249-2.227-.412-.56-.216-.96-.474-1.38-.894-.42-.42-.678-.82-.894-1.38-.163-.422-.358-1.057-.412-2.227-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.054-1.17.249-1.805.412-2.227.216-.56.474-.96.894-1.38.42-.42.82-.678 1.38-.894.422-.163 1.057-.358 2.227-.412 1.266-.058 1.646-.07 4.85-.07zM12 0C8.741 0 8.333.014 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.132 5.775.072 7.053.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126s1.384 1.078 2.126 1.384c.766.296 1.636.499 2.913.558C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.717 2.126-1.384s1.078-1.384 1.384-2.126c.296-.765.499-1.636.558-2.913.058-1.28.072-1.687.072-4.947s-.014-3.667-.072-4.947c-.06-1.277-.262-2.148-.558-2.913-.306-.788-.717-1.459-1.384-2.126s-1.384-1.078-2.126-1.384c-.765-.296-1.636-.499-2.913-.558C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
+            </div>
+            <span class="footer-text">Built with caffeine &amp; curiosity</span>
+        </div>
+    </footer>
+
+    <script src="main.js?v=8"></script>
+    <script src="blog-toc.js?v=1"></script>
+</body>
+</html>
