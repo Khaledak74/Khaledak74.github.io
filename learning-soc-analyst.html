@@ -44,21 +44,115 @@
             <div class="page-header">
                 <h1 class="section-title">SOC Analyst</h1>
                 <p>The analyst side of the queue: triage, escalation, and a write-up that stands on its own without the person who wrote it in the room.</p>
-                <p class="track-meta">1 entry &middot; 2026-12-09</p>
+                <p class="track-meta">1 day documented &middot; 10 days in the track</p>
             </div>
 
-            <ul class="entry-list tk-analyst">
-                <li>
-                    <a class="entry" href="learning-soc-analyst-day0.html">
-                        <span class="entry-date">2026-12-09</span>
-                        <div class="entry-body">
-                            <h2 class="entry-title">Day 0: The Page, the Template and the Clock</h2>
-                            <p class="entry-desc">A case folder, an intake template, one event translated into plain language, a severity table and an evidence table.</p>
-                            <span class="entry-go">open entry &rarr;</span>
-                        </div>
+            <p class="dayline-note">One pad per day. A pad opens when its day has a report behind it; until then it shows what that block is meant to leave.</p>
+
+            <ol class="dayline tk-analyst">
+                <li class="dl-item is-live">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <a class="dl-pad" href="learning-soc-analyst-day0.html">
+                        <span class="dl-top"><span class="dl-day">Day 0</span><span class="dl-state is-done">documented</span></span>
+                        <span class="dl-title">The Page, the Template and the Clock</span>
+                        <span class="dl-art">A case folder, an intake template, one event in plain language, a severity table.</span>
+                        <span class="dl-go">open the day &rarr;</span>
                     </a>
                 </li>
-            </ul>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 2</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 1, block 1</span>
+                        <span class="dl-art">leaves: evidence set gathered</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 6</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 2, block 1</span>
+                        <span class="dl-art">leaves: suspicion written</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 9</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 3, block 1</span>
+                        <span class="dl-art">leaves: timeline built</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 12</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 1, block 2</span>
+                        <span class="dl-art">leaves: verdict with reasons</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 16</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 2, block 2</span>
+                        <span class="dl-art">leaves: three artifacts proving benign</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 19</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 3, block 2</span>
+                        <span class="dl-art">leaves: narrative</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 22</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 1, block 3</span>
+                        <span class="dl-art">leaves: closed case and escalation</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 26</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 2, block 3</span>
+                        <span class="dl-art">leaves: FP note and tuning line</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 29</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 3, block 3</span>
+                        <span class="dl-art">leaves: one-page incident note</span>
+                    </div>
+                </li>
+            </ol>
+            <script>
+            (function () {
+                var list = document.querySelector('.dayline');
+                if (!list) return;
+                var items = list.querySelectorAll('.dl-item');
+                if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+                list.classList.add('dl-anim');
+                var io = new IntersectionObserver(function (entries) {
+                    entries.forEach(function (e) {
+                        if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
+                    });
+                }, { threshold: 0.08, rootMargin: '0px 0px -8% 0px' });
+                items.forEach(function (el, i) {
+                    el.style.setProperty('--i', i % 8);
+                    io.observe(el);
+                });
+                window.setTimeout(function () {
+                    items.forEach(function (el) { el.classList.add('is-in'); });
+                }, 2200);
+            })();
+            </script>
         </section>
     </main>
 

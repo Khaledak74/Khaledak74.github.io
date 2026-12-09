@@ -44,21 +44,115 @@
             <div class="page-header">
                 <h1 class="section-title">Threat Hunting and Threat Intelligence</h1>
                 <p>Hunting from a hypothesis and from what has been reported elsewhere: where the telemetry comes from, what a hunt proves, and how it turns into a detection.</p>
-                <p class="track-meta">1 entry &middot; 2026-12-09</p>
+                <p class="track-meta">1 day documented &middot; 10 days in the track</p>
             </div>
 
-            <ul class="entry-list tk-thi">
-                <li>
-                    <a class="entry" href="learning-threat-hunting-intel-day0.html">
-                        <span class="entry-date">2026-12-09</span>
-                        <div class="entry-body">
-                            <h2 class="entry-title">Day 0: The Hypothesis Before the Query</h2>
-                            <p class="entry-desc">A written hunt record, a data check before the question, three ATT&amp;CK hypotheses, and the line between no evidence and evidence of nothing.</p>
-                            <span class="entry-go">open entry &rarr;</span>
-                        </div>
+            <p class="dayline-note">One pad per day. A pad opens when its day has a report behind it; until then it shows what that block is meant to leave.</p>
+
+            <ol class="dayline tk-thi">
+                <li class="dl-item is-live">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <a class="dl-pad" href="learning-threat-hunting-intel-day0.html">
+                        <span class="dl-top"><span class="dl-day">Day 0</span><span class="dl-state is-done">documented</span></span>
+                        <span class="dl-title">The Hypothesis Before the Query</span>
+                        <span class="dl-art">A written hunt record, a data check before the question, three ATT&amp;CK hypotheses.</span>
+                        <span class="dl-go">open the day &rarr;</span>
                     </a>
                 </li>
-            </ul>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 3</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 1, block 1</span>
+                        <span class="dl-art">leaves: hypothesis with fields</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 6</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 2, block 1</span>
+                        <span class="dl-art">leaves: typed indicator table</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 10</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 3, block 1</span>
+                        <span class="dl-art">leaves: technique and data source</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 13</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 1, block 2</span>
+                        <span class="dl-art">leaves: query and window ready</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 16</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 2, block 2</span>
+                        <span class="dl-art">leaves: sourced and scored</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 20</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 3, block 2</span>
+                        <span class="dl-art">leaves: gap list</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 23</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 1, block 3</span>
+                        <span class="dl-art">leaves: run record, null included</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 26</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 2, block 3</span>
+                        <span class="dl-art">leaves: hunt query from an indicator</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 30</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 3, block 3</span>
+                        <span class="dl-art">leaves: rule and test result</span>
+                    </div>
+                </li>
+            </ol>
+            <script>
+            (function () {
+                var list = document.querySelector('.dayline');
+                if (!list) return;
+                var items = list.querySelectorAll('.dl-item');
+                if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+                list.classList.add('dl-anim');
+                var io = new IntersectionObserver(function (entries) {
+                    entries.forEach(function (e) {
+                        if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
+                    });
+                }, { threshold: 0.08, rootMargin: '0px 0px -8% 0px' });
+                items.forEach(function (el, i) {
+                    el.style.setProperty('--i', i % 8);
+                    io.observe(el);
+                });
+                window.setTimeout(function () {
+                    items.forEach(function (el) { el.classList.add('is-in'); });
+                }, 2200);
+            })();
+            </script>
         </section>
     </main>
 

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DFIR &gt; Learning &gt; Motaw3</title>
-    <meta name="description" content="Forensics and incident response, sectioned by where the evidence sits: the host on Windows, the host on Linux, and the traffic that crossed the wire.">
+    <meta name="description" content="Forensics and incident response, on the host and on the wire: Windows and Linux endpoints, the traffic that crossed the segment, and the order the evidence has to be taken in.">
     <link rel="preload" href="style.css?v=21" as="style">
     <link rel="stylesheet" href="style.css?v=21">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
@@ -43,35 +43,260 @@
         <section class="container">
             <div class="page-header">
                 <h1 class="section-title">DFIR</h1>
-                <p>Forensics and incident response, sectioned by where the evidence sits: the host on Windows, the host on Linux, and the traffic that crossed the wire.</p>
-                <p class="track-meta">1 entry &middot; last 2026-12-09</p>
+                <p>Forensics and incident response, on the host and on the wire: Windows and Linux endpoints, the traffic that crossed the segment, and the order the evidence has to be taken in.</p>
+                <p class="track-meta">1 day documented &middot; 28 days in the track</p>
             </div>
 
-            <h2 class="track-section">Windows</h2>
-            <ul class="entry-list tk-dfir">
-                <li>
-                    <a class="entry" href="learning-dfir-day0.html">
-                        <span class="entry-date">2026-12-09</span>
-                        <div class="entry-body">
-                            <h2 class="entry-title">Day 0: Evidence Before the Tool</h2>
-                            <p class="entry-desc">Order of volatility, a written evidence log, a hash that matches on Windows and Linux, and an artifact map for every question.</p>
-                            <span class="entry-go">open entry &rarr;</span>
-                        </div>
+            <p class="dayline-note">One pad per day. A pad opens when its day has a report behind it; until then it shows what that block is meant to leave.</p>
+
+            <ol class="dayline tk-dfir">
+                <li class="dl-item is-live">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <a class="dl-pad" href="learning-dfir-day0.html">
+                        <span class="dl-top"><span class="dl-day">Day 0</span><span class="dl-state is-done">documented</span></span>
+                        <span class="dl-title">Evidence Before the Tool</span>
+                        <span class="dl-art">Order of volatility, a written evidence log, a hash that matches on both systems.</span>
+                        <span class="dl-go">open the day &rarr;</span>
                     </a>
                 </li>
-            </ul>
-
-            <h2 class="track-section">Linux</h2>
-            <div class="track-empty">
-                <span class="track-empty-label">Not started</span>
-                <p>No entries in this section yet.</p>
-            </div>
-
-            <h2 class="track-section">Network</h2>
-            <div class="track-empty">
-                <span class="track-empty-label">Not started</span>
-                <p>No entries in this section yet.</p>
-            </div>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 1</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 1, block 1</span>
+                        <span class="dl-art">leaves: raw memory image</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 2</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 2, block 1</span>
+                        <span class="dl-art">leaves: hives and logs parsed</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 3</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 3, block 1</span>
+                        <span class="dl-art">leaves: process events</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 4</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 4, block 1</span>
+                        <span class="dl-art">leaves: UAC archive</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 5</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 5, block 1</span>
+                        <span class="dl-art">leaves: cron and systemd findings</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 6</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 6, block 1</span>
+                        <span class="dl-art">leaves: login list</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 7</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 7, block 1</span>
+                        <span class="dl-art">leaves: one pcap</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 8</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 8, block 1</span>
+                        <span class="dl-art">leaves: extracted files</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 9</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 9, block 1</span>
+                        <span class="dl-art">leaves: destination table</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 11</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 1, block 2</span>
+                        <span class="dl-art">leaves: disk copy</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 12</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 2, block 2</span>
+                        <span class="dl-art">leaves: who and when with artifact path</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 13</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 3, block 2</span>
+                        <span class="dl-art">leaves: three sources on one program</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 14</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 4, block 2</span>
+                        <span class="dl-art">leaves: verified hash</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 15</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 5, block 2</span>
+                        <span class="dl-art">leaves: keys and preload findings</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 16</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 6, block 2</span>
+                        <span class="dl-art">leaves: sudo and command list</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 17</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 7, block 2</span>
+                        <span class="dl-art">leaves: five-tuple and handshake</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 18</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 8, block 2</span>
+                        <span class="dl-art">leaves: sha256 per file</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 19</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 9, block 2</span>
+                        <span class="dl-art">leaves: interval numbers</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 21</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 1, block 3</span>
+                        <span class="dl-art">leaves: two matching hashes and log line</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 22</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 2, block 3</span>
+                        <span class="dl-art">leaves: persistence answer</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 23</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 3, block 3</span>
+                        <span class="dl-art">leaves: merged timeline</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 24</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 4, block 3</span>
+                        <span class="dl-art">leaves: collection inventory</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 25</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 5, block 3</span>
+                        <span class="dl-art">leaves: SUID table</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 26</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 6, block 3</span>
+                        <span class="dl-art">leaves: timeline with conclusion</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 27</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 7, block 3</span>
+                        <span class="dl-art">leaves: conversation read end to end</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 28</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 8, block 3</span>
+                        <span class="dl-art">leaves: file to host mapping</span>
+                    </div>
+                </li>
+                <li class="dl-item">
+                    <span class="dl-node" aria-hidden="true"></span>
+                    <div class="dl-pad is-planned">
+                        <span class="dl-top"><span class="dl-day">Day 29</span><span class="dl-state">not run yet</span></span>
+                        <span class="dl-title">Session 9, block 3</span>
+                        <span class="dl-art">leaves: periodicity evidence</span>
+                    </div>
+                </li>
+            </ol>
+            <script>
+            (function () {
+                var list = document.querySelector('.dayline');
+                if (!list) return;
+                var items = list.querySelectorAll('.dl-item');
+                if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+                list.classList.add('dl-anim');
+                var io = new IntersectionObserver(function (entries) {
+                    entries.forEach(function (e) {
+                        if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
+                    });
+                }, { threshold: 0.08, rootMargin: '0px 0px -8% 0px' });
+                items.forEach(function (el, i) {
+                    el.style.setProperty('--i', i % 8);
+                    io.observe(el);
+                });
+                window.setTimeout(function () {
+                    items.forEach(function (el) { el.classList.add('is-in'); });
+                }, 2200);
+            })();
+            </script>
         </section>
     </main>
 
