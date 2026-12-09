@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Learning &gt; Motaw3</title>
     <meta name="description" content="Seven learning tracks: Web Attacks, Network Attacks, Detection and SOC Admin, SOC Analyst, DFIR, Threat Hunting and Threat Intelligence, and Malware Analysis. Each entry is a lab or a build with the commands, the output and what did not go to plan.">
-    <link rel="preload" href="style.css?v=18" as="style">
-    <link rel="stylesheet" href="style.css?v=18">
+    <link rel="preload" href="style.css?v=20" as="style">
+    <link rel="stylesheet" href="style.css?v=20">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -41,56 +41,132 @@
 
     <main>
         <section class="container">
-            <div class="page-header">
+            <div class="learn-hero">
+                <p class="learn-kicker">The path I am on</p>
                 <h1 class="section-title">Learning</h1>
-                <p>Seven tracks, one entry per session. Each entry is a lab or a build I ran myself: the commands, the output they produced, and the part that did not go to plan.</p>
+                <p class="learn-lead">Seven tracks, thirty days, three blocks a day. This is the record of it: what I built in the lab, what it left behind, and what the lab still cannot see. Every entry is a session I ran on my own machines, written the same evening, with the commands and the output in it.</p>
+                <div class="learn-stats">
+                    <span class="learn-stat"><b>7</b> tracks</span>
+                    <span class="learn-stat"><b>27</b> sessions</span>
+                    <span class="learn-stat"><b>81</b> blocks</span>
+                    <span class="learn-stat"><b>3</b> a day</span>
+                </div>
             </div>
 
-            <div class="track-grid">
-            <article class="track-card tk-web">
-                <h2 class="track-name"><a href="learning-web.html">Web Attacks</a></h2>
-                <p class="track-what">Web application attacks and the request that carries them: DVWA as the target, one technique at a time, then the same request found again in the access log.</p>
-                <span class="track-status is-live">1 entry &middot; last 2026-12-09</span>
-                <a href="learning-web.html" class="read-more">open track &rarr;</a>
-            </article>
-            <article class="track-card tk-net">
-                <h2 class="track-name"><a href="learning-network.html">Network Attacks</a></h2>
-                <p class="track-what">Packet-level work: capture, protocol analysis, and reading an intrusion out of the traffic itself.</p>
-                <span class="track-status is-live">1 entry &middot; last 2026-12-09</span>
-                <a href="learning-network.html" class="read-more">open track &rarr;</a>
-            </article>
-            <article class="track-card tk-dsa">
-                <h2 class="track-name"><a href="learning-detection-soc-admin.html">Detection and SOC Admin</a></h2>
-                <p class="track-what">Detection engineering and the platform underneath it: the rule logic, the telemetry it needs, the false positives it throws before anyone trusts it, and the SIEM, pipelines and licensing that carry it.</p>
-                <span class="track-status is-live">1 entry &middot; last 2026-12-09</span>
-                <a href="learning-detection-soc-admin.html" class="read-more">open track &rarr;</a>
-            </article>
-            <article class="track-card tk-analyst">
-                <h2 class="track-name"><a href="learning-soc-analyst.html">SOC Analyst</a></h2>
-                <p class="track-what">The analyst side of the queue: triage, escalation, and a write-up that stands on its own without the person who wrote it in the room.</p>
-                <span class="track-status is-live">1 entry &middot; last 2026-12-09</span>
-                <a href="learning-soc-analyst.html" class="read-more">open track &rarr;</a>
-            </article>
-            <article class="track-card tk-dfir">
-                <h2 class="track-name"><a href="learning-dfir.html">DFIR</a></h2>
-                <p class="track-what">Forensics and incident response, sectioned by where the evidence sits: the host on Windows, the host on Linux, and the traffic that crossed the wire.</p>
-                <p class="track-sub">Windows &middot; Linux &middot; Network</p>
-                <span class="track-status is-live">1 entry &middot; last 2026-12-09</span>
-                <a href="learning-dfir.html" class="read-more">open track &rarr;</a>
-            </article>
-            <article class="track-card tk-thi">
-                <h2 class="track-name"><a href="learning-threat-hunting-intel.html">Threat Hunting and Threat Intelligence</a></h2>
-                <p class="track-what">Hunting from a hypothesis and from what has been reported elsewhere: where the telemetry comes from, what a hunt proves, and how it turns into a detection.</p>
-                <span class="track-status is-live">1 entry &middot; last 2026-12-09</span>
-                <a href="learning-threat-hunting-intel.html" class="read-more">open track &rarr;</a>
-            </article>
-            <article class="track-card tk-malware">
-                <h2 class="track-name"><a href="learning-malware-analysis.html">Malware Analysis</a></h2>
-                <p class="track-what">Static and dynamic work on samples: what the file claims about itself, and what it actually does once it runs.</p>
-                <span class="track-status is-live">1 entry &middot; last 2026-12-09</span>
-                <a href="learning-malware-analysis.html" class="read-more">open track &rarr;</a>
-            </article>
+            <div class="rail">
+                <div class="rail-item">
+                    <span class="rail-num">01</span>
+                    <h2 class="rail-title">Three blocks, three tracks</h2>
+                    <p>Each block is four hours and comes from a different track, so no track sits a week waiting for its turn. A track returns every third day: often enough to keep it, far enough to have to look it up again.</p>
+                </div>
+                <div class="rail-item">
+                    <span class="rail-num">02</span>
+                    <h2 class="rail-title">Concept, hands, then paper</h2>
+                    <p>Twenty minutes on the concept with nothing running. Two hours hands-on, one command at a time, reading the output before the next one. Forty minutes writing down what the session left, while the reason for each step is still in my head.</p>
+                </div>
+                <div class="rail-item">
+                    <span class="rail-num">03</span>
+                    <h2 class="rail-title">A gate every ten days</h2>
+                    <p>Every ten days the tracks stop and the artifacts get read back: the rules, the cases, the captures, the reports. Anything that cannot be explained from its own artifact gets redone. A missed day is skipped, not carried forward.</p>
+                </div>
             </div>
+
+            <h2 class="learn-section">The seven tracks</h2>
+            <div class="track-rows">
+                <a class="track-row tk-web" href="learning-web.html">
+                    <span class="track-row-num">01</span>
+                    <span class="track-row-main">
+                        <span class="track-row-name">Web Attacks</span>
+                        <span class="track-row-what">Web application attacks and the request that carries them: DVWA as the target, one technique at a time, then the same request found again in the access log.</span>
+                    </span>
+                    <span class="track-row-side">
+                        <span class="track-row-status is-live">1 entry &middot; last 2026-12-09</span>
+                        <span class="track-row-go" aria-hidden="true">&rarr;</span>
+                    </span>
+                </a>
+                <a class="track-row tk-net" href="learning-network.html">
+                    <span class="track-row-num">02</span>
+                    <span class="track-row-main">
+                        <span class="track-row-name">Network Attacks</span>
+                        <span class="track-row-what">Packet-level work: capture, protocol analysis, and reading an intrusion out of the traffic itself.</span>
+                    </span>
+                    <span class="track-row-side">
+                        <span class="track-row-status is-live">1 entry &middot; last 2026-12-09</span>
+                        <span class="track-row-go" aria-hidden="true">&rarr;</span>
+                    </span>
+                </a>
+                <a class="track-row tk-dsa" href="learning-detection-soc-admin.html">
+                    <span class="track-row-num">03</span>
+                    <span class="track-row-main">
+                        <span class="track-row-name">Detection and SOC Admin</span>
+                        <span class="track-row-what">Detection engineering and the platform underneath it: the rule logic, the telemetry it needs, the false positives it throws before anyone trusts it, and the SIEM, pipelines and licensing that carry it.</span>
+                    </span>
+                    <span class="track-row-side">
+                        <span class="track-row-status is-live">1 entry &middot; last 2026-12-09</span>
+                        <span class="track-row-go" aria-hidden="true">&rarr;</span>
+                    </span>
+                </a>
+                <a class="track-row tk-analyst" href="learning-soc-analyst.html">
+                    <span class="track-row-num">04</span>
+                    <span class="track-row-main">
+                        <span class="track-row-name">SOC Analyst</span>
+                        <span class="track-row-what">The analyst side of the queue: triage, escalation, and a write-up that stands on its own without the person who wrote it in the room.</span>
+                    </span>
+                    <span class="track-row-side">
+                        <span class="track-row-status is-live">1 entry &middot; last 2026-12-09</span>
+                        <span class="track-row-go" aria-hidden="true">&rarr;</span>
+                    </span>
+                </a>
+                <a class="track-row tk-dfir" href="learning-dfir.html">
+                    <span class="track-row-num">05</span>
+                    <span class="track-row-main">
+                        <span class="track-row-name">DFIR</span>
+                        <span class="track-row-what">Forensics and incident response, sectioned by where the evidence sits: the host on Windows, the host on Linux, and the traffic that crossed the wire.</span>
+                        <span class="track-row-sub">Windows &middot; Linux &middot; Network</span>
+                    </span>
+                    <span class="track-row-side">
+                        <span class="track-row-status is-live">1 entry &middot; last 2026-12-09</span>
+                        <span class="track-row-go" aria-hidden="true">&rarr;</span>
+                    </span>
+                </a>
+                <a class="track-row tk-thi" href="learning-threat-hunting-intel.html">
+                    <span class="track-row-num">06</span>
+                    <span class="track-row-main">
+                        <span class="track-row-name">Threat Hunting and Threat Intelligence</span>
+                        <span class="track-row-what">Hunting from a hypothesis and from what has been reported elsewhere: where the telemetry comes from, what a hunt proves, and how it turns into a detection.</span>
+                    </span>
+                    <span class="track-row-side">
+                        <span class="track-row-status is-live">1 entry &middot; last 2026-12-09</span>
+                        <span class="track-row-go" aria-hidden="true">&rarr;</span>
+                    </span>
+                </a>
+                <a class="track-row tk-malware" href="learning-malware-analysis.html">
+                    <span class="track-row-num">07</span>
+                    <span class="track-row-main">
+                        <span class="track-row-name">Malware Analysis</span>
+                        <span class="track-row-what">Static and dynamic work on samples: what the file claims about itself, and what it actually does once it runs.</span>
+                    </span>
+                    <span class="track-row-side">
+                        <span class="track-row-status is-live">1 entry &middot; last 2026-12-09</span>
+                        <span class="track-row-go" aria-hidden="true">&rarr;</span>
+                    </span>
+                </a>
+            </div>
+
+            <h2 class="learn-section">What a session leaves</h2>
+            <div class="leaves">
+                <span class="leaf"><b>pcap</b> one complete flow, handshake to close</span>
+                <span class="leaf"><b>rule</b> with its false-positive count</span>
+                <span class="leaf"><b>case</b> evidence links, both timestamps</span>
+                <span class="leaf"><b>timeline</b> merged from three sources</span>
+                <span class="leaf"><b>image</b> same sha256 on both sides</span>
+                <span class="leaf"><b>indicators</b> source, first seen, confidence, expiry</span>
+            </div>
+            <p class="learn-note">A file, a number, or a written line. Not a screenshot taken in passing: if the session left nothing I can open a week later, it did not happen.</p>
+
+            <h2 class="learn-section">Where the work shows up</h2>
+            <p class="learn-note">The tracks are not the only place this lands. The rules come out on <a href="detections.html">Detections</a>, the analysis side on <a href="blue-team.html">Blue Team</a>, the attack-side write-ups on <a href="red-team.html">Red Team</a>, the longer pieces on <a href="research.html">Research</a>, and whatever turns into an article on the <a href="blog.html">blog</a>. This page is the working record underneath all of it, including the sessions that went wrong.</p>
+            <p class="learn-note learn-close">No certificate at the end of this and no title claimed for it. The record is the work: what ran, what it produced, and what it missed.</p>
         </section>
     </main>
 
