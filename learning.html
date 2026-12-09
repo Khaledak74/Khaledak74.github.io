@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Learning &gt; Motaw3</title>
     <meta name="description" content="Seven learning tracks: Web Attacks, Network Attacks, Detection and SOC Admin, SOC Analyst, DFIR, Threat Hunting and Threat Intelligence, and Malware Analysis. Each entry is a lab or a build with the commands, the output and what did not go to plan.">
-    <link rel="preload" href="style.css?v=20" as="style">
-    <link rel="stylesheet" href="style.css?v=20">
+    <link rel="preload" href="style.css?v=21" as="style">
+    <link rel="stylesheet" href="style.css?v=21">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -40,120 +40,153 @@
     </nav>
 
     <main>
-        <section class="container">
-            <div class="learn-hero">
-                <p class="learn-kicker">The path I am on</p>
-                <h1 class="section-title">Learning</h1>
-                <p class="learn-lead">Seven tracks, thirty days, three blocks a day. This is the record of it: what I built in the lab, what it left behind, and what the lab still cannot see. Every entry is a session I ran on my own machines, written the same evening, with the commands and the output in it.</p>
-                <div class="learn-stats">
-                    <span class="learn-stat"><b>7</b> tracks</span>
-                    <span class="learn-stat"><b>27</b> sessions</span>
-                    <span class="learn-stat"><b>81</b> blocks</span>
-                    <span class="learn-stat"><b>3</b> a day</span>
+        <section class="learn-hero">
+            <div class="container">
+                <p class="hero-kicker">The path I am on</p>
+                <h1 class="hero-title"><span class="hero-big">30</span> days</h1>
+                <p class="hero-arc">Seven tracks, three blocks a day, one artifact per block. Nothing here is a course I watched: every block is a session on my own machines, and what it leaves behind is what gets published.</p>
+                <div class="rhythm" aria-label="One day is three blocks of four hours">
+                    <div class="rhythm-row">
+                        <span class="rblock tk-dfir"><b>A</b><em>4h</em></span>
+                        <span class="rblock tk-dsa"><b>B</b><em>4h</em></span>
+                        <span class="rblock tk-net"><b>C</b><em>4h</em></span>
+                    </div>
+                    <p class="rhythm-note">Three different tracks a day. Inside every block: 20 minutes of concept, two hours hands-on, forty minutes writing the artifact down.</p>
                 </div>
             </div>
+        </section>
 
-            <div class="rail">
-                <div class="rail-item">
-                    <span class="rail-num">01</span>
-                    <h2 class="rail-title">Three blocks, three tracks</h2>
-                    <p>Each block is four hours and comes from a different track, so no track sits a week waiting for its turn. A track returns every third day: often enough to keep it, far enough to have to look it up again.</p>
-                </div>
-                <div class="rail-item">
-                    <span class="rail-num">02</span>
-                    <h2 class="rail-title">Concept, hands, then paper</h2>
-                    <p>Twenty minutes on the concept with nothing running. Two hours hands-on, one command at a time, reading the output before the next one. Forty minutes writing down what the session left, while the reason for each step is still in my head.</p>
-                </div>
-                <div class="rail-item">
-                    <span class="rail-num">03</span>
-                    <h2 class="rail-title">A gate every ten days</h2>
-                    <p>Every ten days the tracks stop and the artifacts get read back: the rules, the cases, the captures, the reports. Anything that cannot be explained from its own artifact gets redone. A missed day is skipped, not carried forward.</p>
-                </div>
+        <section class="container learn-month">
+            <div class="sec-head">
+                <span class="sec-num">01</span>
+                <h2 class="sec-title">The month, day by day</h2>
+                <p class="sec-note">Every square is a day, every bar inside it a four-hour block, coloured by track. The three marked days are the gates: the artifacts get read back before the next ten begin. Day 1 is today; the grid fills as the sessions run.</p>
             </div>
+            <div class="month-grid">
+<div class="gday is-today"><span class="gday-num">1</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S1 · b1"></span><span class="gchip tk-dsa" title="Det+Admin · S1 · b1"></span><span class="gchip tk-net" title="Network · S1 · b1"></span></span></div>
+<div class="gday"><span class="gday-num">2</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S2 · b1"></span><span class="gchip tk-analyst" title="Analyst · S1 · b1"></span><span class="gchip is-empty" title="no block"></span></span></div>
+<div class="gday"><span class="gday-num">3</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S3 · b1"></span><span class="gchip tk-malware" title="Malware · S1 · b1"></span><span class="gchip tk-thi" title="Hunt+Intel · S1 · b1"></span></span></div>
+<div class="gday"><span class="gday-num">4</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S4 · b1"></span><span class="gchip tk-net" title="Network · S2 · b1"></span><span class="gchip tk-web" title="Web · S1 · b1"></span></span></div>
+<div class="gday"><span class="gday-num">5</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S5 · b1"></span><span class="gchip tk-dsa" title="Det+Admin · S2 · b1"></span><span class="gchip is-empty" title="no block"></span></span></div>
+<div class="gday"><span class="gday-num">6</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S6 · b1"></span><span class="gchip tk-analyst" title="Analyst · S2 · b1"></span><span class="gchip tk-thi" title="Hunt+Intel · S2 · b1"></span></span></div>
+<div class="gday"><span class="gday-num">7</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S7 · b1"></span><span class="gchip tk-malware" title="Malware · S2 · b1"></span><span class="gchip tk-net" title="Network · S3 · b1"></span></span></div>
+<div class="gday"><span class="gday-num">8</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S8 · b1"></span><span class="gchip tk-web" title="Web · S2 · b1"></span><span class="gchip is-empty" title="no block"></span></span></div>
+<div class="gday"><span class="gday-num">9</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S9 · b1"></span><span class="gchip tk-dsa" title="Det+Admin · S3 · b1"></span><span class="gchip tk-analyst" title="Analyst · S3 · b1"></span></span></div>
+<div class="gday is-gate"><span class="gday-num">10</span><span class="gday-chips"><span class="gchip tk-malware" title="Malware · S3 · b1"></span><span class="gchip tk-thi" title="Hunt+Intel · S3 · b1"></span><span class="gchip tk-web" title="Web · S3 · b1"></span></span><span class="gday-gate">gate</span></div>
+<div class="gday"><span class="gday-num">11</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S1 · b2"></span><span class="gchip tk-dsa" title="Det+Admin · S1 · b2"></span><span class="gchip tk-net" title="Network · S1 · b2"></span></span></div>
+<div class="gday"><span class="gday-num">12</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S2 · b2"></span><span class="gchip tk-analyst" title="Analyst · S1 · b2"></span><span class="gchip is-empty" title="no block"></span></span></div>
+<div class="gday"><span class="gday-num">13</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S3 · b2"></span><span class="gchip tk-malware" title="Malware · S1 · b2"></span><span class="gchip tk-thi" title="Hunt+Intel · S1 · b2"></span></span></div>
+<div class="gday"><span class="gday-num">14</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S4 · b2"></span><span class="gchip tk-net" title="Network · S2 · b2"></span><span class="gchip tk-web" title="Web · S1 · b2"></span></span></div>
+<div class="gday"><span class="gday-num">15</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S5 · b2"></span><span class="gchip tk-dsa" title="Det+Admin · S2 · b2"></span><span class="gchip is-empty" title="no block"></span></span></div>
+<div class="gday"><span class="gday-num">16</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S6 · b2"></span><span class="gchip tk-analyst" title="Analyst · S2 · b2"></span><span class="gchip tk-thi" title="Hunt+Intel · S2 · b2"></span></span></div>
+<div class="gday"><span class="gday-num">17</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S7 · b2"></span><span class="gchip tk-malware" title="Malware · S2 · b2"></span><span class="gchip tk-net" title="Network · S3 · b2"></span></span></div>
+<div class="gday"><span class="gday-num">18</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S8 · b2"></span><span class="gchip tk-web" title="Web · S2 · b2"></span><span class="gchip is-empty" title="no block"></span></span></div>
+<div class="gday"><span class="gday-num">19</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S9 · b2"></span><span class="gchip tk-dsa" title="Det+Admin · S3 · b2"></span><span class="gchip tk-analyst" title="Analyst · S3 · b2"></span></span></div>
+<div class="gday is-gate"><span class="gday-num">20</span><span class="gday-chips"><span class="gchip tk-malware" title="Malware · S3 · b2"></span><span class="gchip tk-thi" title="Hunt+Intel · S3 · b2"></span><span class="gchip tk-web" title="Web · S3 · b2"></span></span><span class="gday-gate">gate</span></div>
+<div class="gday"><span class="gday-num">21</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S1 · b3"></span><span class="gchip tk-dsa" title="Det+Admin · S1 · b3"></span><span class="gchip tk-net" title="Network · S1 · b3"></span></span></div>
+<div class="gday"><span class="gday-num">22</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S2 · b3"></span><span class="gchip tk-analyst" title="Analyst · S1 · b3"></span><span class="gchip is-empty" title="no block"></span></span></div>
+<div class="gday"><span class="gday-num">23</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S3 · b3"></span><span class="gchip tk-malware" title="Malware · S1 · b3"></span><span class="gchip tk-thi" title="Hunt+Intel · S1 · b3"></span></span></div>
+<div class="gday"><span class="gday-num">24</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S4 · b3"></span><span class="gchip tk-net" title="Network · S2 · b3"></span><span class="gchip tk-web" title="Web · S1 · b3"></span></span></div>
+<div class="gday"><span class="gday-num">25</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S5 · b3"></span><span class="gchip tk-dsa" title="Det+Admin · S2 · b3"></span><span class="gchip is-empty" title="no block"></span></span></div>
+<div class="gday"><span class="gday-num">26</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S6 · b3"></span><span class="gchip tk-analyst" title="Analyst · S2 · b3"></span><span class="gchip tk-thi" title="Hunt+Intel · S2 · b3"></span></span></div>
+<div class="gday"><span class="gday-num">27</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S7 · b3"></span><span class="gchip tk-malware" title="Malware · S2 · b3"></span><span class="gchip tk-net" title="Network · S3 · b3"></span></span></div>
+<div class="gday"><span class="gday-num">28</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S8 · b3"></span><span class="gchip tk-web" title="Web · S2 · b3"></span><span class="gchip is-empty" title="no block"></span></span></div>
+<div class="gday"><span class="gday-num">29</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S9 · b3"></span><span class="gchip tk-dsa" title="Det+Admin · S3 · b3"></span><span class="gchip tk-analyst" title="Analyst · S3 · b3"></span></span></div>
+<div class="gday is-gate"><span class="gday-num">30</span><span class="gday-chips"><span class="gchip tk-malware" title="Malware · S3 · b3"></span><span class="gchip tk-thi" title="Hunt+Intel · S3 · b3"></span><span class="gchip tk-web" title="Web · S3 · b3"></span></span><span class="gday-gate">gate</span></div>
+            </div>
+            <div class="month-legend"><span class="lg tk-web"><i></i>Web Attacks</span><span class="lg tk-net"><i></i>Network Attacks</span><span class="lg tk-dsa"><i></i>Detection and SOC Admin</span><span class="lg tk-analyst"><i></i>SOC Analyst</span><span class="lg tk-dfir"><i></i>DFIR</span><span class="lg tk-thi"><i></i>Threat Hunting and Threat Intelligence</span><span class="lg tk-malware"><i></i>Malware Analysis</span></div>
+        </section>
 
-            <h2 class="learn-section">The seven tracks</h2>
-            <div class="track-rows">
-                <a class="track-row tk-web" href="learning-web.html">
-                    <span class="track-row-num">01</span>
-                    <span class="track-row-main">
-                        <span class="track-row-name">Web Attacks</span>
-                        <span class="track-row-what">Web application attacks and the request that carries them: DVWA as the target, one technique at a time, then the same request found again in the access log.</span>
-                    </span>
-                    <span class="track-row-side">
-                        <span class="track-row-status is-live">1 entry &middot; last 2026-12-09</span>
-                        <span class="track-row-go" aria-hidden="true">&rarr;</span>
-                    </span>
-                </a>
-                <a class="track-row tk-net" href="learning-network.html">
-                    <span class="track-row-num">02</span>
-                    <span class="track-row-main">
-                        <span class="track-row-name">Network Attacks</span>
-                        <span class="track-row-what">Packet-level work: capture, protocol analysis, and reading an intrusion out of the traffic itself.</span>
-                    </span>
-                    <span class="track-row-side">
-                        <span class="track-row-status is-live">1 entry &middot; last 2026-12-09</span>
-                        <span class="track-row-go" aria-hidden="true">&rarr;</span>
+        <nav class="learn-subnav" aria-label="Tracks"><div class="container"><a href="#t-web">Web Attacks</a><a href="#t-net">Network Attacks</a><a href="#t-dsa">Detection and SOC Admin</a><a href="#t-analyst">SOC Analyst</a><a href="#t-dfir">DFIR</a><a href="#t-thi">Threat Hunting and Threat Intelligence</a><a href="#t-malware">Malware Analysis</a></div></nav>
+
+        <section class="container learn-tracks">
+            <div class="sec-head">
+                <span class="sec-num">02</span>
+                <h2 class="sec-title">The seven tracks</h2>
+                <p class="sec-note">Each track returns every third day. Where it stands is written on the card, and only what exists is shown: the captures are the ones from the sessions that have run.</p>
+            </div>
+            <div class="tcards">
+                <a class="tcard tk-web is-feature" id="t-web" href="learning-web.html" data-n="01">
+                    <span class="tcard-media"><img src="assets/web-day0/img09.webp" alt="The DVWA Setup Check page opened from Kali: PHP 8.3.6 and both writable folders Yes" loading="lazy"></span>
+                    <span class="tcard-body">
+                        <span class="tcard-num">01</span>
+                        <span class="tcard-name">Web Attacks</span>
+                        <span class="tcard-what">Web application attacks and the request that carries them: DVWA as the target, one technique at a time, then the same request found again in the access log.</span>
+                        <span class="tcard-foot"><span class="tcard-status is-live">1 entry &middot; last 2026-12-09</span><span class="tcard-go">open track &rarr;</span></span>
                     </span>
                 </a>
-                <a class="track-row tk-dsa" href="learning-detection-soc-admin.html">
-                    <span class="track-row-num">03</span>
-                    <span class="track-row-main">
-                        <span class="track-row-name">Detection and SOC Admin</span>
-                        <span class="track-row-what">Detection engineering and the platform underneath it: the rule logic, the telemetry it needs, the false positives it throws before anyone trusts it, and the SIEM, pipelines and licensing that carry it.</span>
-                    </span>
-                    <span class="track-row-side">
-                        <span class="track-row-status is-live">1 entry &middot; last 2026-12-09</span>
-                        <span class="track-row-go" aria-hidden="true">&rarr;</span>
+                <a class="tcard tk-net" id="t-net" href="learning-network.html" data-n="02">
+                    <span class="tcard-body">
+                        <span class="tcard-num">02</span>
+                        <span class="tcard-name">Network Attacks</span>
+                        <span class="tcard-what">Packet-level work: capture, protocol analysis, and reading an intrusion out of the traffic itself.</span>
+                        <span class="tcard-foot"><span class="tcard-status is-live">1 entry &middot; last 2026-12-09</span><span class="tcard-go">open track &rarr;</span></span>
                     </span>
                 </a>
-                <a class="track-row tk-analyst" href="learning-soc-analyst.html">
-                    <span class="track-row-num">04</span>
-                    <span class="track-row-main">
-                        <span class="track-row-name">SOC Analyst</span>
-                        <span class="track-row-what">The analyst side of the queue: triage, escalation, and a write-up that stands on its own without the person who wrote it in the room.</span>
-                    </span>
-                    <span class="track-row-side">
-                        <span class="track-row-status is-live">1 entry &middot; last 2026-12-09</span>
-                        <span class="track-row-go" aria-hidden="true">&rarr;</span>
+                <a class="tcard tk-dsa" id="t-dsa" href="learning-detection-soc-admin.html" data-n="03">
+                    <span class="tcard-body">
+                        <span class="tcard-num">03</span>
+                        <span class="tcard-name">Detection and SOC Admin</span>
+                        <span class="tcard-what">Detection engineering and the platform underneath it: the rule logic, the telemetry it needs, the false positives it throws before anyone trusts it, and the SIEM, pipelines and licensing that carry it.</span>
+                        <span class="tcard-foot"><span class="tcard-status is-live">1 entry &middot; last 2026-12-09</span><span class="tcard-go">open track &rarr;</span></span>
                     </span>
                 </a>
-                <a class="track-row tk-dfir" href="learning-dfir.html">
-                    <span class="track-row-num">05</span>
-                    <span class="track-row-main">
-                        <span class="track-row-name">DFIR</span>
-                        <span class="track-row-what">Forensics and incident response, sectioned by where the evidence sits: the host on Windows, the host on Linux, and the traffic that crossed the wire.</span>
-                        <span class="track-row-sub">Windows &middot; Linux &middot; Network</span>
-                    </span>
-                    <span class="track-row-side">
-                        <span class="track-row-status is-live">1 entry &middot; last 2026-12-09</span>
-                        <span class="track-row-go" aria-hidden="true">&rarr;</span>
+                <a class="tcard tk-analyst" id="t-analyst" href="learning-soc-analyst.html" data-n="04">
+                    <span class="tcard-body">
+                        <span class="tcard-num">04</span>
+                        <span class="tcard-name">SOC Analyst</span>
+                        <span class="tcard-what">The analyst side of the queue: triage, escalation, and a write-up that stands on its own without the person who wrote it in the room.</span>
+                        <span class="tcard-foot"><span class="tcard-status is-live">1 entry &middot; last 2026-12-09</span><span class="tcard-go">open track &rarr;</span></span>
                     </span>
                 </a>
-                <a class="track-row tk-thi" href="learning-threat-hunting-intel.html">
-                    <span class="track-row-num">06</span>
-                    <span class="track-row-main">
-                        <span class="track-row-name">Threat Hunting and Threat Intelligence</span>
-                        <span class="track-row-what">Hunting from a hypothesis and from what has been reported elsewhere: where the telemetry comes from, what a hunt proves, and how it turns into a detection.</span>
-                    </span>
-                    <span class="track-row-side">
-                        <span class="track-row-status is-live">1 entry &middot; last 2026-12-09</span>
-                        <span class="track-row-go" aria-hidden="true">&rarr;</span>
+                <a class="tcard tk-dfir" id="t-dfir" href="learning-dfir.html" data-n="05">
+                    <span class="tcard-body">
+                        <span class="tcard-num">05</span>
+                        <span class="tcard-name">DFIR</span>
+                        <span class="tcard-what">Forensics and incident response, sectioned by where the evidence sits: the host on Windows, the host on Linux, and the traffic that crossed the wire.</span><span class="tcard-sub">Windows &middot; Linux &middot; Network</span>
+                        <span class="tcard-foot"><span class="tcard-status is-live">1 entry &middot; last 2026-12-09</span><span class="tcard-go">open track &rarr;</span></span>
                     </span>
                 </a>
-                <a class="track-row tk-malware" href="learning-malware-analysis.html">
-                    <span class="track-row-num">07</span>
-                    <span class="track-row-main">
-                        <span class="track-row-name">Malware Analysis</span>
-                        <span class="track-row-what">Static and dynamic work on samples: what the file claims about itself, and what it actually does once it runs.</span>
+                <a class="tcard tk-thi" id="t-thi" href="learning-threat-hunting-intel.html" data-n="06">
+                    <span class="tcard-body">
+                        <span class="tcard-num">06</span>
+                        <span class="tcard-name">Threat Hunting and Threat Intelligence</span>
+                        <span class="tcard-what">Hunting from a hypothesis and from what has been reported elsewhere: where the telemetry comes from, what a hunt proves, and how it turns into a detection.</span>
+                        <span class="tcard-foot"><span class="tcard-status is-live">1 entry &middot; last 2026-12-09</span><span class="tcard-go">open track &rarr;</span></span>
                     </span>
-                    <span class="track-row-side">
-                        <span class="track-row-status is-live">1 entry &middot; last 2026-12-09</span>
-                        <span class="track-row-go" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="tcard tk-malware" id="t-malware" href="learning-malware-analysis.html" data-n="07">
+                    <span class="tcard-body">
+                        <span class="tcard-num">07</span>
+                        <span class="tcard-name">Malware Analysis</span>
+                        <span class="tcard-what">Static and dynamic work on samples: what the file claims about itself, and what it actually does once it runs.</span>
+                        <span class="tcard-foot"><span class="tcard-status is-live">1 entry &middot; last 2026-12-09</span><span class="tcard-go">open track &rarr;</span></span>
                     </span>
                 </a>
             </div>
+        </section>
 
-            <h2 class="learn-section">What a session leaves</h2>
+        <section class="container learn-feature">
+            <div class="sec-head">
+                <span class="sec-num">03</span>
+                <h2 class="sec-title">The first entry, in full</h2>
+            </div>
+            <a class="wfeature" href="web-attacks.html#sec3">
+                <span class="wfeature-media"><img src="assets/web-day0/img04.webp" alt="Kali terminal on 192.168.1.5: the Day 0 checks against the DVWA target" loading="lazy"></span>
+                <span class="wfeature-body">
+                    <span class="wfeature-tag">Web Attacks &middot; Day 0</span>
+                    <span class="wfeature-title">The target, up and proved from the attacker's side</span>
+                    <span class="wfeature-text">DVWA on a fixed address, every service checked from Kali, a real login at security level low, and the whole thing proved unreachable from outside the lab. Seventeen screenshots, each under the step it proves.</span>
+                    <span class="wfeature-go">Read the entry &rarr;</span>
+                </span>
+            </a>
+        </section>
+
+        <section class="container learn-leaves">
+            <div class="sec-head">
+                <span class="sec-num">04</span>
+                <h2 class="sec-title">What a session has to leave</h2>
+            </div>
             <div class="leaves">
                 <span class="leaf"><b>pcap</b> one complete flow, handshake to close</span>
                 <span class="leaf"><b>rule</b> with its false-positive count</span>
@@ -163,8 +196,13 @@
                 <span class="leaf"><b>indicators</b> source, first seen, confidence, expiry</span>
             </div>
             <p class="learn-note">A file, a number, or a written line. Not a screenshot taken in passing: if the session left nothing I can open a week later, it did not happen.</p>
+        </section>
 
-            <h2 class="learn-section">Where the work shows up</h2>
+        <section class="container learn-out">
+            <div class="sec-head">
+                <span class="sec-num">05</span>
+                <h2 class="sec-title">Where the work shows up</h2>
+            </div>
             <p class="learn-note">The tracks are not the only place this lands. The rules come out on <a href="detections.html">Detections</a>, the analysis side on <a href="blue-team.html">Blue Team</a>, the attack-side write-ups on <a href="red-team.html">Red Team</a>, the longer pieces on <a href="research.html">Research</a>, and whatever turns into an article on the <a href="blog.html">blog</a>. This page is the working record underneath all of it, including the sessions that went wrong.</p>
             <p class="learn-note learn-close">No certificate at the end of this and no title claimed for it. The record is the work: what ran, what it produced, and what it missed.</p>
         </section>
