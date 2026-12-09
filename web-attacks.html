@@ -37,6 +37,8 @@
 .lab-node{flex:1 1 230px;min-width:0;border:1px solid var(--border-color);border-radius:var(--radius-sm);background:var(--bg-secondary);padding:.7rem .8rem}
 .lab-node.attack{border-color:rgba(248,81,73,.55)}
 .lab-node.siem{border-color:rgba(57,208,216,.5);margin-top:.7rem}
+.lab-row + .lab-row{margin-top:.7rem}
+.lab-row .lab-node.siem{margin-top:0}
 .lab-head{font-size:.78rem;font-weight:700;color:var(--text-primary);display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
 .lab-head .ip{color:var(--text-muted);font-weight:400}
 .lab-list{list-style:none;margin:.45rem 0 0;padding:0;font-size:.74rem;line-height:1.5;color:var(--text-secondary)}
@@ -98,7 +100,7 @@
                         <li>Thirty days, one web attack type a day. Each day is run in my own lab and written up here as its own section.</li>
                         <li>Every attack is documented twice: the request that left Kali, and the event Splunk recorded on the defender's side.</li>
                         <li>Day 0, this page, is the target itself: DVWA up on a fixed address, every service checked, a real login at security level low, and the whole thing proved unreachable from outside the lab.</li>
-                        <li>Day 1 continues on this page with the rest of the range: Juice Shop, Burp on Kali, and the Apache access log landing in Splunk.</li>
+                        <li>Day 1 continues on this page with the rest of the range: Juice Shop, Splunk on a VM of its own, Burp on Kali, and the Apache access log crossing the lab network into Splunk.</li>
                     </ul>
                 </div>
 
@@ -106,7 +108,7 @@
 
                 <p>So the format is fixed. One attack type a day. First I run it by hand against a target in my lab, then I go to Splunk and find the same attack in the logs. Both sides get written down: the request as I built it, and the detection as it fired. By day 30 the portfolio has thirty attack types, each one mapped to <a href="https://attack.mitre.org/techniques/T1190/" target="_blank" rel="noopener">MITRE ATT&amp;CK T1190</a> and each one paired with the telemetry it produces.</p>
 
-                <p class="note"><strong>Rules I hold myself to:</strong> every attack in this series runs against a machine I own, on a host-only network, with the vulnerable app bound to a private IP. Nothing here is aimed at a system I don't control, and none of the lab targets are reachable from the internet. The targets are deliberately vulnerable apps (DVWA, OWASP Juice Shop), not production software.</p>
+                <p class="note"><strong>Rules I hold myself to:</strong> every attack in this series runs against a machine I own, on a private lab network with no port-forwarding rule, with the vulnerable app bound to a private IP. Nothing here is aimed at a system I don't control, and none of the lab targets are reachable from the internet. The targets are deliberately vulnerable apps (DVWA, OWASP Juice Shop), not production software.</p>
 
                 <nav class="toc" dir="ltr"><strong>Contents</strong><ol>
                     <li><a href="#sec1">Why the same attack twice</a></li>
@@ -124,12 +126,12 @@
                 <p>That is also why the order matters. I learn the attack first, by hand, until I can explain every character of the payload. Then I look for it in Splunk, and if I cannot find it, that is the finding: an attack the defender cannot see.</p>
 
                 <h2 id="sec2">The range</h2>
-                <p>Everything in this series runs on two VMs on my laptop, on a VirtualBox host-only network with no route to the internet. Kali is the attacker. The target is the SIFT Workstation, an Ubuntu-based security workstation, and it runs the vulnerable apps and Splunk, which is also where the web server's access log is collected. Keeping the target and the SIEM on the same VM is deliberate: it removes every networking problem from the picture and leaves only the part I am trying to learn.</p>
+                <p>Everything in this series runs on three VMs on my laptop, on one VirtualBox network at <code>192.168.1.0/24</code> with no port-forwarding rule, so nothing outside the laptop can reach any of them. Kali at <code>192.168.1.5</code> is the attacker. The SIFT Workstation at <code>192.168.1.11</code> is the target: an Ubuntu-based security workstation running the vulnerable apps. Splunk sits on its own Ubuntu VM at <code>192.168.1.3</code>, and the SIFT access log is shipped to it across the network. Keeping the SIEM off the target is deliberate: the log has to travel, so the defender's view is a real network hop rather than the same box reading its own file.</p>
 
                 <figure class="labfig" dir="ltr">
                     <div class="lab-row">
                         <div class="lab-node attack">
-                            <div class="lab-head">Kali Linux <span class="ip">192.168.56.20</span></div>
+                            <div class="lab-head">Kali Linux <span class="ip">192.168.1.5</span></div>
                             <ul class="lab-list">
                                 <li><span>Burp Suite</span><span class="p">:8080</span></li>
                                 <li><span>Firefox + FoxyProxy</span><span class="p">proxied</span></li>
@@ -138,7 +140,7 @@
                         </div>
                         <div class="lab-flow"><i>&#8594;</i> HTTP<span>the attack</span></div>
                         <div class="lab-node">
-                            <div class="lab-head">SIFT Workstation <span class="ip">192.168.56.10</span></div>
+                            <div class="lab-head">SIFT Workstation <span class="ip">192.168.1.11</span></div>
                             <ul class="lab-list">
                                 <li><span>DVWA (PHP + MariaDB)</span><span class="p">:80</span></li>
                                 <li><span>OWASP Juice Shop</span><span class="p">:3000</span></li>
@@ -146,28 +148,40 @@
                             </ul>
                         </div>
                     </div>
-                    <div class="lab-log"><b>/var/log/apache2/access.log</b> &#8594; monitor input &#8594; <b>sourcetype=access_combined</b> &#8594; Splunk search</div>
-                    <div class="lab-node siem">
-                        <div class="lab-head">Splunk <span class="ip">same VM, index=main</span></div>
-                        <ul class="lab-list">
-                            <li><span>SPL detections</span><span class="p">stats / eval / where</span></li>
-                            <li><span>ATT&amp;CK mapping</span><span class="p">T1190</span></li>
-                        </ul>
+                    <div class="lab-row">
+                        <div class="lab-node">
+                            <div class="lab-head">Apache access log <span class="ip">192.168.1.11</span></div>
+                            <ul class="lab-list">
+                                <li><span>/var/log/apache2/access.log</span><span class="p">access_combined</span></li>
+                                <li><span>Universal forwarder</span><span class="p">monitor input</span></li>
+                            </ul>
+                        </div>
+                        <div class="lab-flow"><i>&#8594;</i> log<span>over the lab network</span></div>
+                        <div class="lab-node siem">
+                            <div class="lab-head">Ubuntu + Splunk <span class="ip">192.168.1.3</span></div>
+                            <ul class="lab-list">
+                                <li><span>Receiver</span><span class="p">:9997</span></li>
+                                <li><span>index=main</span><span class="p">access_combined</span></li>
+                                <li><span>SPL detections</span><span class="p">stats / eval / where</span></li>
+                                <li><span>ATT&amp;CK mapping</span><span class="p">T1190</span></li>
+                            </ul>
+                        </div>
                     </div>
-                    <figcaption>Figure 1. The range: Kali attacks DVWA and Juice Shop on the SIFT Workstation (Ubuntu-based) over a host-only network, and the Apache access log is collected into Splunk on the same VM.</figcaption>
+                    <figcaption>Figure 1. The range: Kali (192.168.1.5) attacks DVWA and Juice Shop on the SIFT Workstation (192.168.1.11), and the Apache access log crosses the lab network to Splunk on its own Ubuntu host (192.168.1.3).</figcaption>
                 </figure>
 
                 <div class="tbl" dir="ltr">
                     <table>
                         <thead><tr><th>Piece</th><th>What it is</th><th>Why it is in the range</th></tr></thead>
                         <tbody>
-                            <tr><td>VirtualBox host</td><td>32 GB laptop, host-only network 192.168.56.0/24</td><td>Isolation: the targets cannot be reached from anywhere but my own VMs</td></tr>
-                            <tr><td>Kali Linux</td><td>Attacker VM, 192.168.56.20</td><td>Burp Suite, a proxied browser, and the CLI tools I will use every day</td></tr>
-                            <tr><td>SIFT Workstation (Ubuntu-based)</td><td>Target VM, 192.168.56.10</td><td>Hosts both vulnerable apps and Splunk, so logs never leave the box</td></tr>
+                            <tr><td>VirtualBox host</td><td>32 GB laptop, three VMs on the lab network 192.168.1.0/24</td><td>Isolation: with no port-forwarding rule, the VMs cannot be reached from anywhere but my own laptop</td></tr>
+                            <tr><td>Kali Linux</td><td>Attacker VM, 192.168.1.5</td><td>Burp Suite, a proxied browser, and the CLI tools I will use every day</td></tr>
+                            <tr><td>SIFT Workstation (Ubuntu-based)</td><td>Target VM, 192.168.1.11</td><td>Hosts both vulnerable apps, and its access log is shipped off the box</td></tr>
+                            <tr><td>Ubuntu + Splunk (SIEM VM)</td><td>Log host, 192.168.1.3</td><td>Receives the SIFT access log across the lab network, so the defender's view is a network hop and not a local file</td></tr>
                             <tr><td>DVWA</td><td>Damn Vulnerable Web Application, PHP + MariaDB, port 80</td><td>One page per classic bug, with a security level I can turn down to Low</td></tr>
                             <tr><td>OWASP Juice Shop</td><td>Modern Node.js app, port 3000</td><td>The API and single-page-app attacks DVWA does not cover</td></tr>
                             <tr><td>Apache access log</td><td><code>/var/log/apache2/access.log</code></td><td>The defender's raw view of every request, in <code>access_combined</code> format</td></tr>
-                            <tr><td>Splunk</td><td>Free license, single instance</td><td>Where each attack gets found again from the defender's side</td></tr>
+                            <tr><td>Splunk</td><td>Free license, single instance on 192.168.1.3</td><td>Where each attack gets found again from the defender's side</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -288,13 +302,12 @@ cat ~/lab-evidence/$(date +%F)-web/EVIDENCE.md</code></pre>
                 <p><strong>Not established:</strong> that the application is hardened, or that it is weak in any particular flaw. Nothing here tests a vulnerability; it proves the target runs and is closed off. Nor is it established that SSH should be open, only that it is: 22 answers from Kali, and nothing here says whether that is intended.</p>
                 <p><strong>What comes next:</strong> Day 1 starts from this machine while it runs, with the level at low, and the access log is where the first detection will be written from.</p>
 
-                <p class="note"><strong>One thing changed between the plan and the build:</strong> the range I sketched for Day 1 sits on a host-only network at <code>192.168.56.x</code>, and the machine I actually built on Day 0 is on a NAT Network at <code>192.168.1.11</code> with no port-forwarding rule. The isolation result is the same (nothing outside my laptop can reach it, proved in step 9), but the addresses do not match, so the Day 1 commands below still carry the older range. I am settling which one the series uses before Day 1 goes out.</p>
 
                 <h2 id="sec4">Day 1: building the range</h2>
                 <p>About an hour of work, in this order. Nothing here is clever; the point is that the range is repeatable, so every later day starts from a snapshot instead of from a broken VM.</p>
 
-                <h3>1. Put both VMs on a host-only network</h3>
-                <p>VirtualBox &rarr; File &rarr; Tools &rarr; Network Manager &rarr; Create: <code>vboxnet0</code>, <code>192.168.56.1/24</code>, DHCP off. Then add a second adapter to each VM, set to Host-only Adapter on <code>vboxnet0</code>, and give them static addresses: the SIFT Workstation <code>192.168.56.10</code>, Kali <code>192.168.56.20</code>. Both VMs keep their NAT adapter for updates; the host-only adapter is the only path between them.</p>
+                <h3>1. Put the three VMs on one lab network</h3>
+                <p>Day 0 left the SIFT box on the VirtualBox NAT Network <code>nat_1</code> at <code>192.168.1.11</code>, with no port-forwarding rule, which is what makes it unreachable from outside. Day 1 adds the other two machines to the same network: Kali at <code>192.168.1.5</code>, already there from Day 0, and a fresh Ubuntu VM for Splunk at <code>192.168.1.3</code>. Give all three static addresses on <code>192.168.1.0/24</code> and leave the network with no forwarding rule: the moment one exists, the isolation proved in Day 0 stops being true.</p>
 
                 <h3>2. Install DVWA on the SIFT workstation</h3>
 <pre dir="ltr"><code>sudo apt update
@@ -316,42 +329,52 @@ create user dvwa@localhost \
   identified by 'p@ssw0rd';
 grant all on dvwa.* to dvwa@localhost;
 flush privileges;</code></pre>
-                <p>Then browse to <code>http://192.168.56.10/dvwa/setup.php</code>, press <strong>Create / Reset Database</strong>, log in with <code>admin</code> / <code>password</code>, and set <strong>DVWA Security</strong> to <strong>Low</strong>. Low is the point: the bugs should be obvious before they are hard.</p>
+                <p>Then browse to <code>http://192.168.1.11/dvwa/setup.php</code>, press <strong>Create / Reset Database</strong>, log in with <code>admin</code> / <code>password</code>, and set <strong>DVWA Security</strong> to <strong>Low</strong>. Low is the point: the bugs should be obvious before they are hard.</p>
 
-                <figure class="figure"><div class="shot">Figure 23. DVWA login page on 192.168.56.10/dvwa, after the database was created.</div></figure>
+                <figure class="figure"><div class="shot">Figure 23. DVWA login page on 192.168.1.11/dvwa, after the database was created.</div></figure>
 
                 <h3>3. Run Juice Shop</h3>
                 <p>Juice Shop ships as a container, so it is one command. If Docker is not on the VM yet, install it first with <code>sudo apt install -y docker.io</code>. Binding the container to the host-only address keeps it off every other network the VM is on:</p>
 <pre dir="ltr"><code>sudo docker run -d --restart unless-stopped \
-  -p 192.168.56.10:3000:3000 \
+  -p 192.168.1.11:3000:3000 \
   --name juice-shop bkimminich/juice-shop</code></pre>
-                <p>Browse to <code>http://192.168.56.10:3000</code> and the shop should load. It gets used from the API days onward; DVWA carries the first two weeks.</p>
+                <p>Browse to <code>http://192.168.1.11:3000</code> and the shop should load. It gets used from the API days onward; DVWA carries the first two weeks.</p>
 
-                <figure class="figure"><div class="shot">Figure 24. OWASP Juice Shop running on 192.168.56.10:3000.</div></figure>
+                <figure class="figure"><div class="shot">Figure 24. OWASP Juice Shop running on 192.168.1.11:3000.</div></figure>
 
-                <h3>4. Get the web access log into Splunk</h3>
-                <p>In Splunk: <strong>Settings &rarr; Data inputs &rarr; Files &amp; Directories &rarr; New Local File &amp; Directory</strong>, path <code>/var/log/apache2/access.log</code>, sourcetype <code>access_combined</code>, index <code>main</code>. The same thing as a stanza, if I add it in <code>inputs.conf</code> instead:</p>
-<pre dir="ltr"><code>[monitor:///var/log/apache2/access.log]
+                <h3>4. Ship the web access log to Splunk across the network</h3>
+                <p>Splunk is on its own host at <code>192.168.1.3</code>, so the log has to leave the SIFT box. The clean way is a universal forwarder on the SIFT box: it watches <code>/var/log/apache2/access.log</code> and sends it to the indexer.</p>
+                <p>On the Splunk host, open the receiving port: <strong>Settings &rarr; Forwarding and receiving &rarr; Receive data &rarr; New receiving port</strong>, <code>9997</code>, the default. On the SIFT box, install the forwarder and point it at the indexer:</p>
+<pre dir="ltr"><code># /opt/splunkforwarder/etc/system/local/inputs.conf
+[monitor:///var/log/apache2/access.log]
 disabled = false
-sourcetype = access_combined</code></pre>
-                <p>The test is a request I can predict. Load the DVWA login page once, then search <code>sourcetype=access_combined</code> and look for my own source IP in <code>clientip</code>.</p>
+sourcetype = access_combined
+index = main
+
+# /opt/splunkforwarder/etc/system/local/outputs.conf
+[tcpout]
+defaultGroup = primary_indexers
+
+[tcpout:primary_indexers]
+server = 192.168.1.3:9997</code></pre>
+                <p>The test is a request I can predict. Load the DVWA login page once from Kali, then search <code>sourcetype=access_combined</code> on the Splunk host and look for <code>192.168.1.5</code> in <code>clientip</code>. The event arrives from the forwarder on <code>192.168.1.11</code> and the client inside it is Kali: <span class="key">a defender can tell the machine that shipped the log from the machine that made the request</span>, which is the first useful thing the split gives me.</p>
 
                 <figure class="figure"><div class="shot">Figure 25. Splunk search: sourcetype=access_combined with the DVWA request in clientip.</div></figure>
 
                 <h3>5. Point Kali's browser through Burp</h3>
-                <p>Burp Suite Community on Kali, proxy listener on <code>127.0.0.1:8080</code>, and Firefox with FoxyProxy set to send <code>192.168.56.0/24</code> through it. Then install Burp's CA certificate in Firefox (browse to <code>http://burp</code> through the proxy, download the certificate, import it) so HTTPS does not produce a warning wall later. Browse to DVWA through the proxy and the requests should appear in Burp's HTTP history.</p>
+                <p>Burp Suite Community on Kali, proxy listener on <code>127.0.0.1:8080</code>, and Firefox with FoxyProxy set to send <code>192.168.1.0/24</code> through it. Then install Burp's CA certificate in Firefox (browse to <code>http://burp</code> through the proxy, download the certificate, import it) so HTTPS does not produce a warning wall later. Browse to DVWA through the proxy and the requests should appear in Burp's HTTP history.</p>
 
                 <figure class="figure"><div class="shot">Figure 26. Burp Suite HTTP history showing the DVWA login request.</div></figure>
 
-                <h3>6. Snapshot both VMs</h3>
-                <p>Snapshot the SIFT workstation and Kali as <code>day1-clean</code>. Every attack day starts from here, so a broken app or a locked database costs two minutes instead of an evening.</p>
+                <h3>6. Snapshot all three VMs</h3>
+                <p>Snapshot the SIFT workstation, Kali, and the Splunk VM as <code>day1-clean</code>. Every attack day starts from here, so a broken app or a locked database costs two minutes instead of an evening.</p>
 
                 <h2 id="sec5">What the defender sees</h2>
                 <p>Before any attack, the boring baseline. This is what normal traffic to the lab looks like, and it is the reference every later detection is measured against:</p>
 <pre dir="ltr"><code>sourcetype=access_combined
 | stats count by clientip, status
 | sort -count</code></pre>
-                <p>Two fields matter more than the rest. <code>clientip</code> tells the defender where the request came from, and in this lab a burst of traffic from <code>192.168.56.20</code> is me. <code>status</code> tells them how the server answered: a run of 200s on the same page is someone reading, a run of 404s on similar paths is someone guessing. Neither is an attack on its own. <span class="key">The attack appears when the path starts carrying payloads</span>, and that is what the rest of the series hunts for in SPL.</p>
+                <p>Two fields matter more than the rest. <code>clientip</code> tells the defender where the request came from, and in this lab a burst of traffic from <code>192.168.1.5</code> is me. <code>status</code> tells them how the server answered: a run of 200s on the same page is someone reading, a run of 404s on similar paths is someone guessing. Neither is an attack on its own. <span class="key">The attack appears when the path starts carrying payloads</span>, and that is what the rest of the series hunts for in SPL.</p>
                 <p>One honest limitation of this setup: DVWA's Apache log shows the request, not the database error behind it. When a SQL injection succeeds, the log line still reads as a 200 on <code>/vulnerabilities/sqli/</code>. That gap is exactly why the defender side needs more than one source, and it is the argument for the days where I also pull in the app's own logs.</p>
 
                 <h2 id="sec6">What comes next</h2>
