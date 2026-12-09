@@ -3110,3 +3110,30 @@ body.page-exit {
     .tcard.is-feature { flex-direction: column; }
     .tcard.is-feature .tcard-media { flex: none; height: 220px; border-right: 0; border-bottom: 1px solid var(--border-color); }
 }
+
+/* --- Learning entries: the whole card is the link --- */
+.entry { text-decoration: none; color: inherit; cursor: pointer; position: relative; }
+.entry:focus-visible { outline: 2px solid var(--track, var(--accent-cyan)); outline-offset: 3px; }
+.entry-title { color: var(--text-primary); transition: var(--transition); }
+.entry:hover .entry-title, .entry:focus-visible .entry-title { color: var(--track, var(--accent-cyan)); }
+.entry-go {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.73rem;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    margin-top: 0.7rem;
+    transition: var(--transition);
+}
+.entry:hover .entry-go, .entry:focus-visible .entry-go { color: var(--track, var(--accent-cyan)); transform: translateX(4px); }
+.entry::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 10px;
+    box-shadow: 0 0 0 1px var(--track, var(--accent-cyan));
+    opacity: 0;
+    transition: var(--transition);
+    pointer-events: none;
+}
+.entry:hover::after, .entry:focus-visible::after { opacity: 0.35; }
