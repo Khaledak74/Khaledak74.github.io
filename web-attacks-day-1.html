@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Attacks Day 1: Building the Range &gt; Motaw3</title>
+    <meta name="description" content="Day 1 of a thirty-day web attacks series: Juice Shop, Splunk on its own host at 192.168.1.3 receiving the SIFT access log across the network, Burp Suite on Kali, and the defender baseline.">
+    <link rel="preload" href="style.css?v=16" as="style">
+    <link rel="stylesheet" href="style.css?v=16">
+    <link rel="icon" href="assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <style>
+.post-content{max-width:860px;margin:0 auto}
+.post-content h3{font-family:var(--font-mono);color:var(--text-primary);margin:2rem 0 .75rem;font-size:1.15rem}
+.post-content .figure{margin:1.5rem 0;text-align:center}
+.post-content .figure img{display:inline-block;max-width:100%;border:1px solid var(--border-color);border-radius:var(--radius-sm);box-shadow:0 2px 14px rgba(0,0,0,.4)}
+.post-content figcaption,.refline{font-size:.8rem;color:var(--text-muted);font-family:var(--font-mono)}
+.refline{margin:-.5rem 0 1.5rem;word-break:break-all;text-align:left;direction:ltr}
+.post-content .tbl{overflow-x:auto;margin:1.25rem 0}
+.post-content table{width:100%;border-collapse:collapse;font-size:.85rem}
+.post-content th,.post-content td{border:1px solid var(--border-color);padding:.45rem .6rem;text-align:left;vertical-align:top}
+.post-content th{background:var(--bg-secondary);font-family:var(--font-mono);font-size:.78rem;color:var(--text-primary)}
+.post-content td{color:var(--text-secondary)}
+.post-content pre{overflow-x:auto}
+.post-content pre code{white-space:pre;font-size:.85rem}
+.post-content ol{padding-left:1.5rem;margin-bottom:1.5rem;color:var(--text-secondary)}
+.toc{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius);padding:1rem 1.5rem;margin:1.5rem 0}
+.toc ol{margin:.5rem 0 0;padding-left:1.5rem}
+.post-content .note{border-left:3px solid var(--accent-yellow);padding:.75rem 1rem;background:var(--bg-card);border-radius:var(--radius-sm)}
+.post-content .badge{display:inline-flex}
+/* lab diagram */
+.labfig{margin:1.75rem 0;border:1px solid var(--border-color);border-radius:var(--radius);background:var(--bg-card);padding:1.1rem 1.1rem .6rem;font-family:var(--font-mono);text-align:left}
+.lab-row{display:flex;align-items:stretch;gap:.7rem;flex-wrap:wrap}
+.lab-node{flex:1 1 230px;min-width:0;border:1px solid var(--border-color);border-radius:var(--radius-sm);background:var(--bg-secondary);padding:.7rem .8rem}
+.lab-node.attack{border-color:rgba(248,81,73,.55)}
+.lab-node.siem{border-color:rgba(57,208,216,.5);margin-top:.7rem}
+.lab-row + .lab-row{margin-top:.7rem}
+.lab-row .lab-node.siem{margin-top:0}
+.lab-head{font-size:.78rem;font-weight:700;color:var(--text-primary);display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.lab-head .ip{color:var(--text-muted);font-weight:400}
+.lab-list{list-style:none;margin:.45rem 0 0;padding:0;font-size:.74rem;line-height:1.5;color:var(--text-secondary)}
+.lab-list li{display:flex;justify-content:space-between;gap:.5rem}
+.lab-list .p{color:var(--accent-cyan)}
+.lab-flow{align-self:center;text-align:center;font-size:.72rem;color:var(--accent-red);min-width:74px}
+.lab-flow span{display:block;color:var(--text-muted);font-size:.66rem;margin-top:.2rem}
+.lab-log{margin:.7rem 0 0;padding:.5rem .7rem;border:1px dashed rgba(57,208,216,.45);border-radius:var(--radius-sm);font-size:.72rem;color:var(--text-secondary);display:flex;flex-wrap:wrap;gap:.35rem .6rem;align-items:center}
+.lab-log b{color:var(--accent-cyan);font-weight:600}
+@media (max-width:720px){
+  .lab-row{flex-direction:column}
+  .lab-node{flex:0 0 auto}
+  .post-content pre code{font-size:.68rem}
+  .lab-head{font-size:.74rem}
+  .lab-flow{min-width:0;padding:.1rem 0}
+  .lab-flow i{display:inline-block;transform:rotate(90deg)}
+}
+/* screenshot slot */
+.shot{border:1px dashed var(--border-color);border-radius:var(--radius-sm);padding:1.6rem 1rem;color:var(--text-muted);font-family:var(--font-mono);font-size:.78rem;background:var(--bg-secondary)}
+    </style>
+    <link rel="stylesheet" href="blog-toc.css?v=1">
+    <link rel="stylesheet" href="theme.css?v=3">
+    <script src="theme.js?v=3"></script>
+    <!-- GoatCounter: private per-page visit counts. Site code lives in goatcounter.js. -->
+    <script src="goatcounter.js" async></script>
+</head>
+    <nav class="navbar">
+        <div class="container">
+            <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="blue-team.html">Blue Team</a></li>
+                <li><a href="detections.html">Detections</a></li>
+                <li><a href="red-team.html">Red Team</a></li>
+                <li><a href="research.html">Research</a></li>
+                <li><a href="books.html">Books</a></li>
+                <li><a href="about.html">About</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main>
+        <article class="container">
+            <header class="post-header">
+                <h1 class="mono">Day 1: building the range</h1>
+                <p class="post-meta mono">2026-12-09 &middot; Motaw3 &middot; web security / red team / detection</p>
+            </header>
+            <div class="post-content">
+                <div class="note"><strong>Web Attacks, one day at a time</strong>
+                    <ul>
+                        <li>This is Day 1 of thirty. <a href="web-attacks.html">The series page</a> lists every day.</li>
+                        <li>Before it: <a href="web-attacks-day-0.html">Day 0, the target</a>.</li>
+                    </ul>
+                </div>
+
+                <p>About an hour of work, in this order. Nothing here is clever; the point is that the range is repeatable, so every later day starts from a snapshot instead of from a broken VM.</p>
+
+                <h3>1. Put the three VMs on one lab network</h3>
+                <p>Day 0 left the SIFT box on the VirtualBox NAT Network <code>nat_1</code> at <code>192.168.1.11</code>, with no port-forwarding rule, which is what makes it unreachable from outside. Day 1 adds the other two machines to the same network: Kali at <code>192.168.1.5</code>, already there from Day 0, and a fresh Ubuntu VM for Splunk at <code>192.168.1.3</code>. Give all three static addresses on <code>192.168.1.0/24</code> and leave the network with no forwarding rule: the moment one exists, the isolation proved in Day 0 stops being true.</p>
+
+                <h3>2. Install DVWA on the SIFT workstation</h3>
+<pre dir="ltr"><code>sudo apt update
+sudo apt install -y apache2 mariadb-server \
+  mariadb-client php php-mysqli php-gd \
+  libapache2-mod-php
+sudo git clone \
+  https://github.com/digininja/DVWA.git \
+  /var/www/html/dvwa
+sudo chown -R www-data:www-data \
+  /var/www/html/dvwa
+sudo cp \
+  /var/www/html/dvwa/config/config.inc.php.dist \
+  /var/www/html/dvwa/config/config.inc.php
+sudo mariadb</code></pre>
+                <p>Inside MariaDB, create the database and the user DVWA expects (its default config points at <code>dvwa</code> / <code>p@ssw0rd</code>):</p>
+<pre dir="ltr"><code>create database dvwa;
+create user dvwa@localhost \
+  identified by 'p@ssw0rd';
+grant all on dvwa.* to dvwa@localhost;
+flush privileges;</code></pre>
+                <p>Then browse to <code>http://192.168.1.11/dvwa/setup.php</code>, press <strong>Create / Reset Database</strong>, log in with <code>admin</code> / <code>password</code>, and set <strong>DVWA Security</strong> to <strong>Low</strong>. Low is the point: the bugs should be obvious before they are hard.</p>
+
+                <figure class="figure"><div class="shot">Figure 23. DVWA login page on 192.168.1.11/dvwa, after the database was created.</div></figure>
+
+                <h3>3. Run Juice Shop</h3>
+                <p>Juice Shop ships as a container, so it is one command. If Docker is not on the VM yet, install it first with <code>sudo apt install -y docker.io</code>. Binding the container to the host-only address keeps it off every other network the VM is on:</p>
+<pre dir="ltr"><code>sudo docker run -d --restart unless-stopped \
+  -p 192.168.1.11:3000:3000 \
+  --name juice-shop bkimminich/juice-shop</code></pre>
+                <p>Browse to <code>http://192.168.1.11:3000</code> and the shop should load. It gets used from the API days onward; DVWA carries the first two weeks.</p>
+
+                <figure class="figure"><div class="shot">Figure 24. OWASP Juice Shop running on 192.168.1.11:3000.</div></figure>
+
+                <h3>4. Ship the web access log to Splunk across the network</h3>
+                <p>Splunk is on its own host at <code>192.168.1.3</code>, so the log has to leave the SIFT box. The clean way is a universal forwarder on the SIFT box: it watches <code>/var/log/apache2/access.log</code> and sends it to the indexer.</p>
+                <p>On the Splunk host, open the receiving port: <strong>Settings &rarr; Forwarding and receiving &rarr; Receive data &rarr; New receiving port</strong>, <code>9997</code>, the default. On the SIFT box, install the forwarder and point it at the indexer:</p>
+<pre dir="ltr"><code># /opt/splunkforwarder/etc/system/local/inputs.conf
+[monitor:///var/log/apache2/access.log]
+disabled = false
+sourcetype = access_combined
+index = main
+
+# /opt/splunkforwarder/etc/system/local/outputs.conf
+[tcpout]
+defaultGroup = primary_indexers
+
+[tcpout:primary_indexers]
+server = 192.168.1.3:9997</code></pre>
+                <p>The test is a request I can predict. Load the DVWA login page once from Kali, then search <code>sourcetype=access_combined</code> on the Splunk host and look for <code>192.168.1.5</code> in <code>clientip</code>. The event arrives from the forwarder on <code>192.168.1.11</code> and the client inside it is Kali: <span class="key">a defender can tell the machine that shipped the log from the machine that made the request</span>, which is the first useful thing the split gives me.</p>
+
+                <figure class="figure"><div class="shot">Figure 25. Splunk search: sourcetype=access_combined with the DVWA request in clientip.</div></figure>
+
+                <h3>5. Point Kali's browser through Burp</h3>
+                <p>Burp Suite Community on Kali, proxy listener on <code>127.0.0.1:8080</code>, and Firefox with FoxyProxy set to send <code>192.168.1.0/24</code> through it. Then install Burp's CA certificate in Firefox (browse to <code>http://burp</code> through the proxy, download the certificate, import it) so HTTPS does not produce a warning wall later. Browse to DVWA through the proxy and the requests should appear in Burp's HTTP history.</p>
+
+                <figure class="figure"><div class="shot">Figure 26. Burp Suite HTTP history showing the DVWA login request.</div></figure>
+
+                <h3>6. Snapshot all three VMs</h3>
+                <p>Snapshot the SIFT workstation, Kali, and the Splunk VM as <code>day1-clean</code>. Every attack day starts from here, so a broken app or a locked database costs two minutes instead of an evening.</p>
+                <h2 id="defender">What the defender sees</h2>
+                <p>Before any attack, the boring baseline. This is what normal traffic to the lab looks like, and it is the reference every later detection is measured against:</p>
+<pre dir="ltr"><code>sourcetype=access_combined
+| stats count by clientip, status
+| sort -count</code></pre>
+                <p>Two fields matter more than the rest. <code>clientip</code> tells the defender where the request came from, and in this lab a burst of traffic from <code>192.168.1.5</code> is me. <code>status</code> tells them how the server answered: a run of 200s on the same page is someone reading, a run of 404s on similar paths is someone guessing. Neither is an attack on its own. <span class="key">The attack appears when the path starts carrying payloads</span>, and that is what the rest of the series hunts for in SPL.</p>
+                <p>One honest limitation of this setup: DVWA's Apache log shows the request, not the database error behind it. When a SQL injection succeeds, the log line still reads as a 200 on <code>/vulnerabilities/sqli/</code>. That gap is exactly why the defender side needs more than one source, and it is the argument for the days where I also pull in the app's own logs.</p>
+
+                
+                <p class="refline">Previous: <a href="web-attacks-day-0.html">Day 0, the target</a> &middot; <a href="web-attacks.html">all days</a></p>
+            </div>
+        </article>
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-main">
+            <div class="footer-brand">
+                <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <p>Blue team work, documented end to end: labs, detections, research.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="blue-team.html">Blue Team</a>
+                <a href="detections.html">Detections</a>
+                <a href="red-team.html">Red Team</a>
+                <a href="research.html">Research</a>
+                <a href="books.html">Books</a>
+                <a href="about.html">About</a>
+            </nav>
+        </div>
+        <div class="container footer-base">
+            <span class="footer-text">&copy; 2026 Motaw3</span>
+            <a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a>
+            <div class="social-links">
+                <a href="mailto:motaweak226@gmail.com" aria-label="Email">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </a>
+                <a href="https://github.com/Khaledak74" target="_blank" rel="noopener" aria-label="GitHub">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                </a>
+                <a href="https://www.linkedin.com/in/khaled-motawea-0861b1265/" target="_blank" rel="noopener" aria-label="LinkedIn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                </a>
+                <a href="https://www.youtube.com/@Kmotawea" target="_blank" rel="noopener" aria-label="YouTube">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                </a>
+                <a href="https://medium.com/@motaweak226" target="_blank" rel="noopener" aria-label="Medium">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75s-1.19-2.58-1.19-5.75.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg>
+                </a>
+                <a href="https://www.instagram.com/kmotawea16" target="_blank" rel="noopener" aria-label="Instagram">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.17.054 1.805.249 2.227.412.56.216.96.474 1.38.894.42.42.678.82.894 1.38.163.422.358 1.057.412 2.227.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.054 1.17-.249 1.805-.412 2.227-.216.56-.474.96-.894 1.38-.42.42-.82.678-1.38.894-.422.163-1.057.358-2.227.412-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.17-.054-1.805-.249-2.227-.412-.56-.216-.96-.474-1.38-.894-.42-.42-.678-.82-.894-1.38-.163-.422-.358-1.057-.412-2.227-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.054-1.17.249-1.805.412-2.227.216-.56.474-.96.894-1.38.42-.42.82-.678 1.38-.894.422-.163 1.057-.358 2.227-.412 1.266-.058 1.646-.07 4.85-.07zM12 0C8.741 0 8.333.014 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.132 5.775.072 7.053.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126s1.384 1.078 2.126 1.384c.766.296 1.636.499 2.913.558C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.717 2.126-1.384s1.078-1.384 1.384-2.126c.296-.765.499-1.636.558-2.913.058-1.28.072-1.687.072-4.947s-.014-3.667-.072-4.947c-.06-1.277-.262-2.148-.558-2.913-.306-.788-.717-1.459-1.384-2.126s-1.384-1.078-2.126-1.384c-.765-.296-1.636-.499-2.913-.558C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
+            </div>
+            <span class="footer-text">Built with caffeine &amp; curiosity</span>
+        </div>
+    </footer>
+
+    <script src="main.js?v=8"></script>
+</body>
+</html>
