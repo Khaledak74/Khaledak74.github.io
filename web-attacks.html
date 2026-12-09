@@ -124,7 +124,7 @@
                 <p>That is also why the order matters. I learn the attack first, by hand, until I can explain every character of the payload. Then I look for it in Splunk, and if I cannot find it, that is the finding: an attack the defender cannot see.</p>
 
                 <h2 id="sec2">The range</h2>
-                <p>Everything in this series runs on two VMs on my laptop, on a VirtualBox host-only network with no route to the internet. Kali is the attacker. Ubuntu runs the vulnerable apps and Splunk, which is also where the web server's access log is collected. Keeping the target and the SIEM on the same VM is deliberate: it removes every networking problem from the picture and leaves only the part I am trying to learn.</p>
+                <p>Everything in this series runs on two VMs on my laptop, on a VirtualBox host-only network with no route to the internet. Kali is the attacker. The target is the SIFT Workstation, an Ubuntu-based security workstation, and it runs the vulnerable apps and Splunk, which is also where the web server's access log is collected. Keeping the target and the SIEM on the same VM is deliberate: it removes every networking problem from the picture and leaves only the part I am trying to learn.</p>
 
                 <figure class="labfig" dir="ltr">
                     <div class="lab-row">
@@ -138,7 +138,7 @@
                         </div>
                         <div class="lab-flow"><i>&#8594;</i> HTTP<span>the attack</span></div>
                         <div class="lab-node">
-                            <div class="lab-head">Ubuntu <span class="ip">192.168.56.10</span></div>
+                            <div class="lab-head">SIFT Workstation <span class="ip">192.168.56.10</span></div>
                             <ul class="lab-list">
                                 <li><span>DVWA (PHP + MariaDB)</span><span class="p">:80</span></li>
                                 <li><span>OWASP Juice Shop</span><span class="p">:3000</span></li>
@@ -154,7 +154,7 @@
                             <li><span>ATT&amp;CK mapping</span><span class="p">T1190</span></li>
                         </ul>
                     </div>
-                    <figcaption>Figure 1. The range: Kali attacks DVWA and Juice Shop over a host-only network, and the Apache access log is collected into Splunk on the same VM.</figcaption>
+                    <figcaption>Figure 1. The range: Kali attacks DVWA and Juice Shop on the SIFT Workstation (Ubuntu-based) over a host-only network, and the Apache access log is collected into Splunk on the same VM.</figcaption>
                 </figure>
 
                 <div class="tbl" dir="ltr">
@@ -163,7 +163,7 @@
                         <tbody>
                             <tr><td>VirtualBox host</td><td>32 GB laptop, host-only network 192.168.56.0/24</td><td>Isolation: the targets cannot be reached from anywhere but my own VMs</td></tr>
                             <tr><td>Kali Linux</td><td>Attacker VM, 192.168.56.20</td><td>Burp Suite, a proxied browser, and the CLI tools I will use every day</td></tr>
-                            <tr><td>Ubuntu</td><td>Target VM, 192.168.56.10</td><td>Hosts both vulnerable apps and Splunk, so logs never leave the box</td></tr>
+                            <tr><td>SIFT Workstation (Ubuntu-based)</td><td>Target VM, 192.168.56.10</td><td>Hosts both vulnerable apps and Splunk, so logs never leave the box</td></tr>
                             <tr><td>DVWA</td><td>Damn Vulnerable Web Application, PHP + MariaDB, port 80</td><td>One page per classic bug, with a security level I can turn down to Low</td></tr>
                             <tr><td>OWASP Juice Shop</td><td>Modern Node.js app, port 3000</td><td>The API and single-page-app attacks DVWA does not cover</td></tr>
                             <tr><td>Apache access log</td><td><code>/var/log/apache2/access.log</code></td><td>The defender's raw view of every request, in <code>access_combined</code> format</td></tr>
@@ -201,7 +201,7 @@ curl -sI http://192.168.1.11/DVWA/login.php | head -n 1</code></pre>
                 <p>Then the same two checks from Kali, in the second pass at 18:25:</p>
 <pre dir="ltr"><code>ping -c 4 192.168.1.11
 curl -I http://192.168.1.11/DVWA/login.php</code></pre>
-                <p>All four packets came back, with round trips under half a millisecond, and the login page answered 200 to Kali with <code>Server: Apache/2.4.58 (Ubuntu)</code>. <span class="key">Two headers are worth reading twice: <code>Set-Cookie: security=low</code> is the application handing the browser the low level as a cookie, which step 7 depends on, and the <code>Date</code> header puts this check at 18:25 local, 24 minutes after the main run.</span> The path from the attacker machine is now proved by the attacker machine, and the same requests are in the target log in step 8.</p>
+                <p>All four packets came back, with round trips under half a millisecond, and the login page answered 200 to Kali with <code>Server: Apache/2.4.58 (Ubuntu)</code>, the banner of the SIFT workstation itself. <span class="key">Two headers are worth reading twice: <code>Set-Cookie: security=low</code> is the application handing the browser the low level as a cookie, which step 7 depends on, and the <code>Date</code> header puts this check at 18:25 local, 24 minutes after the main run.</span> The path from the attacker machine is now proved by the attacker machine, and the same requests are in the target log in step 8.</p>
                 <figure class="figure"><img src="assets/web-day0/img18.webp" alt="Kali terminal: ping -c 4 192.168.1.11, 4 packets transmitted, 4 received, 0% packet loss" loading="lazy"><figcaption>Figure 7. <code>ping -c 4 192.168.1.11</code> from Kali: 4 transmitted, 4 received, 0% packet loss, 0.330 ms average.</figcaption></figure>
                 <figure class="figure"><img src="assets/web-day0/img19.webp" alt="Kali terminal: curl -I against the DVWA login page, HTTP/1.1 200 OK with Set-Cookie security=low" loading="lazy"><figcaption>Figure 8. <code>curl -I</code> from Kali: <code>HTTP/1.1 200 OK</code>, <code>Server: Apache/2.4.58 (Ubuntu)</code>, and <code>Set-Cookie: security=low</code>.</figcaption></figure>
 
@@ -294,9 +294,9 @@ cat ~/lab-evidence/$(date +%F)-web/EVIDENCE.md</code></pre>
                 <p>About an hour of work, in this order. Nothing here is clever; the point is that the range is repeatable, so every later day starts from a snapshot instead of from a broken VM.</p>
 
                 <h3>1. Put both VMs on a host-only network</h3>
-                <p>VirtualBox &rarr; File &rarr; Tools &rarr; Network Manager &rarr; Create: <code>vboxnet0</code>, <code>192.168.56.1/24</code>, DHCP off. Then add a second adapter to each VM, set to Host-only Adapter on <code>vboxnet0</code>, and give them static addresses: Ubuntu <code>192.168.56.10</code>, Kali <code>192.168.56.20</code>. Both VMs keep their NAT adapter for updates; the host-only adapter is the only path between them.</p>
+                <p>VirtualBox &rarr; File &rarr; Tools &rarr; Network Manager &rarr; Create: <code>vboxnet0</code>, <code>192.168.56.1/24</code>, DHCP off. Then add a second adapter to each VM, set to Host-only Adapter on <code>vboxnet0</code>, and give them static addresses: the SIFT Workstation <code>192.168.56.10</code>, Kali <code>192.168.56.20</code>. Both VMs keep their NAT adapter for updates; the host-only adapter is the only path between them.</p>
 
-                <h3>2. Install DVWA on Ubuntu</h3>
+                <h3>2. Install DVWA on the SIFT workstation</h3>
 <pre dir="ltr"><code>sudo apt update
 sudo apt install -y apache2 mariadb-server \
   mariadb-client php php-mysqli php-gd \
@@ -344,7 +344,7 @@ sourcetype = access_combined</code></pre>
                 <figure class="figure"><div class="shot">Figure 26. Burp Suite HTTP history showing the DVWA login request.</div></figure>
 
                 <h3>6. Snapshot both VMs</h3>
-                <p>Snapshot Ubuntu and Kali as <code>day1-clean</code>. Every attack day starts from here, so a broken app or a locked database costs two minutes instead of an evening.</p>
+                <p>Snapshot the SIFT workstation and Kali as <code>day1-clean</code>. Every attack day starts from here, so a broken app or a locked database costs two minutes instead of an evening.</p>
 
                 <h2 id="sec5">What the defender sees</h2>
                 <p>Before any attack, the boring baseline. This is what normal traffic to the lab looks like, and it is the reference every later detection is measured against:</p>
