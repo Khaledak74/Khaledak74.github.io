@@ -3040,3 +3040,51 @@ body.page-exit {
     .tcard.is-feature .tcard-body { padding: 1.4rem 1.4rem 1.3rem; }
     .tcard.is-feature .tcard-name { font-size: 1.25rem; }
 }
+
+/* --- hub v2: real captures from the web track --- */
+.tcard-media { height: 230px; }
+.tcard-media img { object-fit: cover; object-position: top left; }
+.wfeature-media img { object-fit: contain; object-position: center center; background: #05080e; }
+
+/* --- hub v2: card foot fit, watermark placement --- */
+.tcard::after { top: 2.1rem; right: 1.1rem; bottom: auto; font-size: 2.6rem; color: rgba(255,255,255,0.03); }
+.tcard.is-feature::after { top: 2.4rem; right: 1.6rem; bottom: auto; font-size: 3.4rem; }
+.tcard-status { font-size: 0.66rem; letter-spacing: 0.05em; }
+.tcard-go { font-size: 0.73rem; }
+
+/* --- hub v2: featured entry as a wide banner, natural screenshot ratio --- */
+.wfeature { grid-template-columns: 1fr; align-items: stretch; }
+.wfeature-media { border-right: 0; border-bottom: 1px solid var(--border-color); display: block; }
+.wfeature-media img { width: 100%; height: auto; object-fit: initial; object-position: center; display: block; }
+.wfeature-body {
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.15fr);
+    column-gap: 2.4rem;
+    padding: 1.8rem 2rem 1.7rem;
+    align-items: start;
+}
+.wfeature-tag { grid-area: 1 / 1; }
+.wfeature-title { grid-area: 2 / 1; font-size: 1.4rem; margin-top: 0.5rem; }
+.wfeature-text { grid-area: 1 / 2 / span 2 / 2; font-size: 0.97rem; line-height: 1.85; }
+.wfeature-go { grid-area: 3 / 1; margin-top: 1.1rem; padding-top: 0.9rem; border-top: 1px solid var(--border-light); }
+.tcard.is-feature .tcard-media img { object-fit: contain; object-position: center center; }
+.lg { font-size: 0.69rem; }
+.month-legend { gap: 0.5rem 0.95rem; }
+@media (max-width: 760px) {
+    .wfeature-body { grid-template-columns: 1fr; column-gap: 0; padding: 1.3rem 1.2rem 1.2rem; }
+    .wfeature-tag { grid-area: auto; }
+    .wfeature-title { grid-area: auto; font-size: 1.2rem; }
+    .wfeature-text { grid-area: auto; margin-top: 0.5rem; }
+    .wfeature-go { grid-area: auto; margin-top: 1rem; }
+}
+
+/* --- hub v2: feature card fills its media box --- */
+.tcard.is-feature .tcard-media img { object-fit: cover; object-position: top left; }
+
+/* --- hub v2: align the artifact grid with the section, not an old 820px column --- */
+.leaves { max-width: none; margin: 1.4rem 0 0; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr)); gap: 0.7rem; }
+.leaf { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.9rem 1rem; border: 1px solid var(--border-light); border-left: 2px solid var(--accent-cyan); border-radius: 8px; background: var(--bg-secondary); }
+.leaf b { margin-right: 0; color: var(--text-primary); }
+
+/* --- hub v2: the featured entry's link sits under its title, no floating rule --- */
+.wfeature-go { border-top: 0; margin-top: 0.9rem; padding-top: 0; }
