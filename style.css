@@ -3088,3 +3088,8 @@ body.page-exit {
 
 /* --- hub v2: the featured entry's link sits under its title, no floating rule --- */
 .wfeature-go { border-top: 0; margin-top: 0.9rem; padding-top: 0; }
+
+/* --- hub v2: legend as two tidy rows instead of a ragged wrap --- */
+.month-legend { display: grid; grid-template-columns: repeat(4, max-content); gap: 0.55rem 1.6rem; align-items: center; }
+@media (max-width: 1000px) { .month-legend { grid-template-columns: repeat(2, max-content); gap: 0.5rem 1.2rem; } }
+@media (max-width: 420px) { .month-legend { grid-template-columns: 1fr; } }
