@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Day 0: A Hypothesis and a Data Source Inventory &gt; Motaw3</title>
-    <meta name="description" content="The hunting track's Day 0: one hypothesis written as a queryable question with its fields named, and an inventory of which of those fields this lab actually collects.">
+    <title>Day 0: The Hypothesis Before the Query &gt; Motaw3</title>
+    <meta name="description" content="The hunting track's Day 0: a written hunt record, a data check before the question, three ATT&CK hypotheses, and a rule that separates no evidence from evidence of nothing.">
     <link rel="preload" href="style.css?v=20" as="style">
     <link rel="stylesheet" href="style.css?v=20">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
@@ -52,27 +52,163 @@
     <main>
         <article class="post">
             <header class="post-header container">
-                <h1 class="post-title">Day 0: A Hypothesis and a Data Source Inventory</h1>
-                <p class="post-lead">A hunt that starts from a query tours the index. A hunt that starts from a written question can come back empty and still be a result.</p>
-                <p class="post-meta">2026-12-09 &middot; Personal lab &middot; Sysmon EID 1, index main &middot; seven-day window</p>
+                <h1 class="post-title">Day 0: The Hypothesis Before the Query</h1>
+                <p class="post-lead">A written hunt record, a data check before the question, three ATT&CK hypotheses, and the rule that separates no evidence from evidence of nothing.</p>
+                <p class="post-meta">2026-12-09 &middot; Personal lab &middot; Day 0 work report &middot; not exposed</p>
             </header>
             <div class="post-content container">
-<h2>1. The target</h2>
-<p>Threat hunting starts with a question that can be answered by data, or it is not a hunt. Day 0 writes that question and inventories the data it needs, before any query runs. One hypothesis, written as one sentence that names the behaviour, the data source and the fields, and a list of what the lab actually collects against what the hypothesis needs.</p>
-<p>The order matters. A hunt that starts from a query ends up as a tour of whatever the index happens to hold. A hunt that starts from a written question can come back empty and still be a result, because the question was answerable and the answer was no.</p>
-<h2>2. The hypothesis and its data</h2>
-<div class="tbl"><table><thead><tr><th>Part</th><th>What it says</th><th>Where it comes from</th></tr></thead><tbody><tr><td>Behaviour</td><td>a process that starts from an unusual parent on a host that does not normally run it</td><td>the lab's own WS01 data</td></tr><tr><td>Question</td><td>which process starts on WS01 in the last seven days have a parent image that is not explorer.exe, services.exe, svchost.exe or the installer, and what are their command lines</td><td>written before the query</td></tr><tr><td>Data source</td><td>Sysmon Event ID 1 on WS01, forwarded to Splunk, index <code>main</code></td><td>confirmed in the pipeline check</td></tr><tr><td>Fields</td><td>Image, CommandLine, ParentImage, User, _time</td><td>read off a real event, not from a schema document</td></tr><tr><td>Window</td><td>seven days</td><td>the lab has weeks of forwarded data, not months</td></tr></tbody></table></div>
-<p>Threat intelligence joins the same page as a second column: what an outside report says the behaviour looks like, with the indicator typed and sourced, and the expiry date after which it stops being worth hunting. The plan's rule is that every indicator carries source, first seen, confidence and expiry. Day 0 sets the table up empty with those columns, so nothing gets added later without them.</p>
-<h2>3. The build, in the order I am doing it</h2>
-<ol><li>Write the hypothesis as one sentence, with the fields named, and put it at the top of the page before anything is run.</li><li>Write the query that answers it, and the window it runs over, and stop there. The query is written and read before it is executed, so that a mistake in the question is visible as a mistake in the question.</li><li>Inventory the data: for each field the hypothesis needs, which host and which sourcetype delivers it, and whether it is present in the lab today.</li><li>Set up the indicator table with its four columns and no rows.</li></ol>
-<h2>4. What proves it is real</h2>
-<p>A hypothesis that another person could run without asking me what I meant, and a data inventory where every field the hypothesis needs is either present with a host and a sourcetype beside it, or listed as a gap. The query runs in the next session; Day 0 only has to prove that it can be run and that its answer will mean something.</p>
-<h2>5. What did not go to plan</h2>
-<p>Not written yet. The gap I already know about: Windows Security and identity logs are not collected on this estate, so any hypothesis that needs a logon event is a hypothesis this lab cannot answer today. Writing that down on Day 0 is what stops the hunt from quietly becoming a different hunt halfway through.</p>
-<h2>6. What this record does not have yet</h2>
-<p>No run record, no result, no null result. The query exists on paper and the table exists empty. The session that runs it adds the result, including when the result is nothing.</p>
-<h2>7. Sources</h2>
-<ul><li>30-day plan, Day 3 Block C session 1 (hypothesis and query), Day 6 Block B session 2 (typed indicators, enrichment), Day 10 Block B session 3 (technique to data source, gap list).</li><li>Home lab inventory, for which sources exist and which do not.</li><li>Sysmon documentation for the Event ID 1 fields named above.</li></ul>
+<p>This is the work report for the session, written before it runs: each step is what I do, the command that does it, the shape of what should come back, and what it establishes afterwards. Where a number appears in an expected output it is the shape to look for, not a measurement from my machines: when the session runs, the real number replaces it and the screenshot goes in beside the step it proves.</p>
+<h2>1. Set up the hunt before opening Splunk</h2>
+<p>I create the hunt record file before any query. That file is what gets delivered at the end, and the queries are saved into it one by one.</p>
+<pre><code>date -u
+mkdir -p ~/lab-hunts/$(date +%F)-day0
+cat &gt; ~/lab-hunts/$(date +%F)-day0/hunt-record.md &lt;&lt;&#x27;EOF&#x27;
+# Hunt record
+Date (UTC):
+Hunter:
+Environment: WS01 (Sysmon), SIEM (Splunk Free), kali
+## Hypotheses
+| # | hypothesis | ATT&amp;CK | data source | falsifiable by | verdict |
+|---|---|---|---|---|---|
+EOF
+ls -l ~/lab-hunts/$(date +%F)-day0/</code></pre>
+<p>Expected: The time, and the file existing at a small size:</p>
+<pre><code>Tue Dec  9 02:05:11 UTC 2026
+-rw-r--r-- 1 kali kali 214 Dec  9 02:05 hunt-record.md</code></pre>
+<p>I have a place for the record before there is a hunt. Every hypothesis becomes a line, and every line closes with a verdict.</p>
+<h2>2. Check the data before asking anything</h2>
+<p>I ask the SIEM what is arriving, when the last event came in, and how many events landed in the last 24 hours. This question comes before any hypothesis, because a hypothesis whose source is not arriving cannot be answered.</p>
+<pre><code>| metadata type=sourcetypes index=* | table sourcetype totalCount recentTime</code></pre>
+<pre><code>index=win sourcetype=&quot;XmlWinEventLog:Microsoft-Windows-Sysmon/Operational&quot;
+| stats count min(_time) as first max(_time) as last by EventCode
+| sort - count</code></pre>
+<p>Expected: The sourcetype list, and Sysmon broken down by EventCode, with the biggest counters usually EventCode 1 (process creation), 11 (file creation) and 3 (network connection):</p>
+<pre><code>EventCode   count   first        last
+1           412     09:00:12     01:58:40
+11          208     09:01:03     01:57:22
+3           96      09:12:44     01:56:10</code></pre>
+<p>I know my real data: it holds process creation and it holds connections. Every hypothesis after this has a source. If EventCode 3 counted zero, then a "suspicious network connection" hypothesis cannot be answered on this machine, and the answer to it is "I do not know", not "there is nothing".</p>
+<h2>3. First hypothesis: PowerShell with an encoded command</h2>
+<p>I write the hypothesis into the record first: "PowerShell ran on WS01 with an encoded command in the last 24 hours". Then I go looking for it. This hypothesis can be confirmed or refuted with data I have, which is why it is a hypothesis.</p>
+<pre><code>index=win sourcetype=&quot;XmlWinEventLog:Microsoft-Windows-Sysmon/Operational&quot; EventCode=1 Image=&quot;*\\powershell.exe&quot;
+| stats count by ParentImage, CommandLine
+| sort - count</code></pre>
+<p>Expected: Every time PowerShell ran, who started it, and with which command line. In the lab I will find things like powershell.exe under explorer.exe or svchost.exe:</p>
+<pre><code>ParentImage                     CommandLine                                     count
+C:\Windows\explorer.exe         &quot;C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe&quot;   6
+C:\Windows\System32\svchost.exe ...\powershell.exe -NoProfile -Command ...                 2</code></pre>
+<p>This is my baseline. Any PowerShell coming from an unexpected parent, or with an encoded command, is the difference from what is above.</p>
+<h2>4. First hypothesis: narrow it</h2>
+<p>I narrow to the marker that makes the difference: the encoded command. Encoded commands in PowerShell appear as -enc or -EncodedCommand followed by a long base64 string.</p>
+<pre><code>index=win sourcetype=&quot;XmlWinEventLog:Microsoft-Windows-Sysmon/Operational&quot; EventCode=1 Image=&quot;*\\powershell.exe&quot;
+| regex CommandLine=&quot;(?i)-(enc|encodedcommand)&quot;
+| table _time, ComputerName, User, ParentImage, CommandLine</code></pre>
+<p>Expected: Most likely zero results on a clean lab:</p>
+<pre><code>0 events</code></pre>
+<p>Zero here means exactly one thing: no encoded PowerShell has run since Sysmon started recording. It does not mean nobody used encoded PowerShell before that, and it does not mean the machine is clean. The verdict goes into the record as not observed in available window.</p>
+<h2>5. Test the hypothesis myself</h2>
+<p>I run an encoded command myself, on WS01, and re-run the query. A hunt that has not been tested against a known event is not a hunt.</p>
+<pre><code>$c = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes(&#x27;Write-Output &quot;hunt-test&quot;&#x27;))
+powershell.exe -NoProfile -EncodedCommand $c</code></pre>
+<p>Expected: Hunt-test in the console, and after re-running the step 4 query, one result holding the full encoded command:</p>
+<pre><code>hunt-test</code></pre>
+<p>The query works and does not give a false negative. The rule I take away: every hunt query gets tested against an event I created before I trust its zero.</p>
+<h2>6. Second hypothesis: a scheduled task was created</h2>
+<p>I write a second hypothesis into the record, with a different source: scheduled task creation. The event is Security 4698, and it can also show up as schtasks.exe in Sysmon.</p>
+<pre><code>index=win (source=&quot;*Security*&quot; EventCode=4698) OR (sourcetype=&quot;XmlWinEventLog:Microsoft-Windows-Sysmon/Operational&quot; EventCode=1 Image=&quot;*\\schtasks.exe&quot;)
+| stats count by EventCode, CommandLine
+| sort - count</code></pre>
+<p>Expected: Either a count for schtasks.exe from my own attempts, or zero. If zero, the question becomes: is 4698 arriving at all? And I go ask that in step 2 rather than assume it.</p>
+<p>The second hypothesis closed with one of two verdicts: observed, or not observed, source verified present. The third verdict is forbidden: not observed while I am unsure the source arrives.</p>
+<h2>7. Write the verdict into the record</h2>
+<p>I turn the three hunts into lines in the table, each closing with a verdict. Then I write the summary at the end of the file: what is now known, and what needs data I do not have.</p>
+<pre><code>cd ~/lab-hunts/$(date +%F)-day0
+cat &gt;&gt; hunt-record.md &lt;&lt;&#x27;EOF&#x27;
+| 1 | powershell with encoded command on WS01 | T1059.001 | Sysmon 1 | Sysmon 1 with -enc present | not observed, then reproduced and detected |
+| 2 | scheduled task created | T1053.005 | Security 4698 / Sysmon 1 schtasks.exe | 4698 event present | see row notes |
+| 3 | outbound connection to unusual port | T1071 | Sysmon 3 | EventCode 3 count &gt; 0 | source verified present |
+## What this hunt established
+- Sysmon EventCode 1, 3, 11 are flowing to the SIEM; a negative result on those is meaningful.
+- A query is only trusted after it detects an event I created myself.
+- Nothing here proves the host is clean; it proves what was not observed in the available window.
+## Data I do not have yet
+- 4698 coverage depends on audit policy; verify before reading a zero as a negative.
+- No Zeek/Suricata telemetry in this index yet: network hypotheses cannot be answered from here.
+EOF
+tail -n 20 hunt-record.md</code></pre>
+<p>Expected: The three lines and the summary at the end of the file.</p>
+<p>The hunt is now a page. That page is what gets read in a month instead of redoing the work.</p>
+<h2>8. Tie what I did to ATT&amp;CK</h2>
+<p>I write three techniques covered today, and three techniques still waiting on data I do not have. This map is what tells I what the coming sessions should hunt.</p>
+<pre><code>cat &gt;&gt; ~/lab-hunts/$(date +%F)-day0/hunt-record.md &lt;&lt;&#x27;EOF&#x27;
+## ATT&amp;CK coverage touched today
+covered with data: T1059.001 (powershell), T1053.005 (scheduled task, if 4698 present), T1071 (app layer protocol, if Sysmon 3 present)
+not covered yet, no data: T1021 (remote services), T1047 (WMI), T1562.001 (impair defenses)
+EOF
+tail -n 5 ~/lab-hunts/$(date +%F)-day0/hunt-record.md</code></pre>
+<p>Expected: Two lines, one for what is covered and one for what is not.</p>
+<p>I have a clear difference between "I hunted and found nothing" and "I could not hunt". That difference becomes a plan in the coming sessions.</p>
+<h2>9. Close the report</h2>
+<p>I compute the fingerprint of the hunt record, take a snapshot, and write the report status.</p>
+<pre><code>cd ~/lab-hunts/$(date +%F)-day0
+sha256sum hunt-record.md
+wc -l hunt-record.md</code></pre>
+<p>Expected: The file's fingerprint and its line count.</p>
+<p>The record is closed on a known state, with a known fingerprint.</p>
+<p>Checkpoint - what I should have at the end of the day</p>
+<ul><li>This report is filled in: date, time spent, report status.</li></ul>
+<ul><li>hunt-record.md holds three hypotheses, each with an ATT&amp;CK technique, a source and a verdict.</li></ul>
+<ul><li>The data check (step 2) happened before any query, and its result is written down.</li></ul>
+<ul><li>The encoded PowerShell query was tested against an event I created, so the negative was not the first thing I saw.</li></ul>
+<ul><li>The "Data I do not have yet" section holds at least two lines.</li></ul>
+<ul><li>Every numbered screenshot slot in the screenshot index is filled.</li></ul>
+<ul><li>I can say in one sentence the difference between "no evidence" and "evidence of nothing".</li></ul>
+<p>No.</p>
+<p>Screenshot</p>
+<p>Done</p>
+<p>1</p>
+<p>The empty hunt record in the folder</p>
+<p>2</p>
+<p>The sourcetype list in Splunk</p>
+<p>3</p>
+<p>The Sysmon count by event code</p>
+<p>4</p>
+<p>The PowerShell result with ParentImage</p>
+<p>5</p>
+<p>The zero result for the encoded command</p>
+<p>6</p>
+<p>The encoded command running on WS01</p>
+<p>7</p>
+<p>The same query after the run, with one result</p>
+<p>8</p>
+<p>The scheduled task query result</p>
+<p>9</p>
+<p>The hypothesis table after filling it in</p>
+<p>10</p>
+<p>The "What this hunt established" section</p>
+<p>11</p>
+<p>The ATT&amp;CK coverage section in the record</p>
+<p>12</p>
+<p>The hunt-day0-baseline snapshot</p>
+<p>13</p>
+<p>The fingerprint of hunt-record.md</p>
+<h2>10. If something goes wrong</h2>
+<ul><li><code>| metadata type=sourcetypes</code> returns nothing: my index is not called win. Try index=* and look at the real names, then fix the name in every query.</li></ul>
+<ul><li>Sysmon is not arriving: check the Sysmon service on WS01 (Get-Service Sysmon64), then check the Universal Forwarder output.</li></ul>
+<ul><li>The query returns far too much: add | stats count by ... before any table, so I see the patterns before the lines.</li></ul>
+<ul><li>4698 never appears: the audit policy for task creation is off. That is not a negative hunt, it is a missing source.</li></ul>
+<ul><li>Splunk Free stopped searching: 500 MB per day, and three warnings in 30 days stops search. Narrow the time range instead of retrying.</li></ul>
+<h2>11. The documented deliverable</h2>
+<p>This is the part that turns the day from work into evidence. The deliverable is four things, and no day is finished without them:</p>
+<ul><li>This report itself: once the dates, time spent and report status are filled in, it is the written record: the hypotheses, the queries and the verdicts.</li></ul>
+<ul><li>The hunt file: ~/lab-hunts/YYYY-MM-DD-day0/hunt-record.md with the table, the summary, the ATT&amp;CK coverage, the list of missing data, and the file's own fingerprint.</li></ul>
+<ul><li>The screenshots: 13 numbered slots, each with a caption saying what it shows, with an index at the end of the report I tick off.</li></ul>
+<ul><li>A log line: ~/lab-admin/CHANGELOG.md if any machine's settings changed.</li></ul>
+<p>The rule: a block that ends without this deliverable does not count as finished, even when every query succeeded.</p>
+<h2>12. Day summary: what is established and what is not</h2>
+<ul><li>Established: my data holds Sysmon, I know which events arrive, I have at least one query tested against a real event that I know catches it, and a written hunt record with verdicts.</li></ul>
+<ul><li>Not established: that the network is clean. Hunting is not a proof of innocence, it is an answer to a specific question over a specific window.</li></ul>
+<ul><li>What comes next: hunts two and three in the coming sessions use the same page, and every session adds a line to "covered with data" and removes one from "no data".</li></ul>
             </div>
         </article>
     </main>

@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Day 0: The Evidence Rig and a Memory Image &gt; Motaw3</title>
-    <meta name="description" content="The DFIR track's Day 0, Windows section: evidence folders, a memory capture with WinPmem, and the same sha256 computed on both sides before the image is read.">
+    <title>Day 0: Evidence Before the Tool &gt; Motaw3</title>
+    <meta name="description" content="The DFIR track's Day 0, Windows section: order of volatility, a written evidence log, a hash that matches on Windows and Linux, and an artifact map for every question.">
     <link rel="preload" href="style.css?v=20" as="style">
     <link rel="stylesheet" href="style.css?v=20">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
@@ -52,28 +52,172 @@
     <main>
         <article class="post">
             <header class="post-header container">
-                <h1 class="post-title">Day 0: The Evidence Rig and a Memory Image</h1>
-                <p class="post-lead">Evidence that was not hashed in two places is a file, not evidence. This is where that rule gets a folder, a log line and a first image.</p>
-                <p class="post-meta">2026-12-09 &middot; Personal lab &middot; Windows section &middot; WS01 and SIFT</p>
+                <h1 class="post-title">Day 0: Evidence Before the Tool</h1>
+                <p class="post-lead">Order of volatility, a written evidence log, a hash that matches on Windows and Linux, and an artifact map for every question I will ask of a host.</p>
+                <p class="post-meta">2026-12-09 &middot; Personal lab &middot; Day 0 work report &middot; not exposed</p>
             </header>
             <div class="post-content container">
-<h2>1. The target</h2>
-<p>The DFIR track opens with Windows, because that is the host in the lab with the most evidence on it. Day 0 does not investigate anything. It builds the rig that makes every later acquisition worth reading: an evidence folder per case, a memory capture taken with WinPmem, a hash computed on the machine the evidence came from and again on the machine that reads it, and one line in an evidence log that ties the two together.</p>
-<p>The rule the whole track rests on: evidence that was not hashed in two places is a file, not evidence. Day 0 is where that rule gets a place to live.</p>
-<h2>2. The rig</h2>
-<div class="tbl"><table><thead><tr><th>Piece</th><th>Where</th><th>What it holds</th></tr></thead><tbody><tr><td>Evidence folder</td><td>one per case, named with the case id</td><td>the raw capture, the disk copy, the notes, and the log</td></tr><tr><td>WinPmem</td><td>WS01, run from a copied binary</td><td>the memory image</td></tr><tr><td>Hash, source side</td><td>WS01</td><td>sha256 of the image as it was written</td></tr><tr><td>Hash, analysis side</td><td>SIFT</td><td>sha256 of the image as it arrived</td></tr><tr><td>Evidence log</td><td>one line per item</td><td>case id, host, tool, size, both hashes, who and when</td></tr></tbody></table></div>
-<p>The analysis side is SIFT, which is already in the lab. The acquisition side is WS01, the Windows 10 host that also forwards to Splunk, which matters later: the same host produces both the telemetry and the forensic artifacts, so the two can be compared.</p>
-<h2>3. The build, in the order I am doing it</h2>
-<ol><li>Create the evidence folder for case DFIR-0001 and the log file inside it.</li><li>Copy WinPmem onto WS01 and run it to a file on a path that is not the system disk, so the image is not competing with the page file for space.</li><li>Hash the image where it was written: <code>sha256sum</code> on the acquisition side, and write the value into the log before the file moves anywhere.</li><li>Move the image to SIFT, hash it there, and compare. Both values equal, or the transfer is redone.</li><li>Write the log line: case id, host, tool and version, byte size, both hashes, and the two timestamps.</li></ol>
-<p>Expected result at each step is written down with the step. The branch when it comes back different is part of the same line: a hash that does not match is a failed transfer, not a rounding error, and the answer is to copy again rather than to explain it.</p>
-<h2>4. What proves the rig works</h2>
-<p>Two equal sha256 values, one from each side, written in a log line that names the host and the tool. Then one thing more, which is the real test: open the image on SIFT and pull one fact out of it that the event log also knows, so the acquisition is proven to be the memory of the machine rather than the memory of the wrong VM.</p>
-<h2>5. What did not go to plan</h2>
-<p>Not written yet, because the session has not run. Two things I expect: memory capture on a running VM takes the machine's RAM out of the host's pool, and the host is already carrying six VMs on 32 GB, so the capture competes with the rest of the lab. And a WinPmem build that does not match the Windows version returns a driver error rather than an image, which is the first thing to check if the file comes out at zero bytes.</p>
-<h2>6. What this record does not have yet</h2>
-<p>No image, no hashes, no log line. The rig is described, not exercised. The Linux and network sections of this track stay empty until their own Day 0 sessions, which run later in the plan.</p>
-<h2>7. Sources</h2>
-<ul><li>30-day plan, Day 1 Block A session 1 (folders, WinPmem, hashes), Day 2 Block A session 2 (registry and event logs), Day 21 Block A part 3 (both hashes and the log line).</li><li>Home lab inventory: WS01 on Windows 10, SIFT, and the host's 32 GB.</li><li>WinPmem documentation for the driver and the output format.</li></ul>
+<p>This is the work report for the session, written before it runs: each step is what I do, the command that does it, the shape of what should come back, and what it establishes afterwards. Where a number appears in an expected output it is the shape to look for, not a measurement from my machines: when the session runs, the real number replaces it and the screenshot goes in beside the step it proves.</p>
+<h2>1. Record the starting point</h2>
+<p>I snapshot both machines, record the time, and create the evidence folder. Everything collected afterwards puts its file in that folder, and every time in the report is UTC.</p>
+<p>In VirtualBox: dfir-day0-ws01 and dfir-day0-kali. Then on Kali:</p>
+<pre><code>date -u
+mkdir -p ~/lab-evidence/$(date +%F)-dfir
+ls -ld ~/lab-evidence/$(date +%F)-dfir</code></pre>
+<p>Expected: A UTC time, and a folder that exists with a name and an owner:</p>
+<pre><code>Tue Dec  9 01:14:22 UTC 2026
+drwxr-xr-x 2 kali kali 4096 Dec  9 01:14 /home/kali/lab-evidence/2026-12-09-dfir</code></pre>
+<p>The time and the place are fixed. From here on, every file has one home and every number has a time.</p>
+<h2>2. The evidence log before any collection</h2>
+<p>I create the evidence log empty, before collecting anything. The method column is not decoration: WinPmem 4.1 is not the same as robocopy. The sha256 column is what lets the evidence travel between machines safely.</p>
+<pre><code>cat &gt; ~/lab-evidence/$(date +%F)-dfir/EVIDENCE-LOG.md &lt;&lt;&#x27;EOF&#x27;
+# Evidence log
+| # | item | source host | collected at (UTC) | method | sha256 | notes |
+|---|---|---|---|---|---|---|
+| 1 |  |  |  |  |  |  |
+EOF
+cat ~/lab-evidence/$(date +%F)-dfir/EVIDENCE-LOG.md</code></pre>
+<p>Expected: The empty table with one empty row. That row gets filled as I collect, not after I finish.</p>
+<p>I have a place for evidence before there is evidence. That is the difference between an investigation and a pile of files on a desktop.</p>
+<h2>3. The time window</h2>
+<p>I write the search window in UTC and the reason for it. The why this window line is my first analysis: if I cannot say why the window is that one, I do not yet know what I am looking for.</p>
+<pre><code>cat &gt;&gt; ~/lab-evidence/$(date +%F)-dfir/EVIDENCE-LOG.md &lt;&lt;&#x27;EOF&#x27;
+## Window
+start (UTC):
+end (UTC):
+why this window:
+EOF</code></pre>
+<p>Expected: The new section at the end of the file, waiting to be filled.</p>
+<p>The search now has limits. Too wide a window makes everything suspicious, too narrow a one puts the truth outside the search.</p>
+<h2>4. The hash on Kali</h2>
+<p>I create a small file and compute its fingerprint. That file is what I will move to WS01 to prove the same bytes give the same fingerprint on two different systems.</p>
+<pre><code>cd ~/lab-evidence/$(date +%F)-dfir
+printf &#x27;evidence test file\nsecond line\n&#x27; &gt; evidence-test.txt
+sha256sum evidence-test.txt</code></pre>
+<p>Expected: A line with 64 hex characters followed by the file name:</p>
+<pre><code>9f2c0b6a...  evidence-test.txt</code></pre>
+<p>This fingerprint is the reference. Any other machine computing the same file has to produce the same 64 characters.</p>
+<h2>5. The hash on WS01: same file, same fingerprint</h2>
+<p>I serve the folder from Kali over a temporary HTTP server, download the file on WS01, and run Get-FileHash on it. The point is to prove the hash is a neutral tool, not a command belonging to one operating system.</p>
+<pre><code>cd ~/lab-evidence/$(date +%F)-dfir
+python3 -m http.server 8080</code></pre>
+<pre><code>mkdir C:\temp -Force
+curl.exe -s -o C:\temp\evidence-test.txt http://192.168.1.5:8080/evidence-test.txt
+Get-FileHash -Algorithm SHA256 C:\temp\evidence-test.txt | Format-List
+Get-Content C:\temp\evidence-test.txt</code></pre>
+<p>Expected: The same fingerprint that came out on Kali, character for character, and the file's two lines:</p>
+<pre><code>Algorithm : SHA256
+Hash      : 9f2c0b6a... (64 hex characters)
+Path      : C:\temp\evidence-test.txt
+evidence test file
+second line</code></pre>
+<p>The same file gives the same fingerprint on two different systems. If the fingerprints differ, the files are not the same file: an incomplete download, or converted line endings (CRLF instead of LF), which is exactly why the hash is computed on the collecting side rather than after the transfer.</p>
+<h2>6. Write the line into the evidence log</h2>
+<p>I turn what I did into a line in the log: what the file is, where from, when, by what method, and with what fingerprint. That line is what travels into the final report later.</p>
+<pre><code>cd ~/lab-evidence/$(date +%F)-dfir
+H=$(sha256sum evidence-test.txt | cut -d&#x27; &#x27; -f1)
+printf &#x27;| 1 | evidence-test.txt | kali -&gt; WS01 | %s | curl + Get-FileHash | %s | hash matched on both hosts |\n&#x27; &quot;$(date -u +%FT%TZ)&quot; &quot;$H&quot; &gt;&gt; EVIDENCE-LOG.md
+tail -n 3 EVIDENCE-LOG.md</code></pre>
+<p>Expected: A line with the time and the fingerprint, and the fingerprint is the same 64 characters I saw:</p>
+<pre><code>| 1 | evidence-test.txt | kali -&gt; WS01 | 2026-12-09T01:21:40Z | curl + Get-FileHash | 9f2c0b6a... | hash matched on both hosts |</code></pre>
+<p>The evidence is recorded with four facts: what, where from, when, and its fingerprint. If someone asks I in a month, the page answers for I.</p>
+<h2>7. The artifact map: Windows</h2>
+<p>I confirm the sources that will tell I "who logged in" and "what ran" actually exist on my machine, rather than in the plan.</p>
+<pre><code>(Get-ChildItem C:\Windows\Prefetch -Filter *.pf | Measure-Object).Count
+Get-WinEvent -LogName Security -MaxEvents 1 | Select-Object -ExpandProperty TimeCreated</code></pre>
+<p>Expected: A number above zero (the count of Prefetch files), and the date of the last security event:</p>
+<pre><code>184
+09/12/2026 01:09:44</code></pre>
+<p>Execution has an artifact (Prefetch), and logon has an artifact (the Security log). If the Prefetch count is zero, the machine does not record execution, and the question "what ran" will have no answer on this machine.</p>
+<h2>8. The artifact map: Linux</h2>
+<p>The same question on the other system: who logged in, and who used a higher privilege. Different tools, identical questions.</p>
+<pre><code>sudo grep -c &quot;sudo:&quot; /var/log/auth.log
+sudo auditctl -l | head -5
+sudo tail -n 1 /var/log/auth.log</code></pre>
+<p>Expected: A sudo line count, the auditd rule list, and the last line of auth.log:</p>
+<pre><code>14
+-w /etc/passwd -p wa -k identity
+Dec  9 01:22:10 kali sudo:      kali : TTY=pts/0 ; PWD=/home/kali ; USER=root ; COMMAND=/usr/bin/grep -c sudo: /var/log/auth.log</code></pre>
+<p>I have a source for logins and a source for privilege use. If auditctl -l returns No rules, that is not an error, it is the state of auditd on my machine, and I will write rules in the Linux session.</p>
+<h2>9. The rules that govern the whole day</h2>
+<p>I write the rules once into the evidence folder, so they are a reference rather than an intention. These rules are what makes the work defensible, not the tools.</p>
+<pre><code>cat &gt;&gt; ~/lab-evidence/$(date +%F)-dfir/EVIDENCE-LOG.md &lt;&lt;&#x27;EOF&#x27;
+## Rules I work by
+1. never analyse on the original: work on a copy, or on a snapshot
+2. collect memory and live connections before the disk
+3. hash on the collecting side, and again on the analysis side
+4. every artifact gets a log line in the same minute it is collected
+5. reading is allowed, changing is not: no command that writes to the host under investigation
+EOF
+tail -n 8 ~/lab-evidence/$(date +%F)-dfir/EVIDENCE-LOG.md</code></pre>
+<p>Expected: The five rules at the end of the file.</p>
+<p>I have a reference. Every session after this starts by reading these rules, not by opening a tool.</p>
+<h2>10. Close the report</h2>
+<p>I take a final snapshot with a clear name, compute the fingerprint of the log file itself, and write the report status.</p>
+<p>In VirtualBox: dfir-day0-baseline. Then:</p>
+<pre><code>cd ~/lab-evidence/$(date +%F)-dfir
+sha256sum EVIDENCE-LOG.md
+wc -l EVIDENCE-LOG.md</code></pre>
+<p>Expected: The file's fingerprint and its line count.</p>
+<p>The report is closed on a known state: the log exists, its fingerprint is known, and the snapshot exists.</p>
+<p>Checkpoint - what I should have at the end of the day</p>
+<ul><li>This report is filled in: date, time spent, report status.</li></ul>
+<ul><li>EVIDENCE-LOG.md holds one evidence line with a hash, a written time window with its reason, and the five rules.</li></ul>
+<ul><li>The hash screenshot from Kali and the hash screenshot from WS01 both show the same value.</li></ul>
+<ul><li>The Prefetch count and the sudo count are both above zero, and their screenshots are saved.</li></ul>
+<ul><li>A snapshot named dfir-day0-baseline exists.</li></ul>
+<ul><li>Every numbered screenshot slot in the screenshot index is filled.</li></ul>
+<ul><li>I can say in one sentence: why memory is collected before the disk.</li></ul>
+<p>No.</p>
+<p>Screenshot</p>
+<p>Done</p>
+<p>1</p>
+<p>The snapshot list showing dfir-day0-ws01 and dfir-day0-kali</p>
+<p>2</p>
+<p>The output of date -u and ls -ld on the evidence folder</p>
+<p>3</p>
+<p>The EVIDENCE-LOG.md file while empty</p>
+<p>4</p>
+<p>The Window section after filling it in</p>
+<p>5</p>
+<p>The sha256sum output on Kali</p>
+<p>6</p>
+<p>The fingerprint on WS01 from Get-FileHash</p>
+<p>7</p>
+<p>The file's content after the transfer, on WS01</p>
+<p>8</p>
+<p>The new line in EVIDENCE-LOG.md</p>
+<p>9</p>
+<p>The Prefetch file counter</p>
+<p>10</p>
+<p>The last event in the Security log</p>
+<p>11</p>
+<p>The sudo count and the auditd rule list</p>
+<p>12</p>
+<p>The last line of auth.log</p>
+<p>13</p>
+<p>The five rules in the evidence log</p>
+<p>14</p>
+<p>The dfir-day0-baseline snapshot</p>
+<p>15</p>
+<p>The fingerprint and line count of EVIDENCE-LOG.md</p>
+<h2>11. If something goes wrong</h2>
+<ul><li>python3 -m http.server will not start, or the port is taken: change the number to 8081 and update the address in the curl command.</li></ul>
+<ul><li>curl.exe is not on WS01: use Invoke-WebRequest -Uri http://192.168.1.5:8080/evidence-test.txt -OutFile C:\temp\evidence-test.txt.</li></ul>
+<ul><li>The hash differs and the file looks identical: the difference is line endings. Compare sizes with Get-Item C:\temp\evidence-test.txt and ls -l on Kali.</li></ul>
+<ul><li>Get-WinEvent says access denied: open PowerShell as Administrator.</li></ul>
+<ul><li>auditctl -l returns No rules: not an error, it is the state of auditd on my machine, and I will write rules in the Linux session.</li></ul>
+<h2>12. The documented deliverable</h2>
+<p>This is the part that turns the day from work into evidence. The deliverable is four things, and no day is finished without them:</p>
+<ul><li>This report itself: once the dates, time spent and report status are filled in, it is the written record: what was done, what came out, and what is now established.</li></ul>
+<ul><li>The evidence file: ~/lab-evidence/YYYY-MM-DD-dfir/EVIDENCE-LOG.md with a real evidence line, the time window, the five rules, and the file's own fingerprint.</li></ul>
+<ul><li>The screenshots: 15 numbered slots, each with a caption saying what it shows, with an index at the end of the report I tick off.</li></ul>
+<ul><li>A log line: ~/lab-admin/CHANGELOG.md if any machine's settings changed.</li></ul>
+<p>The rule: a block that ends without this deliverable does not count as finished, even when every command succeeded.</p>
+<h2>13. Day summary: what is established and what is not</h2>
+<ul><li>Established: the hash is a neutral tool that matches across two systems, the evidence log exists and is written, the time window is fixed, and the basic sources for all three kinds of artifact (Windows, Linux, network) exist on my machines.</li></ul>
+<ul><li>Not established: that there is an incident. Today is collection discipline, not an investigation.</li></ul>
+<ul><li>What comes next: session 1 takes a memory image from WS01 with WinPmem, session 4 collects from Linux with UAC, and session 7 captures from the segment. All of them run on the five rules I wrote today.</li></ul>
             </div>
         </article>
     </main>

@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Day 0: A Case File and One Alert to Put In It &gt; Motaw3</title>
-    <meta name="description" content="The analyst track's Day 0: the five fields a case carries, one alert taken from the lab's own data, and the evidence set gathered before any verdict is written.">
+    <title>Day 0: The Page, the Template and the Clock &gt; Motaw3</title>
+    <meta name="description" content="The analyst track's Day 0: a case folder, an intake template, one event translated into plain language, a severity table and an evidence table.">
     <link rel="preload" href="style.css?v=20" as="style">
     <link rel="stylesheet" href="style.css?v=20">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
@@ -52,26 +52,210 @@
     <main>
         <article class="post">
             <header class="post-header container">
-                <h1 class="post-title">Day 0: A Case File and One Alert to Put In It</h1>
-                <p class="post-lead">The case file comes before the first alert, so that the write-up at the end of the track is a record and not a story told in the order I noticed things.</p>
-                <p class="post-meta">2026-12-09 &middot; Personal lab &middot; one case, five fields &middot; not exposed</p>
+                <h1 class="post-title">Day 0: The Page, the Template and the Clock</h1>
+                <p class="post-lead">A case folder, an intake template, one event translated into plain language, a severity table and an evidence table. Today sets up the work; the judgement comes after.</p>
+                <p class="post-meta">2026-12-09 &middot; Personal lab &middot; Day 0 work report &middot; not exposed</p>
             </header>
             <div class="post-content container">
-<h2>1. The target</h2>
-<p>The analyst track is about the queue, not about the tools. Day 0 builds the thing every later session writes into: one case file with fixed fields, and one alert pulled from the lab's own data to put in it.</p>
-<p>The case fields are the whole point. Case id, owner, status, the evidence links, and the first and last timestamp. If those five are not decided before the first alert arrives, the write-up at the end of the track becomes a story in whatever order I happened to notice things, and nobody else can follow it.</p>
-<h2>2. The case file</h2>
-<div class="tbl"><table><thead><tr><th>Field</th><th>What goes in it</th><th>Why it is fixed</th></tr></thead><tbody><tr><td>Case id</td><td>date plus a counter</td><td>the write-up and the evidence folder carry the same string</td></tr><tr><td>Owner</td><td>me</td><td>a case with no owner is a case nobody closes</td></tr><tr><td>Status</td><td>open, waiting, closed</td><td>the shift handover reads this column and nothing else</td></tr><tr><td>Evidence links</td><td>search names, capture files, hashes</td><td>an evidence claim without a link is an opinion</td></tr><tr><td>First and last timestamp</td><td>UTC, from the events, not from the clock on the wall</td><td>the timeline is built from these two, not from when I noticed</td></tr></tbody></table></div>
-<h2>3. The build, in the order I am doing it</h2>
-<ol><li>Create the case file with the five fields and one empty row.</li><li>Take one alert from the lab's own data. The first candidate is a Sysmon process start on WS01 with a parent that does not normally start it, because that is the event the detection track is also working from, so the two tracks read the same event from two sides.</li><li>Gather the evidence set for that one alert: process, user, host, network, timestamps. Expected: five answers, each naming the artifact it came from.</li><li>Fill the case row and stop there. Day 0 does not produce a verdict; the verdict is the next session's work and it needs the evidence set to be complete before it can be written.</li></ol>
-<h2>4. What proves it is real</h2>
-<p>One alert with a complete evidence set, in a case file whose fields are filled and whose evidence links resolve when someone else opens them. A second person should be able to read the case and say what is known and what is still missing without asking me.</p>
-<h2>5. What did not go to plan</h2>
-<p>Not written yet. The expected friction is the network answer: WS01's Sysmon gives process and some network events, but the estate has no firewall in front of the Windows hosts and no proxy log, so the network half of the evidence set will be thinner than the process half. That gap gets recorded as a gap, not filled with a guess.</p>
-<h2>6. What this record does not have yet</h2>
-<p>No alert, no evidence set, no timestamps. The case file exists as a shape here; the session fills it.</p>
-<h2>7. Sources</h2>
-<ul><li>30-day plan, Day 2 Block B session 1 (evidence set), Day 5 Block C session 2 (false positive), Day 9 Block B session 3 (write-up).</li><li>Home lab inventory, for what the Windows hosts actually send.</li></ul>
+<p>This is the work report for the session, written before it runs: each step is what I do, the command that does it, the shape of what should come back, and what it establishes afterwards. Where a number appears in an expected output it is the shape to look for, not a measurement from my machines: when the session runs, the real number replaces it and the screenshot goes in beside the step it proves.</p>
+<h2>1. Record the starting point</h2>
+<p>I snapshot WS01 and record the time, because every line in the case will carry a time and that time needs one reference.</p>
+<p>In VirtualBox: soc-day0-ws01. Then on SIEM:</p>
+<pre><code>date -u</code></pre>
+<p>Expected: A UTC time on one line:</p>
+<pre><code>Tue Dec  9 00:58:41 UTC 2026</code></pre>
+<p>The time I will write on the first line of the case is known, and the snapshot exists if I need to go back.</p>
+<h2>2. The case folder and the naming rule</h2>
+<p>I create the case folder with three folders inside, and I write the naming rule into it. The naming rule is what makes a file recognisable from the outside in a month.</p>
+<pre><code>mkdir -p ~/cases/CASE-0001/{evidence,notes,exports}
+cat &gt; ~/cases/CASE-0001/README.md &lt;&lt;&#x27;EOF&#x27;
+# CASE-0001
+opened: (UTC)
+analyst: khaled
+status: open
+naming: every file in this case starts with CASE-0001-
+folders: evidence = raw collected, notes = my writing, exports = search results out of Splunk
+EOF
+find ~/cases -maxdepth 2 | sort</code></pre>
+<p>Expected:</p>
+<pre><code>/home/mo/cases
+/home/mo/cases/CASE-0001
+/home/mo/cases/CASE-0001/README.md
+/home/mo/cases/CASE-0001/evidence
+/home/mo/cases/CASE-0001/exports
+/home/mo/cases/CASE-0001/notes</code></pre>
+<p>CASE-0001-timeline.csv in a month tells I everything without opening it: which case, and what kind of file.</p>
+<h2>3. The intake template</h2>
+<p>The template saves I the first ten minutes of every case. The two most important lines are "what I know" and "what I do not know yet", and the second is what directs the work.</p>
+<pre><code>cat &gt; ~/cases/CASE-0001/notes/CASE-0001-intake.md &lt;&lt;&#x27;EOF&#x27;
+# CASE-0001 intake
+source: (who or what raised this)
+raised at (UTC):
+host:
+user:
+what I see: (one sentence, no interpretation)
+what I know for sure:
+what I do not know yet:
+next pivot: (artifact + the value I will pivot on)
+severity (draft):
+EOF
+cat ~/cases/CASE-0001/notes/CASE-0001-intake.md</code></pre>
+<p>Expected: The file printed with its eight lines.</p>
+<p>I have a page to fill in, not a blank page I am shy of. The what I do not know yet line is the first one I write, and the most important.</p>
+<h2>4. Time: three clocks, one fact</h2>
+<p>I measure the difference between the three clocks before writing any table. Two events an hour apart in the table can be the same moment, and a report built on "this came before that" comes out inverted.</p>
+<pre><code>date -u
+date</code></pre>
+<pre><code>Get-Date -Format &quot;yyyy-MM-ddTHH:mm:ssK&quot;
+(Get-TimeZone).Id</code></pre>
+<pre><code>index=main sourcetype=&quot;XmlWinEventLog:Microsoft-Windows-Sysmon/Operational&quot; EventCode=1 earliest=-24h
+| head 1
+| eval utc=strftime(_time,&quot;%F %T UTC&quot;), local=strftime(_time,&quot;%F %T&quot;)
+| table _time utc local</code></pre>
+<p>Expected: In Splunk, a line with both times, and the gap between them is my timezone offset (Egypt is +2 in winter):</p>
+<pre><code>_time                utc                    local
+2026-12-09 01:52:03  2026-12-08 23:52:03 UTC  2026-12-09 01:52:03</code></pre>
+<p>I know the real difference, not the assumed one. Record it in the case page, and every time after that is written in UTC.</p>
+<h2>5. Pull one raw event</h2>
+<p>I take the raw event exactly as it is, with no editing, and save it under evidence. This is the original I translate from, and if the translation goes wrong I come back to it.</p>
+<ul><li>Action in Splunk:</li></ul>
+<pre><code>index=main sourcetype=&quot;XmlWinEventLog:Microsoft-Windows-Sysmon/Operational&quot; EventCode=1 host=WS01 earliest=-24h
+| head 1
+| table _raw</code></pre>
+<p>When the result appears, click the value and choose Copy value, then put it in a file:</p>
+<pre><code>cat &gt; ~/cases/CASE-0001/evidence/CASE-0001-raw-event-01.txt &lt;&lt;&#x27;EOF&#x27;
+(paste the raw XML here)
+EOF
+wc -l ~/cases/CASE-0001/evidence/CASE-0001-raw-event-01.txt</code></pre>
+<p>Expected: The file exists and its line count is above zero.</p>
+<p>I have a fixed original. The raw event is unreadable, and the page that goes to someone else has to be readable, which is the next step's work.</p>
+<h2>6. Translate the event into five lines</h2>
+<p>I write five lines, each answered from the event itself and not from my head. If a line has no answer, write not in this event and leave the slot, because that is exactly what directs the next pivot.</p>
+<pre><code>cat &gt; ~/cases/CASE-0001/notes/CASE-0001-event-01.md &lt;&lt;&#x27;EOF&#x27;
+# CASE-0001 event 01, translated
+who:
+what:
+when (UTC):
+from:
+on:
+not in this event:
+source artifact: evidence/CASE-0001-raw-event-01.txt
+EOF
+cat ~/cases/CASE-0001/notes/CASE-0001-event-01.md</code></pre>
+<p>Expected: An example of the fill, with numbers from my own event:</p>
+<pre><code>who:    WS01\henry
+what:   whoami.exe ran with the argument /priv
+when:   2026-12-08 23:52:03 UTC (2026-12-09 01:52:03 local)
+from:   started by c:\windows\system32\cmd.exe
+on:     WS01, integrity level Medium, parent user WS01\henry
+not in this event: (empty)</code></pre>
+<p>I now have a readable description of a technical event. Anyone reading it knows the story without opening the XML.</p>
+<h2>7. The severity table</h2>
+<p>Severity is not a feeling, it is a definition written before the case. Write it once, come back to it in every case, and each time explain why this one is that level.</p>
+<pre><code>mkdir -p ~/lab-admin
+cat &gt; ~/lab-admin/SEVERITY.md &lt;&lt;&#x27;EOF&#x27;
+# Severity, 4 levels
+SEV4 low     : one host, no sign of success, no spread, nothing touched outside the host.
+SEV3 medium  : one host, sign of success (file written, connection made), no second host involved.
+SEV2 high    : two or more hosts, or a privileged account, or an admin group change.
+SEV1 critical: domain controller, or active spread, or evidence being destroyed.
+rule: severity is raised by evidence, never lowered to make the queue look better.
+EOF
+cat ~/lab-admin/SEVERITY.md</code></pre>
+<p>Expected: The four levels with a definition for each.</p>
+<p>I have a measure. When someone asks "why is this one high", I open the file and read the line instead of giving an opinion.</p>
+<h2>8. The evidence table, first real line</h2>
+<p>I turn what I found into a table line: time, host, source, what happened, and where the file is. This table is what becomes a timeline and a report later.</p>
+<pre><code>cat &gt; ~/cases/CASE-0001/notes/CASE-0001-evidence.md &lt;&lt;&#x27;EOF&#x27;
+| time (UTC) | host | source | what | file |
+|---|---|---|---|---|
+| 2026-12-08 23:52:03 | WS01 | Sysmon EID 1 | whoami /priv started by cmd.exe | evidence/CASE-0001-raw-event-01.txt |
+|  |  |  |  |  |
+EOF
+cat ~/cases/CASE-0001/notes/CASE-0001-evidence.md</code></pre>
+<p>Expected: The table with my line and an empty line under it.</p>
+<p>The first artifact is recorded with its source and its location. The next line gets written when I find the next artifact.</p>
+<h2>9. The escalation line, and today's prohibitions</h2>
+<p>I write the line beyond which the case goes up a level. Escalation is not a feeling, it is a written condition.</p>
+<pre><code>cat &gt;&gt; ~/cases/CASE-0001/notes/CASE-0001-intake.md &lt;&lt;&#x27;EOF&#x27;
+## escalation
+- unknown program making an outbound connection to an address outside 192.168.1.0/24
+- any change in an admin group, or a new service created
+- anything that touches DC01
+## not doing today
+- no verdict, no &quot;probably&quot;, no closing the case
+- no change on the host: reading only, changes destroy evidence
+EOF
+cat ~/cases/CASE-0001/notes/CASE-0001-intake.md</code></pre>
+<p>Expected: The new sections at the end of the intake file.</p>
+<p>There is a clear line. A case that crosses it goes up; a case that does not stays with I and is closed for a written reason.</p>
+<h2>10. Close the report</h2>
+<p>I close the report with the state of the case: open, what it holds, and what it is missing.</p>
+<pre><code>cat &gt;&gt; ~/cases/CASE-0001/notes/CASE-0001-intake.md &lt;&lt;&#x27;EOF&#x27;
+## day 0 close
+state: case open, one artifact recorded, no verdict
+clock: all times in this case are UTC
+next: pivot from the raw event to the parent process, then to network events
+EOF
+cat ~/cases/CASE-0001/notes/CASE-0001-intake.md | tail -n 6</code></pre>
+<p>Expected: The last six lines containing the close section.</p>
+<p>The report is closed on a known state: the case is open, it holds one artifact, there is no verdict, and the next step is written.</p>
+<p>Checkpoint - what I should have at the end of the day</p>
+<ul><li>This report is filled in: date, time spent, report status.</li></ul>
+<ul><li>The CASE-0001 folder with its three subfolders and a README containing status: open.</li></ul>
+<ul><li>CASE-0001-intake.md holds the intake lines, the clock line, the escalation section and the close section.</li></ul>
+<ul><li>A raw event saved under evidence/ and larger than zero.</li></ul>
+<ul><li>CASE-0001-event-01.md holds the five lines, each answered from the event.</li></ul>
+<ul><li>SEVERITY.md holds four levels with definitions.</li></ul>
+<ul><li>CASE-0001-evidence.md holds at least one real evidence line.</li></ul>
+<ul><li>Every numbered screenshot slot in the screenshot index is filled.</li></ul>
+<ul><li>I can say in one sentence: why every time in the page is in UTC.</li></ul>
+<p>No.</p>
+<p>Screenshot</p>
+<p>Done</p>
+<p>1</p>
+<p>The snapshot list showing soc-day0-ws01</p>
+<p>2</p>
+<p>The output of date -u</p>
+<p>3</p>
+<p>The folder tree with README.md in it</p>
+<p>4</p>
+<p>The intake file before filling it in</p>
+<p>5</p>
+<p>The two commands on both machines</p>
+<p>6</p>
+<p>The two-time line in Splunk</p>
+<p>7</p>
+<p>The raw event in Splunk</p>
+<p>8</p>
+<p>The saved file and its line count</p>
+<p>9</p>
+<p>The file after the five lines are written</p>
+<p>10</p>
+<p>The SEVERITY.md file</p>
+<p>11</p>
+<p>The evidence table with a real line in it</p>
+<p>12</p>
+<p>The escalation section in the intake file</p>
+<p>13</p>
+<p>The last six lines of the intake file</p>
+<h2>11. If something goes wrong</h2>
+<ul><li>The raw event came out as one very long line: that is normal, the whole XML is one line. Leave it as it is, it is the original evidence, and the translation goes in a different file.</li></ul>
+<ul><li>No results in Splunk: widen the range to earliest=-7d, and if there is still nothing run index=main | head 5 and confirm any data arrives at all.</li></ul>
+<ul><li>The gap between Kali and WS01 time is not exactly two hours: normal if NTP is adjusting. What matters is that I write the real gap I saw, not the expected one.</li></ul>
+<ul><li>I do not know what to write in what I do not know yet: that is the first line I write and the most important. If the event names a process with no path, or a user with no group, write that.</li></ul>
+<ul><li>The file refuses to save: permissions on the case folder. Check ls -ld ~/cases and make sure I own it.</li></ul>
+<h2>12. The documented deliverable</h2>
+<p>This is the part that turns the day from work into evidence. The deliverable is four things, and no day is finished without them:</p>
+<ul><li>This report itself: once the dates, time spent and report status are filled in, it is the written record: what was done, what came out, and what is now established.</li></ul>
+<ul><li>The evidence file: ~/cases/CASE-0001/notes/CASE-0001-intake.md with the intake, the clock, the escalation and the close, alongside the evidence table and the translated event.</li></ul>
+<ul><li>The screenshots: 13 numbered slots, each with a caption saying what it shows, with an index at the end of the report I tick off.</li></ul>
+<ul><li>A log line: ~/lab-admin/CHANGELOG.md if any machine's settings changed.</li></ul>
+<p>The rule: a block that ends without this deliverable does not count as finished, even when every command succeeded. The evidence is what proves the work happened, and what I will measure the month against.</p>
+<h2>13. Day summary: what is established and what is not</h2>
+<ul><li>Established: I have a place for the case, a template to fill in, one clock for all times, a raw artifact saved, a readable translation of it, a severity measure, and an escalation line.</li></ul>
+<ul><li>Not established: any verdict on the event. The case is open, and that is deliberate: a verdict comes after at least three artifacts testifying to the same story.</li></ul>
+<ul><li>What comes next: session 1 of the track takes one signal all the way to a verdict and an action, and session 3 writes an incident report from the same materials.</li></ul>
             </div>
         </article>
     </main>

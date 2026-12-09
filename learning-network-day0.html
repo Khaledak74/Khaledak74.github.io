@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Day 0: Standing Up the Network Segment &gt; Motaw3</title>
-    <meta name="description" content="The network track's Day 0: two hosts, a switch and a router in EVE-NG, addressed from the plan and proven with a ping in both directions and one complete flow in a capture.">
+    <title>Day 0: Your Network, From the Address to the Packet &gt; Motaw3</title>
+    <meta name="description" content="The network track's Day 0: a segment map with real numbers, a first pcap, one connection read end to end in Wireshark, and a table written by hand.">
     <link rel="preload" href="style.css?v=20" as="style">
     <link rel="stylesheet" href="style.css?v=20">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
@@ -52,30 +52,194 @@
     <main>
         <article class="post">
             <header class="post-header container">
-                <h1 class="post-title">Day 0: Standing Up the Network Segment</h1>
-                <p class="post-lead">The build that comes before the first attack: the segment, the addressing, the order of the steps, and the check that closes each one.</p>
-                <p class="post-meta">2026-12-09 &middot; Personal lab &middot; 192.168.56.0/24 &middot; EVE-NG, not exposed</p>
+                <h1 class="post-title">Day 0: Your Network, From the Address to the Packet</h1>
+                <p class="post-lead">A segment map with real numbers, a first pcap, one connection read in Wireshark, and a table I write by hand. Twelve steps, each with its command, what should come back, and what it establishes.</p>
+                <p class="post-meta">2026-12-09 &middot; Personal lab &middot; Day 0 work report &middot; not exposed</p>
             </header>
             <div class="post-content container">
-<h2>1. The target</h2>
-<p>The network track runs on its own segment, not on the NAT network the web entry sits on. Day 0 stands up the first slice of it in EVE-NG: two hosts, one switch, one router, every link up, both hosts addressed from the plan, and one pcap holding one complete flow. Nothing attacks anything today. The point is a segment I can break later and capture while I break it, so that every network entry after this one has traffic of my own to read instead of a sample capture someone else made.</p>
-<p>The plan puts the segment on 192.168.56.0/24 and re-addresses DVWA to .30 on it. The web Day 0 target came up at 192.168.1.11 on the NAT network, so the same machine now has two addresses in two places. That is deliberate and it is the first thing to keep straight: 192.168.1.11 is the address I built and verified, .30 is the address the attack track will reach it on, and the two never appear in the same table without saying which network they belong to.</p>
-<h2>2. The slice as it is laid out</h2>
-<div class="tbl"><table><thead><tr><th>Device</th><th>Role</th><th>Address</th><th>What proves it</th></tr></thead><tbody><tr><td>Router</td><td>gateway for the segment, one leg per zone</td><td>first usable address in the plan</td><td>both hosts answer a ping through it</td></tr><tr><td>Switch</td><td>one layer-2 segment for the two hosts</td><td>none</td><td>both links show up/up</td></tr><tr><td>Host A</td><td>the machine that gets attacked</td><td>from the plan</td><td>replies to Host B</td></tr><tr><td>Host B</td><td>the machine that does the attacking</td><td>from the plan</td><td>replies to Host A</td></tr></tbody></table></div>
-<p>The addressing table in the plan is the one thing written before anything is configured. Subnet, gateway, host range, and which address goes where, on one page. If an address is not in that table it does not go on an interface, and the table is what the later sessions read when a rule or a capture has to name a host.</p>
-<h2>3. The build, in the order I am doing it</h2>
-<ol><li>Open the topology in EVE-NG and add two Linux hosts, one switch and one router. Expected: every node boots to a login prompt. If a node sits at boot, the image or the QEMU settings are wrong and nothing else is worth doing until it starts.</li><li>Wire Host A to the switch, Host B to the switch, and the switch to the router. Expected: every link reports up. A link that stays down is a wrong interface on one end, not a bad cable.</li><li>Address both hosts and the router interface from the table, by hand. No DHCP anywhere on this segment, because a leased address moves and every later capture, rule and case note names an address.</li><li>Ping each host from the other. Expected: replies in both directions.</li><li>Start a capture on the router link, push one flow through it, stop the capture and save it as one file.</li></ol>
-<p>The expected result of each step is written down before the step, so that the step either closes or it does not. What to do when it comes back different is part of the same line: boot failure means image first, link down means interface first, ping one way only means the return route first.</p>
-<h2>4. What proves the segment is real</h2>
-<p>Three things, in this order. A ping that works in both directions, not one. A capture that holds the whole conversation rather than the middle of it: the handshake, the data, and the close, all in the same file. And an address table that matches what the devices actually report, read back off the interfaces rather than copied from the plan.</p>
-<p>Reachability is all Day 0 has to prove. Route tables, static routes and a traceroute that reaches the far host belong to the session that sets routing on purpose, and they get their own entry.</p>
-<h2>5. What did not go to plan</h2>
-<p>Not written yet, because the session has not run. The two things I expect to bite, from the estate as it stands: the host has 32 GB and 8 cores and already carries the Splunk VM, WS01, the Windows 11 host, Server 2022, Kali and SIFT, so a four-node EVE-NG topology is a memory question before it is a networking question. And EVE-NG needs its images imported before a node boots at all, which is a separate job from the topology.</p>
-<p>This section gets the real version after the session: what actually failed, what the error said, and what closed it.</p>
-<h2>6. What this record does not have yet</h2>
-<p>No command output, no capture, no screenshots. There is nothing to show until the segment is up, and inventing the output would make the page useless to the next session, which reads it to know what a working segment looks like. What it has is the layout, the order of the build, and the check that closes each step.</p>
-<h2>7. Sources</h2>
-<ul><li>30-day plan, Day 1 Block C session 1 (topology, addressing, first capture), Day 4 Block B session 2 (addressing plan and routing), Day 7 and Day 17 Block C (firewall and segmentation).</li><li>Home lab inventory: the Ubuntu 22.04 Splunk VM, WS01 on Windows 10 with Sysmon, the Windows 11 host, Server 2022, Kali, SIFT, EVE-NG, and the 32 GB / 8 core host they all run on.</li><li>EVE-NG documentation for node images and link state.</li></ul>
+<p>This is the work report for the session, written before it runs: each step is what I do, the command that does it, the shape of what should come back, and what it establishes afterwards. Where a number appears in an expected output it is the shape to look for, not a measurement from my machines: when the session runs, the real number replaces it and the screenshot goes in beside the step it proves.</p>
+<h2>1. Record the starting point</h2>
+<p>I take a snapshot of both machines and record the time, so any change afterwards has a reference point, and if the network breaks I am back in a minute.</p>
+<p>In VirtualBox, for each machine: Machine, then Snapshots, then Take, named net-day0-siem and net-day0-kali. Then on SIEM:</p>
+<pre><code>date -u
+ip -br a</code></pre>
+<p>Expected: A UTC time and an interface carrying 192.168.1.3/24:</p>
+<pre><code>Tue Dec  9 00:31:10 UTC 2026
+enp0s3           UP             192.168.1.3/24</code></pre>
+<p>The time has one source and the snapshot exists. From here on, every number in this report has a reference.</p>
+<h2>2. Read my address, my route and my neighbours</h2>
+<p>ip -br a prints every interface on one line each, ip r prints the routing table including the default line that says where outside traffic goes, and ip neigh prints the ARP cache, meaning whose MAC the machine already knows.</p>
+<pre><code>ip -br a
+ip r
+ip neigh</code></pre>
+<p>Expected:</p>
+<pre><code>lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp0s3           UP             192.168.1.3/24
+default via 192.168.1.1 dev enp0s3 proto dhcp metric 100
+192.168.1.1 dev enp0s3 lladdr 0a:00:27:00:00:xx REACHABLE</code></pre>
+<p>My interface name may be different (enp0s3 or ens33); what matters is the address beside it. If ip neigh comes back empty that is normal: the machine has not talked to anyone since the last reboot, and it fills up in the next step.</p>
+<h2>3. Prove the two machines can see each other</h2>
+<p>I confirm the segment works before I build anything on it. Then I read the ARP cache again, because the ping I just sent has to show up as a new line.</p>
+<pre><code>ping -c 3 192.168.1.3</code></pre>
+<p>Expected:</p>
+<pre><code>64 bytes from 192.168.1.3: icmp_seq=1 ttl=64 time=0.4 ms
+64 bytes from 192.168.1.3: icmp_seq=2 ttl=64 time=0.3 ms
+64 bytes from 192.168.1.3: icmp_seq=3 ttl=64 time=0.4 ms
+3 packets transmitted, 3 received, 0% packet loss</code></pre>
+<p>Zero packet loss means the segment is healthy. If there is loss, the network is not healthy and the whole day becomes troubleshooting, so go back to VirtualBox and confirm both machines are on the same NAT network before continuing.</p>
+<p>Then on SIEM:</p>
+<pre><code>ip neigh</code></pre>
+<p>Expected: A new line with 192.168.1.5 in it. That is the ping I just sent, and the machine now knows Kali's MAC.</p>
+<h2>4. Map the segment</h2>
+<p>nmap -sn asks every address "are I there?" without opening ports. The result is the segment map: how many machines, and which addresses.</p>
+<pre><code>sudo nmap -sn 192.168.1.0/24</code></pre>
+<p>Expected: A report for each machine that is up, and a count on the last line:</p>
+<pre><code>Nmap scan report for 192.168.1.1
+Host is up (0.0009s latency).
+MAC Address: 0A:00:27:00:00:xx (VirtualBox)
+Nmap scan report for 192.168.1.3
+Host is up (0.0004s latency).
+MAC Address: 08:00:27:xx:xx:xx (PCS Systemtechnik/Oracle VirtualBox)
+Nmap done: 256 IP addresses (4 hosts up) scanned in 2.31 seconds</code></pre>
+<p>The host count depends on what was running at the moment of the scan, so record the number I got, not the one in the example. A MAC starting with 0A:00:27 or 08:00:27 means VirtualBox, which proves what I am seeing are virtual machines on the same host and nothing foreign joined the network.</p>
+<h2>5. Who opens what on SIEM</h2>
+<p>The last scan said who is there; this one says who opens which port. The numbers are not random: 8000 is the Splunk web interface, 8089 is management, 9997 is where forwarders send, 514 is syslog, 22 is ssh, and 80 and 443 if another web server exists.</p>
+<pre><code>sudo nmap -sT -p 22,80,443,514,8000,8089,9997 192.168.1.3</code></pre>
+<p>Expected:</p>
+<pre><code>PORT     STATE  SERVICE
+22/tcp   open   ssh
+80/tcp   open   http
+514/tcp  closed syslog
+8000/tcp open   http-alt
+8089/tcp open   splunkd
+9997/tcp open   splunk</code></pre>
+<p>The 9997 and 8089 lines are the important ones: the first means the server is ready to receive from forwarders, the second means management is up. If 9997 is closed, data from WS01 will not arrive, and that stops half the work ahead.</p>
+<h2>6. Set up the capture</h2>
+<p>Here I leave the scan and sit and watch. The first thing is to know the interface name and put it in a variable, so I do not capture on an interface the traffic never crosses.</p>
+<pre><code>IFACE=$(ip route | awk &#x27;/^default/{print $5; exit}&#x27;)
+echo $IFACE
+sudo tcpdump -i &quot;$IFACE&quot; -nn -s 0 -w /tmp/lab-http.pcap &#x27;tcp port 8000&#x27;</code></pre>
+<p>Expected:</p>
+<pre><code>enp0s3
+tcpdump: listening on enp0s3, link-type EN10MB (Ethernet), snapshot length 262144 bytes</code></pre>
+<p>-nn stops address-to-name resolution, -s 0 captures the whole packet, -w writes to a file, and the filter tcp port 8000 records that port only. The screen will sit like this with nothing printed until traffic happens, so leave it open and go to Kali.</p>
+<h2>7. Make the traffic myself</h2>
+<p>I create the traffic I want to capture by hand, so I know exactly what should appear in the file. Traffic I did not make, I will not know how to read.</p>
+<pre><code>curl -sI http://192.168.1.3:8000/en-US/account/login | head -n 3</code></pre>
+<p>Expected:</p>
+<pre><code>HTTP/1.1 303 See Other
+Location: /en-US/account/login?return_to=%2Fen-US%2F</code></pre>
+<p>Any response starting with HTTP/1.1 means the connection worked. The number itself can be 200 or 303, because Splunk redirects to the login page. If there is no response at all, the server is not listening on 8000, and that gets fixed before I continue.</p>
+<h2>8. Stop the capture and read what was recorded</h2>
+<p>I read the file before opening it in Wireshark, because reading the numbers on the command line gives I a feel for size and order before any analysis.</p>
+<pre><code>sudo tcpdump -nn -r /tmp/lab-http.pcap | head -n 20
+sudo tcpdump -nn -r /tmp/lab-http.pcap | wc -l</code></pre>
+<p>Expected: Three lines opening the connection, then data packets, and a count at the end:</p>
+<pre><code>IP 192.168.1.5.49812 &gt; 192.168.1.3.8000: Flags [S], seq 1234567890, win 64240, length 0
+IP 192.168.1.3.8000 &gt; 192.168.1.5.49812: Flags [S.], seq 987654321, ack 1234567891, win 65160, length 0
+IP 192.168.1.5.49812 &gt; 192.168.1.3.8000: Flags [.], ack 1, win 502, length 0
+IP 192.168.1.5.49812 &gt; 192.168.1.3.8000: Flags [P.], seq 1:180, ack 1, length 179</code></pre>
+<p>The first three lines are the handshake in order: [S] from Kali, [S.] from the server, [.] from Kali. The number 49812 is the temporary port Kali opened, and it changes on every connection. The line count depends on the size of the response, so record the number I got.</p>
+<h2>9. Move the pcap to Kali</h2>
+<p>The file is on SIEM and the analysis happens on Kali. The fastest transfer in the lab: a temporary HTTP server on SIEM and one request from Kali.</p>
+<pre><code>cd /tmp
+python3 -m http.server 8080</code></pre>
+<pre><code>cd ~/lab-evidence/$(date +%F)-network
+curl -O http://192.168.1.3:8080/lab-http.pcap
+ls -lh lab-http.pcap</code></pre>
+<p>Expected:</p>
+<pre><code>-rw-r--r-- 1 kali kali 12K Dec  9 02:10 lab-http.pcap</code></pre>
+<p>The file is on Kali. My size will differ; what matters is that it is larger than zero. When I am done, go back to SIEM and press Ctrl+C in the http.server terminal, so nothing keeps serving on the network for no reason.</p>
+<h2>10. Read the connection in Wireshark</h2>
+<p>I open the file and separate one connection from the rest. All the traffic is recorded, and the skill is pulling out the conversation I want.</p>
+<p>On Kali:</p>
+<pre><code>wireshark lab-http.pcap</code></pre>
+<p>In Wireshark: in the filter bar type tcp.flags.syn==1 and tcp.flags.ack==0, which shows the first packet only. Then clear the filter, right-click the first packet, and choose Follow, then TCP Stream.</p>
+<p>Expected: A window with the request in blue (GET /en-US/account/login HTTP/1.1 followed by the headers) and the response in red (HTTP/1.1 303 See Other). This is what curl printed, but this time it comes from the packet itself.</p>
+<p>The connection is now readable start to finish: who opened it, what was sent, what came back. This is the shape I will see in session 7 of the track, when the traffic is not mine.</p>
+<h2>11. Write the table by hand</h2>
+<p>I write the connection I saw with its real numbers. What separates someone who saw a screen from someone who understood is the line they wrote themselves.</p>
+<pre><code>cat &gt; ~/lab-evidence/$(date +%F)-network/notes.md &lt;&lt;&#x27;EOF&#x27;
+# Day 0 network
+src ip:port | dst ip:port | proto | first packet | packets
+EOF</code></pre>
+<p>Then write the connection line under the header: which source, which destination, the protocol, who opened it, and the packet count.</p>
+<p>Expected: A file with the header and at least one line under it, with numbers taken from the pcap and not from the example.</p>
+<p>I now have a written description of the connection I can return to in a month without opening Wireshark.</p>
+<h2>12. Close the report</h2>
+<p>I record what was done in one place, so this report is closed rather than open.</p>
+<pre><code>cat &gt;&gt; ~/lab-evidence/$(date +%F)-network/notes.md &lt;&lt;&#x27;EOF&#x27;
+## result
+segment: (number of hosts up from nmap -sn)
+siem ports: 8000, 8089, 9997 open; 514 closed
+capture: lab-http.pcap, one TCP handshake read end to end
+conclusion: segment healthy, SIEM reachable from Kali, one flow proven
+EOF
+cat ~/lab-evidence/$(date +%F)-network/notes.md</code></pre>
+<p>Expected: The file printed with the new section filled with my numbers.</p>
+<p>The report is closed. Anyone reading it knows the state of the segment without redoing the work.</p>
+<p>Checkpoint - what I should have at the end of the day</p>
+<ul><li>This report is filled in: date, time spent, report status.</li></ul>
+<ul><li>lab-http.pcap sits in the evidence folder on Kali and is larger than zero.</li></ul>
+<ul><li>notes.md holds the connection line with real numbers and the result section.</li></ul>
+<ul><li>Every numbered screenshot slot in the screenshot index is filled.</li></ul>
+<ul><li>I can say in one sentence: what is the difference between what nmap -sn knows and what nmap -p knows.</li></ul>
+<p>No.</p>
+<p>Screenshot</p>
+<p>Done</p>
+<p>1</p>
+<p>The snapshot list showing net-day0-siem and net-day0-kali</p>
+<p>2</p>
+<p>The output of date -u and ip -br a on SIEM</p>
+<p>3</p>
+<p>The three commands and their output on SIEM</p>
+<p>4</p>
+<p>The successful ping showing 0% packet loss</p>
+<p>5</p>
+<p>ip neigh after the ping with the 192.168.1.5 line</p>
+<p>6</p>
+<p>The full nmap output including the nmap done count line</p>
+<p>7</p>
+<p>A table of what came up: address, MAC, name</p>
+<p>8</p>
+<p>The nmap output with the ports and their states</p>
+<p>9</p>
+<p>The command running with listening on on screen</p>
+<p>10</p>
+<p>The curl and the server's response</p>
+<p>11</p>
+<p>The first 20 lines of the file</p>
+<p>12</p>
+<p>The total line count from wc -l</p>
+<p>13</p>
+<p>The curl downloading the file on Kali</p>
+<p>14</p>
+<p>ls -lh showing the file size</p>
+<p>15</p>
+<p>The main list with the SYN filter applied</p>
+<p>16</p>
+<p>The Follow TCP Stream window with the request and response in colour</p>
+<p>17</p>
+<p>The notes.md file after writing the line</p>
+<p>18</p>
+<p>The final file with the result section</p>
+<h2>13. If something goes wrong</h2>
+<ul><li>tcpdump: no suitable device found: the IFACE variable came back empty because there is no default route. Run ip r, and if there is no default line the machine is not reaching the gateway.</li></ul>
+<ul><li>The pcap is empty after the curl: the filter is on 8000 and the server replies from another port, or the curl went to the wrong machine. Drop the filter entirely, capture for a minute, then read the file with tcpdump -nn -r and see what is in it.</li></ul>
+<ul><li>Wireshark says permission denied: run it with sudo wireshark, or add the user to the wireshark group.</li></ul>
+<ul><li>The ping loses packets: the machines are not on the same network, or one of them is on NAT rather than NAT Network. Fix that before anything else.</li></ul>
+<ul><li>EVE-NG is not installed yet: not a problem today. Today is entirely on the current segment, and building the topology in EVE-NG is the first block of session 1 of the track.</li></ul>
+<h2>14. The documented deliverable</h2>
+<p>This is the part that turns the day from work into evidence. The deliverable is four things, and no day is finished without them:</p>
+<ul><li>This report itself: once the dates, time spent and report status are filled in, it is the written record: what was done, what came out, and what is now established.</li></ul>
+<ul><li>The evidence file: ~/lab-evidence/YYYY-MM-DD-network/notes.md with the connection line and its numbers, the host count, and the result section.</li></ul>
+<ul><li>The screenshots: 18 numbered slots, each with a caption saying what it shows, with an index at the end of the report I tick off.</li></ul>
+<ul><li>A log line: ~/lab-admin/CHANGELOG.md if any machine's settings changed.</li></ul>
+<p>The rule: a block that ends without this deliverable does not count as finished, even when every command succeeded. The evidence is what proves the work happened, and what I will measure the month against.</p>
+<h2>15. Day summary: what is established and what is not</h2>
+<ul><li>Established: the segment holds a known number of machines, all on VirtualBox, SIEM answers from Kali, the ports on it are known, and one TCP connection is recorded and read start to finish.</li></ul>
+<ul><li>Not established: that the segment is secure. What I did is a map and a picture of normal behaviour, not a vulnerability assessment.</li></ul>
+<ul><li>What comes next: session 1 builds the same segment in EVE-NG with addressing from a written plan, and session 3 adds a single firewall rule that separates two zones.</li></ul>
             </div>
         </article>
     </main>

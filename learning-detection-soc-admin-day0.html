@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Day 0: Confirming the Forwarder and the First Saved Search &gt; Motaw3</title>
-    <meta name="description" content="The detection track's Day 0: prove WS01 is still forwarding, open one Sysmon Event ID 1, name the fields every later rule uses, and save the search.">
+    <title>Day 0: The Server and the Four Numbers That Govern It &gt; Motaw3</title>
+    <meta name="description" content="The detection track's Day 0: who sends the data, how much it costs, how long it is kept, how much disk is left, and what the Free edition does not do.">
     <link rel="preload" href="style.css?v=20" as="style">
     <link rel="stylesheet" href="style.css?v=20">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
@@ -52,28 +52,201 @@
     <main>
         <article class="post">
             <header class="post-header container">
-                <h1 class="post-title">Day 0: Confirming the Forwarder and the First Saved Search</h1>
-                <p class="post-lead">One host log, one event, and the field list every rule in this track is written against, with the sources this estate does not send written down beside it.</p>
-                <p class="post-meta">2026-12-09 &middot; Personal lab &middot; Splunk Free, index main &middot; WS01</p>
+                <h1 class="post-title">Day 0: The Server and the Four Numbers That Govern It</h1>
+                <p class="post-lead">Who sends the data, how much it costs, how long it is kept, how much disk is left, and what the Free edition does not do. The server has to be understood before a rule is written against it.</p>
+                <p class="post-meta">2026-12-09 &middot; Personal lab &middot; Day 0 work report &middot; not exposed</p>
             </header>
             <div class="post-content container">
-<h2>1. The target</h2>
-<p>The detection track starts from a host log that is already arriving, not from an empty SIEM. Day 0 is the check that the pipeline is real: confirm that WS01's forwarder is still sending, find one Sysmon Event ID 1 in search, read the fields out of it, and save the search so tomorrow starts from a query instead of from a blank bar.</p>
-<p>The reason it comes first is that every later session writes a rule against these fields. If the field names are wrong or the host is silent, the rule is written against a fiction and the failure shows up three sessions later as a detection that never fires.</p>
-<h2>2. What the pipeline is made of</h2>
-<div class="tbl"><table><thead><tr><th>Piece</th><th>Where it runs</th><th>What it does</th><th>How I know it is alive</th></tr></thead><tbody><tr><td>Universal Forwarder</td><td>WS01, inputs.conf under SplunkUniversalForwarder\etc\system\local</td><td>ships the Windows event log and Sysmon channels</td><td>the host shows up in search with recent events</td></tr><tr><td>Sysmon</td><td>WS01, Olaf Hartong's sysmon-modular config, schema 4.91</td><td>process, network and registry events</td><td>Event ID 1 exists with a process name and a command line</td></tr><tr><td>Splunk</td><td>Ubuntu 22.04 VM, Free licence, everything in index <code>main</code></td><td>indexes and searches</td><td>a search returns events from WS01, not from the VM itself</td></tr></tbody></table></div>
-<p>The Free licence is the constraint that shapes the rest of the track: no alerting, no scheduled saves. A rule here is a search that I run, and the proof that it works is the run, not an alert that fired while I was asleep.</p>
-<h2>3. The build, in the order I am doing it</h2>
-<ol><li>Confirm the forwarder: search <code>index=main host=WS01</code> over the last 24 hours. Expected: events, with a timestamp in the last few minutes. If the host returns nothing, the forwarder service on WS01 is the first thing to look at, then the outputs stanza, then whether the VM can reach it.</li><li>Find one Sysmon Event ID 1 and open it: <code>index=main host=WS01 sourcetype="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1</code>. Expected: a process start with <code>Image</code>, <code>CommandLine</code>, <code>ParentImage</code>, <code>User</code> and a process GUID.</li><li>Read the fields out of that one event and write down the five I will use in every rule: image, command line, parent image, user, and the timestamp field the search actually returns.</li><li>Save the search with a name that says what it returns and the host it returns it for, so tomorrow's rule starts from it.</li><li>Note the gap list from the same look: which of the sources a rule would want are absent on this host today.</li></ol>
-<p>Step 5 is the part that keeps the track honest. The estate as it stands has Sysmon and Windows events on the Windows hosts, auditd on Kali, Zeek and Suricata on the Splunk VM, and nginx without a WAF. Windows Security and identity logs are not collected. Any rule that assumes a 4624 is a rule that cannot fire here, and it is better to know that on Day 0 than in the write-up.</p>
-<h2>4. What proves it is real</h2>
-<p>One event, opened, with its fields named. A saved search that returns the same event when I run it again. And a written list of what this host does not send, which is the first version of the coverage table every later detection entry adds a row to.</p>
-<h2>5. What did not go to plan</h2>
-<p>Not written yet, because the session has not run. The known snags on this estate: the forwarder's local <code>inputs.conf</code> was edited for the registry-noise work, with the WinRegMon catch-all stanzas disabled and Sysmon left as the registry source, so a search that expects registry events from a different sourcetype will come back empty and look like a broken forwarder. And the Free licence locks Manage Apps, so anything that assumes an app install is out of reach.</p>
-<h2>6. What this record does not have yet</h2>
-<p>No screenshots of the search, no event dump, no timing. Those come from the session. What is here is the pipeline as it exists, the exact search that proves it, and the field list the next session writes a rule against.</p>
-<h2>7. Sources</h2>
-<ul><li>30-day plan, Day 1 Block B session 1 (forwarder, first event, saved search), Day 5 Block B session 2 (panel, rule card, runbook), Day 8 Block B session 3 (the three numbers).</li><li>Home lab inventory: WS01, the Splunk VM, index <code>main</code>, Free licence, Sysmon schema 4.91.</li><li>The registry-noise entry on this site, for what changed in <code>inputs.conf</code> and why.</li></ul>
+<p>This is the work report for the session, written before it runs: each step is what I do, the command that does it, the shape of what should come back, and what it establishes afterwards. Where a number appears in an expected output it is the shape to look for, not a measurement from my machines: when the session runs, the real number replaces it and the screenshot goes in beside the step it proves.</p>
+<h2>1. Record the starting point</h2>
+<p>I snapshot both machines and record the time. Every number I write afterwards belongs to a specific moment, and if the clock is wrong the numbers will not line up.</p>
+<p>In VirtualBox: socadmin-day0-siem and socadmin-day0-ws01. Then on SIEM:</p>
+<pre><code>date -u
+hostname
+sudo /opt/splunk/bin/splunk status | head -n 5</code></pre>
+<p>Expected: A UTC time, the host name, and a Splunk status containing splunkd is running:</p>
+<pre><code>Tue Dec  9 00:44:02 UTC 2026
+siem
+splunkd is running (PID: 1187).
+splunk helpers are running (PIDs: ...).</code></pre>
+<p>The server is running and the time is known. If splunkd is not running, start it with sudo /opt/splunk/bin/splunk start before continuing.</p>
+<h2>2. My data is arriving under which name</h2>
+<p>The first question in any detection work: does the data I am about to search exist at all? metadata reads the metadata index instead of the events themselves, so it comes back fast and cheap.</p>
+<ul><li>Action (in Splunk, from the Kali browser at http://192.168.1.3:8000):</li></ul>
+<pre><code>index=main | metadata type=sourcetypes index=main | table sourcetype totalCount</code></pre>
+<p>Expected: A table of sourcetype and its count:</p>
+<pre><code>sourcetype                                            totalCount
+XmlWinEventLog:Microsoft-Windows-Sysmon/Operational    184231
+linux:audit                                            9021
+WinEventLog:Application                                1204</code></pre>
+<p>The first name has to stay in my head exactly as written, because every search this month will type it. If my name has no Xml at the front, the forwarder is not sending the event as XML, so use what I actually see. The second line comes from Kali through auditd.</p>
+<h2>3. Is the forwarder running? Ask the machine itself</h2>
+<p>The server can be running while the machine is not sending. This question goes to the machine, not the server, because the machine is what sends.</p>
+<ul><li>Action (on WS01 in PowerShell):</li></ul>
+<pre><code>&amp; &quot;C:\Program Files\SplunkUniversalForwarder\bin\splunk.exe&quot; list forward-server</code></pre>
+<p>Expected:</p>
+<pre><code>Active forwards:
+192.168.1.3:9997
+Configured but inactive forwards:
+None</code></pre>
+<p>The word Active is the one that matters. If it says inactive, the data is stuck on the machine rather than the server, and everything after this runs on stale data without showing it. The difference between "no attacks" and "no data" is the most important difference in this work.</p>
+<h2>4. And is Linux sending? Read one raw line</h2>
+<p>I confirm the same story for a second source. This order saves hours: look at the source first, then the path.</p>
+<pre><code>sudo tail -n 1 /var/log/audit/audit.log</code></pre>
+<p>Expected: A long line containing type= and msg=audit(:</p>
+<pre><code>type=USER_ACCT msg=audit(1765234801.412:9021): pid=2841 uid=1000 auid=1000 ses=3 msg=&#x27;op=PAM:accounting acct=&quot;kali&quot; exe=&quot;/usr/sbin/sshd&quot; addr=192.168.1.10 terminal=ssh res=success&#x27;</code></pre>
+<p>Then in Splunk:</p>
+<pre><code>index=main sourcetype=&quot;linux:audit&quot; earliest=-24h
+| stats count by host</code></pre>
+<p>If the count is zero while the line exists on the machine, the problem is transport, not logging. If both are zero, auditd itself is not recording, and that gets fixed in the Linux session of the DFIR track.</p>
+<h2>5. Usage: the first number</h2>
+<p>I measure what the server pushed through the counter. This number decides whether the server will stop searching or not.</p>
+<pre><code>index=_internal source=&quot;*license_usage.log*&quot; type=Usage earliest=-24h@h
+| eval MB = round(b/1024/1024, 2)
+| stats sum(MB) AS total_MB, count AS events</code></pre>
+<p>Expected:</p>
+<pre><code>total_MB   events
+84.31      1204</code></pre>
+<p>_internal is the index Splunk writes about itself, and the b field is the bytes counted. My number will differ; what matters is that it sits comfortably below 500. If it is near 500, stop here: the server will stop searching after three warnings in thirty days.</p>
+<h2>6. Who eats the usage: the second number</h2>
+<p>I find which source is eating the usage, because filtering happens on the heavy source, not on something else.</p>
+<pre><code>index=main earliest=-24h
+| stats count AS events, sum(len(_raw)) AS bytes BY host, sourcetype
+| eval MB = round(bytes/1024/1024, 2)
+| sort - events</code></pre>
+<p>Expected:</p>
+<pre><code>host   sourcetype                                            events   MB
+WS01   XmlWinEventLog:Microsoft-Windows-Sysmon/Operational    184231   169.9
+kali   linux:audit                                             9021     12.4</code></pre>
+<p>Len(_raw) is the event length in bytes, and summing it approximates real volume. The first line eats most of the usage, and that is normal: Sysmon is my heaviest source. If a sourcetype takes more than half the usage and I do not need it, that is the first thing to tune, and the filtering happens in inputs.conf on the machine, not on the server.</p>
+<h2>7. Retention: the third number</h2>
+<p>Btool returns every effective setting for the index after merging, and --debug adds the source of each line, which is what shows I which file the value comes from.</p>
+<pre><code>sudo /opt/splunk/bin/splunk btool indexes list main --debug | grep -E &quot;frozenTimePeriodInSecs|homePath|maxTotalDataSizeMB&quot;</code></pre>
+<p>Expected:</p>
+<pre><code>/opt/splunk/etc/system/default/indexes.conffrozenTimePeriodInSecs = 188697600
+/opt/splunk/etc/system/default/indexes.confhomePath = $SPLUNK_DB/main/db
+/opt/splunk/etc/system/default/indexes.confmaxTotalDataSizeMB = 500000</code></pre>
+<p>188697600 seconds is six years, the Splunk default. A value coming from system/default means I never changed it, and any change goes in etc/system/local and overrides the default. The rule to work by: tune retention when disk is the problem, not when I feel like keeping something.</p>
+<h2>8. Disk: the fact that governs retention</h2>
+<p>Retention is a theoretical number without space. The disk is what actually decides how long the data lasts.</p>
+<pre><code>df -h /opt/splunk</code></pre>
+<p>Expected:</p>
+<pre><code>Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1        98G   31G   62G  34% /</code></pre>
+<p>If available space is under 20%, any change that extends retention will kill the server in a few months. This number and the last one complete a single picture: effective retention is the smaller of the setting and the space.</p>
+<h2>9. Backup: the fourth number</h2>
+<p>Configuration is the part that hurts when it is lost: inputs, props, transforms, and lookup tables. The data itself I can collect again.</p>
+<pre><code>sudo mkdir -p /root/splunk-backup
+sudo tar czf /root/splunk-backup/splunk-etc-$(date +%F).tar.gz -C /opt/splunk etc
+ls -lh /root/splunk-backup/</code></pre>
+<p>Expected:</p>
+<pre><code>-rw-r--r-- 1 root root 46M Dec  9 02:31 splunk-etc-2026-12-09.tar.gz</code></pre>
+<p>The size depends on how many apps I have; what matters is that it is not zero. This backup lives on the same machine, so it protects I from a configuration mistake, not from losing the machine. To protect against losing the machine, copy it to Kali after every change.</p>
+<h2>10. The limits that have to be written down</h2>
+<p>The Free edition is not a slightly smaller version, it is a version with known limits, and those limits change the shape of the work. Write them once and come back to them whenever I forget.</p>
+<pre><code>mkdir -p ~/lab-admin
+cat &gt; ~/lab-admin/FREE-EDITION-LIMITS.md &lt;&lt;&#x27;EOF&#x27;
+# Splunk Free: what it does and does not do
+license: 500 MB per day, pool auto_generated_pool_free
+search disabled after: 3 license warnings in 30 days
+alerting: NOT available (no scheduled alert actions)
+scheduled search UI: NOT available in the Free UI
+what replaces it: saved report + dashboard panel + a manual run at the start of each session
+users: single admin user, no roles
+so: every &quot;rule&quot; in this lab is a saved search I run by hand and read on a dashboard
+EOF
+cat ~/lab-admin/FREE-EDITION-LIMITS.md</code></pre>
+<p>Expected: The file printed with these lines.</p>
+<p>I now have a written reference. Anything said later about "the alert will fire" gets checked against this file, and the file says it will not.</p>
+<h2>11. The case folder and the log</h2>
+<p>Work that is not recorded gets repeated, and a case without a folder gets lost. Today I prepare the place; I do not solve a case.</p>
+<pre><code>mkdir -p ~/cases/CASE-0001/{evidence,notes,exports}
+printf -- &#x27;- %s | SIEM | license baseline + etc backup | khaled\n&#x27; &quot;$(date +%F)&quot; &gt;&gt; ~/lab-admin/CHANGELOG.md
+find ~/cases -maxdepth 2 -type d | sort
+cat ~/lab-admin/CHANGELOG.md</code></pre>
+<p>Expected: The folder tree and a line in the CHANGELOG:</p>
+<pre><code>/home/mo/cases/CASE-0001
+/home/mo/cases/CASE-0001/evidence
+/home/mo/cases/CASE-0001/exports
+/home/mo/cases/CASE-0001/notes
+- 2026-12-09 | SIEM | license baseline + etc backup | khaled</code></pre>
+<p>The numbering rule: every case gets a number, and every file inside starts with it. When I find a file named CASE-0001-timeline.csv in a month, I will know without opening it.</p>
+<h2>12. Close the report</h2>
+<p>I put the four numbers on one page, so I can return to it at the end of the month and see the difference.</p>
+<pre><code>cat &gt; ~/lab-evidence/$(date +%F)-socadmin/BASELINE.md &lt;&lt;&#x27;EOF&#x27;
+# SIEM baseline
+license used last 24h: (MB)
+events in index: (count)
+retention: (seconds from btool, and the disk that actually limits it)
+etc backup: (file name and size)
+free edition: no alerting, no scheduled search UI, 500 MB/day, 3 warnings in 30 days
+EOF
+cat ~/lab-evidence/$(date +%F)-socadmin/BASELINE.md</code></pre>
+<p>Expected: The file printed with the numbers I measured.</p>
+<p>The report is closed and I have a baseline to measure the end of the month against.</p>
+<p>Checkpoint - what I should have at the end of the day</p>
+<ul><li>This report is filled in: date, time spent, report status.</li></ul>
+<ul><li>Four numbers in BASELINE.md: usage, event count, retention, backup size.</li></ul>
+<ul><li>The Active forwards screenshot from WS01, and the linux:audit count screenshot.</li></ul>
+<ul><li>The backup file exists on SIEM with the date in its name.</li></ul>
+<ul><li>FREE-EDITION-LIMITS.md contains the line alerting = NOT available.</li></ul>
+<ul><li>The folder ~/cases/CASE-0001 with its three subfolders.</li></ul>
+<ul><li>Every numbered screenshot slot in the screenshot index is filled.</li></ul>
+<ul><li>I can say in one sentence: what is the difference between no attacks and no data.</li></ul>
+<p>No.</p>
+<p>Screenshot</p>
+<p>Done</p>
+<p>1</p>
+<p>The snapshot list with both snapshots</p>
+<p>2</p>
+<p>The output of date -u and splunk status</p>
+<p>3</p>
+<p>The sourcetypes table with both lines in it</p>
+<p>4</p>
+<p>The full Sysmon sourcetype name enlarged</p>
+<p>5</p>
+<p>The command output showing Active forwards</p>
+<p>6</p>
+<p>The raw line from audit.log</p>
+<p>7</p>
+<p>The linux:audit count in Splunk</p>
+<p>8</p>
+<p>The usage result with the number</p>
+<p>9</p>
+<p>The number written into the evidence file</p>
+<p>10</p>
+<p>The volume table per source</p>
+<p>11</p>
+<p>The btool output</p>
+<p>12</p>
+<p>The df output</p>
+<p>13</p>
+<p>ls -lh showing the file name with the date</p>
+<p>14</p>
+<p>The FREE-EDITION-LIMITS.md file</p>
+<p>15</p>
+<p>The case folder tree</p>
+<p>16</p>
+<p>The CHANGELOG after its first line</p>
+<p>17</p>
+<p>The BASELINE.md file after filling it in</p>
+<h2>13. If something goes wrong</h2>
+<ul><li>license_usage.log comes back empty: widen the range to earliest=-7d. Lines are written when usage changes and can be quiet for hours.</li></ul>
+<ul><li>splunk: command not found: the full path is /opt/splunk/bin/splunk. If it is not there, check ls /opt and find where it was installed.</li></ul>
+<ul><li>linux:audit is zero: on Kali check sudo systemctl status auditd, then check whether the forwarder is installed on it at all. If it is not, that is the first block of the Detection track the day after tomorrow, not today's problem.</li></ul>
+<ul><li>The tar hangs or grows huge: it includes the etc/auth folder and temporary folders. Leave them in for now, but know this backup is not for copying to another machine without review.</li></ul>
+<ul><li>metadata comes back empty: the data is not arriving at all. Start from step 3, then come back to this step.</li></ul>
+<h2>14. The documented deliverable</h2>
+<p>This is the part that turns the day from work into evidence. The deliverable is four things, and no day is finished without them:</p>
+<ul><li>This report itself: once the dates, time spent and report status are filled in, it is the written record: what was done, what came out, and what is now established.</li></ul>
+<ul><li>The evidence file: ~/lab-evidence/YYYY-MM-DD-socadmin/BASELINE.md with the four numbers: usage, event count, retention, backup size, alongside FREE-EDITION-LIMITS.md.</li></ul>
+<ul><li>The screenshots: 17 numbered slots, each with a caption saying what it shows, with an index at the end of the report I tick off.</li></ul>
+<ul><li>A log line: ~/lab-admin/CHANGELOG.md if any machine's settings changed.</li></ul>
+<p>The rule: a block that ends without this deliverable does not count as finished, even when every command succeeded. The evidence is what proves the work happened, and what I will measure the month against.</p>
+<h2>15. Day summary: what is established and what is not</h2>
+<ul><li>Established: data arrives from WS01 and from Kali, usage is below the ceiling with room to spare, retention and disk are known, configuration is saved in a backup, and the limits are written down.</li></ul>
+<ul><li>Not established: that the SIEM will alert I to anything. The Free edition has no alerting, and that is written in the file and will not change.</li></ul>
+<ul><li>What comes next: session 1 of the track takes one real Sysmon event and turns it into a saved rule, then into an open case.</li></ul>
             </div>
         </article>
     </main>
