@@ -106,22 +106,22 @@
             <div class="month-legend"><span class="lg tk-web"><i></i>Web Attacks</span><span class="lg tk-net"><i></i>Network Attacks</span><span class="lg tk-dsa"><i></i>Detection and SOC Admin</span><span class="lg tk-analyst"><i></i>SOC Analyst</span><span class="lg tk-dfir"><i></i>DFIR</span><span class="lg tk-thi"><i></i>Threat Hunting and Threat Intelligence</span><span class="lg tk-malware"><i></i>Malware Analysis</span></div>
         </section>
 
-        <nav class="learn-subnav" aria-label="Tracks"><div class="container"><a href="#t-web">Web Attacks</a><a href="#t-net">Network Attacks</a><a href="#t-dsa">Detection and SOC Admin</a><a href="#t-analyst">SOC Analyst</a><a href="#t-dfir">DFIR</a><a href="#t-thi">Threat Hunting and Threat Intelligence</a><a href="#t-malware">Malware Analysis</a></div></nav>
+        <nav class="learn-subnav" aria-label="Tracks"><div class="container"><a href="#t-web">Web Attacks</a></div></nav>
 
         <section class="container learn-tracks">
             <div class="sec-head">
                 <span class="sec-num">02</span>
                 <h2 class="sec-title">Web Attacks</h2>
-                <p class="sec-note">The request from the attacker's side, then the same event in the access log and the detection in Splunk. Start with the track or open Day 0.</p>
+                <p class="sec-note">The request body is inspected by ModSecurity with CRS, written to audit log Part C, forwarded by the forwarder, and detected in Splunk. Start with the track or open Day 0.</p>
             </div>
             <div class="tcards">
                 <article class="tcard tk-web is-feature" id="t-web" data-n="01">
-                    <span class="tcard-media"><img src="assets/web-day0/img20.webp" alt="Kali terminal: nmap -sV on the target, 22 and 80 open and 3306 closed" loading="lazy"></span>
+                    <span class="tcard-media"><img src="assets/covers/rt-web-attacks.jpg" alt="Web attack request moving from an attacker terminal through the application into a SIEM dashboard" loading="lazy"></span>
                     <span class="tcard-body">
                         <span class="tcard-num">WEB ATTACKS / DETECTION</span>
                         <span class="tcard-name">Web Attacks</span>
-                        <span class="tcard-sub">Attack → Apache access log → Splunk detection</span>
-                        <span class="tcard-what">Run attacks such as SQL injection and XSS against DVWA, trace each request in the Apache access log, then find the same event in Splunk and build the defender's detection.</span>
+                        <span class="tcard-sub">Request body → ModSecurity CRS → audit log Part C → forwarder → Splunk</span>
+                        <span class="tcard-what">Run SQL injection and XSS against DVWA. ModSecurity with CRS inspects the request body; its audit log Part C is forwarded to Splunk, where the detection is built and verified.</span>
                         <span class="web-track-actions">
                             <a class="web-track-link is-primary" href="web-attacks-day-0.html">Read Day 0 <span aria-hidden="true">→</span></a>
                             <a class="web-track-link" href="learning-web.html">Explore the full track <span aria-hidden="true">→</span></a>
