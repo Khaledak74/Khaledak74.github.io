@@ -13,6 +13,15 @@
     <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
     <link rel="stylesheet" href="theme.css?v=3">
+    <style>
+        .web-track-actions { display:flex; flex-wrap:wrap; gap:.65rem 1rem; align-items:center; margin-top:auto; padding-top:1rem; }
+        .web-track-link { color:var(--text-secondary); font-family:var(--font-mono); font-size:.8rem; line-height:1.5; text-decoration:none; border-bottom:1px solid var(--border-color); padding:.35rem 0; transition:var(--transition); }
+        .web-track-link:hover { color:var(--track); border-color:var(--track); }
+        .web-track-link.is-primary { color:var(--accent-cyan); border-color:rgba(57,208,216,.45); }
+        .web-track-link.is-primary:hover { color:var(--text-primary); border-color:var(--accent-cyan); }
+        @media (max-width:640px) { .web-track-actions { gap:.5rem 1rem; } .web-track-link { font-size:.76rem; } }
+    </style>
+
     <script src="theme.js?v=3"></script>
     <!-- GoatCounter: private per-page visit counts. Site code lives in goatcounter.js. -->
     <script src="goatcounter.js" async></script>
@@ -102,73 +111,23 @@
         <section class="container learn-tracks">
             <div class="sec-head">
                 <span class="sec-num">02</span>
-                <h2 class="sec-title">The seven tracks</h2>
-                <p class="sec-note">Each track returns every third day. Where it stands is written on the card, and only what exists is shown: the captures are the ones from the sessions that have run.</p>
+                <h2 class="sec-title">Web Attacks</h2>
+                <p class="sec-note">The request from the attacker's side, then the same event in the access log and the detection in Splunk. Start with the track or open Day 0.</p>
             </div>
             <div class="tcards">
-                <a class="tcard tk-web is-feature" id="t-web" href="learning-web.html" data-n="01">
+                <article class="tcard tk-web is-feature" id="t-web" data-n="01">
                     <span class="tcard-media"><img src="assets/web-day0/img20.webp" alt="Kali terminal: nmap -sV on the target, 22 and 80 open and 3306 closed" loading="lazy"></span>
                     <span class="tcard-body">
-                        <span class="tcard-num">01</span>
+                        <span class="tcard-num">WEB ATTACKS / DETECTION</span>
                         <span class="tcard-name">Web Attacks</span>
-                        <span class="tcard-what">Web application attacks and the request that carries them: DVWA as the target, one technique at a time, then the same request found again in the access log.</span>
-                        <span class="tcard-foot"><span class="tcard-status is-live">2 days documented</span><span class="tcard-go">open track &rarr;</span></span>
+                        <span class="tcard-sub">Attack → Apache access log → Splunk detection</span>
+                        <span class="tcard-what">Run attacks such as SQL injection and XSS against DVWA, trace each request in the Apache access log, then find the same event in Splunk and build the defender's detection.</span>
+                        <span class="web-track-actions">
+                            <a class="web-track-link is-primary" href="web-attacks-day-0.html">Read Day 0 <span aria-hidden="true">→</span></a>
+                            <a class="web-track-link" href="learning-web.html">Explore the full track <span aria-hidden="true">→</span></a>
+                        </span>
                     </span>
-                </a>
-                <a class="tcard tk-net" id="t-net" href="learning-network.html" data-n="02">
-                    <span class="tcard-figure"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 24h40" stroke-dasharray="3 4"/><rect x="11" y="18" width="10" height="12" rx="1.5"/><rect x="28" y="18" width="10" height="12" rx="1.5"/><path d="M16 18v-5h16v5"/></svg></span>
-                    <span class="tcard-body">
-                        <span class="tcard-num">02</span>
-                        <span class="tcard-name">Network Attacks</span>
-                        <span class="tcard-what">Packet-level work: capture, protocol analysis, and reading an intrusion out of the traffic itself.</span>
-                        <span class="tcard-foot"><span class="tcard-status is-live">1 day documented</span><span class="tcard-go">open track &rarr;</span></span>
-                    </span>
-                </a>
-                <a class="tcard tk-dsa" id="t-dsa" href="learning-detection-soc-admin.html" data-n="03">
-                    <span class="tcard-figure"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 40h32"/><rect x="12" y="30" width="6" height="10"/><rect x="21" y="22" width="6" height="18"/><rect x="30" y="13" width="6" height="27"/><path d="M8 20h32" stroke-dasharray="3 4"/></svg></span>
-                    <span class="tcard-body">
-                        <span class="tcard-num">03</span>
-                        <span class="tcard-name">Detection and SOC Admin</span>
-                        <span class="tcard-what">Detection engineering and the platform underneath it: the rule logic, the telemetry it needs, the false positives it throws before anyone trusts it, and the SIEM, pipelines and licensing that carry it.</span>
-                        <span class="tcard-foot"><span class="tcard-status is-live">1 day documented</span><span class="tcard-go">open track &rarr;</span></span>
-                    </span>
-                </a>
-                <a class="tcard tk-analyst" id="t-analyst" href="learning-soc-analyst.html" data-n="04">
-                    <span class="tcard-figure"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="9" width="32" height="8" rx="1.5"/><rect x="8" y="21" width="32" height="8" rx="1.5"/><path d="M13 36l3 3 5-6"/><path d="M26 38h10"/></svg></span>
-                    <span class="tcard-body">
-                        <span class="tcard-num">04</span>
-                        <span class="tcard-name">SOC Analyst</span>
-                        <span class="tcard-what">The analyst side of the queue: triage, escalation, and a write-up that stands on its own without the person who wrote it in the room.</span>
-                        <span class="tcard-foot"><span class="tcard-status is-live">1 day documented</span><span class="tcard-go">open track &rarr;</span></span>
-                    </span>
-                </a>
-                <a class="tcard tk-dfir" id="t-dfir" href="learning-dfir.html" data-n="05">
-                    <span class="tcard-figure"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="22" r="13"/><circle cx="24" cy="22" r="3"/><path d="M24 9v4"/><path d="M10 40h28" stroke-dasharray="3 4"/><path d="M17 40v-4M31 40v-4"/></svg></span>
-                    <span class="tcard-body">
-                        <span class="tcard-num">05</span>
-                        <span class="tcard-name">DFIR</span>
-                        <span class="tcard-what">Forensics and incident response: what a host and its traffic can still prove after an intrusion, and the order the evidence has to be taken in.</span>
-                        <span class="tcard-foot"><span class="tcard-status is-live">1 day documented</span><span class="tcard-go">open track &rarr;</span></span>
-                    </span>
-                </a>
-                <a class="tcard tk-thi" id="t-thi" href="learning-threat-hunting-intel.html" data-n="06">
-                    <span class="tcard-figure"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="21" cy="21" r="11"/><path d="M29 29l11 11"/><path d="M15 21h12M21 15v12" stroke-dasharray="3 3"/></svg></span>
-                    <span class="tcard-body">
-                        <span class="tcard-num">06</span>
-                        <span class="tcard-name">Threat Hunting and Threat Intelligence</span>
-                        <span class="tcard-what">Hunting from a hypothesis and from what has been reported elsewhere: where the telemetry comes from, what a hunt proves, and how it turns into a detection.</span>
-                        <span class="tcard-foot"><span class="tcard-status is-live">1 day documented</span><span class="tcard-go">open track &rarr;</span></span>
-                    </span>
-                </a>
-                <a class="tcard tk-malware" id="t-malware" href="learning-malware-analysis.html" data-n="07">
-                    <span class="tcard-figure"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 30h8l4-14 4 24 4-18 3 8h13"/><path d="M4 40h40" stroke-dasharray="3 4"/></svg></span>
-                    <span class="tcard-body">
-                        <span class="tcard-num">07</span>
-                        <span class="tcard-name">Malware Analysis</span>
-                        <span class="tcard-what">Static and dynamic work on samples: what the file claims about itself, and what it actually does once it runs.</span>
-                        <span class="tcard-foot"><span class="tcard-status is-live">1 day documented</span><span class="tcard-go">open track &rarr;</span></span>
-                    </span>
-                </a>
+                </article>
             </div>
         </section>
 
