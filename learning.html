@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Learning &gt; Motaw3</title>
+    <meta name="description" content="Seven learning tracks: Web Attacks, Network Attacks, Detection and SOC Admin, SOC Analyst, DFIR, Threat Hunting and Threat Intelligence, and Malware Analysis. Each entry is a lab or a build with the commands, the output and what did not go to plan.">
+    <link rel="preload" href="style.css?v=21" as="style">
+    <link rel="stylesheet" href="style.css?v=21">
+    <link rel="icon" href="assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <link rel="stylesheet" href="theme.css?v=3">
+    <style>
+        .web-track-actions { display:flex; flex-wrap:wrap; gap:.65rem 1rem; align-items:center; margin-top:auto; padding-top:1rem; }
+        .web-track-link { color:var(--text-secondary); font-family:var(--font-mono); font-size:.8rem; line-height:1.5; text-decoration:none; border-bottom:1px solid var(--border-color); padding:.35rem 0; transition:var(--transition); }
+        .web-track-link:hover { color:var(--track); border-color:var(--track); }
+        .web-track-link.is-primary { color:var(--accent-cyan); border-color:rgba(57,208,216,.45); }
+        .web-track-link.is-primary:hover { color:var(--text-primary); border-color:var(--accent-cyan); }
+        @media (max-width:640px) { .web-track-actions { gap:.5rem 1rem; } .web-track-link { font-size:.76rem; } }
+    </style>
+
+    <script src="theme.js?v=3"></script>
+    <!-- GoatCounter: private per-page visit counts. Site code lives in goatcounter.js. -->
+    <script src="goatcounter.js" async></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="blue-team.html">Blue Team</a></li>
+                <li><a href="detections.html">Detections</a></li>
+                <li><a href="red-team.html">Red Team</a></li>
+                <li><a href="research.html">Research</a></li>
+                <li><a href="learning.html" class="active">Learning</a></li>
+                <li><a href="books.html">Books</a></li>
+                <li><a href="about.html">About</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main>
+        <section class="learn-hero">
+            <div class="container">
+                <p class="hero-kicker">The path I am on</p>
+                <h1 class="hero-title"><span class="hero-big">30</span> days</h1>
+                <p class="hero-arc">Seven tracks, three blocks a day, one artifact per block. Nothing here is a course I watched: every block is a session on my own machines, and what it leaves behind is what gets published.</p>
+                <div class="rhythm" aria-label="One day is three blocks of four hours">
+                    <div class="rhythm-row">
+                        <span class="rblock tk-dfir"><b>A</b><em>4h</em></span>
+                        <span class="rblock tk-dsa"><b>B</b><em>4h</em></span>
+                        <span class="rblock tk-net"><b>C</b><em>4h</em></span>
+                    </div>
+                    <p class="rhythm-note">Three different tracks a day. Inside every block: 20 minutes of concept, two hours hands-on, forty minutes writing the artifact down.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="container learn-month">
+            <div class="sec-head">
+                <span class="sec-num">01</span>
+                <h2 class="sec-title">The month, day by day</h2>
+                <p class="sec-note">Every square is a day, every bar inside it a four-hour block, coloured by track. The three marked days are the gates: the artifacts get read back before the next ten begin. Day 1 is today; the grid fills as the sessions run.</p>
+            </div>
+            <div class="month-grid">
+<div class="gday is-today"><span class="gday-num">1</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S1 · b1"></span><span class="gchip tk-dsa" title="Det+Admin · S1 · b1"></span><span class="gchip tk-net" title="Network · S1 · b1"></span></span></div>
+<div class="gday"><span class="gday-num">2</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S2 · b1"></span><span class="gchip tk-analyst" title="Analyst · S1 · b1"></span><span class="gchip is-empty" title="no block"></span></span></div>
+<div class="gday"><span class="gday-num">3</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S3 · b1"></span><span class="gchip tk-malware" title="Malware · S1 · b1"></span><span class="gchip tk-thi" title="Hunt+Intel · S1 · b1"></span></span></div>
+<div class="gday"><span class="gday-num">4</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S4 · b1"></span><span class="gchip tk-net" title="Network · S2 · b1"></span><span class="gchip tk-web" title="Web · S1 · b1"></span></span></div>
+<div class="gday"><span class="gday-num">5</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S5 · b1"></span><span class="gchip tk-dsa" title="Det+Admin · S2 · b1"></span><span class="gchip is-empty" title="no block"></span></span></div>
+<div class="gday"><span class="gday-num">6</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S6 · b1"></span><span class="gchip tk-analyst" title="Analyst · S2 · b1"></span><span class="gchip tk-thi" title="Hunt+Intel · S2 · b1"></span></span></div>
+<div class="gday"><span class="gday-num">7</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S7 · b1"></span><span class="gchip tk-malware" title="Malware · S2 · b1"></span><span class="gchip tk-net" title="Network · S3 · b1"></span></span></div>
+<div class="gday"><span class="gday-num">8</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S8 · b1"></span><span class="gchip tk-web" title="Web · S2 · b1"></span><span class="gchip is-empty" title="no block"></span></span></div>
+<div class="gday"><span class="gday-num">9</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S9 · b1"></span><span class="gchip tk-dsa" title="Det+Admin · S3 · b1"></span><span class="gchip tk-analyst" title="Analyst · S3 · b1"></span></span></div>
+<div class="gday is-gate"><span class="gday-num">10</span><span class="gday-chips"><span class="gchip tk-malware" title="Malware · S3 · b1"></span><span class="gchip tk-thi" title="Hunt+Intel · S3 · b1"></span><span class="gchip tk-web" title="Web · S3 · b1"></span></span><span class="gday-gate">gate</span></div>
+<div class="gday"><span class="gday-num">11</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S1 · b2"></span><span class="gchip tk-dsa" title="Det+Admin · S1 · b2"></span><span class="gchip tk-net" title="Network · S1 · b2"></span></span></div>
+<div class="gday"><span class="gday-num">12</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S2 · b2"></span><span class="gchip tk-analyst" title="Analyst · S1 · b2"></span><span class="gchip is-empty" title="no block"></span></span></div>
+<div class="gday"><span class="gday-num">13</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S3 · b2"></span><span class="gchip tk-malware" title="Malware · S1 · b2"></span><span class="gchip tk-thi" title="Hunt+Intel · S1 · b2"></span></span></div>
+<div class="gday"><span class="gday-num">14</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S4 · b2"></span><span class="gchip tk-net" title="Network · S2 · b2"></span><span class="gchip tk-web" title="Web · S1 · b2"></span></span></div>
+<div class="gday"><span class="gday-num">15</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S5 · b2"></span><span class="gchip tk-dsa" title="Det+Admin · S2 · b2"></span><span class="gchip is-empty" title="no block"></span></span></div>
+<div class="gday"><span class="gday-num">16</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S6 · b2"></span><span class="gchip tk-analyst" title="Analyst · S2 · b2"></span><span class="gchip tk-thi" title="Hunt+Intel · S2 · b2"></span></span></div>
+<div class="gday"><span class="gday-num">17</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S7 · b2"></span><span class="gchip tk-malware" title="Malware · S2 · b2"></span><span class="gchip tk-net" title="Network · S3 · b2"></span></span></div>
+<div class="gday"><span class="gday-num">18</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S8 · b2"></span><span class="gchip tk-web" title="Web · S2 · b2"></span><span class="gchip is-empty" title="no block"></span></span></div>
+<div class="gday"><span class="gday-num">19</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S9 · b2"></span><span class="gchip tk-dsa" title="Det+Admin · S3 · b2"></span><span class="gchip tk-analyst" title="Analyst · S3 · b2"></span></span></div>
+<div class="gday is-gate"><span class="gday-num">20</span><span class="gday-chips"><span class="gchip tk-malware" title="Malware · S3 · b2"></span><span class="gchip tk-thi" title="Hunt+Intel · S3 · b2"></span><span class="gchip tk-web" title="Web · S3 · b2"></span></span><span class="gday-gate">gate</span></div>
+<div class="gday"><span class="gday-num">21</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S1 · b3"></span><span class="gchip tk-dsa" title="Det+Admin · S1 · b3"></span><span class="gchip tk-net" title="Network · S1 · b3"></span></span></div>
+<div class="gday"><span class="gday-num">22</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S2 · b3"></span><span class="gchip tk-analyst" title="Analyst · S1 · b3"></span><span class="gchip is-empty" title="no block"></span></span></div>
+<div class="gday"><span class="gday-num">23</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S3 · b3"></span><span class="gchip tk-malware" title="Malware · S1 · b3"></span><span class="gchip tk-thi" title="Hunt+Intel · S1 · b3"></span></span></div>
+<div class="gday"><span class="gday-num">24</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S4 · b3"></span><span class="gchip tk-net" title="Network · S2 · b3"></span><span class="gchip tk-web" title="Web · S1 · b3"></span></span></div>
+<div class="gday"><span class="gday-num">25</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S5 · b3"></span><span class="gchip tk-dsa" title="Det+Admin · S2 · b3"></span><span class="gchip is-empty" title="no block"></span></span></div>
+<div class="gday"><span class="gday-num">26</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S6 · b3"></span><span class="gchip tk-analyst" title="Analyst · S2 · b3"></span><span class="gchip tk-thi" title="Hunt+Intel · S2 · b3"></span></span></div>
+<div class="gday"><span class="gday-num">27</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S7 · b3"></span><span class="gchip tk-malware" title="Malware · S2 · b3"></span><span class="gchip tk-net" title="Network · S3 · b3"></span></span></div>
+<div class="gday"><span class="gday-num">28</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S8 · b3"></span><span class="gchip tk-web" title="Web · S2 · b3"></span><span class="gchip is-empty" title="no block"></span></span></div>
+<div class="gday"><span class="gday-num">29</span><span class="gday-chips"><span class="gchip tk-dfir" title="DFIR · S9 · b3"></span><span class="gchip tk-dsa" title="Det+Admin · S3 · b3"></span><span class="gchip tk-analyst" title="Analyst · S3 · b3"></span></span></div>
+<div class="gday is-gate"><span class="gday-num">30</span><span class="gday-chips"><span class="gchip tk-malware" title="Malware · S3 · b3"></span><span class="gchip tk-thi" title="Hunt+Intel · S3 · b3"></span><span class="gchip tk-web" title="Web · S3 · b3"></span></span><span class="gday-gate">gate</span></div>
+            </div>
+            <div class="month-legend"><span class="lg tk-web"><i></i>Web Attacks</span><span class="lg tk-net"><i></i>Network Attacks</span><span class="lg tk-dsa"><i></i>Detection and SOC Admin</span><span class="lg tk-analyst"><i></i>SOC Analyst</span><span class="lg tk-dfir"><i></i>DFIR</span><span class="lg tk-thi"><i></i>Threat Hunting and Threat Intelligence</span><span class="lg tk-malware"><i></i>Malware Analysis</span></div>
+        </section>
+
+        <nav class="learn-subnav" aria-label="Tracks"><div class="container"><a href="#t-web">Web Attacks</a></div></nav>
+
+        <section class="container learn-tracks">
+            <div class="sec-head">
+                <span class="sec-num">02</span>
+                <h2 class="sec-title">Web Attacks</h2>
+                <p class="sec-note">The request body is inspected by ModSecurity with CRS, written to audit log Part C, forwarded by the forwarder, and detected in Splunk. Start with the track or open Day 0.</p>
+            </div>
+            <div class="tcards">
+                <article class="tcard tk-web is-feature" id="t-web" data-n="01">
+                    <span class="tcard-media"><img src="assets/covers/rt-web-attacks.jpg" alt="Web attack request moving from an attacker terminal through the application into a SIEM dashboard" loading="lazy"></span>
+                    <span class="tcard-body">
+                        <span class="tcard-num">WEB ATTACKS / DETECTION</span>
+                        <span class="tcard-name">Web Attacks</span>
+                        <span class="tcard-sub">Request body → ModSecurity CRS → audit log Part C → forwarder → Splunk</span>
+                        <span class="tcard-what">Run SQL injection and XSS against DVWA. ModSecurity with CRS inspects the request body; its audit log Part C is forwarded to Splunk, where the detection is built and verified.</span>
+                        <span class="web-track-actions">
+                            <a class="web-track-link is-primary" href="web-attacks-day-0.html">Read Day 0 <span aria-hidden="true">→</span></a>
+                            <a class="web-track-link" href="learning-web.html">Explore the full track <span aria-hidden="true">→</span></a>
+                        </span>
+                    </span>
+                </article>
+            </div>
+        </section>
+
+        <section class="container learn-feature">
+            <div class="sec-head">
+                <span class="sec-num">03</span>
+                <h2 class="sec-title">The first entry, in full</h2>
+            </div>
+            <a class="wfeature" href="web-attacks-day-0.html">
+                <span class="wfeature-media"><img src="assets/web-day0/img18.webp" alt="Kali terminal: ping -c 4 against the target, 4 packets transmitted, 4 received, 0% packet loss" loading="lazy"></span>
+                <span class="wfeature-body">
+                    <span class="wfeature-tag">Web Attacks &middot; Day 0</span>
+                    <span class="wfeature-title">The target, up and proved from the attacker's side</span>
+                    <span class="wfeature-text">DVWA on the SIFT workstation at a fixed address, reachable from Kali, four packets out and four back with nothing lost, Apache answering 200 on the login page, nmap finding 80 open and 3306 closed from the outside, and the request landing in the target's own log. Twenty-one captures, each under the step it proves.</span>
+                    <span class="wfeature-go">Read the entry &rarr;</span>
+                </span>
+            </a>
+        </section>
+
+        <section class="container learn-leaves">
+            <div class="sec-head">
+                <span class="sec-num">04</span>
+                <h2 class="sec-title">What a session has to leave</h2>
+            </div>
+            <div class="leaves">
+                <span class="leaf"><b>pcap</b> one complete flow, handshake to close</span>
+                <span class="leaf"><b>rule</b> with its false-positive count</span>
+                <span class="leaf"><b>case</b> evidence links, both timestamps</span>
+                <span class="leaf"><b>timeline</b> merged from three sources</span>
+                <span class="leaf"><b>image</b> same sha256 on both sides</span>
+                <span class="leaf"><b>indicators</b> source, first seen, confidence, expiry</span>
+            </div>
+            <p class="learn-note">A file, a number, or a written line. Not a screenshot taken in passing: if the session left nothing I can open a week later, it did not happen.</p>
+        </section>
+
+        <section class="container learn-out">
+            <div class="sec-head">
+                <span class="sec-num">05</span>
+                <h2 class="sec-title">Where the work shows up</h2>
+            </div>
+            <p class="learn-note">The tracks are not the only place this lands. The rules come out on <a href="detections.html">Detections</a>, the analysis side on <a href="blue-team.html">Blue Team</a>, the attack-side write-ups on <a href="red-team.html">Red Team</a>, the longer pieces on <a href="research.html">Research</a>, and whatever turns into an article on the <a href="blog.html">blog</a>. This page is the working record underneath all of it, including the sessions that went wrong.</p>
+            <p class="learn-note learn-close">No certificate at the end of this and no title claimed for it. The record is the work: what ran, what it produced, and what it missed.</p>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-main">
+            <div class="footer-brand">
+                <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <p>Blue team work, documented end to end: labs, detections, research.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="blue-team.html">Blue Team</a>
+                <a href="detections.html">Detections</a>
+                <a href="red-team.html">Red Team</a>
+                <a href="research.html">Research</a>
+                <a href="learning.html">Learning</a>
+                <a href="books.html">Books</a>
+                <a href="about.html">About</a>
+            </nav>
+        </div>
+        <div class="container footer-base">
+            <span class="footer-text">&copy; 2026 Motaw3</span>
+            <a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a>
+            <div class="social-links">
+                <a href="mailto:motaweak226@gmail.com" aria-label="Email">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </a>
+                <a href="https://github.com/Khaledak74" target="_blank" rel="noopener" aria-label="GitHub">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                </a>
+                <a href="https://www.linkedin.com/in/khaled-motawea-0861b1265/" target="_blank" rel="noopener" aria-label="LinkedIn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                </a>
+                <a href="https://www.youtube.com/@Kmotawea" target="_blank" rel="noopener" aria-label="YouTube">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                </a>
+                <a href="https://medium.com/@motaweak226" target="_blank" rel="noopener" aria-label="Medium">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75s-1.19-2.58-1.19-5.75.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg>
+                </a>
+                <a href="https://www.instagram.com/kmotawea16" target="_blank" rel="noopener" aria-label="Instagram">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.17.054 1.805.249 2.227.412.56.216.96.474 1.38.894.42.42.678.82.894 1.38.163.422.358 1.057.412 2.227.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.054 1.17-.249 1.805-.412 2.227-.216.56-.474.96-.894 1.38-.42.42-.82.678-1.38.894-.422.163-1.057.358-2.227.412-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.17-.054-1.805-.249-2.227-.412-.56-.216-.96-.474-1.38-.894-.42-.42-.678-.82-.894-1.38-.163-.422-.358-1.057-.412-2.227-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.054-1.17.249-1.805.412-2.227.216-.56.474-.96.894-1.38.42-.42.82-.678 1.38-.894.422-.163 1.057-.358 2.227-.412 1.266-.058 1.646-.07 4.85-.07zM12 0C8.741 0 8.333.014 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.132 5.775.072 7.053.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126s1.384 1.078 2.126 1.384c.766.296 1.636.499 2.913.558C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.717 2.126-1.384s1.078-1.384 1.384-2.126c.296-.765.499-1.636.558-2.913.058-1.28.072-1.687.072-4.947s-.014-3.667-.072-4.947c-.06-1.277-.262-2.148-.558-2.913-.306-.788-.717-1.459-1.384-2.126s-1.384-1.078-2.126-1.384c-.765-.296-1.636-.499-2.913-.558C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
+            </div>
+            <span class="footer-text">Built with caffeine &amp; curiosity</span>
+        </div>
+    </footer>
+
+    <script src="main.js?v=8"></script>
+</body>
+</html>
