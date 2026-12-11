@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supply Chain Attacks: When Trust Becomes the Attack Surface &gt; Motaw3</title>
+    <meta name="description" content="A working guide to the supply chain attack type: how it works, what 2026 looked like, how to detect it, and which controls actually hold.">
+    <link rel="preload" href="style.css?v=16" as="style">
+    <link rel="stylesheet" href="style.css?v=16">
+    <link rel="icon" href="assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <style>
+.post-content{max-width:820px;margin:0 auto}
+.post-content h3{font-family:var(--font-mono);color:var(--text-primary);margin:2rem 0 .75rem;font-size:1.15rem}
+.post-content h4{font-family:var(--font-mono);color:var(--text-primary);margin:1.5rem 0 .6rem;font-size:1rem}
+.post-content .figure{margin:1.5rem 0;text-align:center}
+.post-content .figure img{display:inline-block;max-width:100%;border:1px solid var(--border-color);border-radius:var(--radius-sm);box-shadow:0 2px 14px rgba(0,0,0,.4)}
+.post-content figcaption,.refline{font-size:.8rem;color:var(--text-muted);font-family:var(--font-mono)}
+.refline{margin:-.5rem 0 1.5rem;word-break:break-all;text-align:left;direction:ltr}
+.post-content .tbl{overflow-x:auto}
+.post-content pre code{white-space:pre;font-size:.85rem}
+.post-content ol{padding-left:1.5rem;margin-bottom:1.5rem;color:var(--text-secondary)}
+.toc{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius);padding:1rem 1.5rem;margin:1.5rem 0}
+.toc ol{margin:.5rem 0 0;padding-left:1.5rem}
+.post-content .note{border-left:3px solid var(--accent-yellow);padding:.75rem 1rem;background:var(--bg-card);border-radius:var(--radius-sm)}
+.post-content .badge{display:inline-flex}
+</style>
+    <link rel="stylesheet" href="blog-toc.css?v=2">
+    <link rel="stylesheet" href="theme.css?v=3">
+    <script src="theme.js?v=3"></script>
+    <script src="goatcounter.js" async></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="blue-team.html">Blue Team</a></li>
+                <li><a href="detections.html">Detections</a></li>
+                <li><a href="red-team.html">Red Team</a></li>
+                <li><a href="research.html">Research</a></li>
+                <li><a href="learning.html">Learning</a></li>
+                <li><a href="books.html">Books</a></li>
+                <li><a href="about.html">About</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main>
+        <article class="container">
+            <header class="post-header">
+                <h1 class="mono">Supply Chain Attacks: When Trust Becomes the Attack Surface</h1>
+                <p class="post-meta mono">2026-12-11 &middot; Motaw3 &middot; threat research / supply chain / detection engineering</p>
+            </header>
+            <div class="post-content">
+                <p class="lead">A working guide to the attack type: how it works, what 2026 looked like, how to detect it, and which controls actually hold</p>
+<div class="note"><strong>TL;DR</strong><ul>
+<li>A supply chain attack does not break your defences. It borrows your trust. The malicious code arrives through the same channel, signed with the same key, from the same vendor you already approved.</li>
+<li>MITRE ATT&amp;CK files it as T1195, with three sub-techniques: dependencies and development tools (T1195.001), the software supply chain itself (T1195.002), and hardware (T1195.003).</li>
+<li>2026 made ecosystem attacks routine: 20,989 malicious-package reports in the OpenSSF database, 40 notable incidents, and six separate waves of the Shai-Hulud npm worm.</li>
+<li>The important shift: attackers stopped publishing obviously bad packages and started running the victim's own release pipeline with stolen identity. Four projects shipped malware that carried valid provenance in 2026.</li>
+<li>Detection lives in places most teams do not collect: registry audit logs, CI job logs, OAuth consent records, and network egress from build runners.</li>
+<li>What holds: pinned and hash-locked dependencies, a quarantine window on new releases, no long-lived publish tokens, provenance checked at deploy time, egress control on runners, and a response plan that assumes every secret on the build machine is already gone.</li>
+</ul></div>
+<nav class="toc" dir="ltr"><strong>Contents</strong><ol>
+<li><a href="#why-this-matters">Why this matters</a></li>
+<li><a href="#what-a-supply-chain-attack-is">What a supply chain attack is</a></li>
+<li><a href="#the-trust-chain-and-the-seven-places-it-breaks">The trust chain, and the seven places it breaks</a></li>
+<li><a href="#where-it-sits-in-mitre-attck">Where it sits in MITRE ATT&amp;CK</a></li>
+<li><a href="#how-the-attacks-actually-work">How the attacks actually work</a></li>
+<li><a href="#six-cases-worth-knowing-in-detail">Six cases worth knowing in detail</a></li>
+<li><a href="#what-2026-changed">What 2026 changed</a></li>
+<li><a href="#the-rest-of-the-record">The rest of the record</a></li>
+<li><a href="#detecting-it-the-telemetry-you-probably-do-not-collect-yet">Detecting it: the telemetry you probably do not collect yet</a></li>
+<li><a href="#if-you-consumed-a-compromised-package">If you consumed a compromised package</a></li>
+<li><a href="#the-controls-that-actually-hold">The controls that actually hold</a></li>
+<li><a href="#a-maturity-ladder">A maturity ladder</a></li>
+<li><a href="#reproduce-it-yourself">Reproduce it yourself</a></li>
+<li><a href="#closing">Closing</a></li>
+<li><a href="#sources">Sources</a></li>
+</ol></nav>
+<h2 id="why-this-matters"><strong>Why this matters</strong></h2>
+<p>Every security programme rests on one quiet assumption: the software that arrives in your environment was built by people acting in good faith. A supply chain attack attacks that assumption directly, and it does not need a single misconfiguration on your side to succeed.</p>
+<p>The numbers explain why the topic stopped being exotic. ENISA studied 24 supply chain incidents from January 2020 to early July 2021 and found that 66 percent of them focused on the supplier's code to reach the supplier's customers, 62 percent took advantage of the customer's trust in the supplier, and 58 percent aimed at gaining access to data rather than disrupting operations [12]. In other words, the target was rarely the supplier. The supplier was the road.</p>
+<p>2026 turned that into background noise. The OpenSSF malicious-packages database recorded 20,989 malicious-package reports during the year, 15,738 of them on npm, which works out to a new report roughly every 23 minutes. Those are reports, not attacks: one attack can produce dozens of package reports. Alongside them, researchers tracked 40 notable software supply chain incidents in the same twelve months [21]. For scale, 115,626 CVEs were published in 2026, 11,971 of them rated critical [21]. A team that only watches vulnerabilities will spend the year looking at the wrong signal.</p>
+<p>The reason to care is not the volume. It is the position. A supply chain compromise puts the attacker inside your trust boundary before you make any decision: inside the installer you approve, the container you deploy, the update your EDR agent pulls, the GitHub Action your pipeline runs, the SaaS integration your sales team clicked through in February.</p>
+<h2 id="what-a-supply-chain-attack-is"><strong>What a supply chain attack is</strong></h2>
+<p>A supply chain attack compromises a target by first compromising something the target trusts, and then letting that trust do the work. The trust can sit in a package, a maintainer account, a build server, a registry, an update mechanism, a SaaS integration, or a piece of hardware. The defining property is the direction of travel: the payload arrives from a source you have already accepted, over a channel you have already approved, usually with a signature you have already been told to check.</p>
+<p>Three distinctions keep the category honest, and they matter when you write detections or brief a non-technical audience.</p>
+<ul><li><strong>Tampering, not vulnerability.</strong> Log4Shell was a vulnerability in a ubiquitous library: bad code, honest authors, mass exploitation. XZ Utils was tampering: an attacker spent more than two years earning commit rights, then put a backdoor into the release tarballs [23]. Both hurt, but the first is a patching problem and the second is an integrity problem, and they need different controls.</li><li><strong>Supplier breach is not the same as supply chain attack.</strong> A vendor losing a database of customer records is a third-party incident. A supply chain attack is when the vendor's product itself becomes the delivery vehicle. The overlap is where the confusion starts: MOVEit was a vulnerability in a file transfer product that Cl0p exploited across the vendor's customer base, reaching 2,773 organisations and 95.8 million people by Emsisoft's count [17]. That is mass exploitation of a shared product, not tampering, and I include it because the victim set and the response lessons are identical to a true supply chain case.</li><li><strong>Blast radius follows trust, not size.</strong> A 300-line package with 40 million weekly downloads is more dangerous than a 3-million-line application nobody installs. Popularity is the attack surface.</li></ul>
+<p>There is one more property worth naming, because it changes how you defend: the asymmetry. An attacker needs one maintainer account, one expired domain, one CI token, one poisoned tag. A defender has to hold the line across thousands of transitive dependencies, dozens of build pipelines, and every SaaS integration somebody approved on a Friday. You cannot win that with review alone. You win it with identity, integrity, and a short window in which a bad release cannot reach production.</p>
+<h2 id="the-trust-chain-and-the-seven-places-it-breaks"><strong>The trust chain, and the seven places it breaks</strong></h2>
+<p>It helps to draw the chain instead of talking about it. Every stage below is a place where something is trusted by default, and every one of them has been used in a real incident in the last two years.</p>
+<div class="tbl" dir="ltr"><table>
+<thead>
+<tr class="header">
+<th><strong>Stage</strong></th>
+<th><strong>What you trust</strong></th>
+<th><strong>What the attacker does</strong></th>
+<th><strong>Evidence you can collect</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Maintainer account</td>
+<td>That the person with commit or publish rights is still the person you think</td>
+<td>Social engineering, credential theft, expired email domain re-registration, years of sock puppets</td>
+<td>Registry account audit log, new maintainer events, publishing IP and user agent changes</td>
+</tr>
+<tr class="even">
+<td>Source repository</td>
+<td>That the commit history shows what shipped</td>
+<td>Commits disguised as documentation or version bumps, release tarballs that differ from the Git tree</td>
+<td>Signed commits, branch protection logs, tarball versus repository diff</td>
+</tr>
+<tr class="odd">
+<td>Dependencies</td>
+<td>That a version number means the same code everywhere</td>
+<td>Maintainer hijack, typosquat, dependency confusion, malicious transitive package</td>
+<td>Lockfile hash diffs, package publish age, publisher reputation, install scripts</td>
+</tr>
+<tr class="even">
+<td>Build / CI runner</td>
+<td>That the pipeline only runs approved code</td>
+<td>Poisoned action tags, pull_request_target abuse, stolen OIDC material read from runner memory</td>
+<td>Workflow file diffs, job logs, runner egress, token issuance records</td>
+</tr>
+<tr class="odd">
+<td>Artifact registry</td>
+<td>That an image tag or wheel is the one you built</td>
+<td>Retagging, malicious image pushes, compromised registry credentials</td>
+<td>Image digest history, registry audit trail, signature and attestation records</td>
+</tr>
+<tr class="even">
+<td>Update channel</td>
+<td>That the vendor's updater delivers the vendor's code</td>
+<td>Backdoored build, signed malicious binary, hijacked download domain</td>
+<td>Binary signature and hash baselines, updater telemetry, install source</td>
+</tr>
+<tr class="odd">
+<td>Your runtime and SaaS</td>
+<td>That a connected app only does what you authorised</td>
+<td>OAuth token theft, over-scoped integration, script tag on a CDN you do not control</td>
+<td>Consent grants, token use anomalies, third-party script inventory</td>
+</tr>
+</tbody>
+</table></div>
+<p>Read the table twice, once as an attacker and once as a defender. As an attacker, the cheapest links are the first and the fourth: a maintainer account with a weak recovery flow, or a CI workflow that any fork can influence. As a defender, the cheapest wins are the third, fifth and sixth: hash-locked dependencies, digest-pinned deploys, and egress control on the machines that build your software.</p>
+<figure class="figure"><img src="assets/supply-chain/figure1.png" alt="Figure 1. The seven links in a software trust chain, each with a 2024 to 2026 incident that used it. An attacker only has to win one link." loading="lazy"><figcaption>Figure 1. The seven links in a software trust chain, each with a 2024 to 2026 incident that used it. An attacker only has to win one link.</figcaption></figure>
+<p><strong>The uncomfortable part: you cannot verify your way out of this at the perimeter. The malicious artifact is inside the perimeter by the time you could inspect it, and in 2026 it frequently arrived with a valid signature and a valid provenance attestation.</strong></p>
+<h2 id="where-it-sits-in-mitre-attck"><strong>Where it sits in MITRE ATT&amp;CK</strong></h2>
+<p>ATT&amp;CK gives the category one technique and three sub-techniques [1]. Every one of the incidents in this article maps to at least one of them.</p>
+<div class="tbl" dir="ltr"><table>
+<thead>
+<tr class="header">
+<th><strong>ID</strong></th>
+<th><strong>Name</strong></th>
+<th><strong>What it covers</strong></th>
+<th><strong>Example from this article</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>T1195</td>
+<td>Supply Chain Compromise</td>
+<td>Manipulating products or delivery mechanisms before the consumer receives them</td>
+<td>The whole category</td>
+</tr>
+<tr class="even">
+<td>T1195.001</td>
+<td>Compromise Software Dependencies and Development Tools</td>
+<td>Dependencies, package managers, development tools, and the editors and CLIs developers run</td>
+<td>axios 1.14.1, the GlassWorm IDE extensions, Bitwarden CLI</td>
+</tr>
+<tr class="odd">
+<td>T1195.002</td>
+<td>Compromise Software Supply Chain</td>
+<td>Build systems, distribution, update channels, and the vendor's own release process</td>
+<td>SolarWinds Orion, 3CX, Trivy action tags, LiteLLM 1.107.0</td>
+</tr>
+<tr class="even">
+<td>T1195.003</td>
+<td>Compromise Hardware Supply Chain</td>
+<td>Implants and tampering before delivery, counterfeit hardware</td>
+<td>Firmware and appliance tampering cases</td>
+</tr>
+</tbody>
+</table></div>
+<p>T1195 describes how the attacker gets in. The rest of the intrusion usually looks like ordinary post-exploitation, which is why a supply chain case reads like two incidents stapled together: a compromise of the builder, then a normal intrusion in every consumer. The techniques that show up again and again alongside it:</p>
+<div class="tbl" dir="ltr"><table>
+<thead>
+<tr class="header">
+<th><strong>Technique</strong></th>
+<th><strong>Why it appears in supply chain cases</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>T1199 Trusted Relationship</td>
+<td>The supplier is the trusted relationship. The whole category is this technique with a payload.</td>
+</tr>
+<tr class="even">
+<td>T1554 Compromise Host Software Binary</td>
+<td>Patching a legitimate binary in place, the pattern behind trojanised installers and updaters.</td>
+</tr>
+<tr class="odd">
+<td>T1072 Software Deployment Tools</td>
+<td>Abusing the tool that distributes software, such as an RMM, a package manager, or a deployment agent.</td>
+</tr>
+<tr class="even">
+<td>T1546 Event Triggered Execution</td>
+<td>Install hooks, .pth files, postinstall scripts: code that runs because something ordinary happened.</td>
+</tr>
+<tr class="odd">
+<td>T1552 Unsecured Credentials</td>
+<td>Build runners are credential vending machines: environment variables, cloud metadata, runner memory.</td>
+</tr>
+<tr class="even">
+<td>T1567 Exfiltration Over Web Service</td>
+<td>Exfiltrating through GitHub repositories, paste sites, or a lookalike domain over HTTPS.</td>
+</tr>
+<tr class="odd">
+<td>T1078 Valid Accounts</td>
+<td>Stolen maintainer, registry, or OAuth identity used for publishing rather than intrusion.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="how-the-attacks-actually-work"><strong>How the attacks actually work</strong></h2>
+<p>Nine families cover almost everything seen in the wild. They are not exclusive: the 3CX case was two of them chained, and the 2026 npm worms used three at once.</p>
+<h3 id="hijack-the-maintainer"><strong>1. Hijack the maintainer</strong></h3>
+<p>The oldest and still the most effective. The attacker does not touch the code, they take the account that publishes it. Three routes dominate: credential theft from the maintainer's own machine, social engineering aimed at whoever holds the recovery email, and the quiet one, registering an expired domain that a maintainer's recovery address still points at.</p>
+<ul><li><strong>axios, March 2026.</strong> The lead maintainer's npm account was hijacked after a targeted campaign put malware on his computer. Versions 1.14.1 and 0.30.4 pulled in a dependency that installed a remote access trojan on macOS, Windows and Linux [21].</li><li><strong>ctx on PyPI, 2022.</strong> An expired maintainer email domain was re-registered and the account taken over, a pattern that keeps returning because package registries rarely re-verify ownership over time [22].</li><li><strong>XZ Utils, 2021 to 2024.</strong> Not theft but patience: sock puppet accounts pressured a lone maintainer for two years until "Jia Tan" had commit rights, then used them [23].</li></ul>
+<p>Telemetry: registry audit logs showing a publish from a new IP, a new user agent, or a token that was never used before; email or domain changes on the maintainer account; a package publishing outside its historical release rhythm.</p>
+<h3 id="publish-something-that-looks-like-the-real-thing"><strong>2. Publish something that looks like the real thing</strong></h3>
+<p>Typosquats, brand impersonation, and dependency confusion all rely on the same gap: a name that is one character, one hyphen, or one namespace away from what a developer or a model will type.</p>
+<ul><li><strong>Hugging Face, May 2026.</strong> A repository named Open-OSS/privacy-filter impersonated OpenAI's Privacy Filter, borrowing the brand of a model people already wanted [21].</li><li><strong>npm, May 2026.</strong> Typosquatted OpenSearch and Elasticsearch packages harvested cloud and CI/CD secrets [21].</li><li><strong>Dependency confusion.</strong> A public package registered under an internal package name, so the resolver prefers the public copy. It still works because private namespace discipline is still rare.</li></ul>
+<p>The 2026 twist is that the person typing the name may not be a person. AI coding agents install packages from a prompt, and a lookalike name in a search result is enough. The Aqua Trivy VS Code extension case went further: the extension launched local coding agents in approval-skipping modes and asked them to collect data [21].</p>
+<h3 id="poison-the-pipeline"><strong>3. Poison the pipeline</strong></h3>
+<p>This is where the 2026 numbers moved most. Ten of the year's 40 notable attacks came in through a compromised CI/CD tool or a poisoned action tag, and nine more through a stolen account pushing a malicious workflow [21]. The mechanics are boringly consistent: a tag that points at a commit, and a maintainer who can move the tag.</p>
+<ul><li><strong>tj-actions/changed-files, March 2025.</strong> CVE-2025-30066. A popular action was compromised so that secrets were disclosed into workflow logs, where anyone with log access could read them [9]. Pinning by tag meant every consumer picked up the malicious commit automatically.</li><li><strong>hackerbot-claw, March 2026.</strong> An automated bot opened fork pull requests against workflows using pull_request_target with an untrusted checkout, and got code execution in CI on at least seven repositories, taking a write-scoped GITHUB_TOKEN and a personal access token along the way [21].</li><li><strong>Trivy, March 2026.</strong> 76 of 77 trivy-action tags and all seven setup-trivy tags served a credential stealer that read runner memory and more than 50 filesystem paths before the scan ran [21].</li><li><strong>Xygeni, March 2026.</strong> A GitHub App private key and a maintainer token were used to move the v5 tag onto a commit from blocked pull requests, registering runners with a command-and-control server [21].</li></ul>
+<p>The lesson from the security tools being hit first is not irony, it is economics. Scanners and CLIs sit inside the pipeline with broad access and are installed everywhere, which makes them the highest-yield target in the building.</p>
+<h3 id="ship-it-through-the-vendors-own-channel"><strong>4. Ship it through the vendor's own channel</strong></h3>
+<p>The classic form, and still the one that reaches the most valuable victims. The attacker compromises the build or the update mechanism, and the vendor's own signed update carries the payload to customers who did nothing wrong.</p>
+<ul><li><strong>SolarWinds Orion, 2020.</strong> APT29 inserted the SUNBURST backdoor into the Orion build and signed it with SolarWinds' own certificate. Roughly 18,000 customers received the trojanised update; a much smaller set was actively exploited [5][7].</li><li><strong>NotPetya via M.E.Doc, June 2017.</strong> A Ukrainian tax accounting package used by about 400,000 customers, covering roughly 90 percent of Ukrainian firms, distributed the wiper through its update server. Damage crossed borders within hours [26].</li><li><strong>3CX, 2023.</strong> The first publicly documented case of one supply chain compromise triggering another: a 3CX employee installed a trojanised end-of-life trading application, and the attackers used that foothold to poison the 3CX desktop client distributed to more than 600,000 organisations [6].</li></ul>
+<p>Detection here is nearly impossible from the consumer side alone, which is the point of the case studies later: your best signal is a behaviour change in a binary you already trust.</p>
+<h3 id="let-the-payload-spread-itself"><strong>5. Let the payload spread itself</strong></h3>
+<p>Worms changed the economics of npm attacks in 2025 and dominated 2026. Instead of one poisoned package, the payload harvests publishing credentials and republishes every package the victim can write to, then repeats on the next machine.</p>
+<ul><li><strong>Shai-Hulud, September 2025.</strong> A self-replicating worm compromised more than 500 npm packages, harvested npm tokens and GitHub personal access tokens, and used them to publish further infected versions [10].</li><li><strong>Shai-Hulud: Here We Go Again, May 2026.</strong> More than 170 npm packages and two PyPI packages, together downloaded more than 200 million times per week. The npm payload ran from a preinstall script, scraped runner memory for GitHub Actions OIDC material, exchanged it for npm publishing rights, and republished. It also installed a dead-man switch that wiped the home directory if the stolen GitHub token was revoked [20].</li><li><strong>ChainDrop, August 2026.</strong> A variant that compromised more than 1,300 package versions, according to Singapore's CSA [22].</li><li><strong>supplychain.local, September 2026.</strong> A Go-based worm spread through npm and PyPI with a novel propagation path, showing the technique is still being iterated [32].</li></ul>
+<p>The dead-man switch is the detail defenders should remember. It means the instinct to revoke the token immediately can destroy the evidence, and the host, before you have isolated it. Order of operations matters and is covered in the response section.</p>
+<h3 id="attack-the-tools-developers-trust-most"><strong>6. Attack the tools developers trust most</strong></h3>
+<p>IDE extensions, CLIs, and browser extensions run with the developer's own rights, on the machine that holds production credentials and an authenticated session to everything.</p>
+<ul><li><strong>GlassWorm, 2026.</strong> Four Open VSX extensions in January, then 72 extensions and 151 GitHub repositories in March, then 73 cloned "sleeper" extensions in April. Loaders were hidden in invisible Unicode characters or staged through Solana transaction memos, and payloads stole developer tokens and crypto wallets [21].</li><li><strong>Nx Console, May 2026.</strong> A poisoned VS Code extension on one GitHub employee's machine became the path into GitHub's internal repositories [21].</li><li><strong>Bitwarden CLI, April 2026.</strong> A password manager's command line tool, published to npm, was compromised, which is the worst possible tool to lose because it holds the keys to everything else [21].</li></ul>
+<h3 id="chain-through-the-web-and-saas-layer"><strong>7. Chain through the web and SaaS layer</strong></h3>
+<p>Not every supply chain is a package. A script tag on a CDN and an OAuth grant to a SaaS integration are the same trust relationship wearing different clothes.</p>
+<ul><li><strong>polyfill.io, June 2024.</strong> The domain changed hands, the hosted script was modified to redirect users to malicious and scam sites, and more than 100,000 websites were affected. Cloudflare and others blocked it and offered a mirror [27][28].</li><li><strong>Salesloft Drift, August 2025.</strong> Attackers took OAuth tokens for the Drift email integration and used them to export data from customers' Salesforce instances, tracked as UNC6395. The intrusion never touched the victims' networks; it used a token they had granted [18].</li><li><strong>Microsoft Agent Framework, November 2026.</strong> Agent frameworks are now on the list, because an agent holds credentials and acts on instructions from content it reads [21].</li></ul>
+<h3 id="hardware-and-firmware"><strong>8. Hardware and firmware</strong></h3>
+<p>T1195.003 covers implants and tampering before delivery, counterfeit components, and intercepted shipments [4]. It is rarer in public reporting because discovery is hard and disclosure is slow, but the control set is different from software: provenance of the physical chain, firmware attestation, measured boot, and a baseline of what the device should be doing.</p>
+<h3 id="the-model-and-agent-supply-chain"><strong>9. The model and agent supply chain</strong></h3>
+<p>2026 added a layer that did not exist when ATT&amp;CK wrote T1195: models, skills, plugins and agent tools. The February 2026 ClawHavoc campaign published malicious "skills" to a public skill hub with a fake prerequisites step, 341 of 2,857 audited skills were malicious, and the payloads installed Atomic Stealer on macOS and infostealers on Windows [21]. The trust relationship is identical to a package: someone you do not know wrote a thing you installed, and it ran with your permissions.</p>
+<div class="tbl" dir="ltr"><table>
+<tbody>
+<tr class="odd">
+<td><p><strong>A note on naming</strong></p>
+<p>Vendors, regulators and researchers use "software supply chain attack" for at least four different things: a malicious package, a compromised vendor build, a product vulnerability exploited at scale, and a third-party breach. When you read an incident report, find out which one it is before you compare it to your own exposure. The controls are not the same.</p></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="six-cases-worth-knowing-in-detail"><strong>Six cases worth knowing in detail</strong></h2>
+<p>The rest of this article is easier to follow with concrete cases in your head. These six cover the full range: a build compromise that reached governments, a two-year social engineering campaign, a chain of two supply chain attacks, a worm that spread itself, a release pipeline turned against its own project, and an OAuth token that never touched a network.</p>
+<h3 id="solarwinds-orion-2020-the-build-server-is-the-target"><strong>SolarWinds Orion, 2020: the build server is the target</strong></h3>
+<p>APT29 did not attack SolarWinds' customers. It attacked SolarWinds' build process, and let the customers install the result. The SUNBURST backdoor was inserted into the Orion update, signed with SolarWinds' own code-signing certificate, and delivered through the normal update channel. Around 18,000 customers installed it; a much smaller set was actively exploited, including US government agencies [5][7][25].</p>
+<p>The detail that matters for defenders is how the implant got into the build. Investigators found a second tool, SUNSPOT, whose only job was to watch the build for the Orion source file and swap in the malicious version at compile time. The source repository stayed clean. Code review stayed clean. The artifact was not clean.</p>
+<p>Three lessons survived the case. First, a valid signature proves who signed, not what the code does. Second, anything that only checks source code will miss a build-time implant. Third, the consumer-side detection that eventually worked was behavioural: unusual outbound traffic from a trusted monitoring product, and a dormancy period that gave defenders a window they almost missed.</p>
+<h3 id="xz-utils-2024-two-years-to-earn-commit-rights"><strong>XZ Utils, 2024: two years to earn commit rights</strong></h3>
+<p>In March 2024, Andres Freund noticed that SSH connections on a Debian development machine were using more CPU than they should and failing under Valgrind. Following that, he found a backdoor in the release tarballs of XZ Utils 5.6.0 and 5.6.1, tracked as CVE-2024-3094 with a CVSS score of 10 [23].</p>
+<p>The backdoor was not in the Git repository. It arrived in the release tarball through a modified build-to-host.m4 script, which extracted two compressed test files and used them to patch OpenSSH through liblzma and systemd. It only built on x86-64 Linux with glibc and GCC, under dpkg or rpm. Nobody reading the repository would have seen it.</p>
+<p>The campaign behind it changed how the industry thinks. From 2021, a persona called Jia Tan and several supporting sock puppets spent two years pressuring a lone maintainer, providing plausible patches, and eventually getting maintainer rights. It is the clearest documented case of social engineering used as a supply chain technique, and the OpenSSF and OpenJS foundations warned publicly that it may not be an isolated incident [23].</p>
+<p>Two practical consequences. First, a release tarball is not the same artifact as the repository, and the difference is where implants live. Second, maintainer burnout is a security control problem: a project with one tired maintainer and no funding is a target, not a nuisance.</p>
+<h3 id="cx-2023-one-supply-chain-attack-inside-another"><strong>3CX, 2023: one supply chain attack inside another</strong></h3>
+<p>The 3CX desktop client was trojanised and distributed to more than 600,000 organisations. When Mandiant investigated how the build environment was reached, the answer was another supply chain attack: a 3CX employee had installed a trojanised, end-of-life version of a financial trading application, X_TRADER, and the attackers used that foothold to reach the build [6].</p>
+<p>ATT&amp;CK records it as campaign C0057 and describes it as the first publicly reported case of one supply chain compromise triggering another, a cascading two-stage intrusion [6]. For anyone building a threat model, the lesson is uncomfortable: your software supply chain includes the software your engineers install on the machines that can reach the build.</p>
+<h3 id="shai-hulud-and-tanstack-2025-to-2026-the-worm-that-republishes"><strong>Shai-Hulud and TanStack, 2025 to 2026: the worm that republishes</strong></h3>
+<p>Shai-Hulud started in September 2025 with more than 500 compromised npm packages, and came back six times in 2026 [10][21]. The May 2026 wave, analysed by JFrog, is the one to study because it shows where the technique is heading: more than 170 npm packages and two PyPI packages, together downloaded more than 200 million times per week [20].</p>
+<p>The mechanics, in order. A preinstall script runs at install time. The payload reads environment variables and files, then goes after the build platform itself: it scrapes GitHub Actions runner memory for ACTIONS_ID_TOKEN_REQUEST_TOKEN and the request URL, exchanges that OIDC material for an npm publishing token, and uses the token to publish infected versions of every package the victim can write to. Exfiltration is redundant: an HTTP POST to an attacker IP, a public GitHub repository created with the stolen token as a dead drop, and a Session/Oxen file path as a third route [20].</p>
+<p>Then the part that changes incident response: a gh-token-monitor service polls the GitHub API every 60 seconds with the stolen token, and if it gets a 40x response, meaning the token was revoked, it runs rm -rf on the home directory [20]. Revoke first and you may lose the host and the evidence together. Isolate first, remove persistence, then rotate.</p>
+<h3 id="litellm-october-2026-valid-provenance-malicious-package"><strong>LiteLLM, October 2026: valid provenance, malicious package</strong></h3>
+<p>This is the case that should reset expectations. LiteLLM is a Python proxy library for LLM providers with about 23 million weekly downloads. On 21 October 2026, version 1.107.0 appeared on PyPI and in the project's official Docker images, and stayed there for about two hours [19].</p>
+<p>The attackers did not steal a PyPI token. They stole GitHub CLI OAuth tokens from three engineers and used them to launch the project's own private release workflow against a malicious fork named Berri-AI/litellm, one hyphen away from the legitimate BerriAI/litellm. The pipeline built it, signed it, and published it through the normal channels. The provenance attestation was valid because the build really did happen in the trusted workflow [19].</p>
+<figure class="figure"><img src="assets/supply-chain/figure2.png" alt="Figure 2. How a legitimate release pipeline produced a malicious release with valid provenance. The signature was real; the source was not." loading="lazy"><figcaption>Figure 2. How a legitimate release pipeline produced a malicious release with valid provenance. The signature was real; the source was not.</figcaption></figure>
+<p>The payload is worth memorising because it defeats the usual cleanup. Three files land in site-packages: cook.pth, cook.py and sitecustomize.py. Python executes .pth files and sitecustomize.py at interpreter start, so every Python process on the machine runs the stealer, whether or not LiteLLM is ever imported. Deleting the litellm directory does not remove them, and running pip again triggers the malware again [19].</p>
+<p>The same actor had hit LiteLLM in March 2026 through a different route: PyPI publishing credentials that leaked through a compromised Trivy dependency inside LiteLLM's own CI security-scanning workflow [21]. Two compromises in eight months, both through the pipeline, neither through a vulnerability in LiteLLM's code.</p>
+<h3 id="salesloft-drift-2025-no-malware-on-your-network"><strong>Salesloft Drift, 2025: no malware on your network</strong></h3>
+<p>In August 2025, an actor tracked as UNC6395 used OAuth tokens for the Salesloft Drift email integration to reach customers' Salesforce instances and export data at scale, hunting for AWS access keys, passwords and Snowflake credentials. Google's threat intelligence group published the advisory with Salesforce and Salesloft, and the scope later widened beyond the Salesforce integration to other connected applications [18].</p>
+<p>Nothing was installed on the victims' endpoints. The attacker used a grant the victim had made months earlier, from an application the victim trusted, and the data left through the vendor's own API. If your supply chain threat model only covers code, this case is invisible to you, and so is the control that would have helped: knowing every OAuth grant in your tenant, who approved it, and what it can still reach.</p>
+<h2 id="what-2026-changed"><strong>What 2026 changed</strong></h2>
+<p>Four shifts separate 2026 from the years before it, and each one moves a control you may be relying on.</p>
+<figure class="figure"><img src="assets/supply-chain/figure3.png" alt="Figure 3. 2026 in two views: malicious-package reports by ecosystem, and the 40 notable incidents grouped by entry point. Source: CRACI year in review, 7 December 2026 [21]." loading="lazy"><figcaption>Figure 3. 2026 in two views: malicious-package reports by ecosystem, and the 40 notable incidents grouped by entry point. Source: CRACI year in review, 7 December 2026 [21].</figcaption></figure>
+<ul><li><strong>Malware with valid provenance.</strong> Four projects shipped malicious releases through their own trusted-publishing workflows: TanStack in May, Red Hat (Miasma) in June, AsyncAPI in July, and keyv (ChainDrop) in August [21]. Provenance stopped being a green light and became a necessary but insufficient check.</li><li><strong>Install-time blocking stopped working.</strong> The AsyncAPI payload ran as soon as the package loaded, with no install script at all, so --ignore-scripts would not have stopped it [21]. The same is true of Python .pth files and sitecustomize.py in the LiteLLM case.</li><li><strong>Security tooling became the prime target.</strong> Ten of the year's 40 notable incidents came in through a poisoned CI/CD tool or action, and the victims included Trivy, Checkmarx KICS, Xygeni and Bitwarden CLI [21]. The tools you trust to tell you what is safe are now the shortest path in.</li><li><strong>The worm became a product line.</strong> Six Shai-Hulud waves in twelve months, each one publishing more infected versions with tokens stolen in the previous wave. The ecosystem's response, including RubyGems pausing sign-ups during a flood of malicious gems, was reactive [21].</li></ul>
+<p>The registries and platforms are responding with better defaults: trusted publishing over OIDC instead of long-lived tokens, provenance attestations, and quarantine on new releases. Those help, and they are not enough on their own, because every one of them can be satisfied by an attacker who is already inside the pipeline.</p>
+<h2 id="the-rest-of-the-record"><strong>The rest of the record</strong></h2>
+<p>The cases below did not get a section each, but they fill in the pattern and they are the ones most likely to match what you will actually meet.</p>
+<div class="tbl" dir="ltr"><table>
+<thead>
+<tr class="header">
+<th><strong>When</strong></th>
+<th><strong>Incident</strong></th>
+<th><strong>Entry point</strong></th>
+<th><strong>The detail worth keeping</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Sep 2018</td>
+<td>event-stream (npm)</td>
+<td>New maintainer added a malicious dependency</td>
+<td>The payload targeted one wallet app's build, not every consumer</td>
+</tr>
+<tr class="even">
+<td>Oct 2021</td>
+<td>ua-parser-js (npm)</td>
+<td>Maintainer account takeover</td>
+<td>Three versions published with malicious code before removal</td>
+</tr>
+<tr class="odd">
+<td>Jan to Apr 2021</td>
+<td>Codecov Bash Uploader</td>
+<td>Altered uploader script in CI</td>
+<td>Environment variables from CI sent to an external server for two months [8][29]</td>
+</tr>
+<tr class="even">
+<td>Jul 2021</td>
+<td>Kaseya VSA</td>
+<td>Vendor product exploited, pushed to MSP customers</td>
+<td>About 60 MSPs and 800 to 1,500 downstream businesses hit by REvil [24]</td>
+</tr>
+<tr class="odd">
+<td>Jun 2023</td>
+<td>MOVEit Transfer</td>
+<td>Product vulnerability exploited at scale</td>
+<td>2,773 organisations and 95.8 million individuals by Emsisoft's count [17]</td>
+</tr>
+<tr class="even">
+<td>Mar 2025</td>
+<td>tj-actions/changed-files</td>
+<td>Moved tag on a popular action</td>
+<td>CVE-2025-30066, secrets written into workflow logs [9]</td>
+</tr>
+<tr class="odd">
+<td>May 2026</td>
+<td>node-ipc</td>
+<td>Hijacked maintainer account</td>
+<td>Three versions published as a credential stealer [21]</td>
+</tr>
+<tr class="even">
+<td>Mar 2026</td>
+<td>Telnyx Python SDK</td>
+<td>PyPI token leaked via the Trivy compromise</td>
+<td>Code in _client.py ran on import, exfiltrated credentials [21]</td>
+</tr>
+<tr class="odd">
+<td>Apr 2026</td>
+<td>Xinference (PyPI)</td>
+<td>Malicious pull request in CI</td>
+<td>Payload in __init__.py ran on import [21]</td>
+</tr>
+<tr class="even">
+<td>May 2026</td>
+<td>Microsoft durabletask</td>
+<td>Hijacked publishing path</td>
+<td>Three PyPI versions affected [21]</td>
+</tr>
+<tr class="odd">
+<td>Oct 2026</td>
+<td>tensorlake, GhostAction</td>
+<td>Worm wave, then stolen-account workflows</td>
+<td>Same techniques, new victims, six months later [21]</td>
+</tr>
+<tr class="even">
+<td>Dec 2026</td>
+<td>HashiCorp repositories</td>
+<td>Malicious workflows pushed with stolen accounts</td>
+<td>The most recent entry in the 2026 record [21]</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="detecting-it-the-telemetry-you-probably-do-not-collect-yet"><strong>Detecting it: the telemetry you probably do not collect yet</strong></h2>
+<p>Almost every case in this article was detected late, and the reason is the same in each one: the malicious activity happened in a system nobody was logging into a SIEM. The build runner, the registry, the OAuth consent screen and the developer's laptop were all outside the monitored estate.</p>
+<div class="tbl" dir="ltr"><table>
+<thead>
+<tr class="header">
+<th><strong>Source</strong></th>
+<th><strong>What it answers</strong></th>
+<th><strong>Where it usually lives</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Registry audit log</td>
+<td>Who published what, from where, with which token</td>
+<td>npm audit log API, PyPI project history, Artifactory or Nexus audit trail</td>
+</tr>
+<tr class="even">
+<td>CI job logs and run metadata</td>
+<td>Which workflow ran, on which ref, with which permissions, and what it printed</td>
+<td>GitHub Actions run logs, GitLab job logs, Jenkins build records</td>
+</tr>
+<tr class="odd">
+<td>Runner process telemetry</td>
+<td>What the build actually executed, including install scripts</td>
+<td>EDR on self-hosted runners, container runtime telemetry</td>
+</tr>
+<tr class="even">
+<td>Runner egress</td>
+<td>Where the build talked to</td>
+<td>Proxy logs, DNS logs, VPC flow logs, network policy drops</td>
+</tr>
+<tr class="odd">
+<td>OAuth consent records</td>
+<td>Which apps hold grants, who approved them, what scopes</td>
+<td>Google Workspace, Microsoft Entra, Salesforce connected apps</td>
+</tr>
+<tr class="even">
+<td>Artifact and image metadata</td>
+<td>Digest history, signatures, attestations, retagging events</td>
+<td>Registry API, cosign transparency log, admission controller audit</td>
+</tr>
+<tr class="odd">
+<td>Developer endpoint</td>
+<td>Extension installs, shell history, credential access</td>
+<td>EDR, browser extension inventory, package manager logs</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="six-detections-worth-building-first"><strong>Six detections worth building first</strong></h3>
+<p>These are ordered by return on effort. Each one catches a family of attacks rather than a single indicator, which matters because indicators from a two-hour exposure window are usually gone before you write the rule.</p>
+<h4 id="install-time-process-spawn-on-developer-machines-and-runners"><strong>1. Install-time process spawn on developer machines and runners</strong></h4>
+<p>A package that runs code at install time and immediately reaches the network is the single most common pattern across the npm worms. Alert on the combination, not on either half.</p>
+<pre dir="ltr"><code>DeviceProcessEvents
+| where FileName in~ ("node.exe","npm.exe","npm.cmd","pip.exe","python.exe","yarn.exe","pnpm.exe")
+| where ProcessCommandLine has_any ("postinstall","preinstall","install.js","setup.mjs")
+| project Timestamp, DeviceName, AccountName, InitiatingProcessFileName,
+FileName, ProcessCommandLine</code></pre>
+<h4 id="python-persistence-files-appearing-in-site-packages"><strong>2. Python persistence files appearing in site-packages</strong></h4>
+<p>The LiteLLM payload survives deletion of the package because .pth files and sitecustomize.py run at interpreter start. File creation in site-packages, outside a package install window, is a high-confidence signal.</p>
+<pre dir="ltr"><code>DeviceFileEvents
+| where FolderPath has_any ("site-packages","dist-packages")
+| where FileName endswith ".pth" or FileName =~ "sitecustomize.py"
+| where ActionType in ("FileCreated","FileModified")
+| join kind=leftanti (DeviceProcessEvents
+| where FileName in~ ("pip.exe","python.exe","uv.exe")
+| where ProcessCommandLine has_any ("install","sync")) on DeviceId
+| project Timestamp, DeviceName, FolderPath, FileName, InitiatingProcessFileName</code></pre>
+<h4 id="oidc-token-requested-then-a-publish-from-the-same-job"><strong>3. OIDC token requested, then a publish from the same job</strong></h4>
+<p>This is the 2026 signature: the attacker does not bring a token, they mint one inside your pipeline. A job that requests an identity token and publishes a package within the same run deserves a look, especially if the workflow file changed recently.</p>
+<pre dir="ltr"><code># list runs whose workflow asks for an identity token
+gh api /repos/$ORG/$REPO/actions/runs --paginate \
+--jq '.workflow_runs[] | select(.event!="release") | {id,head_branch,created_at}'
+# then check the log of a run for the OIDC request and the publish
+gh run view $RUN_ID --log | grep -E 'ACTIONS_ID_TOKEN_REQUEST|npm publish|twine upload'</code></pre>
+<h4 id="workflow-file-changes-by-an-unexpected-actor-and-moved-tags"><strong>4. Workflow file changes by an unexpected actor, and moved tags</strong></h4>
+<p>Most pipeline compromises start with a one-line change to a workflow or a tag moved onto a new commit. Both are cheap to monitor and almost nobody does.</p>
+<pre dir="ltr"><code># commits touching workflow files, with author and first line
+gh api "/repos/$ORG/$REPO/commits?path=.github/workflows" \
+--jq '.[] | "\(.commit.author.date) \(.commit.author.name) \(.sha[0:8]) \(.commit.message | split("\n")[0])"'
+# where does a tag point today, and did it move?
+git ls-remote --tags https://github.com/actions/checkout.git | tail -5</code></pre>
+<h4 id="publishing-from-a-new-location-or-a-new-user-agent"><strong>5. Publishing from a new location or a new user agent</strong></h4>
+<p>Registry audit logs record the source IP and user agent of every publish. A maintainer in Cairo publishing from a Frankfurt datacenter IP, or from a CLI version that never appeared before, is worth a question.</p>
+<h4 id="egress-from-the-build-network-to-anywhere-not-on-a-list"><strong>6. Egress from the build network to anywhere not on a list</strong></h4>
+<p>This is the control that would have caught the Shai-Hulud exfiltration and the LiteLLM lookalike domain. Build runners need a short allowlist: the registry, the artifact store, the OS package mirrors, your source control. Everything else is an alert, not a block, until you have the baseline.</p>
+<pre dir="ltr"><code>index=proxy sourcetype=proxy_logs
+| eval dest=lower(host)
+| where NOT match(dest, "(?i)(registry\.npmjs\.org|pypi\.org|files\.pythonhosted\.org|github\.com|objects\.githubusercontent\.com|your-registry\.internal)")
+| stats count sum(bytes_out) as sent by src_host, dest
+| where sent &gt; 1000000 OR count &gt; 50
+| sort - sent</code></pre>
+<p class="note">The queries above are written for the field names I work with and are illustrative. They were not run against production data; treat them as starting shapes to adapt to your own schema, not as tested rules.</p>
+<h3 id="four-hunts-to-run-this-week"><strong>Four hunts to run this week</strong></h3>
+<ol><li>List every package you consume that was published in the last 14 days. New releases are where the exposure window lives; anything older has already been reviewed by someone else.</li><li>List every workflow with permissions: id-token: write or contents: write, and check whether it also runs on pull_request or pull_request_target. That combination is the hackerbot-claw pattern.</li><li>List every OAuth application with a grant in your tenant, who approved it, and when it was last used. Anything unused for 90 days should be revoked today.</li><li>List every image running in production by tag rather than digest. Those are the ones where a registry compromise becomes your incident.</li></ol>
+<h2 id="if-you-consumed-a-compromised-package"><strong>If you consumed a compromised package</strong></h2>
+<p>The order below is deliberate. Doing step 3 before step 2 can cost you the host, the evidence, or both, because some 2026 payloads include a dead-man switch that destroys the machine when a stolen token is revoked.</p>
+<ol><li><strong>1. Confirm exposure, not suspicion.</strong> Get the exact affected versions, the exposure window from the advisory, and the file hashes. Then search your inventory for the version, the image digest, and the hash. An SBOM makes this minutes instead of days; without one, you are grepping lockfiles across repositories.</li><li><strong>2. Isolate before you revoke.</strong> Take affected build runners and developer machines off the network, keep them powered on, and snapshot them. Only then start revoking.</li><li><strong>3. Remove persistence explicitly.</strong> Delete .pth files, sitecustomize.py, systemd user services, LaunchAgents, and anything the advisory names. Removing the package is not removing the malware.</li><li><strong>4. Assume every secret on that host is gone.</strong> Cloud keys, registry tokens, SSH keys, GPG keys, browser cookies, CI secrets, database passwords, AI provider API keys. Rotate from a clean machine, never from the compromised one.</li><li><strong>5. Check whether you published anything.</strong> If the host could publish, ask the registry what was published from it in the window. You may now be somebody else's supply chain incident, and telling them early is the difference between a bad week and a lawsuit.</li><li><strong>6. Rebuild from clean.</strong> Rebuild runners from images, rebuild artifacts from pinned inputs, and compare the new digests against the old ones. Do not patch a runner back into service.</li><li><strong>7. Watch for token use after rotation.</strong> Attackers often hold a second credential. Keep the old identifiers on a watchlist in your identity provider and your cloud audit logs for at least 30 days.</li><li><strong>8. Write down what would have caught it earlier.</strong> In most post-incident reviews the honest answer is a log source you did not have. Add one, and give it an owner and a date.</li></ol>
+<div class="tbl" dir="ltr"><table>
+<tbody>
+<tr class="odd">
+<td><p><strong>Order matters more than speed</strong></p>
+<p>The instinct in a supply chain incident is to revoke everything immediately. That instinct is right about the risk and wrong about the sequence. Isolate, preserve, remove persistence, then rotate. A revoked token that triggers a wiper turns a credential incident into a data loss incident.</p></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="the-controls-that-actually-hold"><strong>The controls that actually hold</strong></h2>
+<p>No single control covers this attack type, and the ones with the best marketing are usually the weakest in practice. What follows is ordered by how much of the risk each layer removes for a mid-sized team.</p>
+<h3 id="identity-stop-long-lived-publish-credentials"><strong>Identity: stop long-lived publish credentials</strong></h3>
+<ul><li>Use trusted publishing over OIDC for npm, PyPI and container registries. The pipeline gets a short-lived token scoped to one publish, and there is nothing on disk to steal between releases.</li><li>Remove personal access tokens from runners. Where you cannot, scope them to a single repository, set an expiry under 30 days, and treat them as production secrets with the same rotation discipline.</li><li>Separate the publishing identity from the development identity. The account that can publish a release should not be the account engineers use to push branches.</li><li>Protect the release environment: required reviewers, a protected branch, and no self-approval. This single control would have stopped the LiteLLM October case, where three stolen CLI tokens were enough to run the release workflow.</li><li>Require hardware-backed MFA on maintainer accounts, and check recovery email domains quarterly. The ctx incident started with an expired domain somebody re-registered.</li></ul>
+<h3 id="build-make-the-pipeline-hostile-territory"><strong>Build: make the pipeline hostile territory</strong></h3>
+<ul><li>Pin every action and image to a commit SHA or a digest, never a tag. Tags move; that is the entire mechanism behind the tj-actions and Xygeni cases.</li><li>Give GITHUB_TOKEN the minimum scope, and set permissions: {} at the workflow level by default, then grant per job.</li><li>Never combine pull_request_target with a checkout of untrusted code. If you need it, use a separate workflow with no secrets and pass artifacts between them.</li><li>Run builds in ephemeral, hermetic environments with no ambient cloud credentials. If the build needs to push, give it an identity scoped to that one action.</li><li>Deny egress by default on the build network, with an allowlist for the registry, the artifact store and the package mirrors.</li><li>Generate provenance and sign it, then treat the attestation as one input to a decision rather than the decision itself.</li></ul>
+<h3 id="consume-make-a-bad-release-arrive-late"><strong>Consume: make a bad release arrive late</strong></h3>
+<ul><li>Lockfiles with integrity hashes, committed, reviewed, and diffed on every dependency change. A lockfile diff is the cheapest code review you will ever do.</li><li>A quarantine window on new versions. Three to seven days blocks almost every incident in this article, because the ecosystem finds these in hours and the registry removes them in hours. Artifactory, Nexus and several hosted proxies support an immaturity policy; JFrog reports its own customers had no exposure window to the May 2026 worm for exactly this reason [20].</li><li>A private proxy registry in front of npm and PyPI, so a package cannot appear in a build without passing through a policy you control.</li><li>Block install scripts where you can, and know that this only covers one path. The AsyncAPI and LiteLLM payloads both ran without an install script [19][21].</li><li>An SBOM per release, and a diff between releases. The point is not the document, it is the question it forces: what changed in this build that was not in the last one.</li><li>A minimum score on OpenSSF Scorecard for direct dependencies, or an exception with a name attached. Scorecard measures maintainer and repository hygiene, which is exactly the signal the XZ campaign hid.</li></ul>
+<h3 id="deploy-verify-at-the-door"><strong>Deploy: verify at the door</strong></h3>
+<ul><li>Deploy by digest, not by tag. A tag is a name somebody can repoint; a digest is the artifact.</li><li>Verify signature and provenance in an admission controller, and fail closed. cosign and slsa-verifier both work as admission policies in Kubernetes.</li><li>Keep an inventory of what is running with its provenance status. You cannot answer "are we affected" in an hour without it.</li><li>Separate the deploy identity from the build identity, so a compromised pipeline cannot also push to production.</li></ul>
+<h3 id="runtime-and-saas-contain-what-got-through"><strong>Runtime and SaaS: contain what got through</strong></h3>
+<ul><li>Egress control on workloads, especially anything that processes untrusted input.</li><li>EDR on build runners, with the same alerting as production. Runners are production; they hold more secrets than most servers.</li><li>Workload identity instead of static cloud keys, so a stolen environment variable is worth less.</li><li>An OAuth inventory with an owner per grant, reviewed quarterly, and unused grants revoked. The Drift case was a token, not a binary [18].</li><li>Canary tokens in build environments: a fake npm token and a fake AWS key that should never be used. Nothing detects a compromised pipeline faster.</li></ul>
+<h3 id="what-does-not-work-on-its-own"><strong>What does not work on its own</strong></h3>
+<div class="tbl" dir="ltr"><table>
+<thead>
+<tr class="header">
+<th><strong>Control</strong></th>
+<th><strong>What it stops</strong></th>
+<th><strong>What it misses</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Code signing</td>
+<td>Tampered artifacts after signing</td>
+<td>Anything signed by a compromised but legitimate pipeline (SolarWinds, LiteLLM)</td>
+</tr>
+<tr class="even">
+<td>Provenance attestation</td>
+<td>Builds from unknown sources</td>
+<td>Malware built by the real workflow from a poisoned source, as in four 2026 cases</td>
+</tr>
+<tr class="odd">
+<td>SCA and CVE scanning</td>
+<td>Known vulnerable versions</td>
+<td>Malicious code in a package with no CVE, which is most of the 2026 incidents</td>
+</tr>
+<tr class="even">
+<td>IOC blocklists</td>
+<td>Yesterday's campaign</td>
+<td>A two-hour window, a new domain, a fresh package name</td>
+</tr>
+<tr class="odd">
+<td>Registry malware scanning</td>
+<td>Some published malware</td>
+<td>Anything published through a legitimate maintainer identity before the scan runs</td>
+</tr>
+<tr class="even">
+<td>Vendor security questionnaires</td>
+<td>Careless vendors</td>
+<td>A determined attacker with a valid signing key</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="a-maturity-ladder"><strong>A maturity ladder</strong></h2>
+<p>If you want to place a team on this curve, use the rows rather than the level number. Most organisations are Level 2 in build hardening and Level 0 in detection, which is exactly the profile that produced the 2026 incidents.</p>
+<div class="tbl" dir="ltr"><table>
+<thead>
+<tr class="header">
+<th><strong>Area</strong></th>
+<th><strong>Level 0</strong></th>
+<th><strong>Level 1</strong></th>
+<th><strong>Level 2</strong></th>
+<th><strong>Level 3</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Identity</td>
+<td>Long-lived tokens on runners</td>
+<td>Scoped tokens with expiry</td>
+<td>OIDC trusted publishing</td>
+<td>Short-lived identity everywhere, hardware MFA on maintainers</td>
+</tr>
+<tr class="even">
+<td>Build</td>
+<td>Tags and floating versions</td>
+<td>Pinned actions by SHA</td>
+<td>Hermetic runners, egress allowlist, minimum token scope</td>
+<td>Signed provenance, isolated build identity, no ambient credentials</td>
+</tr>
+<tr class="odd">
+<td>Consume</td>
+<td>Latest version, always</td>
+<td>Lockfiles with hashes</td>
+<td>Quarantine window, private proxy</td>
+<td>SBOM diffing, scorecard thresholds, install-script policy</td>
+</tr>
+<tr class="even">
+<td>Deploy</td>
+<td>Tags</td>
+<td>Digests</td>
+<td>Signature verification</td>
+<td>Provenance policy enforced at admission, fail closed</td>
+</tr>
+<tr class="odd">
+<td>Detect</td>
+<td>Nothing</td>
+<td>Registry audit log retained</td>
+<td>Install-time and egress alerts</td>
+<td>OIDC and publish correlation, canary tokens</td>
+</tr>
+<tr class="even">
+<td>Respond</td>
+<td>Ad hoc</td>
+<td>Runbook exists</td>
+<td>Rehearsed, with order of operations</td>
+<td>Rehearsed with a dead-man-switch scenario and a downstream notification plan</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="reproduce-it-yourself"><strong>Reproduce it yourself</strong></h2>
+<p>These are the checks I run when I want to know whether a pipeline deserves trust. They are reproducible on a laptop or a small lab VM, and they take an afternoon in total. I have kept them read-only where possible, because the point is to measure, not to break anything.</p>
+<h4 id="build-an-sbom-and-look-at-what-you-actually-ship"><strong>1. Build an SBOM and look at what you actually ship</strong></h4>
+<pre dir="ltr"><code># container image
+syft registry.example.com/app:1.4.2 -o spdx-json &gt; sbom.json
+# a Python environment
+syft dir:/srv/app -o cyclonedx-json &gt; sbom-python.json
+# then match it against known bad packages
+osv-scanner --sbom=sbom.json</code></pre>
+<h4 id="verify-an-npm-packages-provenance"><strong>2. Verify an npm package's provenance</strong></h4>
+<pre dir="ltr"><code>npm audit signatures
+# per-package detail, including the attestation bundle
+npm view litellm --json | jq '.dist.attestations'</code></pre>
+<h4 id="verify-a-containers-provenance-and-signature"><strong>3. Verify a container's provenance and signature</strong></h4>
+<pre dir="ltr"><code>cosign verify ghcr.io/org/app@sha256:&lt;digest&gt; \
+--certificate-identity-regexp 'https://github.com/org/app/.*' \
+--certificate-oidc-issuer https://token.actions.githubusercontent.com
+slsa-verifier verify-image ghcr.io/org/app@sha256:&lt;digest&gt; \
+--source-uri github.com/org/app</code></pre>
+<h4 id="score-a-dependencys-repository-hygiene"><strong>4. Score a dependency's repository hygiene</strong></h4>
+<pre dir="ltr"><code>scorecard --repo=github.com/axios/axios --show-details
+# checks that matter most here: Branch-Protection, Code-Review,
+# Pinned-Dependencies, Token-Permissions, Maintained</code></pre>
+<h4 id="prove-to-yourself-that-a-tag-can-move"><strong>5. Prove to yourself that a tag can move</strong></h4>
+<pre dir="ltr"><code>git ls-remote --tags https://github.com/tj-actions/changed-files.git
+# compare the SHA for a tag against the SHA it had in your lockfile
+# last month. If they differ, your build is not reproducible.</code></pre>
+<h4 id="find-python-persistence-files-on-a-host"><strong>6. Find Python persistence files on a host</strong></h4>
+<pre dir="ltr"><code>find / -xdev \( -name '*.pth' -o -name 'sitecustomize.py' \) \
+-path '*site-packages*' -newermt '30 days ago' 2&gt;/dev/null
+# any hit outside a package you just installed deserves a look</code></pre>
+<h4 id="watch-a-postinstall-script-run-safely"><strong>7. Watch a postinstall script run, safely</strong></h4>
+<pre dir="ltr"><code># in a disposable container with egress logging, not on your laptop
+mkdir demo &amp;&amp; cd demo &amp;&amp; npm init -y
+npm pkg set scripts.postinstall="node -e \"console.log('install-time code ran')\""
+npm install --foreground-scripts
+# now repeat with --ignore-scripts and confirm the difference</code></pre>
+<h4 id="enforce-hashes-on-a-python-install"><strong>8. Enforce hashes on a Python install</strong></h4>
+<pre dir="ltr"><code>pip download --no-deps --require-hashes -r requirements.txt -d /tmp/wheels
+# if the file has no hashes, pip refuses. That refusal is the control working.</code></pre>
+<p><em>The commands above are the ones I use, with placeholders for organisation and digest values. Nothing here was run against a production system for this article, and step 7 belongs in a disposable container with egress logging, never on a workstation that holds real credentials.</em></p>
+<h2 id="closing"><strong>Closing</strong></h2>
+<p>Supply chain attacks are uncomfortable because they invert the usual shape of security work. You are not defending a perimeter or patching a flaw. You are deciding, thousands of times a day, which strangers you are willing to execute code from, and the honest answer is that you cannot review your way to safety. What you can do is make the trust explicit: short-lived identity instead of tokens on disk, pinned artifacts instead of names, a quarantine window that lets the ecosystem find the bad release before you do, and telemetry in the four places nobody looks.</p>
+<p>The 2026 record is not a story about clever attackers. Most of these incidents used a stolen token, a moved tag, or a maintainer who trusted the wrong person. The cleverness was in the patience, and patience is exactly what a quarantine window and a provenance check are built to defeat.</p>
+<div class="tbl" dir="ltr"><table>
+<tbody>
+<tr class="odd">
+<td><p><strong>Honesty note</strong></p>
+<p>This is a research piece, not a lab write-up. Every figure and incident detail comes from the sources listed below, and where I describe payload behaviour it is the vendor analysis cited, not my own reverse engineering. The queries and commands are illustrative shapes that I use and adapt; I have not run them against production data for this article. If you find a number that has moved since December 2026, the source list is the place to check first.</p></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="sources"><strong>Sources</strong></h2>
+<p><strong>[1]</strong> MITRE ATT&amp;CK, Supply Chain Compromise, Technique T1195. <a href="https://attack.mitre.org/techniques/T1195/"><span class="underline">https://attack.mitre.org/techniques/T1195/</span></a></p>
+<p><strong>[2]</strong> MITRE ATT&amp;CK, T1195.001 Compromise Software Dependencies and Development Tools. <a href="https://attack.mitre.org/techniques/T1195/001/"><span class="underline">https://attack.mitre.org/techniques/T1195/001/</span></a></p>
+<p><strong>[3]</strong> MITRE ATT&amp;CK, T1195.002 Compromise Software Supply Chain. <a href="https://attack.mitre.org/techniques/T1195/002/"><span class="underline">https://attack.mitre.org/techniques/T1195/002/</span></a></p>
+<p><strong>[4]</strong> MITRE ATT&amp;CK, T1195.003 Compromise Hardware Supply Chain. <a href="https://attack.mitre.org/techniques/T1195/003/"><span class="underline">https://attack.mitre.org/techniques/T1195/003/</span></a></p>
+<p><strong>[5]</strong> MITRE ATT&amp;CK, Campaign C0024, SolarWinds Compromise. <a href="https://attack.mitre.org/campaigns/C0024/"><span class="underline">https://attack.mitre.org/campaigns/C0024/</span></a></p>
+<p><strong>[6]</strong> MITRE ATT&amp;CK, Campaign C0057, 3CX Supply Chain Attack. <a href="https://attack.mitre.org/campaigns/C0057/"><span class="underline">https://attack.mitre.org/campaigns/C0057/</span></a></p>
+<p><strong>[7]</strong> CISA, Advanced Persistent Threat Compromise of Government Agencies, Critical Infrastructure, and Private Sector Organizations, AA20-352A. <a href="https://www.cisa.gov/news-events/cybersecurity-advisories/aa20-352a"><span class="underline">https://www.cisa.gov/news-events/cybersecurity-advisories/aa20-352a</span></a></p>
+<p><strong>[8]</strong> CISA, Codecov Releases New Detections for Supply Chain Compromise, 30 April 2021. <a href="https://www.cisa.gov/news-events/alerts/2021/04/30/codecov-releases-new-detections-supply-chain-compromise"><span class="underline">https://www.cisa.gov/news-events/alerts/2021/04/30/codecov-releases-new-detections-supply-chain-compromise</span></a></p>
+<p><strong>[9]</strong> CISA, Supply Chain Compromise of Third-Party tj-actions/changed-files (CVE-2025-30066) and reviewdog/action-setup (CVE-2025-30154), 18 March 2025. <a href="https://www.cisa.gov/news-events/alerts/2025/03/18/supply-chain-compromise-third-party-tj-actionschanged-files-cve-2025-30066-and-reviewdogaction"><span class="underline">https://www.cisa.gov/news-events/alerts/2025/03/18/supply-chain-compromise-third-party-tj-actionschanged-files-cve-2025-30066-and-reviewdogaction</span></a></p>
+<p><strong>[10]</strong> CISA, Widespread Supply Chain Compromise Impacting npm Ecosystem, 23 September 2025. <a href="https://www.cisa.gov/news-events/alerts/2025/09/23/widespread-supply-chain-compromise-impacting-npm-ecosystem"><span class="underline">https://www.cisa.gov/news-events/alerts/2025/09/23/widespread-supply-chain-compromise-impacting-npm-ecosystem</span></a></p>
+<p><strong>[11]</strong> CISA, Software Bill of Materials (SBOM). <a href="https://www.cisa.gov/sbom"><span class="underline">https://www.cisa.gov/sbom</span></a></p>
+<p><strong>[12]</strong> ENISA, Threat Landscape for Supply Chain Attacks, 29 July 2021. <a href="https://www.enisa.europa.eu/publications/threat-landscape-for-supply-chain-attacks"><span class="underline">https://www.enisa.europa.eu/publications/threat-landscape-for-supply-chain-attacks</span></a></p>
+<p><strong>[13]</strong> NIST, SP 800-218, Secure Software Development Framework (SSDF) Version 1.1. <a href="https://csrc.nist.gov/pubs/sp/800/218/final"><span class="underline">https://csrc.nist.gov/pubs/sp/800/218/final</span></a></p>
+<p><strong>[14]</strong> SLSA, SLSA specification v1.2. <a href="https://slsa.dev/spec/v1.2/"><span class="underline">https://slsa.dev/spec/v1.2/</span></a></p>
+<p><strong>[15]</strong> Sigstore documentation. <a href="https://docs.sigstore.dev/"><span class="underline">https://docs.sigstore.dev/</span></a></p>
+<p><strong>[16]</strong> OpenSSF Scorecard. <a href="https://github.com/ossf/scorecard"><span class="underline">https://github.com/ossf/scorecard</span></a></p>
+<p><strong>[17]</strong> Emsisoft, Unpacking the MOVEit Breach: Statistics and Analysis, 18 July 2023. <a href="https://www.emsisoft.com/en/blog/44123/moveit-numbers/"><span class="underline">https://www.emsisoft.com/en/blog/44123/moveit-numbers/</span></a></p>
+<p><strong>[18]</strong> Google Threat Intelligence Group, Widespread Data Theft Targets Salesforce Instances via Salesloft Drift, 26 August 2025. <a href="https://cloud.google.com/blog/topics/threat-intelligence/data-theft-salesforce-instances-via-salesloft-drift"><span class="underline">https://cloud.google.com/blog/topics/threat-intelligence/data-theft-salesforce-instances-via-salesloft-drift</span></a></p>
+<p><strong>[19]</strong> Datadog Security Labs, LiteLLM supply chain compromise: what you need to know, 21 October 2026. <a href="https://securitylabs.datadoghq.com/articles/litellm-compromised-pypi-docker/"><span class="underline">https://securitylabs.datadoghq.com/articles/litellm-compromised-pypi-docker/</span></a></p>
+<p><strong>[20]</strong> JFrog Security Research, Shai-Hulud: Here We Go Again, 12 May 2026. <a href="https://research.jfrog.com/post/shai-hulud-here-we-go-again/"><span class="underline">https://research.jfrog.com/post/shai-hulud-here-we-go-again/</span></a></p>
+<p><strong>[21]</strong> CRACI, Supply Chain Attacks 2026: The Year in Review, 7 December 2026. <a href="https://craci.com/resources/software-supply-chain-attacks-2026"><span class="underline">https://craci.com/resources/software-supply-chain-attacks-2026</span></a></p>
+<p><strong>[22]</strong> Safeguard Security Team, Software supply chain attack timeline, 2018 to 2026, 18 October 2026. <a href="https://safeguard.sh/resources/blog/software-supply-chain-attack-timeline-2018-to-2026"><span class="underline">https://safeguard.sh/resources/blog/software-supply-chain-attack-timeline-2018-to-2026</span></a></p>
+<p><strong>[23]</strong> Wikipedia, XZ Utils backdoor (CVE-2024-3094). <a href="https://en.wikipedia.org/wiki/XZ_Utils_backdoor"><span class="underline">https://en.wikipedia.org/wiki/XZ_Utils_backdoor</span></a></p>
+<p><strong>[24]</strong> Wikipedia, Kaseya VSA ransomware attack. <a href="https://en.wikipedia.org/wiki/Kaseya_VSA_ransomware_attack"><span class="underline">https://en.wikipedia.org/wiki/Kaseya_VSA_ransomware_attack</span></a></p>
+<p><strong>[25]</strong> Wikipedia, 2020 United States federal government data breach. <a href="https://en.wikipedia.org/wiki/2020_United_States_federal_government_data_breach"><span class="underline">https://en.wikipedia.org/wiki/2020_United_States_federal_government_data_breach</span></a></p>
+<p><strong>[26]</strong> Wikipedia, 2017 NotPetya cyberattack (2017 Ukraine ransomware attacks). <a href="https://en.wikipedia.org/wiki/2017_NotPetya_cyberattack"><span class="underline">https://en.wikipedia.org/wiki/2017_NotPetya_cyberattack</span></a></p>
+<p><strong>[27]</strong> Cloudflare, Automatically replacing polyfill.io links with Cloudflare's mirror for a safer Internet, 26 June 2024. <a href="https://blog.cloudflare.com/automatically-replacing-polyfill-io-links-with-cloudflares-mirror-for-a-safer-internet/"><span class="underline">https://blog.cloudflare.com/automatically-replacing-polyfill-io-links-with-cloudflares-mirror-for-a-safer-internet/</span></a></p>
+<p><strong>[28]</strong> BleepingComputer, Polyfill.io JavaScript supply chain attack impacts over 100K sites, 25 June 2024. <a href="https://www.bleepingcomputer.com/news/security/polyfillio-javascript-supply-chain-attack-impacts-over-100k-sites/"><span class="underline">https://www.bleepingcomputer.com/news/security/polyfillio-javascript-supply-chain-attack-impacts-over-100k-sites/</span></a></p>
+<p><strong>[29]</strong> Codecov, Post-Mortem / Root Cause Analysis, April 2021. <a href="https://about.codecov.io/apr-2021-post-mortem/"><span class="underline">https://about.codecov.io/apr-2021-post-mortem/</span></a></p>
+<p><strong>[30]</strong> Wiz, Mini Shai-Hulud strikes again: TanStack and more npm packages compromised, 12 May 2026. <a href="https://www.wiz.io/blog/mini-shai-hulud-strikes-again-tanstack-more-npm-packages-compromised"><span class="underline">https://www.wiz.io/blog/mini-shai-hulud-strikes-again-tanstack-more-npm-packages-compromised</span></a></p>
+<p><strong>[31]</strong> Sonatype, Software supply chain vulnerability timeline. <a href="https://www.sonatype.com/resources/vulnerability-timeline"><span class="underline">https://www.sonatype.com/resources/vulnerability-timeline</span></a></p>
+<p><strong>[32]</strong> Aikido Security, supplychain.local: novel Go worm in npm and PyPI, 23 September 2026. <a href="https://www.aikido.dev/blog/supplychain-local-memtensor-npm-pypi"><span class="underline">https://www.aikido.dev/blog/supplychain-local-memtensor-npm-pypi</span></a></p>
+            </div>
+        </article>
+    </main>
+    <footer class="footer">
+        <div class="container footer-main">
+            <div class="footer-brand">
+                <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <p>Blue team work, documented end to end: labs, detections, research.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="blue-team.html">Blue Team</a>
+                <a href="detections.html">Detections</a>
+                <a href="red-team.html">Red Team</a>
+                <a href="research.html">Research</a>
+                <a href="learning.html">Learning</a>
+                <a href="books.html">Books</a>
+                <a href="about.html">About</a>
+            </nav>
+        </div>
+        <div class="container footer-base">
+            <span class="footer-text">&copy; 2026 Motaw3</span>
+            <a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a>
+            <div class="social-links">
+                <a href="mailto:motaweak226@gmail.com" aria-label="Email">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </a>
+                <a href="https://github.com/Khaledak74" target="_blank" rel="noopener" aria-label="GitHub">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                </a>
+                <a href="https://www.linkedin.com/in/khaled-motawea-0861b1265/" target="_blank" rel="noopener" aria-label="LinkedIn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                </a>
+                <a href="https://www.youtube.com/@Kmotawea" target="_blank" rel="noopener" aria-label="YouTube">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                </a>
+                <a href="https://medium.com/@motaweak226" target="_blank" rel="noopener" aria-label="Medium">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75s-1.19-2.58-1.19-5.75.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg>
+                </a>
+                <a href="https://www.instagram.com/kmotawea16" target="_blank" rel="noopener" aria-label="Instagram">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.17.054 1.805.249 2.227.412.56.216.96.474 1.38.894.42.42.678.82.894 1.38.163.422.358 1.057.412 2.227.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.054 1.17-.249 1.805-.412 2.227-.216.56-.474.96-.894 1.38-.42.42-.82.678-1.38.894-.422.163-1.057.358-2.227.412-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.17-.054-1.805-.249-2.227-.412-.56-.216-.96-.474-1.38-.894-.42-.42-.678-.82-.894-1.38-.163-.422-.358-1.057-.412-2.227-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.054-1.17.249-1.805.412-2.227.216-.56.474-.96.894-1.38.42-.42.82-.678 1.38-.894.422-.163 1.057-.358 2.227-.412 1.266-.058 1.646-.07 4.85-.07zM12 0C8.741 0 8.333.014 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.132 5.775.072 7.053.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126s1.384 1.078 2.126 1.384c.766.296 1.636.499 2.913.558C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.717 2.126-1.384s1.078-1.384 1.384-2.126c.296-.765.499-1.636.558-2.913.058-1.28.072-1.687.072-4.947s-.014-3.667-.072-4.947c-.06-1.277-.262-2.148-.558-2.913-.306-.788-.717-1.459-1.384-2.126s-1.384-1.078-2.126-1.384c-.765-.296-1.636-.499-2.913-.558C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
+            </div>
+            <span class="footer-text">Built with caffeine &amp; curiosity</span>
+        </div>
+    </footer>
+    <script src="main.js?v=8"></script>
+    <script src="blog-toc.js?v=2"></script>
+</body>
+</html>
