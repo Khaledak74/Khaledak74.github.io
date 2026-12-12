@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Web Attacks &gt; Learning &gt; Motaw3</title>
+    <title>Web Attacks, post by post &gt; Motaw3</title>
     <meta name="description" content="Web application attacks and the request that carries them: DVWA as the target, one technique at a time, then the same request found again in the access log.">
+    
     <link rel="preload" href="style.css?v=21" as="style">
     <link rel="stylesheet" href="style.css?v=21">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
@@ -16,8 +17,11 @@
     <script src="theme.js?v=3"></script>
     <!-- GoatCounter: private per-page visit counts. Site code lives in goatcounter.js. -->
     <script src="goatcounter.js" async></script>
+    <!-- GoatCounter: private per-page visit counts. Site code lives in goatcounter.js. -->
+    
 </head>
 <body>
+
     <nav class="navbar">
         <div class="container">
             <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
@@ -38,125 +42,59 @@
             </ul>
         </div>
     </nav>
-
     <main>
         <section class="container">
             <div class="page-header">
                 <h1 class="section-title">Web Attacks</h1>
                 <p>Web application attacks and the request that carries them: DVWA as the target, one technique at a time, then the same request found again in the access log.</p>
-                <p class="track-meta">1 post documented &middot; 9 blocks ahead</p>
+                <p class="track-meta">Every post in the series, in order &middot; one entry per post</p>
             </div>
 
-            <p class="dayline-note">One pad per block. A pad opens when its block has a write-up behind it; until then it shows what that block is meant to leave.</p>
-
-            <ol class="dayline tk-web">
-                <li class="dl-item is-live">
-                    <span class="dl-node" aria-hidden="true"></span>
-                    <a class="dl-pad" href="web-attacks-lab-and-body-log.html">
-                        <span class="dl-top"><span class="dl-day">2026-12-09</span><span class="dl-state is-done">documented</span></span>
-                        <span class="dl-title">The target I will be attacking</span>
-                        <span class="dl-art">Setup and proof: the range, every service checked, 21 screenshots.</span>
-                        <span class="dl-go">open the post &rarr;</span>
-                    </a>
+            <ol class="timeline">
+                <li class="tl-item">
+                    <span class="tl-date">9 December 2026 &middot; post 1</span>
+                    <h3 class="tl-title"><a href="dvwa-target-on-sift.html">The DVWA target on SIFT: address, login, and the access log</a></h3>
+                    <p class="tl-body">The target before the first payload. DVWA behind Apache 2.4.58 on 192.168.1.11, reachable from Kali, every service checked, the login proved, and the request found again in the target's own access log. What that log does and does not carry is the reason the next post exists.</p>
+                    <div class="tags"><span class="tag">DVWA</span><span class="tag">SIFT</span><span class="tag">Apache</span><span class="tag">access log</span></div>
                 </li>
-                <li class="dl-item">
-                    <span class="dl-node" aria-hidden="true"></span>
-                    <div class="dl-pad is-planned">
-                        <span class="dl-top"><span class="dl-state">not run yet</span></span>
-                        <span class="dl-title">Session 1, block 1</span>
-                        <span class="dl-art">leaves: SQL error captured</span>
-                    </div>
+                <li class="tl-item">
+                    <span class="tl-date">9 December 2026 &middot; post 2</span>
+                    <h3 class="tl-title"><a href="modsecurity-crs-to-splunk.html">Getting the POST body into Splunk: ModSecurity, CRS and the audit log</a></h3>
+                    <p class="tl-body">The body made readable. ModSecurity 2.9.7 with CRS 4.25 in DetectionOnly, the audit log switched to JSON, part C carrying the body, the forwarder shipping one entry per transaction, and the searches that came back empty before the fix.</p>
+                    <div class="tags"><span class="tag">ModSecurity</span><span class="tag">CRS</span><span class="tag">Splunk</span><span class="tag">audit log</span></div>
                 </li>
-                <li class="dl-item">
-                    <span class="dl-node" aria-hidden="true"></span>
-                    <div class="dl-pad is-planned">
-                        <span class="dl-top"><span class="dl-state">not run yet</span></span>
-                        <span class="dl-title">Session 2, block 1</span>
-                        <span class="dl-art">leaves: reflected XSS proof</span>
-                    </div>
+                <li class="tl-item">
+                    <span class="tl-date">11 December 2026 &middot; post 3</span>
+                    <h3 class="tl-title"><a href="waf-json-and-access-fields.html">Reading the WAF: the JSON audit log, and the fields inside the access log</a></h3>
+                    <p class="tl-body">The WAF's own record of the request. ModSecurity 2.9.7 writing its audit log as JSON, the two props changes that carry it to Splunk as one entry per transaction, KV_MODE on the search head, and the field extraction that gives the Apache access log a clientip, a status and a useragent.</p>
+                    <div class="tags"><span class="tag">WAF</span><span class="tag">JSON audit log</span><span class="tag">access log</span><span class="tag">Splunk</span></div>
                 </li>
-                <li class="dl-item">
-                    <span class="dl-node" aria-hidden="true"></span>
-                    <div class="dl-pad is-planned">
-                        <span class="dl-top"><span class="dl-state">not run yet</span></span>
-                        <span class="dl-title">Session 3, block 1</span>
-                        <span class="dl-art">leaves: uploaded file executes</span>
-                    </div>
+                <li class="tl-item">
+                    <span class="tl-date">11 December 2026 &middot; post 4</span>
+                    <h3 class="tl-title"><a href="request-line-anatomy.html">Anatomy of the Request Line</a></h3>
+                    <p class="tl-body">The request taken apart: the five parts it is made of, the nine fields Apache writes for it in one line, and the search that proves a payload carried in the body is in no access-log row at any size.</p>
+                    <div class="tags"><span class="tag">Apache</span><span class="tag">Burp</span><span class="tag">Splunk</span><span class="tag">request line</span></div>
                 </li>
-                <li class="dl-item">
-                    <span class="dl-node" aria-hidden="true"></span>
-                    <div class="dl-pad is-planned">
-                        <span class="dl-top"><span class="dl-state">not run yet</span></span>
-                        <span class="dl-title">Session 1, block 2</span>
-                        <span class="dl-art">leaves: blocking line per level</span>
-                    </div>
+                <!-- post 3 points at its review copy until the published page lands; swap the href to the published filename then -->
+                <li class="tl-item">
+                    <span class="tl-date">11 December 2026 &middot; post 5</span>
+                    <h3 class="tl-title"><a href="command-injection.html">Command Injection: The Attack the Log Never Sees</a></h3>
+                    <p class="tl-body">The attack that runs and leaves no line: a second command inside the ip field on DVWA's ping form, the access-log row that proves the request and not the command, the body that only the audit log carries, and the four levels side by side, with what actually got through at high.</p>
+                    <div class="tags"><span class="tag">command injection</span><span class="tag">DVWA</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
                 </li>
-                <li class="dl-item">
-                    <span class="dl-node" aria-hidden="true"></span>
-                    <div class="dl-pad is-planned">
-                        <span class="dl-top"><span class="dl-state">not run yet</span></span>
-                        <span class="dl-title">Session 2, block 2</span>
-                        <span class="dl-art">leaves: stored XSS persists</span>
-                    </div>
+                <li class="tl-item">
+                    <span class="tl-date">12 December 2026 &middot; post 6</span>
+                    <h3 class="tl-title"><a href="sql-injection.html">SQL Injection: The Payload That Leaves a Log Behind</a></h3>
+                    <p class="tl-body">One union payload in the id parameter, sent at all four levels: the access-log line that quotes it on low, the body that only the audit log records from medium up, the high level where the request that runs the query never held it, and the detection that covers one level of four.</p>
+                    <div class="tags"><span class="tag">SQL injection</span><span class="tag">DVWA</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
                 </li>
-                <li class="dl-item">
-                    <span class="dl-node" aria-hidden="true"></span>
-                    <div class="dl-pad is-planned">
-                        <span class="dl-top"><span class="dl-state">not run yet</span></span>
-                        <span class="dl-title">Session 3, block 2</span>
-                        <span class="dl-art">leaves: command output and user</span>
-                    </div>
-                </li>
-                <li class="dl-item">
-                    <span class="dl-node" aria-hidden="true"></span>
-                    <div class="dl-pad is-planned">
-                        <span class="dl-top"><span class="dl-state">not run yet</span></span>
-                        <span class="dl-title">Session 1, block 3</span>
-                        <span class="dl-art">leaves: fix in own words</span>
-                    </div>
-                </li>
-                <li class="dl-item">
-                    <span class="dl-node" aria-hidden="true"></span>
-                    <div class="dl-pad is-planned">
-                        <span class="dl-top"><span class="dl-state">not run yet</span></span>
-                        <span class="dl-title">Session 2, block 3</span>
-                        <span class="dl-art">leaves: cookie read and fix</span>
-                    </div>
-                </li>
-                <li class="dl-item">
-                    <span class="dl-node" aria-hidden="true"></span>
-                    <div class="dl-pad is-planned">
-                        <span class="dl-top"><span class="dl-state">not run yet</span></span>
-                        <span class="dl-title">Session 3, block 3</span>
-                        <span class="dl-art">leaves: chain in four lines</span>
-                    </div>
-                </li>
+                <!-- add the next post here: copy this block and change the date, the title link and the one-line body -->
             </ol>
-            <script>
-            (function () {
-                var list = document.querySelector('.dayline');
-                if (!list) return;
-                var items = list.querySelectorAll('.dl-item');
-                if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-                list.classList.add('dl-anim');
-                var io = new IntersectionObserver(function (entries) {
-                    entries.forEach(function (e) {
-                        if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
-                    });
-                }, { threshold: 0.08, rootMargin: '0px 0px -8% 0px' });
-                items.forEach(function (el, i) {
-                    el.style.setProperty('--i', i % 8);
-                    io.observe(el);
-                });
-                window.setTimeout(function () {
-                    items.forEach(function (el) { el.classList.add('is-in'); });
-                }, 2200);
-            })();
-            </script>
+
         </section>
     </main>
 
-    <footer class="footer">
+<footer class="footer">
         <div class="container footer-main">
             <div class="footer-brand">
                 <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
@@ -199,6 +137,219 @@
         </div>
     </footer>
 
-    <script src="main.js?v=8"></script>
+    <script>
+/* ============================================
+   MOTAW3 PORTFOLIO - MAIN SCRIPTS
+   ============================================ */
+
+document.addEventListener('DOMContentLoaded', function() {
+    // --- Preview-host fixup: htmlpreview rewrites cross-page hash links (page.html#filter)
+    // back to the current page, so the target page + filter never load. Rebuild them there.
+    if (location.hostname === 'htmlpreview.github.io') {
+        var HASH_TARGET = { labs: 'blue-team.html', projects: 'blue-team.html', rules: 'detections.html', blog: 'research.html', 'sdn-nfv': 'research.html' };
+        var RAW_BASE = 'https://raw.githubusercontent.com/Khaledak74/Khaledak74.github.io/blog-cards/';
+        document.querySelectorAll('a[href*="#"]').forEach(function (a) {
+            var m = (a.getAttribute('href') || '').match(/#([\w-]+)$/);
+            if (m && HASH_TARGET[m[1]]) {
+                a.href = 'https://htmlpreview.github.io/?' + RAW_BASE + HASH_TARGET[m[1]] + '#' + m[1];
+            }
+        });
+    }
+
+    // --- Navbar scroll effect ---
+    const navbar = document.querySelector('.navbar');
+
+    function handleScroll() {
+        if (window.scrollY > 10) {
+            navbar.classList.add('scrolled');
+        } else {
+            navbar.classList.remove('scrolled');
+        }
+    }
+
+    window.addEventListener('scroll', handleScroll);
+    handleScroll(); // Check on load
+
+    // --- Mobile menu toggle ---
+    const hamburger = document.querySelector('.hamburger');
+    const navLinks = document.querySelector('.nav-links');
+
+    if (hamburger && navLinks) {
+        hamburger.addEventListener('click', function() {
+            navLinks.classList.toggle('active');
+
+            // Animate hamburger to X
+            const spans = hamburger.querySelectorAll('span');
+            if (navLinks.classList.contains('active')) {
+                spans[0].style.transform = 'rotate(45deg) translate(5px, 5px)';
+                spans[1].style.opacity = '0';
+                spans[2].style.transform = 'rotate(-45deg) translate(5px, -5px)';
+            } else {
+                spans[0].style.transform = 'none';
+                spans[1].style.opacity = '1';
+                spans[2].style.transform = 'none';
+            }
+        });
+
+        // Close menu when clicking a link
+        navLinks.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', () => {
+                navLinks.classList.remove('active');
+                const spans = hamburger.querySelectorAll('span');
+                spans[0].style.transform = 'none';
+                spans[1].style.opacity = '1';
+                spans[2].style.transform = 'none';
+            });
+        });
+    }
+
+    // --- Active nav link highlighting ---
+    const currentPage = window.location.pathname.split('/').pop() || 'index.html';
+    document.querySelectorAll('.nav-links a').forEach(link => {
+        const linkPage = link.getAttribute('href');
+        if (linkPage === currentPage || (currentPage === '' && linkPage === 'index.html')) {
+            link.classList.add('active');
+        }
+    });
+
+    // --- Smooth reveal on scroll ---
+    const revealElements = document.querySelectorAll('.card, .blog-item, .skill-item, .cert-card, .contact-method, .contact-card');
+
+    const revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.opacity = '1';
+                entry.target.style.transform = 'translateY(0)';
+            }
+        });
+    }, { threshold: 0.1 });
+
+    revealElements.forEach(el => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(20px)';
+        el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+        revealObserver.observe(el);
+    });
+
+    // --- Typing effect for hero (optional) ---
+    const heroTitle = document.querySelector('.hero h1');
+    if (heroTitle && !sessionStorage.getItem('heroAnimated')) {
+        const text = heroTitle.textContent;
+        heroTitle.textContent = '';
+        let i = 0;
+
+        function typeWriter() {
+            if (i < text.length) {
+                heroTitle.textContent += text.charAt(i);
+                i++;
+                setTimeout(typeWriter, 80);
+            }
+        }
+
+        setTimeout(typeWriter, 300);
+        sessionStorage.setItem('heroAnimated', 'true');
+    }
+
+    // --- Console easter egg ---
+    console.log('%c🔒 SOC Analyst Portfolio', 'color: #39d0d8; font-size: 20px; font-weight: bold;');
+    console.log('%cBuilt with curiosity & caffeine', 'color: #8b949e; font-size: 12px;');
+});
+
+/* --- Page transition: simple smooth fade between pages ---
+   Departure fades the page out briefly; arrival uses the page-fade-in
+   animation already on body. Skipped for reduced-motion users. */
+(function () {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.addEventListener('click', function (e) {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        var a = e.target.closest ? e.target.closest('a[href]') : null;
+        if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+        var href = a.getAttribute('href');
+        if (!href || href.charAt(0) === '#' || /^(mailto:|tel:)/i.test(href)) return;
+        if (/^(https?:)/i.test(href)) {
+            try {
+                var u = new URL(href, location.href);
+                if (u.origin !== location.origin || u.pathname === location.pathname) return;
+            } catch (err) { return; }
+        }
+        e.preventDefault();
+        document.body.classList.add('page-exit');
+        setTimeout(function () { location.href = href; }, 160);
+    });
+})();
+
+/* --- Figure lightbox: click any article figure to zoom; click or Esc closes --- */
+(function () {
+    var overlay = null;
+    function close() {
+        if (!overlay) return;
+        overlay.classList.remove('open');
+        var o = overlay; overlay = null;
+        setTimeout(function () { o.remove(); }, 260);
+        document.removeEventListener('keydown', onKey);
+    }
+    function onKey(e) { if (e.key === 'Escape') close(); }
+    document.addEventListener('click', function (e) {
+        var img = e.target.closest ? e.target.closest('.post-content .figure img') : null;
+        if (!img) return;
+        overlay = document.createElement('div');
+        overlay.className = 'lightbox';
+        var big = document.createElement('img');
+        big.src = img.currentSrc || img.src;
+        big.alt = img.alt || '';
+        overlay.appendChild(big);
+        document.body.appendChild(overlay);
+        requestAnimationFrame(function () { if (overlay) overlay.classList.add('open'); });
+        overlay.addEventListener('click', close);
+        document.addEventListener('keydown', onKey);
+    });
+})();
+
+/* --- Hero photo dissolve: play the Luffy clip while shown; tap toggles on touch --- */
+(function () {
+    var clip = document.getElementById('hero-clip');
+    if (!clip) return;
+    var vid = clip.querySelector('.hero-luffy');
+    if (!vid) return;
+    function play() { if (vid.paused) { var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); } }
+    function pause() { if (!vid.paused) vid.pause(); }
+    clip.addEventListener('mouseenter', play);
+    clip.addEventListener('mouseleave', pause);
+    clip.addEventListener('click', function () {
+        clip.classList.toggle('show-luffy');
+        if (clip.classList.contains('show-luffy')) play(); else pause();
+    });
+})();
+
+/* --- Copy email button --- */
+(function () {
+    document.querySelectorAll('[data-copy-email]').forEach(function (btn) {
+        var label = btn.textContent;
+        function done() {
+            btn.textContent = 'Copied \u2713';
+            btn.classList.add('copied');
+            setTimeout(function () { btn.textContent = label; btn.classList.remove('copied'); }, 1600);
+        }
+        function fallback() {
+            var ta = document.createElement('textarea');
+            ta.value = btn.getAttribute('data-copy-email');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); done(); } catch (err) {}
+            document.body.removeChild(ta);
+        }
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(btn.getAttribute('data-copy-email')).then(done).catch(fallback);
+            } else { fallback(); }
+        });
+    });
+})();
+
+</script>
+<script src="main.js?v=8"></script>
 </body>
 </html>

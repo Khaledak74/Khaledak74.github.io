@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Getting the POST body into Splunk: ModSecurity, CRS and the audit log &gt; Motaw3</title>
+    <meta name="description" content="ModSecurity 2.9.7 with OWASP CRS 4.25 in DetectionOnly on the SIFT machine: the audit log switched to carry the request body, a Universal Forwarder shipping it to Splunk on 192.168.1.3, and the searches that find the payload.">
+    <link rel="preload" href="style.css?v=16" as="style">
+    <link rel="stylesheet" href="style.css?v=16">
+    <link rel="icon" href="assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <style>
+.post-content{max-width:860px;margin:0 auto}
+.post-content h3{font-family:var(--font-mono);color:var(--text-primary);margin:2rem 0 .75rem;font-size:1.15rem}
+.post-content .figure{margin:1.5rem 0;text-align:center}
+.post-content .figure img{display:inline-block;max-width:100%;border:1px solid var(--border-color);border-radius:var(--radius-sm);box-shadow:0 2px 14px rgba(0,0,0,.4)}
+.post-content figcaption,.refline{font-size:.8rem;color:var(--text-muted);font-family:var(--font-mono)}
+.refline{margin:-.5rem 0 1.5rem;word-break:break-all;text-align:left;direction:ltr}
+.post-content .tbl{overflow-x:auto;margin:1.25rem 0}
+.post-content table{width:100%;border-collapse:collapse;font-size:.85rem}
+.post-content th,.post-content td{border:1px solid var(--border-color);padding:.45rem .6rem;text-align:left;vertical-align:top}
+.post-content th{background:var(--bg-secondary);font-family:var(--font-mono);font-size:.78rem;color:var(--text-primary)}
+.post-content td{color:var(--text-secondary)}
+.post-content pre{overflow-x:auto}
+.post-content pre code{white-space:pre;font-size:.85rem}
+.post-content ol{padding-left:1.5rem;margin-bottom:1.5rem;color:var(--text-secondary)}
+.toc{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius);padding:1rem 1.5rem;margin:1.5rem 0}
+.toc ol{margin:.5rem 0 0;padding-left:1.5rem}
+.post-content .note{border-left:3px solid var(--accent-yellow);padding:.75rem 1rem;background:var(--bg-card);border-radius:var(--radius-sm)}
+.post-content .badge{display:inline-flex}
+/* lab diagram */
+.labfig{margin:1.75rem 0;border:1px solid var(--border-color);border-radius:var(--radius);background:var(--bg-card);padding:1.1rem 1.1rem .6rem;font-family:var(--font-mono);text-align:left}
+.lab-row{display:flex;align-items:stretch;gap:.7rem;flex-wrap:wrap}
+.lab-node{flex:1 1 230px;min-width:0;border:1px solid var(--border-color);border-radius:var(--radius-sm);background:var(--bg-secondary);padding:.7rem .8rem}
+.lab-node.attack{border-color:rgba(248,81,73,.55)}
+.lab-node.siem{border-color:rgba(57,208,216,.5);margin-top:.7rem}
+.lab-row + .lab-row{margin-top:.7rem}
+.lab-row .lab-node.siem{margin-top:0}
+.lab-head{font-size:.78rem;font-weight:700;color:var(--text-primary);display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.lab-head .ip{color:var(--text-muted);font-weight:400}
+.lab-list{list-style:none;margin:.45rem 0 0;padding:0;font-size:.74rem;line-height:1.5;color:var(--text-secondary)}
+.lab-list li{display:flex;justify-content:space-between;gap:.5rem}
+.lab-list .p{color:var(--accent-cyan)}
+.lab-flow{align-self:center;text-align:center;font-size:.72rem;color:var(--accent-red);min-width:74px}
+.lab-flow span{display:block;color:var(--text-muted);font-size:.66rem;margin-top:.2rem}
+.lab-log{margin:.7rem 0 0;padding:.5rem .7rem;border:1px dashed rgba(57,208,216,.45);border-radius:var(--radius-sm);font-size:.72rem;color:var(--text-secondary);display:flex;flex-wrap:wrap;gap:.35rem .6rem;align-items:center}
+.lab-log b{color:var(--accent-cyan);font-weight:600}
+@media (max-width:720px){
+  .lab-row{flex-direction:column}
+  .lab-node{flex:0 0 auto}
+  .post-content pre code{font-size:.68rem}
+  .lab-head{font-size:.74rem}
+  .lab-flow{min-width:0;padding:.1rem 0}
+  .lab-flow i{display:inline-block;transform:rotate(90deg)}
+}
+/* screenshot slot */
+.shot{border:1px dashed var(--border-color);border-radius:var(--radius-sm);padding:1.6rem 1rem;color:var(--text-muted);font-family:var(--font-mono);font-size:.78rem;background:var(--bg-secondary)}
+    
+/* English article */
+.post-content{direction:ltr;text-align:left}
+.post-content h2,.post-content h3{text-align:left}
+.post-content h2{margin-top:2.4rem;padding-top:1.1rem;border-top:1px solid var(--border-color)}
+.post-content p,.post-content li{line-height:1.75}
+.post-content .part{font-family:var(--font-mono);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--accent-cyan);border-top:1px solid var(--border-color);padding-top:1.1rem;margin:2.6rem 0 .4rem}
+.post-content h1.post-title{font-size:1.65rem;margin:.2rem 0 .5rem;color:var(--text-primary)}
+.post-content .lead{font-size:1.02rem;color:var(--text-primary)}
+.post-content pre{direction:ltr;text-align:left;background:var(--bg-secondary);border:1px solid var(--border-color);
+  border-radius:var(--radius-sm);padding:.85rem 1rem;margin:1rem 0;overflow-x:auto}
+.post-content pre code{white-space:pre;font-size:.82rem;direction:ltr;text-align:left;display:block}
+.post-content figure.figure{margin:1.6rem 0 1rem;text-align:center}
+.post-content figure.figure img{display:block;margin:0 auto .6rem;max-width:100%;height:auto;border:1px solid var(--border-color);border-radius:var(--radius-sm)}
+.post-content figure.figure figcaption{text-align:center;margin-top:.5rem;font-size:.82rem;color:var(--text-muted)}
+.post-content .terms-wrap{overflow-x:auto;margin:1.6rem 0 2rem}
+.post-content .terms-table{width:100%;min-width:560px;border-collapse:collapse;font-family:inherit;font-size:1.05rem;margin:0}
+.post-content .terms-table th,.post-content .terms-table td{border:1px solid var(--border-color);padding:.75rem .9rem;text-align:left;vertical-align:top;line-height:1.65}
+.post-content .terms-table th{background:var(--bg-secondary);color:var(--text-secondary);font-family:var(--font-mono);font-size:.8rem;font-weight:500}
+.post-content .terms-table td{color:var(--text-secondary)}
+.post-content .terms-table td:first-child{width:1%;white-space:nowrap;font-family:var(--font-mono);font-size:.95rem;color:var(--text-primary)}
+
+.post-content .kv{margin:.45rem 0}
+.post-content .kv b{color:var(--text-primary)}
+.post-content .row{margin:.7rem 0;padding-left:.9rem;border-left:2px solid var(--border-color);color:var(--text-secondary)}
+.post-content ul.traps{padding-left:1.2rem;padding-right:0;margin:1rem 0;color:var(--text-secondary)}
+.post-content .fill{font-size:.85rem;color:var(--text-muted);font-family:var(--font-mono);margin:.9rem 0}
+.post-content .meta-line{font-family:var(--font-mono);font-size:.8rem;color:var(--text-muted);margin:.2rem 0 1.2rem}
+@media (max-width:640px){
+  .post-content h1.post-title{font-size:1.35rem}
+  .post-content pre code{font-size:.74rem}
+  .post-content p,.post-content li{line-height:1.7}
+}
+    </style>
+    <link rel="stylesheet" href="blog-toc.css?v=3">
+    <style>
+      /* the contents rail stays pinned while the page moves, and its box is as tall as
+         the window below the header, so the list gets the most room the screen can give
+         it. It has a thin scrollbar of its own, drawn in the site's colours, and only
+         when the list is longer than that box. */
+      .bt-toc {
+        max-height: calc(100dvh - 84px - 12px);
+        overflow-y: auto;
+        scrollbar-width: auto;
+      }
+      .bt-toc::-webkit-scrollbar { width: 10px; }
+      .bt-toc::-webkit-scrollbar-track { background: transparent; }
+      .bt-toc::-webkit-scrollbar-thumb {
+        background: var(--border-color, #30363d);
+        border-radius: 10px;
+        border: 2px solid transparent;
+        background-clip: padding-box;
+      }
+      .bt-toc::-webkit-scrollbar-thumb:hover {
+        background: var(--text-muted, #8b97a8);
+        background-clip: padding-box;
+      }
+      @media (max-width: 1000px) {
+        .bt-toc { max-height: none; overflow: visible; }
+      }
+    </style>
+    <link rel="stylesheet" href="theme.css?v=3">
+    <script src="theme.js?v=3"></script>
+    <!-- GoatCounter: private per-page visit counts. Site code lives in goatcounter.js. -->
+    <script src="goatcounter.js" async></script>
+</head>
+    <nav class="navbar">
+        <div class="container">
+            <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="blue-team.html">Blue Team</a></li>
+                <li><a href="detections.html">Detections</a></li>
+                <li><a href="red-team.html">Red Team</a></li>
+                <li><a href="research.html">Research</a></li>
+                <li><a href="learning.html">Learning</a></li>
+                <li><a href="books.html">Books</a></li>
+                <li><a href="about.html">About</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main>
+        <article class="container">
+            <header class="post-header">
+                <h1 class="mono">Getting the POST body into Splunk: ModSecurity, CRS and the audit log</h1>
+                <p class="post-meta mono">2026-12-09 &middot; Motaw3 &middot; web security / red team / detection</p>
+            </header>
+            <div class="post-content">
+<p class="lead">From the body to Splunk: ModSecurity and CRS on the SIFT machine</p>
+<figure class="figure"><img src="assets/web-hero/modsec-to-splunk.svg" width="1600" height="900" loading="eager" alt="Diagram of one request: a POST to DVWA with a body reaches the WAF, where mod_security2 with CRS 4.25 matches it; the audit log writes part C, which carries the body; the Universal Forwarder ships the log to Splunk, where index=web sourcetype=modsec_audit makes the body readable. A note says DetectionOnly writes every request and blocks nothing."></figure>
+<p>I wanted attacks that travel inside the POST body to be recorded and readable in Splunk, after access.log proved it is blind to them.</p>
+<p>The question I started from was which log source sees the request body, and how it gets from SIFT to Splunk without breaking DVWA.</p>
+<p>By the end of it SIFT ran ModSecurity 2.9.7 and CRS 4.25 in DetectionOnly, the audit log carried part C, a forwarder shipped it to 192.168.1.3, and the search was saved as DVWA_ModSec_Body_Attacks.</p>
+<h2>The terms</h2>
+<div class="terms-wrap">
+<table class="terms-table">
+<thead><tr><th scope="col">Term</th><th scope="col">What it means</th></tr></thead>
+<tbody>
+<tr><td>WAF</td><td>A WAF is a layer that sits in front of the server, reads the requests and decides whether one of them is an attack.</td></tr>
+<tr><td>ModSecurity</td><td>ModSecurity is the engine itself, loaded inside Apache as a module named mod_security2.</td></tr>
+<tr><td>CRS</td><td>CRS is a ready-made rule set from OWASP that recognises known attacks and gives each one a number.</td></tr>
+<tr><td>A rule</td><td>A rule is one rule, with a fixed number such as 941100, a description and a severity.</td></tr>
+<tr><td>DetectionOnly</td><td>DetectionOnly is a mode that makes the engine log and pass, without blocking any request.</td></tr>
+<tr><td>The request body</td><td>The request body is the part inside the request after the headers. In a POST the payload sits there.</td></tr>
+<tr><td>The audit log</td><td>The audit log is a file the engine writes with the details of every request: headers, body, matched rules, the response.</td></tr>
+<tr><td>SecAuditLogParts</td><td>SecAuditLogParts is a list of letters that chooses which parts of the request get written. The body is the letter C.</td></tr>
+<tr><td>SecAuditEngine</td><td>SecAuditEngine is a setting that decides when a line is written to the audit log.</td></tr>
+<tr><td>The anomaly score</td><td>The anomaly score is points that accumulate from the rules that matched. When they pass a set threshold, the request counts as an attack.</td></tr>
+<tr><td>The Universal Forwarder</td><td>The Universal Forwarder is a small Splunk on the log machine, which reads the file and ships it to the server.</td></tr>
+<tr><td>The sourcetype</td><td>The sourcetype is a name that describes the shape of a log, and controls how Splunk breaks it into events.</td></tr>
+</tbody>
+</table>
+</div>
+<h2>The idea</h2>
+<p>I started from what access.log can do. Apache writes it itself, and it knows how to record the request line, the status and the size. Reading what is inside the request is not its job: the body passes through it and reaches the application afterwards, so there is no place in it for the payload.</p>
+<p>That is why attacks that travel in the body never show up there. Not because they are hidden, but because the thing that records cannot see them. The reader of the request had to become something inside the server itself.</p>
+<p>ModSecurity is that: a module loaded inside Apache, which receives the request before the application and reads headers and body. On its own it understands nothing; CRS is the rules that give the request a name and a number once it is a known attack.</p>
+<p>If the engine ran in blocking mode, the first attack would be stopped, and after it DVWA itself would be closed to any request that looks odd. So the mode here was DetectionOnly: log and pass, and the lab keeps running.</p>
+<p>The third problem was that the engine that records does not record the body by default. The audit log is written in parts, each part has a letter, and the body is the letter C. The file that ships with the package says ABIJDEFHZ, which is everything except the one thing I was doing this for.</p>
+<p>On Apache the engine is ModSecurity 2.9, not 3. Version 3 is the nginx engine, there is no Apache package for it on Ubuntu, and the CRS documentation itself says: branch 3 with nginx, branch 2 with Apache. The setting names are the same in both, so what is learned here carries over.</p>
+<p>Once the body was recorded on SIFT, it had to reach the Splunk on 192.168.1.3. The carrier was a Universal Forwarder on SIFT, the sourcetype modsec_audit, and the index web.</p>
+<h2>The steps</h2>
+<h3>Step 1: check the OS and the Apache version on both machines</h3>
+<p>The first thing was the OS and the Apache version on SIFT, and that DVWA answered from Kali. The version number is what decides the package name and its number, and a wrong idea of the machine means downloading the wrong package and blaming the install afterwards.</p>
+<pre dir="ltr"><code># run on SIFT 192.168.1.11
+lsb_release -ds
+apache2 -v | head -n 1
+systemctl is-active apache2
+# run on Kali 192.168.1.5
+curl -I http://192.168.1.11/DVWA/login.php</code></pre>
+<p>Back came Ubuntu 24.04 LTS, Apache/2.4.58 (Ubuntu), active, and HTTP/1.1 200 OK from Kali.</p>
+<p>An answer of 22.04 would have changed the package, which is the first trap below. A 404 would have meant the path is /DVWA in capitals. A timeout would have put the problem in the network rather than the configuration.</p>
+<figure class="figure">
+<img src="assets/web-r23/r23-01.webp" alt="" loading="lazy">
+<figcaption>the two lines on one screen, carrying the OS name and the Apache version.</figcaption>
+</figure>
+<p>The screenshot is from the SIFT terminal itself. lsb_release -ds returned Ubuntu 24.04.5 LTS after a line saying No LSB modules are available, apache2 -v returned Server version: Apache/2.4.58 (Ubuntu), and systemctl is-active apache2 returned active. So the version the report is built on is the one actually on the machine, and Apache is running at that same moment. The screen holds three commands, not the two the caption claims: the status command is there too, and it is the one that proves the word active that the next line quotes.</p>
+<figure class="figure">
+<img src="assets/web-r23/r23-02.webp" alt="" loading="lazy">
+<figcaption>the answer from Kali, with 200 OK and the Apache name.</figcaption>
+</figure>
+<p>The screenshot is from Kali, and the prompt (mo@kali) shows at the top. curl -I against http://192.168.1.11/DVWA/login.php returned HTTP/1.1 200 OK, Server: Apache/2.4.58 (Ubuntu), and Set-Cookie: security=low, which matters: the application hands the low level in the cookie from the login page itself, before any login, and that is what keeps the steps after it on low. The date in the header is Wed, 09 Dec 2026 21:35:20 GMT, so this screenshot was taken after the core run, which was around 15:xx UTC.</p>
+<h3>Step 2: install the module and switch it on</h3>
+<p>Then the module itself: the package installed, a copy of the configuration file under the name Apache reads, and the module enabled. The package drops a file named modsecurity.conf-recommended and does not use it until it is copied to modsecurity.conf, and the copy keeps the original to go back to.</p>
+<pre dir="ltr"><code># run on SIFT 192.168.1.11
+sudo apt update
+sudo apt install -y libapache2-mod-security2
+dpkg -l | grep -i security2
+sudo cp /etc/modsecurity/modsecurity.conf-recommended /etc/modsecurity/modsecurity.conf
+sudo a2enmod security2
+sudo apachectl configtest
+sudo systemctl restart apache2
+curl -s -o /dev/null -w "%{http_code}\n" http://192.168.1.11/DVWA/login.php</code></pre>
+<p>The package line carried 2.9.7, a2enmod answered Enabling module security2, configtest answered Syntax OK, and curl answered 200 after the restart.</p>
+<p>Unable to locate package would have meant enabling universe with sudo add-apt-repository universe. A Syntax error from configtest points at the line above it. A 500 from curl meant creating the cache directory first: sudo mkdir -p /var/cache/modsecurity &amp;&amp; sudo chown www-data:www-data /var/cache/modsecurity</p>
+<figure class="figure">
+<img src="assets/web-r23/r23-03.webp" alt="" loading="lazy">
+<figcaption>the package line and its version number, which is what goes into the changelog at the end.</figcaption>
+</figure>
+<p>The screenshot is from SIFT: dpkg -l | grep -i security2 printed the line ii libapache2-mod-security2 2.9.7-1build3 amd64 Tighten web applications security for Apache, which is the version that goes into the changelog at the end. After that the configuration file is copied from modsecurity.conf-recommended to modsecurity.conf, and ls -lah shows the evidence folder 2026-12-09-web dated Dec 9. The last part of the screen, sudo a2enmod security2, answered Module security2 already enabled, so the module was enabled before this command, and the screen does not show the first enabling moment.</p>
+<figure class="figure">
+<img src="assets/web-r23/r23-04.webp" alt="" loading="lazy">
+<figcaption>the words Syntax OK on their own, clear.</figcaption>
+</figure>
+<p>The screenshot is from SIFT: sudo apachectl configtest returned an AH00558 warning that ServerName is not set, with Syntax OK underneath. That warning is not an error and does not stop Apache, and the proof the configuration is sound is the word Syntax OK alone on its line.</p>
+<h3>Step 3: unpack CRS 4.25 into /etc/crs4 and include it in order</h3>
+<p>Next, OWASP CRS 4.25 into /etc/crs4, and ModSecurity reading it in the right order. The order is not cosmetic: the rule settings first, then plugins, then the rules themselves. Reversed, the rules run on empty settings.</p>
+<pre dir="ltr"><code># run on SIFT 192.168.1.11
+cd /tmp
+wget https://github.com/coreruleset/coreruleset/archive/refs/tags/v4.25.0.tar.gz
+sudo mkdir -p /etc/crs4
+sudo tar -xzf v4.25.0.tar.gz --strip-components 1 -C /etc/crs4
+cd /etc/crs4
+sudo mv crs-setup.conf.example crs-setup.conf
+ls /etc/crs4
+sudo tee -a /etc/modsecurity/modsecurity.conf &gt; /dev/null &lt;&lt;'EOF'
+Include /etc/crs4/crs-setup.conf
+Include /etc/crs4/plugins/*-config.conf
+Include /etc/crs4/plugins/*-before.conf
+Include /etc/crs4/rules/*.conf
+Include /etc/crs4/plugins/*-after.conf
+EOF
+sudo apachectl configtest
+sudo systemctl restart apache2</code></pre>
+<p>The listing showed rules, plugins and crs-setup.conf, and configtest ended on Syntax OK.</p>
+<p>A failed wget would have meant the machine was not online. A failed configtest would have meant an Include path that does not exist. Running the tee twice duplicates the lines and loads every rule twice, and the extra lines have to be deleted.</p>
+<figure class="figure">
+<img src="assets/web-r23/r23-05.webp" alt="" loading="lazy">
+<figcaption>the /etc/crs4 listing, with rules, plugins and crs-setup.conf in it.</figcaption>
+</figure>
+<p>The screenshot is from inside /etc/crs4 after unpacking: ls shows crs-setup.conf (which was crs-setup.conf.example and was renamed), with rules, plugins, docs, util, tests and regex-assembly beside it. Having rules, plugins and crs-setup.conf in the same place is what lets the Include lines find their paths.</p>
+<h3>Step 4: set the four audit settings, with part C in</h3>
+<p>Four lines came next: the mode, when the log is written, which parts get written, and where it is written. Everything after this stands on them. The mode prevents breakage, the Engine setting makes it write for every request, the Parts line puts the letter C in, and the path is what the forwarder reads.</p>
+<pre dir="ltr"><code># run on SIFT 192.168.1.11
+sudo grep -n "SecAudit" /etc/modsecurity/modsecurity.conf
+sudo sed -i 's/^SecRuleEngine .*/SecRuleEngine DetectionOnly/' /etc/modsecurity/modsecurity.conf
+sudo sed -i 's/^SecAuditEngine .*/SecAuditEngine On/' /etc/modsecurity/modsecurity.conf
+sudo sed -i 's/^SecAuditLogParts .*/SecAuditLogParts ABCFHZ/' /etc/modsecurity/modsecurity.conf
+sudo sed -i 's#^SecAuditLog .*#SecAuditLog /var/log/apache2/modsec_audit.log#' /etc/modsecurity/modsecurity.conf
+sudo grep -n "^SecRuleEngine\|^SecAuditEngine\|^SecAuditLogParts\|^SecAuditLog \|^SecRequestBodyAccess" /etc/modsecurity/modsecurity.conf
+sudo apachectl configtest
+sudo systemctl restart apache2</code></pre>
+<p>Five lines came back: DetectionOnly, On, ABCFHZ, /var/log/apache2/modsec_audit.log, and SecRequestBodyAccess On.</p>
+<p>A missing SecAuditLogParts line takes one command: echo 'SecAuditLogParts ABCFHZ' | sudo tee -a /etc/modsecurity/modsecurity.conf. If C is not in the line, that letter is the difference between a useful log and an empty one.</p>
+<figure class="figure">
+<img src="assets/web-r23/r23-06.webp" alt="" loading="lazy">
+<figcaption>the lines before the change, with RelevantOnly and ABIJDEFHZ and no C.</figcaption>
+</figure>
+<p>The screenshot is before the change: sudo grep -n "SecAudit" on modsecurity.conf printed 195:SecAuditEngine RelevantOnly, 196:SecAuditLogRelevantStatus, 199:SecAuditLogParts ABDEFHIJZ, 204:SecAuditLogType Serial and 205:SecAuditLog /var/log/apache2/modsec_audit.log. So the mode is RelevantOnly, which does not write every request, and the parts have no C. Note the letters in the screenshot are ABDEFHIJZ, not ABIJDEFHZ as the sentence in the idea section above says; what is on the screen is the correct one.</p>
+<figure class="figure">
+<img src="assets/web-r23/r23-07.webp" alt="" loading="lazy">
+<figcaption>the same lines after the change, and the difference between the two screenshots is the lesson.</figcaption>
+</figure>
+<p>The screenshot is after the change: the same grep over five lines printed 7:SecRuleEngine DetectionOnly, 16:SecRequestBodyAccess On, 195:SecAuditEngine On, 199:SecAuditLogParts ABCFHZ and 205:SecAuditLog /var/log/apache2/modsec_audit.log. The difference between this screenshot and the one before it is the lesson: RelevantOnly became On, the letters now carry C, and the path is the one the forwarder will read. SecRequestBodyAccess On shows as well, and without it the engine would not read the body at all.</p>
+<h3>Step 5: send a GET and watch part C stay out</h3>
+<p>Then a request with the payload in the URL, to look at the first transaction in the log. That was the first time the work showed itself running, and the first time the absence of C showed. The request was a GET and the payload sat in the path, which puts it in part B and not C. That difference is the whole file.</p>
+<pre dir="ltr"><code># run on Kali 192.168.1.5
+curl -s -o /dev/null "http://192.168.1.11/DVWA/?q=&lt;script&gt;alert(1)&lt;/script&gt;"
+# run on SIFT 192.168.1.11
+sudo tail -n 45 /var/log/apache2/modsec_audit.log</code></pre>
+<p>The entry ran from ---A-- to ---Z--, carried ---B-- with the URL and the payload inside it, and had no ---C-- at all.</p>
+<p>An empty file would have meant the engine was not writing, and step 4 again. A ---C-- on a GET request would have meant it was not a GET, and B is where that shows.</p>
+<figure class="figure">
+<img src="assets/web-r23/r23-08.webp" alt="" loading="lazy">
+<figcaption>a whole entry from A to Z, with no C, and GET written in it.</figcaption>
+</figure>
+<p>The screenshot is from SIFT after a GET request from Kali: tail -n 45 on modsec_audit.log shows an entry starting ---d8323315-A-- with the request time 09/Dec/2026:22:11:43 +0000 and the source 192.168.1.5, then ---d8323315-B-- holding GET /DVWA/?q=&lt;script&gt;alert(1)&lt;/script&gt; HTTP/1.1, Host: 192.168.1.11 and User-Agent: curl/8.0.1. The payload here is in the path, which is what keeps it in part B and not C. Then ---d8323315-F-- with HTTP/1.1 302 Found, Set-Cookie: security=low and Location: login.php, and the last thing visible is ---d8323315-H-- with the CRS messages: 920350 saying Host header is a numeric IP address, 941100 XSS Attack Detected via libinjection, and 941110 Script Tag Vector with [data "Matched Data: &lt;script&gt; found within ARGS:q"]. The frame stops at H, so part Z is not visible in this screenshot.</p>
+<h3>Step 6: write the stored XSS on the low level</h3>
+<p>After that, a login to DVWA from Kali, the level on low, and a stored XSS sent in the body. On low the page takes the payload as it is and stores it, so the attack is real and not an attempt. Every command ran in one session through a cookie file, so the attack landed on the page and not on login.</p>
+<p>I entered DVWA and signed in, went to XSS (Stored), wrote hack in the Name field and &lt;script&gt;alert(1)&lt;/script&gt; in the Message field, and the next screenshot came out.</p>
+<figure class="figure">
+<img src="assets/web-r23/r23-09.webp" alt="" loading="lazy">
+<figcaption>The stored XSS actually firing: the browser's own alert box on /DVWA/vulnerabilities/xss_s/, reading 192.168.1.11 says 1.</figcaption>
+</figure>
+<p>The screenshot is from the Kali browser at /DVWA/vulnerabilities/xss_s/, and the page title is Vulnerability: Stored Cross Site Scripting (XSS). What matters in it is that the message that appeared is the browser's own alert: a box reading 192.168.1.11 says 1 with an OK button, which means the script written in Message actually ran on the page, and that is what makes it real stored XSS rather than an attempt. Under the box the page shows older entries (Name: test and Message: This is a test comment), and the name and message fields above are empty because the page reloaded after the submit. The alert itself is the evidence, not the payload text, because the payload is not visible in the frame.</p>
+<h3>Step 7: read both logs for the same attack</h3>
+<p>The same attack then went to both logs on SIFT, the audit log and access.log. The comparison is the lesson: the same request in the same second, and one saw the body while the other saw only the path.</p>
+<pre dir="ltr"><code># run on SIFT 192.168.1.11
+sudo tail -n 45 /var/log/apache2/modsec_audit.log
+$ tail /var/log/apache2/access.log</code></pre>
+<p>In the audit, ---C-- held txtName=%3Cscript%3Ealert%281%29%3C%2Fscript%3E under it. In the access log, a line with POST /DVWA/vulnerabilities/xss_s/ and 200, with no payload at all.</p>
+<p>No C would have meant step 4, since that letter is what stops it. A payload in the access log would have meant the request was a GET, and step 6 again.</p>
+<figure class="figure">
+<img src="assets/web-r23/r23-10.webp" alt="" loading="lazy">
+<figcaption>part C open, with the payload in front of it. This is the key screenshot in the report.</figcaption>
+</figure>
+<p>The screenshot is part C of the same audit log: tail -n 45 shows ---d8323315-C-- with txtName=%3Cscript%3Ealert%281%29%3C%2Fscript%3E&amp;btnSign=Sign+Guestbook under it, and above it the request is visible as a POST to /DVWA/vulnerabilities/xss_s/ carrying Cookie: security=low and PHPSESSID. After C comes ---d8323315-F-- with HTTP/1.1 200 OK and Content-Type: text/html, then ---d8323315-H-- with 920350, 941100 and 941110 Script Tag Vector with Matched Data. The difference from the step 5 screenshot is that the payload here sits inside C, meaning it really was in the body, which is what access.log never shows.</p>
+<figure class="figure">
+<img src="assets/web-r23/r23-11.webp" alt="" loading="lazy">
+<figcaption>the access line with no payload, beside the audit screenshot.</figcaption>
+</figure>
+<p>The matching screenshot from access.log on SIFT: tail on the file shows lines from 192.168.1.5 between 22:41:59 and 22:58:27 +0000, with GETs for page files (dvwaPage.js, logo.png, theme-light-dark.png, favicon.ico), a GET for xss_s/ and one for security.php, and at the end POST /DVWA/vulnerabilities/xss_s/ HTTP/1.1 answering 200 with 2059 and 2078 bytes. What is not in those lines is the payload itself: path, status and size only, no txtName and no script. Beside the audit screenshot, this is the comparison the whole report stands on.</p>
+<h3>Step 8: run the blind SQLi on the medium level</h3>
+<p>Then the level went to medium, a blind SQLi went out, and the time was measured. On low the page takes the id from the URL, so the payload shows up in the access log and the comparison fails. On medium it takes it from the body, and there it disappears. The result does not show in the response, so the evidence is the time.</p>
+<pre dir="ltr"><code># run on Kali 192.168.1.5</code></pre>
+<p>I added the FoxyProxy add-on to Firefox, set Firefox so Burp intercepts the connections, opened Burp to edit the request, and the response came back after 5 seconds as expected.</p>
+<figure class="figure">
+<img src="assets/web-r23/r23-12.webp" alt="" loading="lazy">
+<figcaption>the command and the result of time under it, with real close to 5 seconds.</figcaption>
+</figure>
+<p>The screenshot is from Burp Suite (Community, 2022.12.4), which is how the attack was actually made instead of a curl line: the request POST /DVWA/vulnerabilities/sqli_blind/ HTTP/1.1 to 192.168.1.11, carrying Cookie: security=medium and PHPSESSID, with the body id=1%20AND%20SLEEP%285%29&amp;Submit=Submit, and the response HTTP/1.1 200 OK with the Vulnerability: SQL Injection (Blind) page. The Burp status bar underneath shows 5.1 seconds for the request, which is what proves the five seconds ran. The Cookie shows security=medium, so the level was medium at the time of the attack, and that is the condition for the payload to be in the body. The caption under the screenshot talks about the result of a time command, and the screenshot itself holds neither the command nor its result: what it holds is Burp and the time counter.</p>
+<h3>Step 9: read both logs for the second attack</h3>
+<p>The second attack then went through the same two logs. Once could be a coincidence; twice, on two different attacks, is the behaviour of a source, and that is what is worth writing in a report.</p>
+<pre dir="ltr"><code># run on SIFT 192.168.1.11
+sudo tail -n 45 /var/log/apache2/modsec_audit.log</code></pre>
+<p>In the audit, ---C-- held id=1%20AND%20SLEEP%285%29 and Submit=Submit under it. In the access log, the path and 200, with no trace of the five seconds.</p>
+<p>A payload in the URL would have meant the level went back to low. No new entry at all would have meant checking the entry's time: it has to be the time of the attack.</p>
+<figure class="figure">
+<img src="assets/web-r23/r23-13.webp" alt="" loading="lazy">
+<figcaption>part C, with SLEEP in it, encoded.</figcaption>
+</figure>
+<p>The screenshot is from SIFT: tail -n 45 on modsec_audit.log shows ---f22e592b-C-- with id=1%20AND%20SLEEP%285%29&amp;Submit=Submit under it, and above it Accept, Content-Type: application/x-www-form-urlencoded, Content-Length: 35, Referer: /DVWA/vulnerabilities/sqli_blind/ and Cookie: security=medium. After C comes ---f22e592b-F-- with HTTP/1.1 200 OK, Content-Encoding: gzip and Content-Length: 1511, then ---f22e592b-H-- with the 920350 message saying Host header is a numeric IP address. The frame stops on the first line of H, so the SQLi rules that matched (942100 and 942160) are not visible here; they are what shows up in the Splunk search result below.</p>
+<figure class="figure">
+<img src="assets/web-r23/r23-14.webp" alt="" loading="lazy">
+<figcaption>the access line with no payload, exactly like the XSS one.</figcaption>
+</figure>
+<p>The matching screenshot from access.log: lines from 192.168.1.5 between 23:39:01 and 23:43:12 +0000, with GET /DVWA/vulnerabilities/sqli_blind/?id=1&amp;Submit=Submit answering 200 with 1755 bytes (that is the low level, payload in the path), a GET for sqli/ and one for security.php, and at the end POST /DVWA/vulnerabilities/sqli_blind/ answering 200 with 1819 and 1826 bytes. Exactly like the XSS: path and status only, no SLEEP and no id in any line, and the five seconds do not show in the access log at all.</p>
+<h3>Step 10: index the web data and open port 9997</h3>
+<p>On 192.168.1.3 the next check was the web index and the receiving port 9997. The forwarder sends to a machine that listens and puts the data in an index that exists, and if either is missing the data is sent and comes back with no clear message.</p>
+<pre dir="ltr"><code># run on 192.168.1.3 (Splunk)
+sudo /opt/splunk/bin/splunk add index web
+sudo /opt/splunk/bin/splunk list index | grep -w web
+sudo /opt/splunk/bin/splunk enable listen 9997
+sudo ss -ltnp | grep 9997</code></pre>
+<p>The index list carried the line web, and ss printed LISTEN on 0.0.0.0:9997.</p>
+<p>An add index that answers already exists is the wanted state. A prompt for a user and password takes -auth admin:the-password. A refusal over the license is expected on Free, which is where plan B in step 11 comes in.</p>
+<figure class="figure">
+<img src="assets/web-r23/r23-15.webp" alt="" loading="lazy">
+<figcaption>the web index showing in the list.</figcaption>
+</figure>
+<p>The screenshot is from the Splunk machine (mo@mo-VirtualBox): sudo /opt/splunk/bin/splunk add index web answered Index "web" added, and before that it says splunkd was not running, stops the helpers and removes an old pid, which is what explains the note that the port only showed open after Splunk was started. Then list index | grep -w web printed web with its db, colddb and thaweddb paths, and enable listen 9997 answered Listening for Splunk data on TCP port 9997.</p>
+<p>Port 9997 only showed open after Splunk was started, as the screen shows.</p>
+<figure class="figure">
+<img src="assets/web-r23/r23-16.webp" alt="" loading="lazy">
+<figcaption>the LISTEN line on 9997. Without it no data arrives.</figcaption>
+</figure>
+<p>The screenshot on the Splunk machine is the one that explains the note: the first two commands, sudo ss -ltnp | grep 9997 and grep 6666, came back empty, so nothing was listening on the port. Then sudo /opt/splunk/bin/splunk start --run-as-root started Splunk 10.4.0 and printed The Splunk web interface is at https://mo-VirtualBox:8000, and the same ss command then printed LISTEN 0 128 0.0.0.0:9997 with splunkd and its pid. So the port is open on condition that the server runs, which is why the note sits above the screenshot.</p>
+<h3>Step 11: install the forwarder on SIFT</h3>
+<p>On SIFT, the Universal Forwarder at the same version as the server, read access to the logs for its user, and the address 192.168.1.3. The Apache logs are written root:adm with 640 permissions, and the splunkfwd user is not in adm, so it reads the file, gets Permission denied and says nothing. That is the most common reason for a forwarder that runs and carries no data.</p>
+<pre dir="ltr"><code># run on SIFT 192.168.1.11
+# download the .deb from splunk.com "https://download.splunk.com/products/universalforwarder/releases/10.4.0/linux/splunkforwarder-10.4.0-f798d4d49089-linux-amd64.deb"
+sudo dpkg -i splunkforwarder-10.4.0-f798d4d49089-linux-amd64.deb
+sudo /opt/splunkforwarder/bin/splunk start --accept-license --answer-yes
+sudo /opt/splunkforwarder/bin/splunk stop
+sudo /opt/splunkforwarder/bin/splunk enable boot-start -user splunkfwd
+sudo /opt/splunkforwarder/bin/splunk start
+sudo /opt/splunkforwarder/bin/splunk status
+sudo usermod -aG adm splunkfwd
+sudo chgrp adm /var/log/apache2/modsec_audit.log
+sudo -u splunkfwd head -n 2 /var/log/apache2/modsec_audit.log
+sudo /opt/splunkforwarder/bin/splunk restart
+sudo /opt/splunkforwarder/bin/splunk add forward-server 192.168.1.3:9997
+sudo /opt/splunkforwarder/bin/splunk list forward-server</code></pre>
+<p>head printed the first two lines of the log with no Permission denied, and the last line said Active forwards: 192.168.1.3:9997.</p>
+<p>Dependency problems from dpkg are cleared with sudo apt -f install and a repeat. Connection refused means the port is not open, and step 10 again. A refused head means the file's group is wrong, which ls -l shows.</p>
+<figure class="figure">
+<img src="assets/web-r23/r23-17.webp" alt="" loading="lazy">
+<figcaption>the list forward-server output, with the address registered.</figcaption>
+</figure>
+<p>The screenshot is from SIFT in ~/Downloads: sudo /opt/splunkforwarder/bin/splunk list forward-server printed Active forwards: 192.168.1.3:9997 and Configured but inactive forwards: None. So the forwarder is registered with the server and active, not merely written in the configuration. Above it are two warnings from chown on SPLUNK_HOME, and they do not affect the result.</p>
+<h3>Step 12: write inputs.conf and props.conf</h3>
+<p>Then the inputs and props files on SIFT, and a restart of the forwarder. inputs says which files to read and under which name to ship them, and props tells Splunk how to split the log. Without props one entry comes out as six broken events, and the search loses its meaning.</p>
+<pre dir="ltr"><code># run on SIFT 192.168.1.11
+sudo tee /opt/splunkforwarder/etc/system/local/inputs.conf &gt; /dev/null &lt;&lt;'EOF'
+[monitor:///var/log/apache2/access.log]
+disabled = false
+index = web
+sourcetype = apache:access
+[monitor:///var/log/apache2/modsec_audit.log]
+disabled = false
+index = web
+sourcetype = modsec_audit
+EOF
+sudo tee /opt/splunkforwarder/etc/system/local/props.conf &gt; /dev/null &lt;&lt;'EOF'
+[modsec_audit]
+SHOULD_LINEMERGE = false
+LINE_BREAKER = ([\r\n]+)---[a-zA-Z0-9]+-A--
+TRUNCATE = 1000000
+NO_BINARY_CHECK = true
+EOF
+sudo /opt/splunkforwarder/bin/splunk restart
+sudo /opt/splunkforwarder/bin/splunk list monitor</code></pre>
+<p>Both files were in the monitor list, access.log and modsec_audit.log.</p>
+<p>A missing one means the inputs file is wrong. A hanging heredoc is closed with EOF alone on an empty line. Events that come out broken mean props was not read, and splunkd.log is where that shows.</p>
+<figure class="figure">
+<img src="assets/web-r23/r23-18.webp" alt="" loading="lazy">
+<figcaption>Both forwarder files written on SIFT: inputs.conf with the two monitors, props.conf with the line breaker for modsec_audit.</figcaption>
+</figure>
+<p>The screenshot shows both files being written on SIFT: a heredoc wrote inputs.conf with [monitor:///var/log/apache2/access.log] at index = web and sourcetype = apache:access, and [monitor:///var/log/apache2/modsec_audit.log] at sourcetype = modsec_audit; then a second heredoc wrote props.conf with [modsec_audit], SHOULD_LINEMERGE = false, LINE_BREAKER = ([\r\n]+)---[a-zA-Z0-9]+-A--, TRUNCATE = 1000000 and NO_BINARY_CHECK = true. The last part of the screen is splunk restart answering Splunk&gt; Australian for grep. So both files were written exactly as the command says, and the restart ran.</p>
+<figure class="figure">
+<img src="assets/web-r23/r23-19.webp" alt="" loading="lazy">
+<figcaption>the two files I wrote, with list monitor beside them.</figcaption>
+</figure>
+<p>The screenshot is the output of list monitor on SIFT: under Monitored Files it printed $SPLUNK_HOME/etc/splunk.version, /var/log/apache2/access.log and /var/log/apache2/modsec_audit.log. Both wanted files are there, along with the forwarder's own version file, which is read by default. So inputs was read and no file is missing.</p>
+<h3>Step 13: confirm the log arrives in Splunk</h3>
+<p>The last check was on 192.168.1.3, that the log arrived. This is the last place it can break: the network passed, the file was read, and the index exists. Showing up here means the wire is complete from SIFT to Splunk.</p>
+<pre dir="ltr"><code># run on 192.168.1.3 (Splunk search bar)
+index=web sourcetype=modsec_audit | head 5
+index=web sourcetype=apache:access | head 5</code></pre>
+<p>The expectation was results in both searches, and every modsec event holding A, B, C and Z inside it rather than six events.</p>
+<p>No results would have meant waiting thirty seconds and repeating, then list forward-server on SIFT. Access showing without modsec would have meant the file is not readable, and step 11 again.</p>
+<figure class="figure">
+<img src="assets/web-r23/r23-20.webp" alt="" loading="lazy">
+<figcaption>the results of the first search, holding one complete event.</figcaption>
+</figure>
+<p>The screenshot is from Splunk Web: the search index=web sourcetype=modsec_audit | head 5 over Time range All time returned 5 events. What shows in them is that each event is a slice of an entry rather than a whole entry: one holds Expires, Cache-Control and Content-Length: 0, the next holds Set-Cookie: PHPSESSID, the third holds Location: /DVWA/security.php, Connection: close and Content-Type, and the fourth holds Expires and Cache-Control again. Each one carries Show all 10 lines or 12 lines underneath. So the data arrived, host=siftworkstation and the sourcetype are right, but the splitting that props is supposed to do (one entry, one event) is not what this frame shows, and head 5 does not show the total number of events.</p>
+<figure class="figure">
+<img src="assets/web-r23/r23-21.webp" alt="" loading="lazy">
+<figcaption>The second search, four access events from 192.168.1.5, one request line per event, so the access log split correctly.</figcaption>
+</figure>
+<p>The screenshot is the second search in the same step: index=web sourcetype=apache:access | head 5 returned 4 events, all from 192.168.1.5 at 09:41:43 +0000: GET /DVWA/index.php 200 2785, POST /DVWA/login.php 302 412, GET /DVWA/login.php 200 1915, and GET /DVWA/vulnerabilities/sqli_blind/ 200 1813. The access log split correctly, one request line per event, with host=siftworkstation and sourcetype=apache:access showing. What is missing from every line is the payload, because the access log records the path only.</p>
+<h2>Searching in Splunk</h2>
+<h3>Search 1: find the XSS in modsec_audit</h3>
+<pre dir="ltr"><code>index=web sourcetype=modsec_audit "*%3Cscript%3E*"</code></pre>
+<p>The search answered with an event holding ---C-- and txtName=%3Cscript%3Ealert%281%29%3C%2Fscript%3E under it. A search that returns nothing is worth repeating without the encoding: index=web sourcetype=modsec_audit script</p>
+<figure class="figure">
+<img src="assets/web-r23/r23-22.webp" alt="" loading="lazy">
+<figcaption>the search result, with the payload inside the event.</figcaption>
+</figure>
+<p>The result of the first search: index=web sourcetype=modsec_audit "*%3Cscript%3E*" returned 2 events, and one of them is expanded and shows a whole entry in one event: its time 12/10/26 3:13:34, the source 192.168.1.5, the request POST /DVWA/vulnerabilities/xss_s/, with Cookie: security=low and Content-Length: 86, and after part B comes part C highlighted, holding txtName=test&amp;mtxMessage=%3Cscript%3Ealert%281%29%3C%2Fscript%3E&amp;btnSign=Sign+Guestbook, then part F with HTTP/1.1 200 OK. So here all the parts sit in one event the way props is supposed to make them, and the payload shows inside C. Note the payload in this attempt is in mtxMessage with txtName=test, not in txtName as in the attempt in step 7.</p>
+<h3>Search 2: find SLEEP in modsec_audit</h3>
+<pre dir="ltr"><code>index=web sourcetype=modsec_audit "SLEEP"</code></pre>
+<p>The second answered with an event holding ---C-- and id=1%20AND%20SLEEP%285%29 under it. A search that returns nothing is worth trying as index=web sourcetype=modsec_audit sqli_blind</p>
+<figure class="figure">
+<img src="assets/web-r23/r23-23.webp" alt="" loading="lazy">
+<figcaption>the search result, with SLEEP in the body.</figcaption>
+</figure>
+<p>The result of the second search: index=web sourcetype=modsec_audit "SLEEP" returned 11 events, and the expanded one holds the full CRS messages: 942100 SQL Injection Attack Detected via libinjection with [data Matched Data: 1&amp;1 found within ARGS:id: 1 AND SLEEP(5)], 942160 Detects blind sqli tests using sleep() or benchmark() with [data SLEEP(5) found within ARGS:id], and 942460, all at severity CRITICAL with ver OWASP_CRS/4.25.0, plus an Apache-Error from util.c with client 192.168.1.5 and hostname 192.168.1.11. So the payload was not only recorded, it was named by the SQLi rules, which is what the tail frame in step 9 does not show.</p>
+<h3>Search 3: compare both sources in one search</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access xss_s
+index=web sourcetype=apache:access sqli_blind
+index=web sourcetype=modsec_audit ("%3Cscript%3E" OR "SLEEP")</code></pre>
+<p>The first and the second returned the path only, with no payload, and the third returned both attacks. The third is the one I saved: Save As &gt; Report, with the name DVWA_ModSec_Body_Attacks.</p>
+<figure class="figure">
+<img src="assets/web-r23/r23-24.webp" alt="" loading="lazy">
+<figcaption>The access log answering the XSS search with the request line only: path, status and size, no payload.</figcaption>
+</figure>
+<p>The first result of the third search: index=web sourcetype=apache:access xss_s returned 4 events, and the expanded one holds POST /DVWA/vulnerabilities/xss_s/ HTTP/1.1" 200 2046 with User-Agent Firefox/159.0. What this shows is that the search finds the request in the access log but finds no payload in it: path, status and size only. That is the difference the report keeps making between the two sources.</p>
+<figure class="figure">
+<img src="assets/web-r23/r23-25.webp" alt="" loading="lazy">
+<figcaption>The blind SQLi search matching on the Referer rather than the request, so the line it returned has nothing to do with the attack.</figcaption>
+</figure>
+<p>The second result of the third search: index=web sourcetype=apache:access sqli_blind returned 2 events, and the expanded one holds GET /DVWA/login.php HTTP/1.1" 200 1915, where the word sqli_blind that made the line match sits in the Referer (http://192.168.1.11/DVWA/vulnerabilities/sqli_blind/) and not in the request itself. So the search returned a line with nothing to do with the attack, which is the clearest proof that the access log is not a source for the payload.</p>
+<figure class="figure">
+<img src="assets/web-r23/r23-26.webp" alt="" loading="lazy">
+<figcaption>The combined search in Splunk Web returning both attacks: part C with the script payload, and the 942100 and 942160 messages.</figcaption>
+</figure>
+<p>The screenshot is from Splunk Web on 192.168.1.3:8000 (the address is in the tab, Splunk 10.4.0): the search index=web sourcetype=modsec_audit ("*%3Cscript%3E*" OR "SLEEP") returned 13 events, and both attacks are in them: one holds part C with the %3Cscript%3E payload, and another holds the 942100 and 942160 messages. So the combined search returns both attacks. What the frame does not show is the saved search name or the report list: the page is a search page, not the Save As dialog and not Reports, so this screen proves the search itself and not its being saved.</p>
+<h2>Detection: from the log to Splunk</h2>
+<p>The source was modsec_audit.log from SIFT, part C, through the forwarder. access.log stayed a second source for the requests whose payload is in the URL.</p>
+<p>The search over both: index=web sourcetype=modsec_audit ("%3Cscript%3E" OR "SLEEP" OR "--C--")</p>
+<p>The evidence does not sit in one field. It is the text of the event itself, since props makes the whole entry one event with the body inside it. The host field says which machine the data came from.</p>
+<p>What the log does not say is that the attack succeeded. The payload being recorded means it arrived, not that it worked. It does not name the owner of the session, because PHPSESSID is a number and not a name. And it does not report a forwarder that fell over, because if it falls over nothing gets written.</p>
+<p>The saved search is named DVWA_ModSec_Body_Attacks.</p>
+<h2>The traps</h2>
+<ul class="traps">
+<li>Parts without C. The engine runs, the log is written, and there is no body at all. The most common trap in the whole subject, and the fix is one line.</li>
+<li>RelevantOnly with an attack that answers 200. The request succeeded, so it is not relevant, so there is no entry. In the lab it stayed On; in real life the mode is RelevantOnly with rules that raise the score.</li>
+<li>SecRuleEngine On. The first attack gets blocked, and after it DVWA itself is closed to any odd request, and the whole lab stops.</li>
+<li>The file still named recommended. Apache reads modsecurity.conf, and the file beside it is not read. Every setting applies zero.</li>
+<li>SecDataDir missing. Apache fails to start after the install, and the message in error.log is not clear.</li>
+<li>The forwarder runs and carries no data. File permissions: root:adm and 640, and the splunkfwd user is not in adm, so it says nothing.</li>
+<li>The entry broken up in Splunk. Every part comes out as its own event and the search loses its meaning. props is what puts it back together.</li>
+<li>An old CRS version. The modsecurity-crs package on Ubuntu 24.04 is 3.3.5 and not 4, and the rule numbers differ. The rules come from GitHub instead.</li>
+</ul>
+<h2>After the report</h2>
+<p>The next report is the first real detection on the new source. The two attacks are recorded, and the question after them becomes which rule recognised them, and what false positives come up if the same rules go onto a real application.</p>
+                <p class="refline">Previous: <a href="dvwa-target-on-sift.html">The DVWA target on SIFT: address, login, and the access log</a></p>
+            </div>
+        </article>
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-main">
+            <div class="footer-brand">
+                <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <p>Blue team work, documented end to end: labs, detections, research.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="blue-team.html">Blue Team</a>
+                <a href="detections.html">Detections</a>
+                <a href="red-team.html">Red Team</a>
+                <a href="research.html">Research</a>
+                <a href="books.html">Books</a>
+                <a href="about.html">About</a>
+            </nav>
+        </div>
+        <div class="container footer-base">
+            <span class="footer-text">&copy; 2026 Motaw3</span>
+            <a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a>
+            <div class="social-links">
+                <a href="mailto:motaweak226@gmail.com" aria-label="Email">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </a>
+                <a href="https://github.com/Khaledak74" target="_blank" rel="noopener" aria-label="GitHub">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                </a>
+                <a href="https://www.linkedin.com/in/khaled-motawea-0861b1265/" target="_blank" rel="noopener" aria-label="LinkedIn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                </a>
+                <a href="https://www.youtube.com/@Kmotawea" target="_blank" rel="noopener" aria-label="YouTube">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                </a>
+                <a href="https://medium.com/@motaweak226" target="_blank" rel="noopener" aria-label="Medium">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75s-1.19-2.58-1.19-5.75.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg>
+                </a>
+                <a href="https://www.instagram.com/kmotawea16" target="_blank" rel="noopener" aria-label="Instagram">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.17.054 1.805.249 2.227.412.56.216.96.474 1.38.894.42.42.678.82.894 1.38.163.422.358 1.057.412 2.227.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.054 1.17-.249 1.805-.412 2.227-.216.56-.474.96-.894 1.38-.42.42-.82.678-1.38.894-.422.163-1.057.358-2.227.412-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.17-.054-1.805-.249-2.227-.412-.56-.216-.96-.474-1.38-.894-.42-.42-.678-.82-.894-1.38-.163-.422-.358-1.057-.412-2.227-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.054-1.17.249-1.805.412-2.227.216-.56.474-.96.894-1.38.42-.42.82-.678 1.38-.894.422-.163 1.057-.358 2.227-.412 1.266-.058 1.646-.07 4.85-.07zM12 0C8.741 0 8.333.014 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.132 5.775.072 7.053.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126s1.384 1.078 2.126 1.384c.766.296 1.636.499 2.913.558C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.717 2.126-1.384s1.078-1.384 1.384-2.126c.296-.765.499-1.636.558-2.913.058-1.28.072-1.687.072-4.947s-.014-3.667-.072-4.947c-.06-1.277-.262-2.148-.558-2.913-.306-.788-.717-1.459-1.384-2.126s-1.384-1.078-2.126-1.384c-.765-.296-1.636-.499-2.913-.558C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
+            </div>
+            <span class="footer-text">Built with caffeine &amp; curiosity</span>
+        </div>
+    </footer>
+
+    <script src="main.js?v=8"></script>
+    <script src="blog-toc.js?v=3" defer></script>
+    <script>
+      /* the rail's box is measured from the window on every scroll and resize rather
+         than fixed, so it is always as tall as the screen below the header, and it
+         never runs past the end of the article. On the narrow layout the rail is a
+         drawer and the stylesheet's own rule stands. */
+      (function () {
+        var last = '';
+        function fit() {
+          var rail = document.querySelector('.bt-toc');
+          if (!rail) return;
+          if (window.matchMedia('(max-width: 1000px)').matches) {
+            if (last !== '') { rail.style.maxHeight = ''; last = ''; }
+            return;
+          }
+          var top = parseFloat(getComputedStyle(rail).top) || 84;
+          var room = window.innerHeight - top - 12;
+          var parent = rail.parentElement;
+          if (parent) {
+            var ps = getComputedStyle(parent);
+            room = Math.min(room, parent.getBoundingClientRect().bottom -
+              (parseFloat(ps.paddingBottom) || 0) - top - 12);
+          }
+          var next = Math.max(96, Math.round(room)) + 'px';
+          if (next !== last) { rail.style.maxHeight = next; last = next; }
+        }
+        document.addEventListener('DOMContentLoaded', fit);
+        window.addEventListener('load', fit);
+        window.addEventListener('resize', fit);
+        window.addEventListener('scroll', fit, { passive: true });
+      })();
+    </script>
+</body>
+</html>

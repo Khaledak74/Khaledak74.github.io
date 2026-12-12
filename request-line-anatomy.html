@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anatomy of the Request Line &gt; Motaw3</title>
+    <meta name="description" content="What an Apache access log records about an HTTP request, and what it never records: the five parts of a request, the nine fields in a log line, where the body really lives, and the searches that prove it.">
+    <link rel="preload" href="style.css?v=16" as="style">
+    <link rel="stylesheet" href="style.css?v=16">
+    <link rel="icon" href="assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <style>
+.post-content{max-width:820px;margin:0 auto}
+.post-content h3{font-family:var(--font-mono);color:var(--text-primary);margin:2rem 0 .75rem;font-size:1.15rem}
+.post-content h4{font-family:var(--font-mono);color:var(--text-primary);margin:1.5rem 0 .6rem;font-size:1rem}
+.post-content .figure{margin:1.5rem 0;text-align:center}
+.post-content .figure img{display:inline-block;max-width:100%;border:1px solid var(--border-color);border-radius:var(--radius-sm);box-shadow:0 2px 14px rgba(0,0,0,.4)}
+.post-content figcaption,.refline{font-size:.8rem;color:var(--text-muted);font-family:var(--font-mono)}
+.refline{margin:-.5rem 0 1.5rem;word-break:break-all;text-align:left;direction:ltr}
+.post-content .tbl{overflow-x:auto}
+.post-content pre code{white-space:pre;font-size:.85rem}
+.post-content ol{padding-left:1.5rem;margin-bottom:1.5rem;color:var(--text-secondary)}
+.toc{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius);padding:1rem 1.5rem;margin:1.5rem 0}
+.toc ol{margin:.5rem 0 0;padding-left:1.5rem}
+.post-content .note{border-left:3px solid var(--accent-yellow);padding:.75rem 1rem;background:var(--bg-card);border-radius:var(--radius-sm)}
+.post-content .badge{display:inline-flex}
+</style>
+    <link rel="stylesheet" href="blog-toc.css?v=2">
+    <link rel="stylesheet" href="theme.css?v=3">
+    <script src="theme.js?v=3"></script>
+    <script src="goatcounter.js" async></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="blue-team.html">Blue Team</a></li>
+                <li><a href="detections.html">Detections</a></li>
+                <li><a href="red-team.html">Red Team</a></li>
+                <li><a href="research.html">Research</a></li>
+                <li><a href="learning.html">Learning</a></li>
+                <li><a href="books.html">Books</a></li>
+                <li><a href="about.html">About</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main>
+        <article class="container">
+            <header class="post-header">
+                <h1 class="mono">Anatomy of the Request Line</h1>
+                <p class="post-meta mono">2026-12-11 &middot; Motaw3 &middot; web / apache / burp / splunk / detection engineering</p>
+            </header>
+            <div class="post-content">
+                <figure class="figure"><img src="assets/web-hero/request-line.svg" width="1600" height="900" loading="eager" alt="Diagram of one request and the two records of it: on the left the raw POST that Burp holds, with its request line, headers, blank line and body; on the right the single Apache access log line for the same request, with nine fields and no body in it."></figure>
+                <div class="note"><strong>TL;DR</strong><ul>
+                    <li>The server keeps two records of the same request and neither of them is the request. Burp holds the request itself; access.log writes one fixed-length line about it.</li>
+                    <li>In my lab a payload in the URL shows up in the log, and a payload in the body shows up in no row at any size. Two POSTs to the same URI, one with the right password and one with a guess, produce rows I cannot tell apart.</li>
+                    <li>The body sits in exactly one other file in the lab, the ModSecurity audit log with part C on. I show the search that pulls it out and the search that proves the access log never will.</li>
+                    <li>I filled the limits table myself, one row per part of the request, with what it cost me to record it.</li>
+                </ul></div>
+                <p dir="ltr"><strong>Lab:</strong> Kali 192.168.1.5 (Burp Suite Community) &middot; SIFT 192.168.1.11 (Apache 2.4, DVWA, ModSecurity with CRS) &middot; Splunk 10.4 with <code>index=web</code>, <code>sourcetype=apache:access</code> and <code>sourcetype=modsec_audit</code></p>
+                <p class="note">Honesty note: this is my own lab and every screenshot below is a real capture from it, including the ones where the result was not what I expected. The Intruder run in step 6 is the clearest case: all ten attempts came back 302 with the same length, so the status column did not separate a correct password from a wrong one, and I say so where it happens instead of dressing it up. The lab is plain HTTP on port 80, so no CA certificate was involved. One correction on the naming: the field is <code>httpversion</code> and the date field is <code>time</code>, and a search that asks for <code>date</code> or <code>user_agent</code> returns empty columns, which looks exactly like a broken extraction.</p>
+                <nav class="toc" dir="ltr"><strong>Contents</strong><ol>
+<li><a href="#sec1">Why this matters</a></li>
+<li><a href="#sec2">Two records of one request</a></li>
+<li><a href="#sec3">The five parts of a request</a></li>
+<li><a href="#sec4">What the Combined format actually writes</a>
+<ol>
+<li><a href="#sec5">Steps 1 to 3: hold the request, then lie to the server</a></li>
+<li><a href="#sec6">Step 4: the nine fields on one row</a></li>
+<li><a href="#sec7">Step 5: a GET row next to a POST row</a></li>
+<li><a href="#sec8">Step 6: ten attempts, identical rows</a></li>
+<li><a href="#sec9">Step 7: where the body actually lives</a></li>
+<li><a href="#sec10">Step 8: the limits table</a></li>
+</ol>
+</li>
+<li><a href="#sec11">Detection: the field map I open when a search comes back empty</a></li>
+<li><a href="#sec12">Mitigation: making the server write the body</a></li>
+<li><a href="#sec13">What the log still cannot tell me</a></li>
+<li><a href="#sec14">Checklist</a></li>
+<li><a href="#related">Related</a></li>
+</ol></nav>
+<h2 id="sec1">Why this matters</h2>
+<p>Every post in this series asks the same question in a different place: is the attack visible in the telemetry I already have? The answer is not decided by how clever the attack is. It is decided by where the payload travels.</p>
+<p>A payload that travels in the URL is in the access log. A payload that travels in the body is not, and no amount of searching brings it back, because the server never wrote it down. The line between those two cases is the difference between a detection and a blind spot.</p>
+<p>In this post I map that line field by field, in my own lab, with real requests and real log rows, and I stop where the log stops.</p>
+<h2 id="sec2">Two records of one request</h2>
+<p>Apache writes one line to <code>access.log</code> for every request that reaches it, in a shape decided in advance by a directive called <code>LogFormat</code>. That line is the whole record: any part of the request the format does not name is not written anywhere, and no search after the fact recovers it.</p>
+<p>Burp shows the request as the browser built it. The request line, the headers, a blank line, the body, and nothing else. Every attack in this series lives in one of those five places, and this anatomy is what decides whether the log can see it.</p>
+<p>The default format on Ubuntu, which is what runs on SIFT, is Combined, and it writes nine values into one line: the client address, two identity fields, the time in brackets, the request line in quotes, the status code, the response size, the referer in quotes and the user agent in quotes.</p>
+<p>I read that list twice before I believed what is missing from it. The body is missing. Every header except the referer and the user agent is missing. Everything about the response except its status code and its size is missing. The time the server spent is missing.</p>
+<p>That is not a defect in Apache. The line is a fixed-length record written on every request, and the server writes what it can write cheaply. What that costs is a detection rule that is only as good as the place the payload travels.</p>
+<h2 id="sec3">The five parts of a request</h2>
+<p>One POST held in Burp, named once, because every section after this one points back at these names:</p>
+<pre dir="ltr"><code>POST /DVWA/login.php HTTP/1.1          &lt;- request line: method, target, protocol
+Host: 192.168.1.11                     &lt;- headers: one per line
+User-Agent: Mozilla/5.0
+Cookie: PHPSESSID=4o9emuadq...
+Content-Type: application/x-www-form-urlencoded
+Content-Length: 88
+                                       &lt;- blank line: headers are finished
+username=admin&amp;password=...&amp;Login=Login   &lt;- body</code></pre>
+<p>The blank line is not decoration. It is what tells the server the headers have ended and the body starts. Four of these headers decide what the log will show later: <code>Host</code> comes from the URL and goes into the log line, <code>User-Agent</code> becomes the <code>useragent</code> field, <code>Referer</code> becomes the <code>referer</code> field, and <code>Cookie</code> carries the session and the DVWA security level and becomes nothing at all, because the log has no field for it. <code>Content-Type</code> and <code>Content-Length</code> describe the body and are not written either.</p>
+<h2 id="sec4" data-toc-subs>What the Combined format actually writes</h2>
+<p>Nine values, in this order: client address, identity, user, time, request line, status, response bytes, referer, user agent. The two identity fields sit in second and third place and are a dash in most setups. A dash means undetermined, not unknown, and they fill in when HTTP authentication is in use.</p>
+<p>What that leaves out is the reason this post exists:</p>
+<ul>
+<li>the body, in every POST, at any size</li>
+<li>every header except the referer and the user agent</li>
+<li>everything about the response except the status code and the size</li>
+<li>the time the server spent handling the request</li>
+</ul>
+<h3 id="sec5">Steps 1 to 3: hold the request, then lie to the server</h3>
+<h4>Step 1: put Burp between the browser and DVWA</h4>
+<p>Nothing here can be read from a request I was not holding, and Burp is where the request is visible in full. I set the listener on 127.0.0.1:8080, turned intercept on, scoped the target to <code>http://192.168.1.11</code>, and pointed Firefox on Kali at the proxy. The scope line is not decoration: once the target is set, Burp stops recording background browser traffic and the HTTP history holds DVWA only.</p>
+<p>What I expected was the browser stalling and Burp holding a request whose first line starts with GET on the DVWA login or index page, with a Host header of 192.168.1.11. What I got is the capture below.</p>
+<figure class="figure"><img src="assets/request-line/intercept-get.png" alt="Burp Proxy, Intercept tab, Raw view: a GET request to 192.168.1.11 with its Host header and the PHPSESSID cookie." loading="lazy"><figcaption>Figure 1. The first request DVWA makes, held in Burp Proxy: request line, Host header and the PHPSESSID cookie with the DVWA security level in it, all in the Raw tab.</figcaption></figure>
+<p>Two failure modes are worth naming, because I hit both while setting this up. A browser error page with nothing in Burp meant the proxy setting had not applied, or Burp was listening on a different port. A request sitting in Burp while the browser waited meant the request was held and not forwarded yet.</p>
+<h4>Step 2: catch the POST and read its five parts</h4>
+<p>With intercept on I logged into DVWA, so the request in my hand was a POST with a body. This is the request the rest of the post follows.</p>
+<figure class="figure"><img src="assets/request-line/intercept-post.png" alt="Burp Proxy holding the DVWA login POST: request line, headers, blank line and the body with the username, password and login fields." loading="lazy"><figcaption>Figure 2. The login POST: five parts in one screen. The body is one line with three name and value pairs plus the CSRF token, and the 302 that follows it is a success, not a failure. DVWA redirects after a login.</figcaption></figure>
+<p>Four things in that screen did the work for the rest of the post: the request line with the path on it, the Host header, the Cookie carrying the session, and the body on the last line. Everything the log later fails to show is on that last line.</p>
+<h4>Step 3: change one header, add another, send twice</h4>
+<p>I sent the POST to Repeater, changed the User-Agent to a string of my own, added <code>X-Forwarded-For: 203.0.113.9</code>, and sent it twice.</p>
+<figure class="figure"><img src="assets/request-line/repeater-headers.png" alt="Burp Repeater with the edited User-Agent and the added X-Forwarded-For header, and the 302 Found response underneath." loading="lazy"><figcaption>Figure 3. Repeater with the two edited headers, and the 302 Found coming back. I read the status line in the response window before going anywhere near the log: a request that never reached the server is not in the log at all.</figcaption></figure>
+<p>Two of the three things I changed deserve a sentence each, because they are not the same kind of lie.</p>
+<p>The User-Agent is whatever the client chooses to write there, and the log records it as a fact, because the log has no way to tell a browser from a script. The X-Forwarded-For is a lie about where the connection came from, and the log ignores it completely: the client address in the line is the address of the machine that opened the socket, read from the socket and not from any header.</p>
+<p>That difference is why I trust a detection built on <code>clientip</code> more than one built on a header, and it is also why a proxy in front of the server changes what <code>clientip</code> means.</p>
+<h3 id="sec6">Step 4: the nine fields on one row</h3>
+<p>This is the moment the line becomes evidence: nine named values I can count instead of a paragraph I have to read, with the raw line sitting next to them so every value can be checked.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-15m
+| head 5
+| table _raw, time, clientip, method, uri, httpversion, status, bytes, referer, useragent</code></pre>
+<figure class="figure"><img src="assets/request-line/nine-fields.png" alt="Splunk statistics table: the raw access log line beside nine extracted columns, with 302 and 412 on the POST row." loading="lazy"><figcaption>Figure 4. The raw line and the nine fields on the same row. The POST row shows 302 and 412 bytes, and its useragent column carries the header I typed in Repeater.</figcaption></figure>
+<p>The raw line comes first because anything I say about a field has to be visible in it. These fields are the server's reading of the line, and the line is what the server wrote. When I name a client address in this post, the same row has to show the same numbers in the raw text. <span class="key">Any field I cannot point at in the line is a field I am taking on trust</span>, and the whole point of the exercise is not to trust what I cannot see.</p>
+<p>The nine names are not a choice either. They are what the extraction on sourcetype <code>apache:access</code> produces, and a search that asks for a name that does not exist returns an empty column rather than an error.</p>
+<div class="tbl" dir="ltr"><table><thead><tr><th>Field</th><th>What it holds</th><th>Where it comes from in the request</th></tr></thead><tbody>
+<tr><td><code>clientip</code></td><td>the address of the machine that opened the connection</td><td>the socket, not any header</td></tr>
+<tr><td><code>time</code></td><td>the time inside the brackets</td><td>the moment the server handed off the request</td></tr>
+<tr><td><code>method</code></td><td>GET, POST and the rest</td><td>first word of the request line</td></tr>
+<tr><td><code>uri</code></td><td>the target, with its query string</td><td>second word of the request line</td></tr>
+<tr><td><code>httpversion</code></td><td>HTTP/1.1 and so on</td><td>third word of the request line</td></tr>
+<tr><td><code>status</code></td><td>the response code</td><td>the first number after the request line</td></tr>
+<tr><td><code>bytes</code></td><td>the size of the response body</td><td>the second number after the request line</td></tr>
+<tr><td><code>referer</code></td><td>the page the request came from</td><td>the Referer header</td></tr>
+<tr><td><code>useragent</code></td><td>the client string, with no underscore</td><td>the User-Agent header</td></tr>
+</tbody></table></div>
+<p class="note">&#128161; Analyst tip: two of these names caught me out and are worth memorising now. The date field is <code>time</code>, not <code>date</code>. The protocol has its own field, <code>httpversion</code>, and is not part of <code>uri</code>. A search written with <code>date</code> and <code>user_agent</code> returns rows with two empty columns, and that looks like a broken extraction when it is only a wrong name.</p>
+<h3 id="sec7">Step 5: a GET row next to a POST row</h3>
+<p>The difference between the two rows is the difference between an attack the log can follow and one it cannot, and it is easier to see on two rows than to argue about.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-30m
+| eval has_query=if(match(uri,"\?"),"query in uri","no query")
+| table time, method, uri, has_query, status, bytes
+| head 10</code></pre>
+<figure class="figure"><img src="assets/request-line/get-vs-post.png" alt="Splunk table of seven rows: GET requests on the DVWA pages and POST requests on the login page, with a has_query column reading no query on every row." loading="lazy"><figcaption>Figure 5. Seven rows in a 30 minute window: GETs on the DVWA pages and POSTs on the login page. The has_query column reads no query on every row, because none of the pages I opened carried parameters, and the POST rows exist with no sign of what they carried.</figcaption></figure>
+<p>Three differences are always there, and each one matters. The method changes, and with it the meaning of the row: a GET carries its values in the target and a POST carries them in the body. The bytes column changes for a reason that has nothing to do with the request, since it is the size of the response, so a POST with a large body still shows a small number when the answer is a redirect. And the body itself is absent in every POST row, however large it was.</p>
+<p>That last point is the one I carried into the rest of the series. Two POSTs to the same URI, one carrying a correct password and one carrying a SQL injection, produce two rows that differ in time and in response size and in nothing else. <span class="key">The log counted the requests and did not record their contents</span>, and no search afterwards returns a value the server never wrote.</p>
+<h3 id="sec8">Step 6: ten attempts, identical rows</h3>
+<p>Repetition is the first thing any detection sees without understanding anything, and ten requests are the cheapest way to look at what repetition looks like as rows. I sent the login POST from Intruder ten times with a different password each time.</p>
+<figure class="figure"><img src="assets/request-line/intruder-results.png" alt="Burp Intruder results table: ten payload rows, each answered 302 with the same length of 412." loading="lazy"><figcaption>Figure 6. Intruder after the attack: ten payloads, ten 302 responses, and the same length of 412 on every single one, including the row where the password was correct.</figcaption></figure>
+<figure class="figure"><img src="assets/request-line/repeater-success.png" alt="Burp Repeater sending the same login POST with the correct password, answered with a 302 redirect." loading="lazy"><figcaption>Figure 7. The same request with the correct password, sent by hand from Repeater: also 302, also a redirect. This is the surprise I did not plan for.</figcaption></figure>
+<p>Here is what I expected and what I got. I expected the status column to separate the two outcomes, a large response for a failure and a small one for a success. In my setup it did not. DVWA answers every login attempt with a 302 and the same length, so the ten rows in the log are identical in every field except the timestamp.</p>
+<p>That is a finding, not a broken step, and it is worth more than the result I predicted. It means that on this application <span class="key">the access log cannot tell a guessed password from a correct one at all</span>, not even by status or size, because the difference lives in the Location header and in the session cookie, and the log records neither. Ten identical rows in a short window is still exactly the shape of password guessing from the log's side. It is also exactly the shape of a health check that runs every few seconds. The log alone will not separate them. That limit is honest, and the analyst's eye in the detection section is what rules one of them out.</p>
+<p>One practical note from the tool: Burp Community throttles Intruder on purpose, so ten requests take much longer than ten requests. That is a property of the tool, not of the lab, and it is worth knowing before it confuses the timing later.</p>
+<h3 id="sec9">Step 7: where the body actually lives</h3>
+<p>Knowing that a value is missing is only useful if I know which file has it. Two files on SIFT were worth reading on the same window: <code>error.log</code>, which nobody opens until something falls over, and the ModSecurity audit log.</p>
+<pre dir="ltr"><code>sudo tail -n 40 /var/log/apache2/error.log
+
+index=web sourcetype=modsec_audit earliest=-30m
+| spath
+| table transaction.time, request.request_line, request.body{}
+| head 5</code></pre>
+<figure class="figure"><img src="assets/request-line/errorlog-modsec.png" alt="Terminal on SIFT: the last forty lines of the Apache error log, mostly ModSecurity CRS warnings, and the matching Splunk search underneath." loading="lazy"><figcaption>Figure 8. The last forty lines of error.log on the same window: ModSecurity CRS warnings, one entry per problem rather than one per request. Nothing here is a traffic record.</figcaption></figure>
+<p><code>error.log</code> does not have a line per request. It has an entry per problem, which makes it useless as a traffic log and useful as an explanation: when DVWA throws a PHP warning, the entry names the file and the line, and it is the only place in this lab where that gets written. Most of the entries in my tail were not mine at all.</p>
+<figure class="figure"><img src="assets/request-line/audit-body.png" alt="Splunk search over modsec_audit: 96 events in the window, each with a request.body field holding the form values that were sent." loading="lazy"><figcaption>Figure 9. The audit log, not the access log: 96 events on the same window, each with a request.body holding the form values I sent, the guessed passwords included.</figcaption></figure>
+<p>The audit log is the other side of the problem, and it is the file this post points at. When ModSecurity writes its audit log as JSON with part C enabled, the body I sent in step 2 is a field called <code>request.body</code>, and the value that never reached <code>access.log</code> was sitting in another file the whole time.</p>
+<p>When that search came back empty the first time, the audit log was not configured that way yet, and that was a fact I wrote down rather than a step I skipped: the access log on its own cannot show a body, and this is the search that proves it.</p>
+<p class="note">&#128161; Security note: a lab that logs bodies logs credentials. In my capture the audit log holds the correct password in clear text next to the nine wrong ones. That is a reason to restrict access to the file and to mask it, not a reason to leave part C off.</p>
+<h3 id="sec10">Step 8: the limits table</h3>
+<p>The table is the part I look at in every post after this one before promising a detection, and the last column is filled with what I actually did in the lab, not with what a book says.</p>
+<div class="tbl" dir="ltr"><table><thead><tr><th>Part of the request</th><th>Where it gets recorded</th><th>What it costs</th></tr></thead><tbody>
+<tr><td>method and target</td><td><code>access.log</code>, the <code>method</code> and <code>uri</code> fields</td><td>nothing, already there</td></tr>
+<tr><td>query string</td><td><code>access.log</code>, inside <code>uri</code></td><td>nothing, but it arrives URL-encoded</td></tr>
+<tr><td>body</td><td><code>modsec_audit</code>, <code>request.body</code>, and only with part C on</td><td>a second log file and a second sourcetype</td></tr>
+<tr><td>Cookie header</td><td>nowhere in Apache logs</td><td>another log: proxy, or request headers in the audit log</td></tr>
+<tr><td>User-Agent</td><td><code>access.log</code>, the <code>useragent</code> field</td><td>nothing, but it is the client's claim, not a fact</td></tr>
+<tr><td>Referer</td><td><code>access.log</code>, the <code>referer</code> field</td><td>nothing, also the client's claim</td></tr>
+<tr><td>response code</td><td><code>access.log</code>, the <code>status</code> field</td><td>nothing</td></tr>
+<tr><td>response body</td><td>nowhere by default</td><td>capture, or part E in the audit log</td></tr>
+<tr><td>time the server spent</td><td>nowhere in the default format</td><td>add <code>%D</code> to the LogFormat</td></tr>
+<tr><td>the real client address behind a proxy</td><td>nowhere, unless the format names the header</td><td>add <code>%{X-Forwarded-For}i</code>, and trust it less</td></tr>
+</tbody></table></div>
+<p>The body row is the one that matters here: in this lab the cost was two settings and a restart, which is cheap. In a lab without ModSecurity the cost is a new component.</p>
+<h2 id="sec11">Detection: the field map I open when a search comes back empty</h2>
+<p>The source is two files on SIFT 192.168.1.11 and two separate monitor inputs. <code>access.log</code> is sourcetype <code>apache:access</code>, one line per request in the Combined format: it carries the request line, the status, the response size, the referer and the user agent, and it cannot carry the body, the response, any other header, or the time the server spent. <code>error.log</code> is the second, one entry per problem rather than one per request, and it is the only one of the two that says why a request failed.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-15m latest=now
+| table time, clientip, method, uri, httpversion, status, bytes, referer, useragent
+| sort - time</code></pre>
+<figure class="figure"><img src="assets/request-line/field-map.png" alt="Splunk search result of the field map: 51 access events newest first, with the burst of POSTs from the Intruder run visible in the timestamps." loading="lazy"><figcaption>Figure 10. The field map search run on the last 30 minutes: 51 events, newest first, and the Intruder burst from step 6 visible as a run of POSTs at 00:40:38 to 00:40:40.</figcaption></figure>
+<p>The field that carries the evidence is nine fields, and each one is a different kind of fact. <code>clientip</code> and <code>time</code> come from the socket and the clock, so they are the strongest. <code>method</code>, <code>uri</code> and <code>httpversion</code> come from the request line, so they are what the client asked for. <code>status</code> and <code>bytes</code> come from the response, so they are what the server did. <code>referer</code> and <code>useragent</code> are the client talking, recorded without verification. The time, the address, the path, the code and the size are the five any timeline in this series is built on.</p>
+<h3>What I look at</h3>
+<p>The search returns rows rather than an alert, and that is its purpose: it is the board I open when another search comes back empty. The first three pivots are the same search grouped three ways: count by <code>clientip</code>, count by <code>uri</code> and <code>status</code>, and count by <code>useragent</code>.</p>
+<p>The innocent explanation I have to rule out is a scheduled scan or a scanner on the same network hitting the same page on a regular table. That looks like one <code>clientip</code>, one status and even spacing. What separates it from guessing is the shape of the intervals, not the count.</p>
+<p>The line I write at the end of it is one sentence: access log fields confirmed present on <code>apache:access</code>; body and response are not available from this source.</p>
+<h3>The four searches behind it</h3>
+<p><strong>Search 1, the nine fields on purpose.</strong> A plain search on the sourcetype returns events, and events look the same whether the fields exist or not, because the raw text is the raw text. Asking for the nine names in a table is what turns a working extraction into something I can see.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-30m
+| table time, clientip, method, uri, httpversion, status, bytes, referer, useragent
+| head 5</code></pre>
+<figure class="figure"><img src="assets/request-line/search1-fields.png" alt="Splunk search result: 77 events in the window, five rows shown, nine columns filled on every row." loading="lazy"><figcaption>Figure 11. Search 1: 77 events in the window, five rows shown, nine columns filled on every row. This is the health check for the whole chain, and every search in every post after this one assumes its answer is yes.</figcaption></figure>
+<p><strong>Search 2, the paths that receive data.</strong> Counting by <code>uri</code> alone mixes GET and POST together and hides the paths that actually take data, and the status column is what separates a path before a form from a path that refused it. This is the cheapest inventory the log can give, and it is the list every injection post in this series starts from.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access method=POST earliest=-24h
+| stats count by uri, status
+| sort -count</code></pre>
+<figure class="figure"><img src="assets/request-line/search2-post-paths.png" alt="Splunk stats table of POST requests grouped by uri and status over 24 hours." loading="lazy"><figcaption>Figure 12. Search 2: 98 POSTs in 24 hours. 92 land on the login page, which is where the Intruder run in step 6 went; the rest are the DVWA pages I opened and the form I set the security level with.</figcaption></figure>
+<p><strong>Search 3, what the log keeps and what it throws away.</strong> Splitting on whether the URI carries a query is what separates requests whose contents the log can show from requests whose contents it cannot, and the average response size makes the POST traffic, which is mostly redirects, show up as its own shape.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h
+| eval has_query=if(match(uri,"\?"),"query in uri","no query")
+| stats count as requests, avg(bytes) as avg_bytes by method, has_query
+| sort -requests</code></pre>
+<figure class="figure"><img src="assets/request-line/search3-method-split.png" alt="Splunk stats table: request counts and average response size split by method and by whether the URI carried a query." loading="lazy"><figcaption>Figure 13. Search 3: 167 requests in 24 hours. 98 POSTs averaging 462 bytes and 69 GETs averaging 1941 bytes. Neither group carries a query string, which is the honest picture of a lab whose pages do not take parameters.</figcaption></figure>
+<p><strong>Search 4, the count that becomes the guessing detection later.</strong> It is the same count I turn into a rule in a later post, kept coarse here on purpose. The threshold is not a detection, it is a filter for the eye, and the two extra columns are what let me separate guessing from a scheduled check.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h uri="/DVWA/login.php"
+| stats count as attempts, dc(status) as distinct_status, sum(bytes) as bytes by clientip
+| where attempts &gt; 10
+| sort -attempts</code></pre>
+<figure class="figure"><img src="assets/request-line/search4-guessing.png" alt="Splunk stats table: one client with 100 attempts on the login page, two distinct status codes and 46,384 bytes." loading="lazy"><figcaption>Figure 14. Search 4: one client, 100 attempts on the login page in 24 hours, two distinct status codes, 46,384 bytes pulled. The threshold of ten is what puts the step 6 Intruder run in the result, and that is why it ran at all.</figcaption></figure>
+<h2 id="sec12">Mitigation: making the server write the body</h2>
+<p>Nothing in the application closes this gap, because the blind spot is in how the server records, not in the code. What closes it is having another component write the parts the access log was never built for, and reading that component in the same index. None of this is a vulnerability either: nothing here is a flaw in DVWA or in Apache. The gap is in what the server chose to write, and ModSecurity is the component that writes it.</p>
+<pre dir="ltr"><code># /etc/modsecurity/modsecurity.conf
+SecRuleEngine DetectionOnly
+SecAuditEngine On
+SecAuditLogType Serial
+SecAuditLog /var/log/apache2/modsec_audit.log
+SecAuditLogFormat JSON
+SecAuditLogParts ABCFHZ</code></pre>
+<p>Part C is the body, H is the trailer, Z closes the entry, and without C the audit log exists and the body is still missing. The rule below is a whole file, not a fragment. It does one thing: any request carrying a body gets an entry that names the URI and the declared length, so the body's existence is visible in a file that records bodies.</p>
+<pre dir="ltr"><code># /etc/modsecurity/rules/99-body-visibility.conf
+SecRule REQUEST_HEADERS:Content-Length "@gt 0" \
+ "id:1000201,\
+ phase:1,\
+ pass,\
+ log,\
+ msg:'request carries a body of %{MATCHED_VAR} bytes',\
+ tag:'visibility',\
+ tag:'request-body',\
+ severity:'Notice',\
+ logdata:'%{REQUEST_METHOD} %{REQUEST_URI}'"
+
+sudo apache2ctl -t &amp;&amp; sudo systemctl reload apache2
+sudo grep -c '1000201' /var/log/apache2/modsec_audit.log
+
+# rollback
+sudo rm /etc/modsecurity/rules/99-body-visibility.conf &amp;&amp; sudo systemctl reload apache2</code></pre>
+<p>The id sits in a private range, 1000000 to 1999999, so it cannot collide with a CRS rule. OWASP CRS already logs every request that reaches phase 2 with part C on, and this rule adds one thing on top: a message that names the body length inside the message itself, so a search on the audit log finds bodies without unpacking the JSON first. If the lab runs CRS, that belongs in the evidence, and the rule stays anyway, because the message is the part I am adding.</p>
+<h3>Hardening, five changes with their rollback</h3>
+<div class="tbl" dir="ltr"><table><thead><tr><th>Change</th><th>Where</th><th>How I proved it</th><th>Rollback</th></tr></thead><tbody>
+<tr><td>add %D to the log format</td><td>/etc/apache2/apache2.conf, LogFormat</td><td>tail -1 /var/log/apache2/access.log and count the fields</td><td>put the old LogFormat line back</td></tr>
+<tr><td>JSON audit log with part C</td><td>/etc/modsecurity/modsecurity.conf</td><td>grep -n '^SecAuditLogFormat\|^SecAuditLogParts'</td><td>restore the old values and restart</td></tr>
+<tr><td>KV_MODE = json on the search head</td><td>/opt/splunk/etc/system/local/props.conf</td><td>a search on request.request_line returns values</td><td>remove the stanza and restart Splunk</td></tr>
+<tr><td>enough retention for the logs</td><td>/etc/logrotate.d/apache2</td><td>logrotate -d /etc/logrotate.d/apache2</td><td>restore the old file</td></tr>
+<tr><td>synchronised time</td><td>timedatectl, chrony or systemd-timesyncd</td><td>timedatectl show-timesync or chronyc tracking</td><td>restore the setting I changed</td></tr>
+</tbody></table></div>
+<h2 id="sec13">What the log still cannot tell me</h2>
+<p>What still passes: anything that does not travel in a request. The response body is in neither file unless part E is on, and part E writes a response for every transaction, which fills the disk quickly. The cookie is invisible unless it also travelled in the URL, which is why that case deserves its own post. And the client address is worth only as much as the network: behind a proxy, <code>clientip</code> is the proxy until the format is changed to name the forwarded header, and after that the value is a claim rather than a fact.</p>
+<p>The audit log records what it was told to record. A password typed into a login form arrives in part C exactly as typed, which is why that file gets masked and access-restricted, and not a reason to leave part C off.</p>
+<h2 id="sec14">Checklist</h2>
+<div class="tbl" dir="ltr"><table><thead><tr><th>Sentence I will write</th><th>What proves it</th></tr></thead><tbody>
+<tr><td>the request was held in Burp before it was sent</td><td>Figures 1 and 2</td></tr>
+<tr><td>the five parts of the request were named</td><td>the POST with its headers, blank line and body</td></tr>
+<tr><td>every field in the line has a name and a meaning</td><td>the raw line with the nine fields beside it, Figure 4</td></tr>
+<tr><td>I compared what I sent with what the server wrote</td><td>the Burp request next to the log row</td></tr>
+<tr><td>the header I changed is visible in the log</td><td>the useragent column carries the string I typed in Repeater</td></tr>
+<tr><td>I have a POST in the log with no body in it</td><td>the POST row with no parameters in the uri</td></tr>
+<tr><td>a GET row and a POST row were compared</td><td>Figure 5</td></tr>
+<tr><td>I read error.log and compared it to the same window</td><td>Figure 8</td></tr>
+<tr><td>ten repeated requests were counted, not explained</td><td>Figure 6 and Search 4</td></tr>
+<tr><td>the limits table is written and complete</td><td>ten rows, in my own words, from what I measured</td></tr>
+<tr><td>the only file that can show a body was named</td><td>the audit log search, Figure 9</td></tr>
+</tbody></table></div>
+<h2 id="related">Related</h2>
+<ul>
+<li><a href="modsecurity-crs-to-splunk.html">Getting the POST body into Splunk: ModSecurity, CRS and the audit log</a> - the source that sees the body, and the reason the file this post points at exists.</li>
+<li><a href="splunk-registry-noise.html">Cutting Registry Noise in Splunk</a> - the same discipline on the Windows side: decide what gets recorded, then prove every filter with an attack test.</li>
+<li><a href="hashing-in-security-en.html">Hashing in Blue Team Operations</a> - hashing from first principles to production hunts, every claim paired with a proof.</li>
+</ul>
+<p>The next post in this series is command injection. A system command runs from a parameter in the URL, its effect is not in this line at all, and after this post I can say exactly why.</p>
+                <p class="refline">Previous: <a href="modsecurity-crs-to-splunk.html">Getting the POST body into Splunk: ModSecurity, CRS and the audit log</a></p>
+            </div>
+        </article>
+
+    </main>
+    <footer class="footer">
+        <div class="container footer-main">
+            <div class="footer-brand">
+                <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <p>Blue team work, documented end to end: labs, detections, research.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="blue-team.html">Blue Team</a>
+                <a href="detections.html">Detections</a>
+                <a href="red-team.html">Red Team</a>
+                <a href="research.html">Research</a>
+                <a href="learning.html">Learning</a>
+                <a href="books.html">Books</a>
+                <a href="about.html">About</a>
+            </nav>
+        </div>
+        <div class="container footer-base">
+            <span class="footer-text">&copy; 2026 Motaw3</span>
+            <a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a>
+            <div class="social-links">
+                <a href="mailto:motaweak226@gmail.com" aria-label="Email">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </a>
+                <a href="https://github.com/Khaledak74" target="_blank" rel="noopener" aria-label="GitHub">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                </a>
+                <a href="https://www.linkedin.com/in/khaled-motawea-0861b1265/" target="_blank" rel="noopener" aria-label="LinkedIn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                </a>
+                <a href="https://www.youtube.com/@Kmotawea" target="_blank" rel="noopener" aria-label="YouTube">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                </a>
+                <a href="https://medium.com/@motaweak226" target="_blank" rel="noopener" aria-label="Medium">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75s-1.19-2.58-1.19-5.75.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg>
+                </a>
+                <a href="https://www.instagram.com/kmotawea16" target="_blank" rel="noopener" aria-label="Instagram">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.17.054 1.805.249 2.227.412.56.216.96.474 1.38.894.42.42.678.82.894 1.38.163.422.358 1.057.412 2.227.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.054 1.17-.249 1.805-.412 2.227-.216.56-.474.96-.894 1.38-.42.42-.82.678-1.38.894-.422.163-1.057.358-2.227.412-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.17-.054-1.805-.249-2.227-.412-.56-.216-.96-.474-1.38-.894-.42-.42-.678-.82-.894-1.38-.163-.422-.358-1.057-.412-2.227-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.054-1.17.249-1.805.412-2.227.216-.56.474-.96.894-1.38.42-.42.82-.678 1.38-.894.422-.163 1.057-.358 2.227-.412 1.266-.058 1.646-.07 4.85-.07zM12 0C8.741 0 8.333.014 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.132 5.775.072 7.053.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126s1.384 1.078 2.126 1.384c.766.296 1.636.499 2.913.558C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.717 2.126-1.384s1.078-1.384 1.384-2.126c.296-.765.499-1.636.558-2.913.058-1.28.072-1.687.072-4.947s-.014-3.667-.072-4.947c-.06-1.277-.262-2.148-.558-2.913-.306-.788-.717-1.459-1.384-2.126s-1.384-1.078-2.126-1.384c-.765-.296-1.636-.499-2.913-.558C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
+            </div>
+            <span class="footer-text">Built with caffeine &amp; curiosity</span>
+        </div>
+    </footer>
+    <script src="main.js?v=8"></script>
+    <script src="blog-toc.js?v=2"></script>
+</body>
+</html>

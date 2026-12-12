@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The DVWA target on SIFT: address, login, and the access log &gt; Motaw3</title>
+    <meta name="description" content="Standing up the DVWA target on SIFT at 192.168.1.11: the setup check, a real login at the low security level, the access log every later detection is written from, and the proof that nothing outside the lab can reach it.">
+    <link rel="preload" href="style.css?v=16" as="style">
+    <link rel="stylesheet" href="style.css?v=16">
+    <link rel="icon" href="assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <style>
+.post-content{max-width:860px;margin:0 auto}
+.post-content h3{font-family:var(--font-mono);color:var(--text-primary);margin:2rem 0 .75rem;font-size:1.15rem}
+.post-content .figure{margin:1.5rem 0;text-align:center}
+.post-content .figure img{display:inline-block;max-width:100%;border:1px solid var(--border-color);border-radius:var(--radius-sm);box-shadow:0 2px 14px rgba(0,0,0,.4)}
+.post-content figcaption,.refline{font-size:.8rem;color:var(--text-muted);font-family:var(--font-mono)}
+.refline{margin:-.5rem 0 1.5rem;word-break:break-all;text-align:left;direction:ltr}
+.post-content .tbl{overflow-x:auto;margin:1.25rem 0}
+.post-content table{width:100%;border-collapse:collapse;font-size:.85rem}
+.post-content th,.post-content td{border:1px solid var(--border-color);padding:.45rem .6rem;text-align:left;vertical-align:top}
+.post-content th{background:var(--bg-secondary);font-family:var(--font-mono);font-size:.78rem;color:var(--text-primary)}
+.post-content td{color:var(--text-secondary)}
+.post-content pre{overflow-x:auto}
+.post-content pre code{white-space:pre;font-size:.85rem}
+.post-content ol{padding-left:1.5rem;margin-bottom:1.5rem;color:var(--text-secondary)}
+.toc{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius);padding:1rem 1.5rem;margin:1.5rem 0}
+.toc ol{margin:.5rem 0 0;padding-left:1.5rem}
+.post-content .note{border-left:3px solid var(--accent-yellow);padding:.75rem 1rem;background:var(--bg-card);border-radius:var(--radius-sm)}
+.post-content .badge{display:inline-flex}
+/* lab diagram */
+.labfig{margin:1.75rem 0;border:1px solid var(--border-color);border-radius:var(--radius);background:var(--bg-card);padding:1.1rem 1.1rem .6rem;font-family:var(--font-mono);text-align:left}
+.lab-row{display:flex;align-items:stretch;gap:.7rem;flex-wrap:wrap}
+.lab-node{flex:1 1 230px;min-width:0;border:1px solid var(--border-color);border-radius:var(--radius-sm);background:var(--bg-secondary);padding:.7rem .8rem}
+.lab-node.attack{border-color:rgba(248,81,73,.55)}
+.lab-node.siem{border-color:rgba(57,208,216,.5);margin-top:.7rem}
+.lab-row + .lab-row{margin-top:.7rem}
+.lab-row .lab-node.siem{margin-top:0}
+.lab-head{font-size:.78rem;font-weight:700;color:var(--text-primary);display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.lab-head .ip{color:var(--text-muted);font-weight:400}
+.lab-list{list-style:none;margin:.45rem 0 0;padding:0;font-size:.74rem;line-height:1.5;color:var(--text-secondary)}
+.lab-list li{display:flex;justify-content:space-between;gap:.5rem}
+.lab-list .p{color:var(--accent-cyan)}
+.lab-flow{align-self:center;text-align:center;font-size:.72rem;color:var(--accent-red);min-width:74px}
+.lab-flow span{display:block;color:var(--text-muted);font-size:.66rem;margin-top:.2rem}
+.lab-log{margin:.7rem 0 0;padding:.5rem .7rem;border:1px dashed rgba(57,208,216,.45);border-radius:var(--radius-sm);font-size:.72rem;color:var(--text-secondary);display:flex;flex-wrap:wrap;gap:.35rem .6rem;align-items:center}
+.lab-log b{color:var(--accent-cyan);font-weight:600}
+@media (max-width:720px){
+  .lab-row{flex-direction:column}
+  .lab-node{flex:0 0 auto}
+  .post-content pre code{font-size:.68rem}
+  .lab-head{font-size:.74rem}
+  .lab-flow{min-width:0;padding:.1rem 0}
+  .lab-flow i{display:inline-block;transform:rotate(90deg)}
+}
+/* screenshot slot */
+.shot{border:1px dashed var(--border-color);border-radius:var(--radius-sm);padding:1.6rem 1rem;color:var(--text-muted);font-family:var(--font-mono);font-size:.78rem;background:var(--bg-secondary)}
+    
+/* English article */
+.post-content{direction:ltr;text-align:left}
+.post-content h2,.post-content h3{text-align:left}
+.post-content h2{margin-top:2.4rem;padding-top:1.1rem;border-top:1px solid var(--border-color)}
+.post-content p,.post-content li{line-height:1.75}
+.post-content .part{font-family:var(--font-mono);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--accent-cyan);border-top:1px solid var(--border-color);padding-top:1.1rem;margin:2.6rem 0 .4rem}
+.post-content h1.post-title{font-size:1.65rem;margin:.2rem 0 .5rem;color:var(--text-primary)}
+.post-content .lead{font-size:1.02rem;color:var(--text-primary)}
+.post-content pre{direction:ltr;text-align:left;background:var(--bg-secondary);border:1px solid var(--border-color);
+  border-radius:var(--radius-sm);padding:.85rem 1rem;margin:1rem 0;overflow-x:auto}
+.post-content pre code{white-space:pre;font-size:.82rem;direction:ltr;text-align:left;display:block}
+.post-content figure.figure{margin:1.6rem 0 1rem;text-align:center}
+.post-content figure.figure img{display:block;margin:0 auto .6rem;max-width:100%;height:auto;border:1px solid var(--border-color);border-radius:var(--radius-sm)}
+.post-content figure.figure figcaption{text-align:center;margin-top:.5rem;font-size:.82rem;color:var(--text-muted)}
+.post-content .kv{margin:.45rem 0}
+.post-content .kv b{color:var(--text-primary)}
+.post-content .row{margin:.7rem 0;padding-left:.9rem;border-left:2px solid var(--border-color);color:var(--text-secondary)}
+.post-content ul.traps{padding-left:1.2rem;padding-right:0;margin:1rem 0;color:var(--text-secondary)}
+.post-content .fill{font-size:.85rem;color:var(--text-muted);font-family:var(--font-mono);margin:.9rem 0}
+.post-content .meta-line{font-family:var(--font-mono);font-size:.8rem;color:var(--text-muted);margin:.2rem 0 1.2rem}
+@media (max-width:640px){
+  .post-content h1.post-title{font-size:1.35rem}
+  .post-content pre code{font-size:.74rem}
+  .post-content p,.post-content li{line-height:1.7}
+}
+    </style>
+    <link rel="stylesheet" href="blog-toc.css?v=3">
+    <style>
+      /* the contents rail stays pinned while the page moves, and its box is as tall as
+         the window below the header, so the list gets the most room the screen can give
+         it. It has a thin scrollbar of its own, drawn in the site's colours, and only
+         when the list is longer than that box. */
+      .bt-toc {
+        max-height: calc(100dvh - 84px - 12px);
+        overflow-y: auto;
+        scrollbar-width: auto;
+      }
+      .bt-toc::-webkit-scrollbar { width: 10px; }
+      .bt-toc::-webkit-scrollbar-track { background: transparent; }
+      .bt-toc::-webkit-scrollbar-thumb {
+        background: var(--border-color, #30363d);
+        border-radius: 10px;
+        border: 2px solid transparent;
+        background-clip: padding-box;
+      }
+      .bt-toc::-webkit-scrollbar-thumb:hover {
+        background: var(--text-muted, #8b97a8);
+        background-clip: padding-box;
+      }
+      @media (max-width: 1000px) {
+        .bt-toc { max-height: none; overflow: visible; }
+      }
+    </style>
+    <link rel="stylesheet" href="theme.css?v=3">
+    <script src="theme.js?v=3"></script>
+    <!-- GoatCounter: private per-page visit counts. Site code lives in goatcounter.js. -->
+    <script src="goatcounter.js" async></script>
+</head>
+    <nav class="navbar">
+        <div class="container">
+            <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="blue-team.html">Blue Team</a></li>
+                <li><a href="detections.html">Detections</a></li>
+                <li><a href="red-team.html">Red Team</a></li>
+                <li><a href="research.html">Research</a></li>
+                <li><a href="learning.html">Learning</a></li>
+                <li><a href="books.html">Books</a></li>
+                <li><a href="about.html">About</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main>
+        <article class="container">
+            <header class="post-header">
+                <h1 class="mono">The DVWA target on SIFT: address, login, and the access log</h1>
+                <p class="post-meta mono">2026-12-09 &middot; Motaw3 &middot; web security / red team / detection</p>
+            </header>
+            <div class="post-content">
+<p class="meta-line">2026-12-09 · SIFT 192.168.1.11 · Kali 192.168.1.5 · Splunk 192.168.1.3</p>
+<figure class="figure"><img src="assets/web-hero/dvwa-target.svg" width="1600" height="900" loading="eager" alt="Diagram of the lab: Kali at 192.168.1.5 sends HTTP to the DVWA target on SIFT at 192.168.1.11 inside the VirtualBox nat_1 network, the target writes access.log, and the log goes on to Splunk at 192.168.1.3. A line under the diagram says there is no route to the target from outside the lab."></figure>
+<p>Before the first payload, the machine has to be something known. This part is the boring one, and it is written down here too, because every claim after it in the series stands on it: if I cannot say what the target is, what it answers on, and that nobody outside the lab can reach it, then an attack that "worked" proves nothing.</p>
+
+<p>The machine this document is about: SIFT on 192.168.1.11 (Ubuntu 24.04.5, Apache 2.4.58), Kali on 192.168.1.5, and Splunk on 192.168.1.3, all on the nat_1 network in VirtualBox. The screenshots are captured off the screen as they are, and the explanation under each one is written from exactly what it shows; where a frame shows something the step does not mention, that is said plainly.</p>
+<h2>The core run</h2>
+
+    <h3>Step 1: take a snapshot and read the clock</h3>
+<p>I took a named snapshot before touching anything, then read the target's clock and hostname, so every timestamp in the report has one source.</p>
+<pre dir="ltr"><code>date -u
+hostnamectl 2&gt;/dev/null | head -3 || uname -a</code></pre>
+<p>The clock reads Wed Dec 9 15:37:18 UTC 2026, and the machine calls itself siftworkstation. The snapshot panel shows web-day0-start taken at 17:37 local time, the same minute, so the state I started from and the clock I started at agree.</p>
+<figure class="figure"><img src="assets/web-day0/img01.webp" alt="" loading="lazy">
+<figcaption>The web-day0-start snapshot in the VirtualBox panel, taken 12/9/2026 5:37 PM.</figcaption></figure>
+<p>VirtualBox Manager: the machine that is running is named vm with (web-day0-start) beside it and its state Running, and the list also holds kali (day0-dvwa-ready) running, winserver 2022, henry, EVE-COMM-VM and ryu-controller. The Snapshots panel on the right has a snapshot named web-day0-start taken 12/9/2026 5:37 PM, with Current State (changed) under it. So the state I started the day from is saved under a name, and anything I break afterwards can come back to it.</p>
+<figure class="figure"><img src="assets/web-day0/img02.webp" alt="" loading="lazy">
+<figcaption>date -u and hostnamectl on the target: Wed Dec 9 15:37:18 UTC 2026, hostname siftworkstation.</figcaption></figure>
+<p>The terminal is on the target itself, prompt sansforensics@siftworkstation in /var/www/html/DVWA. date -u returned Wed Dec 9 15:37:18 UTC 2026, and hostnamectl | head -3 returned Static hostname: siftworkstation, Icon name: computer-vm and Chassis: vm. So the time the whole report is built on has one source, and the hostname is confirmed. Note that the OS line is not in the frame: only the first three lines of hostnamectl are shown.</p>
+<h3>Step 2: read the address and the route</h3>
+<p>Next the address and the route, read from inside the target, to confirm it holds a static address rather than one from DHCP.</p>
+<pre dir="ltr"><code>ip -br a
+ip route</code></pre>
+<p>enp0s17 carries 192.168.1.11/24, and the default route leaves through 192.168.1.1 on the same interface. The word proto static is the important one: the address was set by hand, and an address from DHCP would show proto dhcp in the same place. The second interface, docker0, is down on 172.17.0.1 and is not part of the lab.</p>
+<figure class="figure"><img src="assets/web-day0/img03.webp" alt="" loading="lazy">
+<figcaption>ip -br a and ip route on the target: enp0s17 up with 192.168.1.11/24, default route via 192.168.1.1 marked proto static.</figcaption></figure>
+<p>ip -br a and ip route on the target: enp0s17 is UP with 192.168.1.11/24 and fe80::/64, docker0 is DOWN with 172.17.0.1/16, and lo is loopback. In the route: default via 192.168.1.1 dev enp0s17 proto static, and 192.168.1.0/24 on enp0s17. The word that matters is proto static: the address was set by hand, and if it came from DHCP the same line would say proto dhcp.</p>
+<h3>Step 3: check the address is alive and the server answers</h3>
+<p>Two different questions: the address is alive, and the server answers on it. I asked them on the target first, then from Kali, because the two say different things. The target proves the services are running, and Kali proves the path between the machines.</p>
+<pre dir="ltr"><code>ping -c 2 192.168.1.11
+curl -sI http://192.168.1.11/DVWA/login.php | head -n 1</code></pre>
+<p>On the target: zero percent packet loss, and the login page answers HTTP/1.1 200 OK, which means Apache and PHP are serving.</p>
+<figure class="figure"><img src="assets/web-day0/img04.webp" alt="" loading="lazy">
+<figcaption>ping -c 2 192.168.1.11 on the target: 2 transmitted, 2 received, 0% packet loss.</figcaption></figure>
+<p>ping -c 2 192.168.1.11 from the target itself: 2 packets transmitted, 2 received, 0% packet loss, rtt min/avg/max/mdev = 0.031/0.033/0.036/0.002 ms. So the address is alive and the machine answers itself at the same moment the snapshot was taken.</p>
+<figure class="figure"><img src="assets/web-day0/img05.webp" alt="" loading="lazy">
+<figcaption>curl -sI against the login page answers HTTP/1.1 200 OK.</figcaption></figure>
+<p>curl -sI against http://192.168.1.11/DVWA/login.php with head -n 1 returned HTTP/1.1 200 OK. That proves Apache and PHP are serving the login page on this address, not just that the address answers. The command uses -sI to ask for headers only, and head -n 1 because the first line carries the status code.</p>
+<p>Then the same two checks from Kali:</p>
+<pre dir="ltr"><code>ping -c 4 192.168.1.11
+curl -I http://192.168.1.11/DVWA/login.php</code></pre>
+<p>All four packets came back, the round trip under half a millisecond, and the login page answered 200 to Kali with Server: Apache/2.4.58 (Ubuntu), the SIFT banner itself. Two headers deserve a second read: Set-Cookie: security=low is the application handing the browser the low level as a cookie, and step 7 depends on it, and Date carries the moment the check ran, in GMT. The path from the attacker machine is now proven from the attacker machine, and the same requests are in the target's log in step 8.</p>
+<figure class="figure"><img src="assets/web-day0/img18.webp" alt="" loading="lazy">
+<figcaption>ping -c 4 192.168.1.11 from Kali: 4 transmitted, 4 received, 0% packet loss, 0.330 ms average.</figcaption></figure>
+<p>From Kali (prompt mo@kali in ~/lab-evidence): ping -c 4 192.168.1.11 returned 4 packets transmitted, 4 received, 0% packet loss, with the four replies at 0.430, 0.316, 0.317 and 0.257 ms, and the summary rtt min/avg/max/mdev = 0.257/0.330/0.430/0.062 ms. That is the path from the attacker machine to the target, taken in the second pass after the first one ran on the target itself.</p>
+<figure class="figure"><img src="assets/web-day0/img19.webp" alt="" loading="lazy">
+<figcaption>curl -I from Kali: HTTP/1.1 200 OK, Server: Apache/2.4.58 (Ubuntu), and Set-Cookie: security=low.</figcaption></figure>
+<p>From Kali: curl -I http://192.168.1.11/DVWA/login.php returned HTTP/1.1 200 OK, Date: Wed, 09 Dec 2026 16:25:36 GMT, Server: Apache/2.4.58 (Ubuntu), and two cookies: Set-Cookie: security=low; path=/ with no expiry (a session cookie), and Set-Cookie: PHPSESSID=sk9bb4ndff93ulsnajv7ooaucd; expires=Thu, 10 Dec 2026 16:25:36 GMT; Max-Age=86400. The Date here is GMT and 16:25:36 is the same as 18:25 Cairo time, so the Kali checks happened at exactly that minute. The Expires showing 2009 is DVWA's old cache-defeating behaviour, not a fault.</p>
+<h3>Step 4: scan which ports are open</h3>
+<p>Three ports matter: 80 for the application, 3306 for the database, and 22 because it is the second service a Linux host usually runs. nmap was not installed on this machine, so the first attempt failed and I installed it mid-run. The scan the answer rests on was made from Kali.</p>
+<pre dir="ltr"><code>sudo nmap -sT -p 80,3306 192.168.1.11</code></pre>
+<p>Port 80 is open because the application has to run. Port 3306 is closed on that address, which is the right shape for a database that should only be read locally. Two limits have to be said plainly: the scan was run from the target against itself, so it is a local view and not an attacker's view, and 3306 being closed here does not mean MariaDB is not listening. Step 5 answers that from inside, and the Kali scan below answers it from outside.</p>
+<figure class="figure"><img src="assets/web-day0/img06.webp" alt="" loading="lazy">
+<figcaption>nmap was not installed on the target: the first run returned nmap: command not found, and sudo apt install nmap pulled 7.94.</figcaption></figure>
+<p>The screen shows the first attempt: sudo nmap -sT -p 80,3306 192.168.1.11 returned sudo: nmap: command not found, so nmap was not installed on the target. Then sudo apt install nmap pulled nmap 7.94 with liblinear4 and nmap-common: 3 new packages, 5928 kB downloaded, 26.3 MB of extra disk. That failed attempt is part of the record, not a hidden mistake.</p>
+<figure class="figure"><img src="assets/web-day0/img07.webp" alt="" loading="lazy">
+<figcaption>sudo nmap -sT -p 80,3306 192.168.1.11: 80/tcp open http and 3306/tcp closed mysql, scan finished in 0.09 seconds.</figcaption></figure>
+<p>The same screen after the install finished: sudo nmap -sT -p 80,3306 192.168.1.11 printed Starting Nmap 7.94SVN at 2026-12-09 15:42 UTC, Host is up (0.000068s latency), and the result 80/tcp open http and 3306/tcp closed mysql, finished in 0.09 seconds. The scan is from the target against itself: it says the application runs on 80 and that 3306 is closed on this address, but it does not say the database is not running, because it could be listening on loopback.</p>
+<p>Then the same question from the attacker machine, with service detection:</p>
+<pre dir="ltr"><code>nmap -sV -p 22,80,3306 192.168.1.11</code></pre>
+<p>This is the attacker's view, taken from another machine. 80 and 3306 match the local scan, so the two views agree and the answer holds from outside the machine. Two things are new: 22 is open, which the two-port check never saw at all, so the machine also offers SSH and everything later in the series has to count it; and the version names the two services, OpenSSH 9.6p1 and Apache 2.4.58, both Ubuntu packages. The MAC address is a VirtualBox virtual NIC, the expected shape for a VM. The scan took 6.81 seconds, and nmap on Kali is 7.95, one version ahead of the 7.94 on the target.</p>
+<figure class="figure"><img src="assets/web-day0/img20.webp" alt="" loading="lazy">
+<figcaption>nmap -sV -p 22,80,3306 192.168.1.11 from Kali: 22 and 80 open, 3306 closed, OpenSSH 9.6p1 and Apache 2.4.58 identified.</figcaption></figure>
+<p>From Kali: nmap -sV -p 22,80,3306 192.168.1.11 started Nmap 7.95 at 2026-12-09 18:25 EET, Host is up (0.00039s latency), and the result: 22/tcp open ssh OpenSSH 9.6p1 Ubuntu 3ubuntu13.20, 80/tcp open http Apache httpd 2.4.58 ((Ubuntu)), 3306/tcp closed mysql, MAC Address 08:00:27:AA:70:2B (Oracle VirtualBox virtual NIC), OS: Linux, finished in 6.81 seconds. Note the prompt here prints EET time while the target's terminal printed UTC, so the two describe the same day in different zones, which is what makes comparing clocks need care.</p>
+<h3>Step 5: see which service listens on which address</h3>
+<p>nmap sees the target from one side. The socket table shows which address each service is bound to, and that is the fact that decides whether the database is reachable from the network.</p>
+<pre dir="ltr"><code>sudo ss -ltnp | grep -E ':80|:3306'</code></pre>
+<p>Read by column: MariaDB listens on 127.0.0.1:3306, the loopback address, so nothing outside the machine reaches the database. Apache listens on 192.168.1.11:80, the lab address only, not on every interface. The 0.0.0.0:* in the column before the process list is the peer address, not a second listener.</p>
+<figure class="figure"><img src="assets/web-day0/img08.webp" alt="" loading="lazy">
+<figcaption>ss -ltnp: mariadbd on 127.0.0.1:3306 and apache2 on 192.168.1.11:80, each on its own address.</figcaption></figure>
+<p>sudo ss -ltnp | grep -E ':80|:3306' shows who is listening and where: mariadbd on 127.0.0.1:3306 (pid 1557), and apache2 on 192.168.1.11:80 across several processes (20965, 20961, 20960, 20958, 20957 and 1582). So the database is on loopback only and nobody outside the machine can reach it, and Apache is on the lab address only, not on every interface. The 0.0.0.0:* in the column beside the process is the peer address, not another listener.</p>
+<h3>Step 6: read the setup page the application prints</h3>
+<p>DVWA has a check page, and it is the quickest way to see whether the stack is complete: the PHP version, the database, and the two folders it has to be able to write to.</p>
+<pre dir="ltr"><code>http://192.168.1.11/DVWA/setup.php</code></pre>
+<p>PHP 8.3.6, both writable folders Yes, SERVER_NAME 192.168.1.11, mod_rewrite working, gd, mysqli and pdo_mysql installed, the database on 127.0.0.1:3306, and DVWA git reference 502ac150ce37c20ca6e04cab7c5ca959f315f2d0. Two lines are red and neither is a fault in the lab: the reCAPTCHA key is missing, which disables that one module, and the API vendor files are an optional module installed separately.</p>
+<figure class="figure"><img src="assets/web-day0/img09.webp" alt="" loading="lazy">
+<figcaption>The full Setup Check page from Kali: PHP 8.3.6, both folders Yes, SERVER_NAME 192.168.1.11, database on 127.0.0.1:3306.</figcaption></figure>
+<p>The full DVWA Setup Check page, from the Kali browser at 192.168.1.11/DVWA/setup.php: operating system *nix, DVWA git reference 502ac150ce37c20ca6e04cab7c5ca959f315f2d0 (Robin Wood), reCAPTCHA key: Missing, both writable folders /var/www/html/DVWA/hackable/uploads/ and /var/www/html/DVWA/config showing Yes, SERVER_NAME: 192.168.1.11, mod_rewrite: Enabled, PHP 8.3.6, display_errors and allow_url_include Enabled, gd, mysqli and pdo_mysql Installed, the database MySQL/MariaDB with user dvwa on 127.0.0.1:3306, and API vendor files: Not installed. The red on reCAPTCHA and API is not a fault in the lab: the first disables one module, the second is an optional module.</p>
+<figure class="figure"><img src="assets/web-day0/img10.webp" alt="" loading="lazy">
+<figcaption>A zoom on the top of the same page: the git reference, reCAPTCHA missing, both folders Yes, SERVER_NAME 192.168.1.11.</figcaption></figure>
+<p>A zoom on the top of the same page: Operating system: *nix, Git reference 502ac150ce37c20ca6e04cab7c5ca959f315f2d0, Author: Robin Wood, reCAPTCHA key: Missing in red, the Writable folder lines for uploads and config with Yes in green, SERVER_NAME: 192.168.1.11, mod_rewrite: Enabled. The zoom is deliberate: the values the report cites (the git reference and the green state) are the ones in the frame.</p>
+<h3>Step 7: log in and set the security level to low</h3>
+<p>Then a real login, with the security level on low. The level decides how much protection sits in front of each module, so it is the first thing to pin down before any session after this.</p>
+<pre dir="ltr"><code>http://192.168.1.11/DVWA/login.php</code></pre>
+<p>I logged in with the default account, then set DVWA Security to low. The main page came back with the full left menu: every module available, and a Logout link, which is what a working session looks like. The application is now running as an application and not as a page that answers: it has a session, a database behind it, and every module in the menu.</p>
+<figure class="figure"><img src="assets/web-day0/img11.webp" alt="" loading="lazy">
+<figcaption>The main page after login, with the full left menu and the Logout link showing.</figcaption></figure>
+<p>The DVWA main page (192.168.1.11/DVWA/index.php) from Firefox on Kali, with tabs open for Kali Linux, Kali Tools, Kali Docs, Kali Forums, Kali NetHunter, Exploit-DB, Google Hacking DB and OffSec. The left menu holds every module from Brute Force to API. This screen proves the application answered and opened, and the next step, choosing the security level, starts from here.</p>
+<figure class="figure"><img src="assets/web-day0/img12.webp" alt="" loading="lazy">
+<figcaption>The DVWA Security page: Security Level is currently: low, with Low selected.</figcaption></figure>
+<p>The DVWA Security page showing Security Level is currently: low, the dropdown on Low with Submit beside it, the explanation of the four levels (low, medium, high and impossible) underneath, and an Additional Tools section with View Broken Access Control Logs. The step needs the low level because the rest of the day works on the most exposed version, and this level is what every request after it gets recorded against.</p>
+<h3>Step 8: read the access log the series stands on</h3>
+<p>This line is what becomes detection later, so it gets read before anything is attacked, while the traffic is still mine and still boring.</p>
+<pre dir="ltr"><code>sudo tail -n 5 /var/log/apache2/access.log</code></pre>
+<p>Every request made one line: source, time, path, response code, size, client. The source is 192.168.1.5, which is Kali, so this is also proof that the browser side of the day came from the other machine. The login POST answered 302, a redirect back to the main page, and the lines after it answered 200. The log writes +0000, and the lines fall between 15:49 and 15:50 UTC, after the 15:37 snapshot.</p>
+<figure class="figure"><img src="assets/web-day0/img13.webp" alt="" loading="lazy">
+<figcaption>tail -n 5 on access.log: Kali at 192.168.1.5, the POST to login.php answering 302, then index.php and security.php answering 200.</figcaption></figure>
+<p>sudo tail -n 5 /var/log/apache2/access.log on SIFT (prompt sansforensics@siftworkstation:/var/www/html/DVWA) shows five lines from 192.168.1.5 (Kali) on 09/Dec/2026: 15:49:45 for login_logo.png, 15:49:53 POST /DVWA/login.php answering 302 with 449 bytes, 15:50:37 GET /DVWA/security.php answering 200 with 2252 bytes, and 15:50:38 GET lock.png answering 304. So the log records source address, path and status, which is what gets read later during the injection work. Every time is +0000, that is UTC and not Cairo time.</p>
+<p>The same log five minutes later, after the Kali checks in steps 3 and 4:</p>
+<pre dir="ltr"><code>sudo tail -5 /var/log/apache2/access.log</code></pre>
+<p>All five lines are stamped 16:26:18 UTC, the minute the Kali scan ran, and all five come from 192.168.1.5. The three 404s are the version probe guessing paths the machine does not have (/sdk, /evox/about and /HNAP1), and in those lines the client string names the Nmap Scripting Engine outright. The two GET / lines answered 200 with no client string: that is the probe fetching the main page to read the server banner. The scan is not silent. It writes its own record, and that record is the first thing a defender sees.</p>
+<figure class="figure"><img src="assets/web-day0/img21.webp" alt="" loading="lazy">
+<figcaption>tail -5 on access.log after the Kali pass: NSE probes answering 404, the main page answering 200, all from 192.168.1.5 at 16:26:18 +0000.</figcaption></figure>
+<p>The same log after the Kali pass: tail -5 /var/log/apache2/access.log on SIFT in ~/lab-evidence, with all five lines from 192.168.1.5 and stamped 09/Dec/2026:16:26:18 +0000. The first three, POST /sdk, GET /evox/about and GET /HNAP1, all answered 404 with 454 bytes, and their user agent says Mozilla/5.0 (compatible; Nmap Scripting Engine; https://nmap.org/book/nse.html) outright. After them GET / answered 200 with 10945 bytes over HTTP/1.0 and GET / answered 200 with 10926 bytes over HTTP/1.1, both with no user agent ("-" "-"). So the scan left its own record, the first thing a defender sees, and it also shows nmap sends POST requests, not only GET.</p>
+<h3>Step 9: prove the target is closed from outside</h3>
+<p>The other half of "lab": proof that nobody outside reaches the target. The test is a Windows host sitting outside the lab network.</p>
+<pre dir="ltr"><code>curl.exe -sI --max-time 5 http://192.168.1.11/DVWA/</code></pre>
+<p>The command came back after five seconds with nothing printed: no headers, no status line, no connection. A machine on a NAT network with no port forwarding rule cannot reach the application, which is the intended result. The adapter confirms the reason: attached to NAT Network nat_1, promiscuous mode denied, cable connected. The settings window also carries VirtualBox's own "Invalid settings detected" at the bottom; nothing in the day's results depended on it and I did not chase it.</p>
+<figure class="figure"><img src="assets/web-day0/img14.webp" alt="" loading="lazy">
+<figcaption>curl.exe on the Windows host returned to the prompt with no output: no connection to 192.168.1.11:80 from outside the lab network.</figcaption></figure>
+<p>Windows PowerShell on a Windows machine: curl.exe -sI --max-time 5 http://192.168.1.11/DVWA/ was run, but the answer is not visible in the frame (the cursor came back to the prompt with no lines). The screen proves a third machine outside the two reached the application on the lab network, but the result of the request itself is not captured, so there is no evidence here of the status code.</p>
+<figure class="figure"><img src="assets/web-day0/img15.webp" alt="" loading="lazy">
+<figcaption>The target's adapter in VirtualBox: attached to NAT Network nat_1, promiscuous mode Deny, cable connected.</figcaption></figure>
+<p>VirtualBox on Windows: the VM named vm is running, with a snapshot named web-day0-start taken 12/9/2026 at 5:37 PM (17 minutes ago) and its state Current State (changed). The Settings window on Network, Adapter 1: Attached to NAT Network, name nat_1, type Intel PRO/1000 MT Server, Promiscuous Mode: Deny, MAC 080027AA702B, Virtual Cable Connected, and Invalid settings detected right at the bottom. This screen is the network map: every machine is on nat_1, and the snapshot is the point to return to if something breaks.</p>
+<h3>Step 10: close the day with a snapshot and an evidence line</h3>
+<p>The day closes on a documented state: a second snapshot, and a short file saying what was checked and what the result was.</p>
+<pre dir="ltr"><code>cat &gt;&gt; ~/lab-evidence/$(date +%F)-web/EVIDENCE.md &lt;&lt;'EOF'
+# Web Attacks Day 0
+target: 192.168.1.11 DVWA, security level low
+checked: address, ping, 80 open, 3306 closed on 127.0.0.1, setup page all Yes, login ok
+not exposed: no port forwarding, adapter NAT Network, host curl times out
+snapshot: web-day0-verified
+EOF
+cat ~/lab-evidence/$(date +%F)-web/EVIDENCE.md</code></pre>
+<p>Both snapshots are now in the panel: web-day0-start at 5:37 PM and web-day0-verified at 6:01 PM, 24 minutes apart. Anyone reading this file, me included three weeks from now, knows where the day started, what was checked, and which state to come back to.</p>
+<figure class="figure"><img src="assets/web-day0/img16.webp" alt="" loading="lazy">
+<figcaption>Both snapshots in the VirtualBox panel: web-day0-start at 5:37 PM and web-day0-verified at 6:01 PM.</figcaption></figure>
+<p>The Snapshots panel after the end of the day: web-day0-start taken 12/9/2026 5:37 PM (24 minutes ago) and web-day0-verified taken 12/9/2026 6:01 PM (18 seconds ago), with Current State (changed) under them. The VM itself is now named vm (web-day0-verified) and its state is Running. So there are two return points: one before anything, and one after every check finished, and the gap between them is exactly 24 minutes.</p>
+<figure class="figure"><img src="assets/web-day0/img17.webp" alt="" loading="lazy">
+<figcaption>EVIDENCE.md written with the heredoc, then printed with cat.</figcaption></figure>
+<p>The terminal in ~/lab-evidence: the command cat &gt;&gt; ~/lab-evidence/$(date +%F)-web/EVIDENCE.md &lt;&lt;'EOF' wrote the evidence file, and the cat after it printed the same content: # Web Attacks Day 0, target: 192.168.1.11 DVWA, security level low, checked: address, ping, 80 open, 3306 closed on 127.0.0.1, setup page all Yes, login ok, not exposed: no port forwarding, adapter NAT Network, host curl times out, snapshot: web-day0-verified. The last line of the file says the host curl times out, while the frame that holds the curl itself (the curl.exe screenshot in step 9) shows no message, so the timeout is written in the file, not captured. The frame also does not show the dated folder being created; it is already there.</p>
+<h2>What this proves, and what it does not</h2>
+<p>What was verified: the target holds a static address on the lab network, the server answers on that address, the database listens on loopback only, the application passed its checks with both writable folders green, login works and the level is low, Kali reached the target with ping, curl and nmap and left its lines in the access log, and a Windows host outside the lab could not connect.</p>
+<p>What was not verified: that the application is hardened, or that it is weak in any particular vulnerability. Nothing here tests a vulnerability; it proves the target is up and closed. Nor was it verified that SSH is supposed to be open, only that it is: 22 answers from Kali, and nothing here says whether that is intended.</p>
+<p>What comes next: the next post starts from this machine, running, at the low level, and the access log is where the first detection gets written from.</p>
+                <p class="refline">Next: <a href="modsecurity-crs-to-splunk.html">Getting the POST body into Splunk: ModSecurity, CRS and the audit log</a></p>
+            </div>
+        </article>
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-main">
+            <div class="footer-brand">
+                <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <p>Blue team work, documented end to end: labs, detections, research.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="blue-team.html">Blue Team</a>
+                <a href="detections.html">Detections</a>
+                <a href="red-team.html">Red Team</a>
+                <a href="research.html">Research</a>
+                <a href="books.html">Books</a>
+                <a href="about.html">About</a>
+            </nav>
+        </div>
+        <div class="container footer-base">
+            <span class="footer-text">&copy; 2026 Motaw3</span>
+            <a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a>
+            <div class="social-links">
+                <a href="mailto:motaweak226@gmail.com" aria-label="Email">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </a>
+                <a href="https://github.com/Khaledak74" target="_blank" rel="noopener" aria-label="GitHub">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                </a>
+                <a href="https://www.linkedin.com/in/khaled-motawea-0861b1265/" target="_blank" rel="noopener" aria-label="LinkedIn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                </a>
+                <a href="https://www.youtube.com/@Kmotawea" target="_blank" rel="noopener" aria-label="YouTube">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                </a>
+                <a href="https://medium.com/@motaweak226" target="_blank" rel="noopener" aria-label="Medium">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75s-1.19-2.58-1.19-5.75.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg>
+                </a>
+                <a href="https://www.instagram.com/kmotawea16" target="_blank" rel="noopener" aria-label="Instagram">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.17.054 1.805.249 2.227.412.56.216.96.474 1.38.894.42.42.678.82.894 1.38.163.422.358 1.057.412 2.227.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.054 1.17-.249 1.805-.412 2.227-.216.56-.474.96-.894 1.38-.42.42-.82.678-1.38.894-.422.163-1.057.358-2.227.412-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.17-.054-1.805-.249-2.227-.412-.56-.216-.96-.474-1.38-.894-.42-.42-.678-.82-.894-1.38-.163-.422-.358-1.057-.412-2.227-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.054-1.17.249-1.805.412-2.227.216-.56.474-.96.894-1.38.42-.42.82-.678 1.38-.894.422-.163 1.057-.358 2.227-.412 1.266-.058 1.646-.07 4.85-.07zM12 0C8.741 0 8.333.014 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.132 5.775.072 7.053.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126s1.384 1.078 2.126 1.384c.766.296 1.636.499 2.913.558C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.717 2.126-1.384s1.078-1.384 1.384-2.126c.296-.765.499-1.636.558-2.913.058-1.28.072-1.687.072-4.947s-.014-3.667-.072-4.947c-.06-1.277-.262-2.148-.558-2.913-.306-.788-.717-1.459-1.384-2.126s-1.384-1.078-2.126-1.384c-.765-.296-1.636-.499-2.913-.558C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
+            </div>
+            <span class="footer-text">Built with caffeine &amp; curiosity</span>
+        </div>
+    </footer>
+
+    <script src="main.js?v=8"></script>
+    <script src="blog-toc.js?v=3" defer></script>
+    <script>
+      /* the rail's box is measured from the window on every scroll and resize rather
+         than fixed, so it is always as tall as the screen below the header, and it
+         never runs past the end of the article. On the narrow layout the rail is a
+         drawer and the stylesheet's own rule stands. */
+      (function () {
+        var last = '';
+        function fit() {
+          var rail = document.querySelector('.bt-toc');
+          if (!rail) return;
+          if (window.matchMedia('(max-width: 1000px)').matches) {
+            if (last !== '') { rail.style.maxHeight = ''; last = ''; }
+            return;
+          }
+          var top = parseFloat(getComputedStyle(rail).top) || 84;
+          var room = window.innerHeight - top - 12;
+          var parent = rail.parentElement;
+          if (parent) {
+            var ps = getComputedStyle(parent);
+            room = Math.min(room, parent.getBoundingClientRect().bottom -
+              (parseFloat(ps.paddingBottom) || 0) - top - 12);
+          }
+          var next = Math.max(96, Math.round(room)) + 'px';
+          if (next !== last) { rail.style.maxHeight = next; last = next; }
+        }
+        document.addEventListener('DOMContentLoaded', fit);
+        window.addEventListener('load', fit);
+        window.addEventListener('resize', fit);
+        window.addEventListener('scroll', fit, { passive: true });
+      })();
+    </script>
+</body>
+</html>

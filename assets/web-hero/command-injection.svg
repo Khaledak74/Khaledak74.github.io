@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-label="Diagram of one ping request carrying a second command: on the left the response the browser shows, with the ping output followed by the uid line from the injected command; on the right the single Apache access log line for the same request, with nine fields and no separator, no command and no output in it.">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a1120"/>
+      <stop offset="1" stop-color="#070c16"/>
+    </linearGradient>
+    <style>
+      .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+      .label{font-size:19px;letter-spacing:3px;fill:#7dd3fc}
+      .code{font-size:21px;fill:#cbd5e1}
+      .dim{font-size:19px;fill:#8b9bb4}
+      .warn{font-size:21px;fill:#fbbf24}
+      .hit{font-size:21px;fill:#f87171}
+      .title{font-size:30px;fill:#e6edf7}
+      .sub{font-size:21px;fill:#93a3ba}
+    </style>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <g stroke="#16233b" stroke-width="1">
+    <path d="M0 60H1600M0 180H1600M0 300H1600M0 420H1600M0 540H1600M0 660H1600M0 780H1600"/>
+    <path d="M100 0V900M260 0V900M420 0V900M580 0V900M740 0V900M900 0V900M1060 0V900M1220 0V900M1380 0V900M1540 0V900"/>
+  </g>
+  <rect x="80" y="150" width="690" height="540" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+  <rect x="830" y="150" width="690" height="540" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+  <text class="mono label" x="120" y="205">BROWSER / WHAT CAME BACK</text>
+  <text class="mono code" x="120" y="265">ip=127.0.0.1; id</text>
+  <text class="mono dim" x="120" y="303">PING 127.0.0.1: 56 data bytes</text>
+  <text class="mono dim" x="120" y="341">64 bytes from 127.0.0.1: ttl=64</text>
+  <text class="mono dim" x="120" y="379">--- 127.0.0.1 ping statistics ---</text>
+  <text class="mono hit" x="120" y="437">uid=33(www-data) gid=33(www-data)</text>
+  <text class="mono hit" x="120" y="475">groups=33(www-data)</text>
+  <text class="mono warn" x="120" y="545">one field in, two commands out</text>
+  <text class="mono dim" x="120" y="583">the second line is the server, not ping</text>
+  <text class="mono label" x="870" y="205">APACHE / THE LOG LINE</text>
+  <text class="mono code" x="870" y="265">192.168.1.5 - - [11/Dec/2026:12:51:34 +0000]</text>
+  <text class="mono code" x="870" y="303">"POST /DVWA/vulnerabilities/exec/ HTTP/1.1"</text>
+  <text class="mono code" x="870" y="341">200 1991 "-" "Mozilla/5.0 ..."</text>
+  <text class="mono warn" x="870" y="415">nine fields, no separator, no id</text>
+  <text class="mono dim" x="870" y="465">the value travelled in the body,</text>
+  <text class="mono dim" x="870" y="497">and the body is not in this file</text>
+  <text class="mono title" x="80" y="775">command injection</text>
+  <text class="mono sub" x="80" y="820">the command ran, and the access log has no line that says so</text>
+</svg>

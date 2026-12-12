@@ -138,30 +138,49 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 })();
 
-/* --- Figure lightbox: click any article figure to zoom; click or Esc closes --- */
+/* --- Figure lightbox: one eased zoom on article figures; click, the button, or Esc closes --- */
 (function () {
-    var overlay = null;
+    var overlay = null, opener = null;
     function close() {
         if (!overlay) return;
-        overlay.classList.remove('open');
-        var o = overlay; overlay = null;
-        setTimeout(function () { o.remove(); }, 260);
+        var o = overlay;
+        overlay = null;
+        o.classList.remove('open');
+        document.documentElement.classList.remove('lb-open');
         document.removeEventListener('keydown', onKey);
+        setTimeout(function () { o.remove(); }, 300);
+        if (opener && opener.focus) { try { opener.focus({ preventScroll: true }); } catch (err) { opener.focus(); } }
+        opener = null;
     }
-    function onKey(e) { if (e.key === 'Escape') close(); }
+    function onKey(e) { if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); close(); } }
     document.addEventListener('click', function (e) {
-        var img = e.target.closest ? e.target.closest('.post-content .figure img') : null;
-        if (!img) return;
+        var img = e.target.closest ? e.target.closest('.post-content .figure img, [data-zoom]') : null;
+        if (!img || overlay) return;
+        e.preventDefault();
+        opener = img;
         overlay = document.createElement('div');
         overlay.className = 'lightbox';
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-modal', 'true');
+        overlay.setAttribute('aria-label', 'Screenshot');
         var big = document.createElement('img');
         big.src = img.currentSrc || img.src;
         big.alt = img.alt || '';
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'lightbox-close';
+        btn.setAttribute('aria-label', 'Close the screenshot');
+        btn.textContent = '\u00d7';
         overlay.appendChild(big);
+        overlay.appendChild(btn);
         document.body.appendChild(overlay);
+        document.documentElement.classList.add('lb-open');
         requestAnimationFrame(function () { if (overlay) overlay.classList.add('open'); });
-        overlay.addEventListener('click', close);
+        overlay.addEventListener('click', function (ev) {
+            if (ev.target === overlay || ev.target === btn || ev.target === big) close();
+        });
         document.addEventListener('keydown', onKey);
+        try { btn.focus({ preventScroll: true }); } catch (err) { btn.focus(); }
     });
 })();
 

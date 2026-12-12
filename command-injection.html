@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Command Injection: The Attack the Log Never Sees &gt; Motaw3</title>
+    <meta name="description" content="A second command inside the ip field on DVWA's ping form: the access-log row that proves the request and not the command, the body only the audit log carries, and the four security levels side by side.">
+    <link rel="preload" href="style.css?v=16" as="style">
+    <link rel="stylesheet" href="style.css?v=16">
+    <link rel="icon" href="assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <style>
+.post-content{max-width:820px;margin:0 auto}
+.post-content h3{font-family:var(--font-mono);color:var(--text-primary);margin:2rem 0 .75rem;font-size:1.15rem}
+.post-content h4{font-family:var(--font-mono);color:var(--text-primary);margin:1.5rem 0 .6rem;font-size:1rem}
+.post-content .figure{margin:1.5rem 0;text-align:center}
+.post-content .figure img{display:inline-block;max-width:100%;border:1px solid var(--border-color);border-radius:var(--radius-sm);box-shadow:0 2px 14px rgba(0,0,0,.4)}
+.post-content figcaption,.refline{font-size:.8rem;color:var(--text-muted);font-family:var(--font-mono)}
+.refline{margin:-.5rem 0 1.5rem;word-break:break-all;text-align:left;direction:ltr}
+.post-content .tbl{overflow-x:auto}
+.post-content pre code{white-space:pre;font-size:.85rem}
+.post-content ol{padding-left:1.5rem;margin-bottom:1.5rem;color:var(--text-secondary)}
+.toc{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius);padding:1rem 1.5rem;margin:1.5rem 0}
+.toc ol{margin:.5rem 0 0;padding-left:1.5rem}
+.post-content .note{border-left:3px solid var(--accent-yellow);padding:.75rem 1rem;background:var(--bg-card);border-radius:var(--radius-sm)}
+.post-content .badge{display:inline-flex}
+</style>
+    <link rel="stylesheet" href="blog-toc.css?v=2">
+    <link rel="stylesheet" href="theme.css?v=3">
+    <script src="theme.js?v=3"></script>
+    <script src="goatcounter.js" async></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="blue-team.html">Blue Team</a></li>
+                <li><a href="detections.html">Detections</a></li>
+                <li><a href="red-team.html">Red Team</a></li>
+                <li><a href="research.html">Research</a></li>
+                <li><a href="learning.html">Learning</a></li>
+                <li><a href="books.html">Books</a></li>
+                <li><a href="about.html">About</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main>
+        <article class="container">
+            <header class="post-header">
+                <h1 class="mono">Command Injection: The Attack the Log Never Sees</h1>
+                <p class="post-meta mono">2026-12-11 &middot; Motaw3 &middot; web / command injection / dvwa / modsecurity / splunk / detection</p>
+            </header>
+            <div class="post-content">
+                <figure class="figure"><img src="assets/web-hero/command-injection.svg" width="1600" height="900" loading="eager" alt="Diagram of one ping request carrying a second command: on the left the response the browser shows, with the ping output followed by the uid line from the injected command; on the right the single Apache access log line for the same request, with nine fields and no separator, no command and no output in it."></figure>
+                <div class="note"><strong>TL;DR</strong><ul>
+                    <li>DVWA's ping page takes an address and runs <code>ping</code> on it. I added a separator and a second command to that address, the server ran both, and <code>uid=33(www-data)</code> came back in the same response.</li>
+                    <li><code>access.log</code> recorded the request in full: <code>POST /DVWA/vulnerabilities/exec/</code>, status 200, 1991 bytes, and not one character of the payload in the line. The value travelled in the body, and the body is not in that file.</li>
+                    <li>The body lives in one other file in this lab, the ModSecurity audit log with part C on. The same request is there with its body intact, and that is the difference between a line that says a request happened and a line that says a command ran.</li>
+                    <li>Four levels, four pictures of one request: the access-log column is the same shape on all four, and the audit log is what changes. On high, what actually got through was a newline, <code>%0a</code>, not the semicolon.</li>
+                </ul></div>
+                <p dir="ltr"><strong>Lab:</strong> Kali 192.168.1.5 (Burp Suite Community) &middot; SIFT 192.168.1.11 (Apache 2.4, DVWA, ModSecurity with CRS) &middot; Splunk 10.4 with <code>index=web</code>, <code>sourcetype=apache:access</code> and <code>sourcetype=modsec_audit</code></p>
+                <p class="note">Honesty note: this is my own lab and every screenshot below is a real capture from it, including the one where the result was not what I expected. The important one is the Intruder run on high: I expected every separator to be blocked, and the capture says eight were blocked and one got through. The post says what the capture says. The sentence I was about to write instead would have been wrong.</p>
+                <nav class="toc" dir="ltr"><strong>Contents</strong><ol>
+<li><a href="#sec1">The payload is not the point</a></li>
+<li><a href="#sec2">What this lab actually does</a></li>
+<li><a href="#sec3">Terms before the steps</a></li>
+<li><a href="#sec4">The fields and states in the captures</a></li>
+<li><a href="#sec5">The steps</a>
+<ol>
+<li><a href="#sec6">Step 1: the plain ping, and the request in my hand</a></li>
+<li><a href="#sec7">Step 2: a separator and a second command in one field</a></li>
+<li><a href="#sec8">Step 3: the request in the access log</a></li>
+<li><a href="#sec9">Step 4: the same request in the audit log</a></li>
+<li><a href="#sec10">Step 5: at medium the semicolon disappears and the pipe works</a></li>
+<li><a href="#sec11">Step 6: sweeping the separators at high</a></li>
+<li><a href="#sec12">Step 7: impossible refuses instead of cleaning</a></li>
+<li><a href="#sec13">Step 8: the four levels in one table</a></li>
+</ol>
+</li>
+<li><a href="#sec14">The searches in Splunk</a>
+<ol>
+<li><a href="#sec15">Search 1: who reached the module</a></li>
+<li><a href="#sec16">Search 2: the payload, in the file that carries it</a></li>
+<li><a href="#sec17">Search 3: where payloads can show up at all</a></li>
+<li><a href="#sec18">Search 4: how much of the traffic has its body recorded</a></li>
+</ol>
+</li>
+<li><a href="#sec19">Detection: from the log to Splunk</a></li>
+<li><a href="#sec20">Mitigation: what actually closes it</a></li>
+<li><a href="#sec21">Hardening: five changes</a></li>
+<li><a href="#sec22">What still gets through</a></li>
+<li><a href="#sec23">The verdict</a></li>
+<li><a href="#sec24">Checklist</a></li>
+<li><a href="#sec25">Every term, one line</a></li>
+<li><a href="#related">Related</a></li>
+</ol></nav>
+<h2 id="sec1">The payload is not the point</h2>
+<p>Command injection is the simplest web attack and the hardest one to prove, and both of those come from the same place. The application takes a value a user wrote and pastes it into a command the operating system runs. DVWA's ping page is the clearest example: type an address, the page runs <code>ping</code> on it, and shows what the ping printed. The page never decided to run a command on my behalf. It built a command line that contains what I typed.</p>
+<p>The shell reads that line until it meets a character that means something to it. The semicolon closes one command and opens another. The pipe hands the output of the first to the second. The two ampersands run the second if the first succeeded. A backtick or a dollar bracket runs what is inside and drops the result into the line. An address field that accepts a semicolon is not an address field. It is a command line.</p>
+<p>What stands between a working injection and a dead one is not skill on either side. It is the shape of the filter. A blacklist removes the characters someone thought of, and everything they did not think of goes through. An allowlist accepts the one correct shape and refuses the rest, including the characters nobody thought of. The four levels in DVWA are a tour of that difference: nothing at all on low, two characters on medium, a longer list on high, and real validation on impossible.</p>
+<p>Then there is the evidence, which is what this series is about. The address I type travels in the POST body. The post before this one, <a href="request-line-anatomy.html">Anatomy of the Request Line</a>, set the rule that governs everything here: a payload in the URI is written to <code>access.log</code>, and a payload in the body is not written to that file at all. So the attack produces a log line that proves a request arrived and says nothing about what ran.</p>
+<p>The second record is the one that carries the body. ModSecurity reads the request before the application does, and with part C on it writes the request body into the audit log, one JSON line per transaction. The body is stored exactly as it arrived: when the browser encodes it I see <code>%3B</code> and <code>%7C</code>, and when I type the semicolon into Repeater myself I see a semicolon and a space. That difference matters in every search that follows, because a search on the character does not match the encoded form and a search on the encoded form does not match the character. It is not a theoretical detail. It is the difference between a search that returns nothing and a search that returns 53 transactions.</p>
+<h2 id="sec2">What this lab actually does</h2>
+<p><strong>What it is:</strong> command injection is what happens when user input stops being data and becomes part of a command the server runs. The page offers to ping an address, the server builds a shell command out of what I typed, and with nothing separating the two, anything appended to the address runs as a second command on the server itself.</p>
+<p><strong>Why it happens:</strong> the application passes user text to a shell. In PHP that is <code>system</code>, <code>exec</code>, <code>shell_exec</code> or the execution backtick, and the developer's assumption is that the value will be an address because the page says it is an address. Nothing in the shell enforces that. A separator closes the first command and opens a second.</p>
+<p><strong>What the server does wrong:</strong> it hands user text to a program with its own grammar. The shell reads separators, quotes, redirections and substitutions, and any one of them turns one intended command into two. The only safe answer is not to use a shell at all, or to pass the value as a single escaped argument.</p>
+<p><strong>What the attacker gets:</strong> commands running as the web server's own user, and in this lab that account can read the application's files and its configuration. One ping form was enough to enumerate files and then to stand on the box. On a real server this is usually the first step of a much longer chain.</p>
+<p><strong>Where it sits in the series:</strong> this is the first attack post, and it sets the shape for the body-borne attacks after it. In every one of them the payload moves out of the URI and the access log goes blind, and in every one of them the audit log is the file that still has it. After them come the posts where the detections get measured, and the one that asks whether the WAF closes the class or just the payload in my hand.</p>
+<h2 id="sec3">Terms before the steps</h2>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Term</th><th>What it means here</th></tr></thead>
+<tbody>
+<tr><td>command injection</td><td>User input lands inside a system command, so it runs as code</td></tr>
+<tr><td>separator</td><td>A character that makes the shell run a second command after the first: <code>;</code>, <code>|</code>, <code>&amp;&amp;</code>, a newline</td></tr>
+<tr><td>blacklist</td><td>Blocking named characters only; anything not on the list goes through</td></tr>
+<tr><td>allowlist</td><td>Accepting the one correct shape only, here a four-part address, and refusing everything else</td></tr>
+<tr><td>shell</td><td>The program that reads a command line and runs it; the <code>ping</code> here is started through it</td></tr>
+<tr><td>www-data</td><td>The user Apache runs as, and the answer to the <code>id</code> command</td></tr>
+<tr><td>payload</td><td>The part I added to the request to change what the command does</td></tr>
+<tr><td>URL encoding</td><td>How a character with a meaning in a URL is written: the semicolon becomes <code>%3B</code>, a space becomes <code>%20</code></td></tr>
+<tr><td>request body</td><td>What follows the blank line in a POST, and what the <code>ip</code> parameter travels in on this module</td></tr>
+<tr><td>part C</td><td>The ModSecurity setting that makes the audit log write the request body</td></tr>
+<tr><td>Repeater</td><td>The Burp tab that sends the same request with one change, and how every payload here was tried</td></tr>
+<tr><td>Intruder</td><td>The Burp tab that sends one request many times with a different value, used here to sweep separators</td></tr>
+</tbody></table></div>
+<h2 id="sec4">The fields and states in the captures</h2>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Field or state</th><th>What it means</th></tr></thead>
+<tbody>
+<tr><td>the <code>ip</code> field</td><td>The form field carrying the address to ping. Every payload in this post lives in it, and it is the only input this module takes.</td></tr>
+<tr><td>the semicolon</td><td>A separator in the shell: it closes the first command and opens a second. The whole attack, in one character.</td></tr>
+<tr><td>the pipe <code>|</code></td><td>It feeds one command's output into the next command, so it opens a second command too.</td></tr>
+<tr><td>the ampersand <code>&amp;</code></td><td>It runs a command in the background and what follows it still runs, so it counts as a separator.</td></tr>
+<tr><td>the command</td><td>The program I ask the shell to run, such as <code>id</code> or <code>whoami</code>. Its output is what comes back inside the page.</td></tr>
+<tr><td>status 200</td><td>The request was answered normally. A successful injection looks exactly like this, which is the point.</td></tr>
+<tr><td>the body</td><td>Where the address value travels on a POST, and the reason the access log shows the request without the payload.</td></tr>
+<tr><td>the session cookie</td><td>It says which login the request belongs to.</td></tr>
+<tr><td>the level key</td><td>DVWA's security level is read from a cookie, so changing it changes which code path handles the request.</td></tr>
+<tr><td>status 403</td><td>What the WAF rule returns when it refuses a request outright.</td></tr>
+<tr><td>the Ping request text</td><td>The page text around the command output. The output is what proves execution; the wrapper is noise.</td></tr>
+</tbody></table></div>
+<h2 id="sec5" data-toc-subs>The steps</h2>
+<p>Eight steps, each with a capture from the lab. The first sets the baseline, the next three chase the same request through three different places, and the last four walk the security levels in order.</p>
+<h3 id="sec6">Step 1: the plain ping, and the request in my hand</h3>
+<p>I set the security level to low, opened the Command Injection module, and caught the plain ping in Burp before it went out. I need the baseline first: a working injection looks like a normal ping with extra text behind it, and I cannot tell them apart before I have seen the normal one and know what it weighs.</p>
+<pre dir="ltr"><code># in the browser, through Burp
+http://192.168.1.11/DVWA/security.php              set the level to low
+http://192.168.1.11/DVWA/vulnerabilities/exec/
+# Burp Proxy &gt; Intercept is on &gt; type 127.0.0.1 &gt; Submit
+read the request in the Raw tab, then Forward it</code></pre>
+<p>The request in my hand is a POST to the exec module with two values in the body, <code>ip</code> and <code>Submit</code>. That shape is the whole problem from here on: the address is not in the URI the log records, it is after the blank line. The response in the browser carries four ping replies, a packet summary and a timing line, and that block is what a working command looks like. It is the thing I measure everything after this against.</p>
+<p>What I saw: a POST to the exec module's path, a body of <code>ip=127.0.0.1</code> and <code>Submit=Submit</code>, and a response with four ping replies from 127.0.0.1.</p>
+<figure class="figure"><img src="assets/command-injection/01-post-exec-module-ip-field.png" width="956" height="909" loading="lazy" alt="Burp Proxy holding a POST to the exec module, with ip=127.0.0.1 and Submit=Submit in the body, and the plain ping output in the browser behind it."><figcaption>Figure 1. The first request in my hand: a POST to the exec module, <code>ip=127.0.0.1</code> visible in the body after the blank line, and the plain ping output in the browser. That field is the one that changes in everything that follows, and this response is the weight I measure against.</figcaption></figure>
+<p>If the request comes back as a GET instead of a POST, the form was submitted by the page's own script or the module is not the one I think it is. If the ping comes back empty, the DVWA host cannot reach itself, and that is a lab problem to fix before the attack, not during it.</p>
+<h3 id="sec7">Step 2: a separator and a second command in one field</h3>
+<p>I sent the request to Repeater, put a separator and a second command in the <code>ip</code> value, and sent it again. Repeater is the only way to change one thing and leave everything else exactly as it was, and that is what makes the difference in the response attributable to my change.</p>
+<pre dir="ltr"><code># Repeater, the ip value becomes
+127.0.0.1; id
+# URL encoded in the body, which is how it arrives
+ip=127.0.0.1%3B+id&amp;Submit=Submit</code></pre>
+<p>The response carried the ping output and then the output of <code>id</code>: <code>uid=33(www-data) gid=33(www-data) groups=33(www-data)</code>. Two commands ran because I wrote one value. The number 33 is the part that matters, because it names the user the command ran as, and that is the difference between a bug and a compromise. A command running as root would say 0, and the sentence I write afterwards changes with that number.</p>
+<figure class="figure"><img src="assets/command-injection/02-repeater-ping-and-uid-33.png" width="958" height="908" loading="lazy" alt="Burp Repeater with the ping output followed by uid=33(www-data) in the response, and the injected ip value visible in the request pane."><figcaption>Figure 2. The Repeater response: the ping output, then <code>uid=33(www-data)</code>, in the same response from the same request. The injected value is visible in the request pane above, so the cause and the result are in one capture.</figcaption></figure>
+<p>An error page here means the separator was stripped before the shell saw it, which is a filter and not a failure, and it has its own step later. A response identical to step 1 means the value never reached the shell at all. If the output appears but the user is not 33, I write down the user I got: that is evidence about the host, not a detail to tidy up.</p>
+<h3 id="sec8">Step 3: the request in the access log</h3>
+<p>I searched the <code>access.log</code> for the request across the nine fields, and then searched for the payload. This is the step the post wins or loses on, and I am not looking for the payload to confirm it is there. I am looking at what the record actually holds before I write a sentence about it.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*/vulnerabilities/exec/*" earliest=-30m
+| table time, clientip, method, uri, httpversion, status, bytes, referer, useragent</code></pre>
+<p>What I saw: three rows. A GET on the same path at 12:42:58 at 1779 bytes, then a POST at 12:46:19 at 1968 bytes, then a POST at 12:51:34 at 1991 bytes. The last two are the ping and the injected request, and the difference between them is 23 bytes: the extra command's output. A search for the payload itself in the same window returned nothing.</p>
+<figure class="figure"><img src="assets/command-injection/03-sift-access-log-tail.png" width="1274" height="351" loading="lazy" alt="A terminal on SIFT running tail against access.log, with the exec module's rows visible: request line, status and size."><figcaption>Figure 3. The same request in the file on the host: one line, and the whole request in that one line. Nothing in that line can carry the <code>ip</code> value.</figcaption></figure>
+<figure class="figure"><img src="assets/command-injection/04-splunk-nine-fields-exec.png" width="1612" height="379" loading="lazy" alt="Splunk table of nine fields for three requests to the exec module, with the bytes column separating the injected request from the plain ping."><figcaption>Figure 4. Nine fields on one row, and three requests to the module inside half a minute. The <code>bytes</code> column is what tells them apart: 1991 for the injected request, 1968 for the ping before it. There is no column for the payload, because this file does not record it.</figcaption></figure>
+<p class="note">The line to keep: an empty search is not a finding of innocence. It is a finding about the file I searched. Name the file, the field and the window before writing what the result means.</p>
+<p>This is where most people fall. They search the log for the payload, do not find it, and conclude there was no attack, or worse, that whoever attacked did nothing. The payload is in the body and the body is not recorded, so the absence proves the record is incomplete, not that the event did not happen.</p>
+<h3 id="sec9">Step 4: the same request in the audit log</h3>
+<p>I opened the audit log and looked for the same request. The payload is not missing from the lab, it is missing from <code>access.log</code>. The audit log is the file that carries it, and I need to see it there myself before I tell anyone where the evidence lives.</p>
+<pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-30m
+| table transaction.remote_address, request.request_line, request.body{}
+| head 20</code></pre>
+<p>What I saw: two transactions in the window. One with a body of <code>ip=127.0.0.1&amp;Submit=Submit</code>, and one with a body of <code>ip=127.0.0.1 ; id&amp;Submit=Submit</code>. The second is mine, the client address is 192.168.1.5, and the request line is the POST to the exec module. The payload is there in full, so the claim that this lab records bodies is now measured rather than assumed.</p>
+<figure class="figure"><img src="assets/command-injection/05-modsec-audit-body.png" width="1613" height="355" loading="lazy" alt="Splunk on the modsec_audit sourcetype: a table of client address, request line and request body, with the separator and command visible in the injected transaction."><figcaption>Figure 5. The same request in the second record: client address, request line, and the body carrying the separator and the command. The first row is the plain ping, the second is mine, and the only difference between them is the body column.</figcaption></figure>
+<p>Note that the body here is recorded with the characters that arrived: a space and a semicolon, not <code>%3B</code> and <code>%20</code>. That is not a cosmetic difference. When I typed the separator into Repeater myself the request travelled that way, and when the browser encoded it the request travelled encoded. Any search I write afterwards has to know which of the two it is looking for in the situation it is looking at.</p>
+<p>No body field at all means part C is not on, and that is fixed in the audit settings. A body visibly cut at a fixed length means a size limit in ModSecurity truncated it, and that is a limit to know about before saying a body is absent.</p>
+<h3 id="sec10">Step 5: at medium the semicolon disappears and the pipe works</h3>
+<p>I moved to medium, sent the same payload from Repeater, and then sent the pipe instead of the semicolon. Medium is a blacklist of two characters, and the only way to prove that is to find the character they left off. A blocked payload and a filtered payload look the same in the browser, so I try both shapes.</p>
+<pre dir="ltr"><code># Repeater, at medium, first the semicolon
+127.0.0.1; id        -&gt; the semicolon is removed, only ping runs
+# then the pipe
+127.0.0.1| id        -&gt; the second command runs again</code></pre>
+<p>The semicolon vanished and the ping kept working, which is exactly what a blacklist looks like from outside: the request succeeds, the output looks normal, and the only sign anything happened is that my second command is not in it. The pipe went through because it is not on the list. Nothing in the response says "blocked", and that is the quality that makes a blacklist dangerous: whoever is attacking will not know they were filtered until they look at the output and find it short.</p>
+<figure class="figure"><img src="assets/command-injection/06-medium-semicolon-stripped.png" width="948" height="847" loading="lazy" alt="Burp Repeater at medium with the semicolon payload: the response carries the ping output only, with no user line."><figcaption>Figure 6. The semicolon at medium: ping output only, no user line. There is no refusal message. The filter removed the character and let the request continue.</figcaption></figure>
+<figure class="figure"><img src="assets/command-injection/07-medium-pipe-runs.png" width="833" height="846" loading="lazy" alt="Burp Repeater at medium with the pipe payload: the response carries the ping output followed by the user line."><figcaption>Figure 7. The same request with the pipe at the same level: ping output, then the user line. The character that is not on the list went through, and the level never changed.</figcaption></figure>
+<p>If the pipe is blocked as well, the level is not medium and I re-read the level the page prints. If both work, I am still on low. If the semicolon version returns an error instead of a clean ping, the filter is refusing the request rather than rewriting it, which is a different mechanism and worth a line of its own.</p>
+<h3 id="sec11">Step 6: sweeping the separators at high</h3>
+<p>At high I swept the separators one at a time with Intruder and recorded which ones passed. High is a longer list, not a different idea, and sweeping it by experiment gives me the list itself instead of taking someone's word for it. That list is the evidence behind the sentence I write about the level.</p>
+<pre dir="ltr"><code># Intruder, Sniper, one position: the character after the address
+Payload list:   ;  |  &amp;  &amp;&amp;  ||  `id`  $(id)  %0a
+# Repeater, to confirm the two that matter
+127.0.0.1; id
+127.0.0.1| id</code></pre>
+<p>What I saw is the most important paragraph in this post. Nine rows: one with no payload as the baseline, and eight characters. Seven of them came back at exactly the same size, 4901 bytes, which is the ping on its own. One row, the <code>%0a</code>, came back at 5380 bytes with <code>uid=</code>, <code>gid=</code> and <code>groups=</code> each matched once. The newline went through the filter and ran the second command at high.</p>
+<figure class="figure"><img src="assets/command-injection/08-intruder-high-payload-sweep.png" width="962" height="920" loading="lazy" alt="Burp Intruder results table at high: nine rows, seven at the same size, and the last row with the newline payload larger, with the uid=, gid= and groups= columns each showing a match."><figcaption>Figure 8. The separator sweep at high. Seven rows at the same size with no user line, and the last row, <code>%0a</code>, 479 bytes larger, with the match columns reporting <code>uid=</code>, <code>gid=</code> and <code>groups=</code> in the response. The characters on the list were blocked. The one that is not on the list went through.</figcaption></figure>
+<p>So the honest sentence about high is that it closes the characters someone wrote down and leaves the rest of the shell open. That does not make the page safe, it makes the level a list. The one row that would have let me write the opposite is the one thing I would need: all eight coming back at the same size. The capture says they do not.</p>
+<p>If a payload still works at high, that is the finding of the post and not a mistake in the test, and I write down which character passed and what it did. A refused request rather than a stripped one means a rule outside the application is refusing it, which is the WAF rule in the Mitigation section, and I say so instead of attributing it to the page.</p>
+<h3 id="sec12">Step 7: impossible refuses instead of cleaning</h3>
+<p>At impossible I sent the same two payloads and read what the page did with them. This is the level that is not a filter, and the difference shows in the response: it does not clean my value, it refuses it. I looked once so that the Mitigation section has something behind it.</p>
+<pre dir="ltr"><code>127.0.0.1; id      -&gt; refused, and the page says the address is invalid
+127.0.0.1          -&gt; normal ping, unchanged</code></pre>
+<p>The value is split on its dots, every part is checked to be a number, and the address is rebuilt from the parts that passed before anything executes. The command never sees my text. It sees four numbers the code produced. The refusal is a message about the input rather than a request that vanished, and the audit log records the attempt anyway, because the engine logged it before the application refused it.</p>
+<figure class="figure"><img src="assets/command-injection/09-impossible-refuses-payload.png" width="951" height="906" loading="lazy" alt="The impossible level refusing the injected address with a message saying the address is invalid."><figcaption>Figure 9. Impossible and the payload: a message saying the address is not valid. No ping output and no command output, because the value never reached the shell.</figcaption></figure>
+<figure class="figure"><img src="assets/command-injection/10-impossible-clean-ping.png" width="702" height="219" loading="lazy" alt="The impossible level with a clean address: a normal ping still working."><figcaption>Figure 10. The same level with a clean address: a normal ping. The page still works. What changed is that it now accepts one shape and nothing else.</figcaption></figure>
+<p>If the injection still works at impossible, the level did not change or the file is not the one DVWA is serving, and I check the level the page prints before drawing any conclusion about the code. If the page returns a PHP error instead of a refusal, the validation exists and is broken, and that is a finding about the lab worth writing down.</p>
+<h3 id="sec13">Step 8: the four levels in one table</h3>
+<p>The table is the whole lab on one screen: what each level does to the value, what the access log shows, and what the audit log shows. Four levels, four different pictures of the same request, and one column that does not move.</p>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Level</th><th>What the page does to the value</th><th>What access.log shows</th><th>What the audit log shows</th></tr></thead>
+<tbody>
+<tr><td>low</td><td>Nothing: the value goes to the shell as typed</td><td>A POST to the module, status 200, no payload in the line</td><td>The body, with the separator and the second command</td></tr>
+<tr><td>medium</td><td>Removes the semicolon and the double ampersand</td><td>The same row, indistinguishable from low</td><td>The pipe in the body, because it is not on the list</td></tr>
+<tr><td>high</td><td>Removes a longer list, including the pipe, the brackets and the backtick</td><td>The same row again</td><td>Whatever passed the filter: the newline <code>%0a</code> in my run</td></tr>
+<tr><td>impossible</td><td>Refuses anything that is not four numeric parts</td><td>The same row, still status 200</td><td>The body, and that the application refused it</td></tr>
+</tbody></table></div>
+<p>What the table is supposed to show: four rows that differ in the two right-hand columns and do not differ in the access-log column, because that column is the same line at every level. If the table says the access log shows the payload at any level, I am reading the audit log and writing it into the wrong column. If two rows are identical in the audit column as well, the payload did not change and one of the levels never applied.</p>
+<h2 id="sec14" data-toc-subs>The searches in Splunk</h2>
+<p>Four searches, each answering a different question about the same attack. The first says who used the module, the second pulls the payload, the third measures whether a payload could show up in the URI at all, and the fourth measures the coverage of the second source.</p>
+<h3 id="sec15">Search 1: who reached the module</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*/vulnerabilities/exec/*" earliest=-24h
+| stats count as requests, sum(bytes) as bytes by clientip, method, status
+| sort -requests</code></pre>
+<p>What came back: 83 events in twenty-four hours, all from 192.168.1.5, in three rows: 68 POSTs at status 200 totalling 124,410 bytes, 9 POSTs at status 302 totalling 2,700 bytes, and 6 GETs at status 200 totalling 10,843 bytes. The first row is where the work is: 68 requests answered 200, and that total is more than 68 ordinary pings would produce.</p>
+<figure class="figure"><img src="assets/command-injection/11-search1-exec-requests-by-client.png" width="1617" height="362" loading="lazy" alt="Splunk: exec module requests grouped over 24 hours into three rows by method and status, with the largest byte total on the POST 200 row."><figcaption>Figure 11. The first search: 83 requests in 24 hours, all from one address. The byte column is what separates someone pinging from someone running commands, because every extra command adds output.</figcaption></figure>
+<p>Why this and not something simpler: counting by <code>uri</code> alone tells me the module is popular and not who used it. The byte total is a weak signal on purpose. This search is the shape of the evidence in my hand, and the next one is where the payload is.</p>
+<h3 id="sec16">Search 2: the payload, in the file that carries it</h3>
+<pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-24h
+| where match('request.body{}', "(?i)(%3B|%7C|%26%26|%60)")
+| table transaction.remote_address request.request_line "request.body{}"</code></pre>
+<p>What came back: 53 transactions, all from 192.168.1.5 to <code>POST /DVWA/vulnerabilities/exec/</code>, with <code>%3B</code>, <code>%7C</code>, <code>%26%26</code> or <code>%60</code> in the body. This is the search that replaces the empty result in step 3.</p>
+<figure class="figure"><img src="assets/command-injection/12-search2-encoded-separators.png" width="1333" height="618" loading="lazy" alt="Splunk on modsec_audit matching the encoded separator forms: 53 transactions, all POSTs to the exec module, with the encoded payload in the body column."><figcaption>Figure 12. The payload that is not in the access log, in the audit log: 53 transactions, every row carrying the separator and the command in the body column. The bodies are encoded here because the browser sent them.</figcaption></figure>
+<p>Why this and not something simpler: a plain text search for <code>id</code> matches the whole index, and a search for a semicolon misses the payload because the body is encoded. Matching the encoded forms is the only version of this search that finds what I sent without catching everything else. I left the encoded list inside the search so the next one does not have to write it out again.</p>
+<h3 id="sec17">Search 3: where payloads can show up at all</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h
+| eval visible=if(match(uri,"(%3B|%7C|%27)"), "payload in uri", "no payload")
+| stats count by visible, method</code></pre>
+<p>What came back: one group, not two. 272 requests in twenty-four hours, all <code>no payload</code>: 178 POST, 90 GET and 4 OPTIONS. Not one request in this lab carried a payload in the URI.</p>
+<figure class="figure"><img src="assets/command-injection/13-search3-payload-visibility.png" width="1621" height="419" loading="lazy" alt="Splunk: access-log requests classified by whether the URI carries a payload, returning a single row of no payload across 272 requests."><figcaption>Figure 13. The measurement behind the claim that this log is blind here: 272 requests, none carrying a payload in the URI. Without this search the claim rests on one request I happened to look at; with it, the claim is a number.</figcaption></figure>
+<p>Why this and not something simpler: this is the search that turns the claim into a number. Without it I am saying the log is blind because of one request I watched by hand. With it, I can say 272 requests passed through that file in a day, none of them looked like an attack, and the module itself was used 68 times. It also tells the posts after this one which paths are worth rotating into the URI and which are not.</p>
+<h3 id="sec18">Search 4: how much of the traffic has its body recorded</h3>
+<pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-24h
+| eval has_body=if(isnotnull('request.body{}'), "body recorded", "no body")
+| stats count by has_body request.request_line
+| sort -count</code></pre>
+<p>What came back: 345 transactions in 22 rows. The body is recorded for 92 transactions on <code>POST /DVWA/login.php</code>, 76 on <code>POST /DVWA/vulnerabilities/exec/</code> and 5 on <code>POST /DVWA/security.php</code>, and every GET and OPTIONS has none. One exception deserves a line of its own: <code>POST /DVWA/vulnerabilities/sqli_blind/</code> appears twice with a body and twice without.</p>
+<figure class="figure"><img src="assets/command-injection/14-search4-body-coverage.png" width="1609" height="796" loading="lazy" alt="Splunk: audit-log transactions split by whether a body is present for each request line, with most POSTs carrying a body and every GET without one."><figcaption>Figure 14. Audit-log coverage: the body is recorded for nearly every POST, for no GET, and for two of the four POSTs on one path. Coverage is not total, and that belongs in the post before any judgement about the source.</figcaption></figure>
+<p>Why this and not something simpler: this answers the question anyone will ask before trusting any of the above, which is how much of the body the audit log actually records. A file that records bodies for some requests is a source with a coverage problem, and coverage is the first thing to check in a source I am going to build detections on.</p>
+<h2 id="sec19">Detection: from the log to Splunk</h2>
+<p>The source: two files on SIFT 192.168.1.11, each answering a different question. <code>access.log</code>, under a sourcetype named <code>apache:access</code>, proves the request happened: who, when, which path, which status, how large the response was. <code>modsec_audit</code>, under a sourcetype named <code>modsec_audit</code>, carries the request body, the request line and the client address, and it is the only one of the two that can say what was sent. Neither of them carries the command output, which lives in the response the browser received, so the response has to be part of the evidence folder.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*/exec/*" earliest=-24h latest=now
+| stats count as requests, sum(bytes) as bytes by clientip, method, status
+| sort -bytes</code></pre>
+<p>What came back: the same 83 requests, sorted by size. The POST at status 200 comes first at 124,410 bytes, then the GET, then the POST at status 302. It is saved as <code>web-exec-module-baseline</code>, and its job is to give the module a baseline for who uses it, not to page anyone.</p>
+<figure class="figure"><img src="assets/command-injection/15-detection-saved-search-result.png" width="1602" height="441" loading="lazy" alt="Splunk: the same exec module aggregation sorted by bytes, with the POST 200 row first."><figcaption>Figure 15. The saved search: rows, not an alert, sorted by size so the largest response comes first. The first row is where the work is, and the three rows are the same request grouped three ways.</figcaption></figure>
+<p>The companion search, the one where the payload shows up, runs beside it and is read with it:</p>
+<pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-24h
+| eval body=mvjoin('request.body{}',"")
+| where match(body, "(?i)(%3B|%7C|%26%26|%60)")
+| stats count by transaction.remote_address request.request_line</code></pre>
+<p>What came back: 53 transactions, 52 on <code>POST /DVWA/vulnerabilities/exec/</code> and one on <code>POST /DVWA/vulnerabilities/exec/index.php</code>. That one extra row is why counting by path rather than by name is the right move: the same module, a different path.</p>
+<figure class="figure"><img src="assets/command-injection/16-detection-audit-companion.png" width="1594" height="439" loading="lazy" alt="Splunk on modsec_audit grouping transactions whose body carries an encoded separator by client address and request line: 52 on the exec module and one on a path inside it."><figcaption>Figure 16. The companion search: 53 transactions, one of them on a subpath inside the module. That is the difference between a search that measures usage and a search that measures the attack.</figcaption></figure>
+<p>The field that holds the evidence: in <code>access.log</code> it is the <code>uri</code> and the size, because the path says the module was used and the size says the response was larger than a ping. In the audit log it is the body itself, with the request line tying it to the request and the client address tying it to a client. The command output is in neither file, which is why the response belongs in the evidence folder.</p>
+<p>What the analyst sees in the saved search: rows, not an alert, and the first three pivots are the same rows grouped three ways, by <code>clientip</code> for who, by <code>status</code> for whether anything failed, and by size to find the responses larger than a ping. The real alert in this lab is not on the access log. It is on the companion search, because that is the only one of the two that reads the payload.</p>
+<p>And what the log still cannot say: which command ran, what it printed, and whether anything came back to the attacker. Nor can it say what the same user did earlier or later in the same session, because the cookie is not in the line. All of that needs the response, the shell history, or process accounting on the host.</p>
+<h2 id="sec20">Mitigation: what actually closes it</h2>
+<p>In plain terms: the server must not build a command out of something the browser sent. Where it genuinely has to run a command, it accepts only a value whose shape it checked and refuses everything else, and it runs the command with the least privilege it can.</p>
+<p>On the application side, the impossible level in DVWA is the allowlist in nine lines: split the value on its dots, check that there are four parts and that each one is numeric, and rebuild the address from the parts that passed. The shell never sees the user's text.</p>
+<pre dir="ltr"><code>// DVWA impossible level, the part that matters
+$octet = explode( ".", $target );
+if( is_numeric( $octet[0] ) &amp;&amp; is_numeric( $octet[1] )
+ &amp;&amp; is_numeric( $octet[2] ) &amp;&amp; is_numeric( $octet[3] )
+ &amp;&amp; sizeof( $octet ) == 4 ) {
+    $target = $octet[0].'.'.$octet[1].'.'.$octet[2].'.'.$octet[3];
+    $cmd = shell_exec( 'ping -c 4 ' . $target );
+}</code></pre>
+<p>Read what that code does and does not do. It does not strip characters, so it cannot be broken by a character nobody wrote down. It does not trust the length of the value, because it rebuilds the address from the parts it checked. It still calls <code>shell_exec</code>, and that is the part the next paragraph is about: the safest version of this page is the one that runs no shell at all, and the allowlist is the second best thing.</p>
+<p>On the edge, a ModSecurity rule: one file that refuses any request whose <code>ip</code> parameter carries a command separator, so the payload is refused before the page runs, and it logs the rule id so attempts can be counted.</p>
+<pre dir="ltr"><code># /etc/modsecurity/rules/99-command-separator.conf
+SecRule ARGS:ip "@rx [;|&amp;`$()]" \
+  "id:1000301,\
+   phase:2,\
+   deny,\
+   status:403,\
+   log,\
+   msg:'command separator in the ip parameter',\
+   tag:'command-injection',\
+   severity:'Critical'"
+
+# reload and test
+sudo apache2ctl -t &amp;&amp; sudo systemctl reload apache2
+# replay the payload from Repeater, expect 403, then:
+sudo grep -c '1000301' /var/log/apache2/modsec_audit.log
+
+# rollback
+sudo rm /etc/modsecurity/rules/99-command-separator.conf &amp;&amp; sudo systemctl reload apache2</code></pre>
+<p>The id is inside the range reserved for this series, 1000000 to 1999999. The rule is a blacklist by nature, and that deserves saying plainly: it closes the payloads in this post and it does not close the class. What it is worth is that it runs at the edge before the application, and that it produces a countable event. The allowlist in the page is what closes the class, and the table above shows that in the impossible row.</p>
+<p>The audit settings it needs are the ones from <a href="modsecurity-crs-to-splunk.html">Getting the POST body into Splunk</a>: the engine on, JSON format, and part C for the body. I check the file itself rather than trusting that sentence.</p>
+<h2 id="sec21">Hardening: five changes</h2>
+<p>Five changes, each with its file, the command that proves it, and the line that takes it back.</p>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Change</th><th>Where</th><th>How it is proved</th><th>Rollback</th></tr></thead>
+<tbody>
+<tr><td>Take the shell out of the page</td><td>The module's PHP file</td><td>The payload is refused, and no user line appears</td><td>Restore the file from the DVWA copy</td></tr>
+<tr><td>Disable the dangerous functions</td><td><code>php.ini</code>, <code>disable_functions</code></td><td><code>php -i | grep disable_functions</code></td><td>Remove the line and restart Apache</td></tr>
+<tr><td>JSON audit log with part C</td><td><code>/etc/modsecurity/modsecurity.conf</code></td><td><code>grep -n '^SecAuditLogFormat\|^SecAuditLogParts'</code></td><td>Put the old values back and restart</td></tr>
+<tr><td>The separator rule above</td><td><code>/etc/modsecurity/rules/99-command-separator.conf</code></td><td>The replay returns 403 and the rule id is in the audit log</td><td>Delete the file and reload</td></tr>
+<tr><td>Apache runs with the least privilege it needs</td><td>The Apache user and the AppArmor profile</td><td><code>ps -o user= -C apache2</code> and <code>aa-status</code></td><td>Restore the previous profile</td></tr>
+</tbody></table></div>
+<h2 id="sec22">What still gets through</h2>
+<p>A payload made of characters nobody wrote down, which is the permanent weakness of a blacklist, and what happened at high in this post is a copy of it: eight characters blocked and the newline through. A value that is a valid address and a command flag at the same time, which is why the command's own arguments matter and not just the address. And any other parameter in the application that reaches a shell, because this rule knows one parameter name. The rule reduces what a scanner finds. The allowlist reduces what anyone finds.</p>
+<h2 id="sec23">The verdict</h2>
+<p>Five questions, each with its answer in the evidence above. I am not writing a verdict on the lab before all five are written.</p>
+<h3>What happened</h3>
+<p>At low, from 192.168.1.5, <code>POST /DVWA/vulnerabilities/exec/</code> at 12:51:34 returned status 200 at 1991 bytes, and the response carried the ping output followed by <code>uid=33(www-data)</code>. The request before it, same value without a payload, returned 1968 bytes, so the 23-byte difference is the extra command's output.</p>
+<h3>The evidence for it</h3>
+<p>The log line for the request, and the response that carries the command output. Both of them together, and neither of them on its own.</p>
+<h3>What the log proves and what it does not</h3>
+<p>The log proves a POST to this module at this time from this address. It does not prove that a command ran, or which one.</p>
+<h3>Why I am sure, and what would change my mind</h3>
+<p>I am sure because the response carries real command output, <code>uid=33</code>, and because the audit entry carries the body that produced it. What would make me doubt it: an empty response, a response the size of a plain ping, or a body that arrived truncated.</p>
+<h3>What is still unknown</h3>
+<p>What else ran in the same session, and whether this command was part of a chain. That needs another source: process accounting on the host, or the WAF.</p>
+<h2 id="sec24">Checklist</h2>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>The sentence I will write</th><th>The evidence that proves it</th><th>Done</th></tr></thead>
+<tbody>
+<tr><td>The attack actually ran</td><td>A response carrying <code>uid=33(www-data)</code></td><td>&#9744;</td></tr>
+<tr><td>I have the log line for it</td><td>A POST to the exec module's path with the time and the IP</td><td>&#9744;</td></tr>
+<tr><td>I proved the payload is not in the log</td><td>A search for the encoded separator in the <code>uri</code> returns nothing</td><td>&#9744;</td></tr>
+<tr><td>I found the payload where it lives</td><td>Figure 5, with the separator and the command in the body as they arrived</td><td>&#9744;</td></tr>
+<tr><td>I have the difference between the four levels</td><td>The low, medium, high and impossible table, all four rows filled</td><td>&#9744;</td></tr>
+<tr><td>I did not call high safe</td><td>A sentence saying it closes the characters on its list, and that the newline went through</td><td>&#9744;</td></tr>
+<tr><td>The rule works and can be counted</td><td>403 on the replay and the rule id in the audit log</td><td>&#9744;</td></tr>
+<tr><td>The post named the file that would prove the command</td><td>The audit entry, or a note that part C is off</td><td>&#9744;</td></tr>
+</tbody></table></div>
+<h2 id="sec25">Every term, one line</h2>
+<p>Every web term that appears in this post, in one sentence, so no word leaves you looking something up.</p>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Term</th><th>What it means</th></tr></thead>
+<tbody>
+<tr><td>command injection</td><td>Sending text the server runs as part of a command instead of using it as data</td></tr>
+<tr><td>the shell</td><td>The program that reads a command line, splits it on separators, and runs what it finds</td></tr>
+<tr><td>separator</td><td>A character like the semicolon or the pipe that closes one command and opens another</td></tr>
+<tr><td>payload</td><td>The text sent in the request that carries the attack</td></tr>
+<tr><td>escaping</td><td>Marking a value so the shell treats it as one piece of data, which is what PHP's escape function does</td></tr>
+<tr><td>blocklist</td><td>A list of banned characters or words. It fails on anything not on the list</td></tr>
+<tr><td>allowlist</td><td>A list of what is allowed, with everything else refused. It does not fail on anything on the list</td></tr>
+<tr><td>RCE</td><td>Remote code execution: running commands of yours on someone else's server</td></tr>
+<tr><td>www-data</td><td>The user the web server runs as on Debian and Ubuntu, and the identity the injection inherits</td></tr>
+<tr><td>uid</td><td>The number that identifies a user on the system, printed by the <code>id</code> command</td></tr>
+<tr><td>the body</td><td>What follows the blank line in a request, and where form fields travel on a POST</td></tr>
+<tr><td>the audit log</td><td>ModSecurity's record of the whole transaction, with the body when that part is on</td></tr>
+<tr><td>the intruder tool</td><td>The proxy tab that repeats one request with a list of values and tables the responses</td></tr>
+<tr><td>Repeater</td><td>The proxy tab that sends a request by hand and keeps every response so they can be compared</td></tr>
+</tbody></table></div>
+<h2 id="related">Related</h2>
+<ul>
+<li><a href="request-line-anatomy.html">Anatomy of the Request Line</a> - the post before this one, and the rule this whole post stands on: a payload in the body is in no access-log row, at any size.</li>
+<li><a href="modsecurity-crs-to-splunk.html">Getting the POST body into Splunk: ModSecurity, CRS and the audit log</a> - the second file that carries the body, and the settings that got it into Splunk.</li>
+<li><a href="waf-json-and-access-fields.html">Reading the WAF: the JSON audit log, and the fields inside the access log</a> - the same two sources from the field side, and the field names the searches above use.</li>
+</ul>
+<p>The next post in this series is SQL injection. The same idea, aimed at the database instead of the operating system, and the first post where the payload moves from the URI into the body and back out of sight.</p>
+                <p class="refline">Previous: <a href="request-line-anatomy.html">Anatomy of the Request Line</a></p>
+            </div>
+        </article>
+
+    </main>
+    <footer class="footer">
+        <div class="container footer-main">
+            <div class="footer-brand">
+                <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <p>Blue team work, documented end to end: labs, detections, research.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="blue-team.html">Blue Team</a>
+                <a href="detections.html">Detections</a>
+                <a href="red-team.html">Red Team</a>
+                <a href="research.html">Research</a>
+                <a href="learning.html">Learning</a>
+                <a href="books.html">Books</a>
+                <a href="about.html">About</a>
+            </nav>
+        </div>
+        <div class="container footer-base">
+            <span class="footer-text">&copy; 2026 Motaw3</span>
+            <a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a>
+            <div class="social-links">
+                <a href="mailto:motaweak226@gmail.com" aria-label="Email">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </a>
+                <a href="https://github.com/Khaledak74" target="_blank" rel="noopener" aria-label="GitHub">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                </a>
+                <a href="https://www.linkedin.com/in/khaled-motawea-0861b1265/" target="_blank" rel="noopener" aria-label="LinkedIn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                </a>
+                <a href="https://www.youtube.com/@Kmotawea" target="_blank" rel="noopener" aria-label="YouTube">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                </a>
+                <a href="https://medium.com/@motaweak226" target="_blank" rel="noopener" aria-label="Medium">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75s-1.19-2.58-1.19-5.75.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg>
+                </a>
+                <a href="https://www.instagram.com/kmotawea16" target="_blank" rel="noopener" aria-label="Instagram">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.17.054 1.805.249 2.227.412.56.216.96.474 1.38.894.42.42.678.82.894 1.38.163.422.358 1.057.412 2.227.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.054 1.17-.249 1.805-.412 2.227-.216.56-.474.96-.894 1.38-.42.42-.82.678-1.38.894-.422.163-1.057.358-2.227.412-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.17-.054-1.805-.249-2.227-.412-.56-.216-.96-.474-1.38-.894-.42-.42-.678-.82-.894-1.38-.163-.422-.358-1.057-.412-2.227-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.054-1.17.249-1.805.412-2.227.216-.56.474-.96.894-1.38.42-.42.82-.678 1.38-.894.422-.163 1.057-.358 2.227-.412 1.266-.058 1.646-.07 4.85-.07zM12 0C8.741 0 8.333.014 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.132 5.775.072 7.053.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126s1.384 1.078 2.126 1.384c.766.296 1.636.499 2.913.558C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.717 2.126-1.384s1.078-1.384 1.384-2.126c.296-.765.499-1.636.558-2.913.058-1.28.072-1.687.072-4.947s-.014-3.667-.072-4.947c-.06-1.277-.262-2.148-.558-2.913-.306-.788-.717-1.459-1.384-2.126s-1.384-1.078-2.126-1.384c-.765-.296-1.636-.499-2.913-.558C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
+            </div>
+            <span class="footer-text">Built with caffeine &amp; curiosity</span>
+        </div>
+    </footer>
+    <script src="main.js?v=8"></script>
+    <script src="blog-toc.js?v=2"></script>
+</body>
+</html>

@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQL Injection: The Payload That Leaves a Log Behind &gt; Motaw3</title>
+    <meta name="description" content="One payload in the id parameter on DVWA's SQL injection module, sent at all four security levels: the access-log line that carries it on low, the body that only the audit log records from medium up, and the high level where the request that runs the query never held the payload at all.">
+    <link rel="preload" href="style.css?v=16" as="style">
+    <link rel="stylesheet" href="style.css?v=16">
+    <link rel="icon" href="assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <style>
+.post-content{max-width:820px;margin:0 auto}
+.post-content h3{font-family:var(--font-mono);color:var(--text-primary);margin:2rem 0 .75rem;font-size:1.15rem}
+.post-content h4{font-family:var(--font-mono);color:var(--text-primary);margin:1.5rem 0 .6rem;font-size:1rem}
+.post-content .figure{margin:1.5rem 0;text-align:center}
+.post-content .figure img{display:inline-block;max-width:100%;border:1px solid var(--border-color);border-radius:var(--radius-sm);box-shadow:0 2px 14px rgba(0,0,0,.4)}
+.post-content figcaption,.refline{font-size:.8rem;color:var(--text-muted);font-family:var(--font-mono)}
+.refline{margin:-.5rem 0 1.5rem;word-break:break-all;text-align:left;direction:ltr}
+.post-content .tbl{overflow-x:auto}
+.post-content pre code{white-space:pre;font-size:.85rem}
+.post-content ol{padding-left:1.5rem;margin-bottom:1.5rem;color:var(--text-secondary)}
+.toc{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius);padding:1rem 1.5rem;margin:1.5rem 0}
+.toc ol{margin:.5rem 0 0;padding-left:1.5rem}
+.post-content .note{border-left:3px solid var(--accent-yellow);padding:.75rem 1rem;background:var(--bg-card);border-radius:var(--radius-sm)}
+.post-content .badge{display:inline-flex}
+</style>
+    <link rel="stylesheet" href="blog-toc.css?v=2">
+    <link rel="stylesheet" href="theme.css?v=3">
+    <script src="theme.js?v=3"></script>
+    <script src="goatcounter.js" async></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="blue-team.html">Blue Team</a></li>
+                <li><a href="detections.html">Detections</a></li>
+                <li><a href="red-team.html">Red Team</a></li>
+                <li><a href="research.html">Research</a></li>
+                <li><a href="learning.html">Learning</a></li>
+                <li><a href="books.html">Books</a></li>
+                <li><a href="about.html">About</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main>
+        <article class="container">
+            <header class="post-header">
+                <h1 class="mono">SQL Injection: The Payload That Leaves a Log Behind</h1>
+                <p class="post-meta mono">2026-12-12 &middot; Motaw3 &middot; web / sql injection / dvwa / modsecurity / splunk / detection</p>
+            </header>
+            <div class="post-content">
+                <figure class="figure"><img src="assets/web-hero/sql-injection.svg" width="1600" height="900" loading="eager" alt="Diagram of one union payload in the id parameter: on the left the browser page with the user rows and their password hashes; on the right the Apache access log line for the same request on low, with the encoded payload inside the URI, and a note that from medium up the payload travels in the body and this line does not have it."></figure>
+                <div class="note"><strong>TL;DR</strong><ul>
+                    <li>DVWA's SQL injection page takes a user id, pastes it into a query, and returns one row. I sent <code>1' UNION SELECT user, password FROM users-- -</code> in that id and the page returned every user in the table with the stored password hash beside each name.</li>
+                    <li>On low the id travels in the URI, so <code>access.log</code> keeps the whole payload: <code>GET /DVWA/vulnerabilities/sqli/?id=1%27+UNION+SELECT+user%2C+password+FROM+users--+-</code>, status 200, 1970 bytes. The line is ugly and complete.</li>
+                    <li>From medium up the form posts, so the value moves into the body, and the access-log line for the same attack says <code>POST /DVWA/vulnerabilities/sqli/</code> and nothing else. The audit log is the file that still has the payload.</li>
+                    <li>On high the value I send is stored in the session first and the query request reads it from there. Two requests, two rows: one carried the payload, and the one that returned the rows has no id in its URI at all.</li>
+                </ul></div>
+                <p dir="ltr"><strong>Lab:</strong> Kali 192.168.1.5 (Burp Suite Community) &middot; SIFT 192.168.1.11 (Apache 2.4, DVWA, ModSecurity with CRS) &middot; Splunk with <code>index=web</code>, <code>sourcetype=apache:access</code> and <code>sourcetype=modsec_audit</code></p>
+                <p class="note">Honesty note: this is my own lab and every screenshot below is a real capture from it, including the two that did not go the way the plan said they would. At medium the quoted payload was escaped, so the shape that worked was the same union with no quote in it at all. And on high my first attempt asked the union for one column when the query returns two, and the page behind the input came back as a server error until I gave it both. Both are below as they happened, because the correction is the part worth reading.</p>
+                <nav class="toc" dir="ltr"><strong>Contents</strong><ol>
+<li><a href="#sec1">The payload is not the point</a></li>
+<li><a href="#sec2">What this lab actually does</a></li>
+<li><a href="#sec3">Terms before the steps</a></li>
+<li><a href="#sec4">The fields and states in the captures</a></li>
+<li><a href="#sec5">The steps</a>
+<ol>
+<li><a href="#sec6">Step 1: the plain record, and the request in my hand</a></li>
+<li><a href="#sec7">Step 2: a union payload in the id, and every user on the page</a></li>
+<li><a href="#sec8">Step 3: the payload in the access log, in the URI</a></li>
+<li><a href="#sec9">Step 4: at medium the value moves into the body</a></li>
+<li><a href="#sec10">Step 5: the same payload in the audit log</a></li>
+<li><a href="#sec11">Step 6: at high the request that runs the query never held it</a></li>
+<li><a href="#sec12">Step 7: impossible reads it as a number and returns nothing</a></li>
+<li><a href="#sec13">Step 8: the four levels in one table</a></li>
+</ol>
+</li>
+<li><a href="#sec14">The searches in Splunk</a>
+<ol>
+<li><a href="#sec15">Search 1: the payloads the access log can show</a></li>
+<li><a href="#sec16">Search 2: the payloads only the audit log has</a></li>
+<li><a href="#sec17">Search 3: the response size, the one number left</a></li>
+</ol>
+</li>
+<li><a href="#sec18">Detection: from the log to Splunk</a></li>
+<li><a href="#sec19">Mitigation: what actually closes it</a></li>
+<li><a href="#sec20">Hardening: five changes</a></li>
+<li><a href="#sec21">What still gets through</a></li>
+<li><a href="#sec22">The verdict</a></li>
+<li><a href="#sec23">Checklist</a></li>
+<li><a href="#sec24">Every term, one line</a></li>
+<li><a href="#related">Related</a></li>
+</ol></nav>
+<h2 id="sec1">The payload is not the point</h2>
+<p>SQL injection is the same mistake as command injection, one layer down. The application builds a string that something else will read as code, and the value I send is pasted into that string. Here the reader is the database, the string is a query, and the query in this module looks up one user by number. Nothing separates the number from the query, so a quote closes the value the developer meant and everything after it is mine.</p>
+<p>The page has no idea it is being attacked. It asks the database for the row with the id it was given, the database returns more rows than the page asked for, and the page prints them in the same format it uses for one. That is the quality that makes this class last: the response is a normal response, the status is 200, and nothing in the page says the query changed shape.</p>
+<p>What this post watches is not the injection itself. It is where the payload travels, because that decides which file has it. On low the id sits in the URI, and the URI is the part of the request Apache writes to <code>access.log</code> on every request it serves. On medium the form posts and the value moves into the body, and the post before this one set the rule that governs everything here: a payload in the body is in no access-log row, at any size. On high the value I send is stored in the session first, and the request that runs the query is a different request that never held it.</p>
+<p>Three levels, three places, one attack. The same payload from the same address against the same module produces a line that quotes it, a line that only says a request happened, and a line that looks like a normal page load. An analyst with <code>access.log</code> alone reads all three the same way, unless they know what the level does and what the other file holds.</p>
+<p>The other file is the audit log again, and it is where the body is. It records the body on medium, and it records the request on high even though that request has no payload in it, because the engine logs every transaction that reaches it. What neither file holds is the answer: the rows the query returned live in the response, which is why the evidence folder for this one has a page capture beside every log capture.</p>
+<p>One more thing decides whether any of this is readable: the column count. A union has to return the same number of columns as the query it is appended to, or the database refuses the whole statement. Two columns here, first name and last name. Learn that before writing the payload and every payload after it fits; guess it and the next hour goes on errors that have nothing to do with the log.</p>
+<h2 id="sec2">What this lab actually does</h2>
+<p><strong>What it is:</strong> SQL injection is what happens when a value I send stops being a value and becomes part of the query. The page looks up one user by number, the number is pasted into the statement, and anything I add after it is read by the database as SQL rather than as a number.</p>
+<p><strong>Why it happens:</strong> the application builds the query by joining strings: a fixed beginning, my value in the middle, a fixed end. The database cannot tell the characters the developer meant from the ones I added, so a quote closes the intended value and what follows becomes syntax.</p>
+<p><strong>What the server does wrong:</strong> it treats text as a statement. The fix is not to remove quotes or escape them; the fix is to send the value separately from the query, so the database parses the statement first and the value never gets an opinion about what it means.</p>
+<p><strong>What the attacker gets:</strong> first other rows in the same table, then other tables, then credentials, and on many systems the filesystem. In this lab it is the users table; in the field it is usually the whole database, and sometimes the host behind it.</p>
+<p><strong>Where it sits in the series:</strong> this is the post the previous one pointed at when it said the log goes blind in the body, and the one the blind-injection post later turns into guessing without output. It also feeds the post where the whole chain is read out of Splunk without knowing which level the attacker used, and the one that measures a URI-based detection and finds it covers low and nothing else.</p>
+<h2 id="sec3">Terms before the steps</h2>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Term</th><th>What it means here</th></tr></thead>
+<tbody>
+<tr><td>SQL injection</td><td>User input pasted into a SQL statement, so the database reads it as code</td></tr>
+<tr><td>query</td><td>One SQL statement, such as looking up a single row by number</td></tr>
+<tr><td>UNION SELECT</td><td>A SQL keyword that appends the result of a second query to the first one</td></tr>
+<tr><td>column count</td><td>How many columns the original query returns. A union has to match it exactly or the database refuses the statement</td></tr>
+<tr><td>prepared statement</td><td>A statement sent to the database with its values separate, so a value can never become syntax</td></tr>
+<tr><td>escaping</td><td>Turning quote characters into ordinary characters before the statement is built; it closes the quote route only</td></tr>
+<tr><td>hash</td><td>The stored form of a password. A successful injection here returns the hash, not the password</td></tr>
+<tr><td>payload</td><td>The part I added to the value to change what the query does</td></tr>
+<tr><td>URL encoding</td><td>How a character with a meaning in a URL is written: the quote becomes <code>%27</code>, a space <code>%20</code></td></tr>
+<tr><td>request body</td><td>What follows the blank line in a POST, and what the <code>id</code> travels in from medium up</td></tr>
+<tr><td>part C</td><td>The ModSecurity setting that makes the audit log write the request body</td></tr>
+<tr><td>session</td><td>Server-side storage that keeps a visitor's state between requests; on high it holds the id</td></tr>
+</tbody></table></div>
+<h2 id="sec4">The fields and states in the captures</h2>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Field or state</th><th>What it means</th></tr></thead>
+<tbody>
+<tr><td>the <code>id</code> field</td><td>The parameter holding the record number. Every payload in this post goes in it.</td></tr>
+<tr><td>the quote</td><td>The character that closes the value the developer meant and lets me write SQL after it.</td></tr>
+<tr><td>the word UNION</td><td>The SQL keyword that appends a second result to the first, and the reason extra rows appear in the page.</td></tr>
+<tr><td>the column count</td><td>How many columns the original query returns. The union payload has to match it or the database refuses the statement.</td></tr>
+<tr><td>an always-true condition</td><td>A condition that is always true, which turns a search for one row into a search for every row.</td></tr>
+<tr><td>the <code>uri</code> field</td><td>The path and query string in the access log. On low the payload is visible here because it travelled in the address.</td></tr>
+<tr><td>the body</td><td>Where the payload travels from medium up, and the reason a search that worked on low returns nothing there.</td></tr>
+<tr><td>the <code>Cookie</code> header</td><td>The header carrying the session, and on high the place the record number is kept, so the payload is not in the request at all.</td></tr>
+<tr><td>status 200</td><td>The request was answered. A successful injection usually looks exactly like a normal page load.</td></tr>
+<tr><td>status 500</td><td>The application failed: a badly formed query often produces it, and it is a hint rather than a result.</td></tr>
+<tr><td>the First name text</td><td>The page text around a record. The values between those labels are the evidence, not the labels.</td></tr>
+</tbody></table></div>
+<h2 id="sec5" data-toc-subs>The steps</h2>
+<p>Eight steps, each with a capture from the lab. The first sets the baseline, the next four chase the same payload through four different places, and the last three walk the security levels in order and put them in one table.</p>
+<h3 id="sec6">Step 1: the plain record, and the request in my hand</h3>
+<p>I set the level to low, opened the SQL injection module, looked up one record, and read the request behind it. The baseline comes first: an injected response looks like a normal page with more text in it, and I cannot tell the two apart before I have seen the normal one and know how much it weighs.</p>
+<pre dir="ltr"><code># in the browser, through Burp
+http://192.168.1.11/DVWA/security.php              set the level to low
+http://192.168.1.11/DVWA/vulnerabilities/sqli/     id 1, Submit
+# Burp Proxy &gt; Intercept is on, then read the request in the Raw tab</code></pre>
+<p>What I saw: the page prints <code>ID: 1</code>, <code>First name: admin</code> and <code>Surname: admin</code>, and the address in the browser carries <code>id=1&amp;Submit=Submit</code>. Two things in that are the whole post. The value is in the URI, which is the part the log writes down. And the query returns two columns, first name and last name, which is the number every union after this has to match.</p>
+<figure class="figure"><img src="assets/sql-injection/01-low-plain-record-browser.png" width="1338" height="539" loading="lazy" alt="The SQL injection module at low with id 1 in the address bar, and the page printing ID 1, First name admin and Surname admin."><figcaption>Figure 1. The plain record: <code>id=1</code> in the address bar, one row back, and the value sitting in the URI where the access log can see it. This is the weight every payload after this is measured against.</figcaption></figure>
+<p>If the search comes back empty before I have touched it, the lab database is not seeded and an injection on top of it proves nothing. If the page prints a level other than low, the level was chosen and not sent, and the whole chain of comparisons below would be against the wrong code path.</p>
+<h3 id="sec7">Step 2: a union payload in the id, and every user on the page</h3>
+<p>I replaced the number with a union that returns two columns, and read the page again. One change, one response, and the difference between them is mine. This is also the moment the injection shows what it is worth: the response carries the thing the page was never meant to print.</p>
+<pre dir="ltr"><code># the id value becomes
+1' UNION SELECT user, password FROM users-- -
+# URL encoded, which is how it arrives
+id=1%27+UNION+SELECT+user%2C+password+FROM+users--+-&amp;Submit=Submit</code></pre>
+<p>What I saw: the page returned five records instead of one, each in the same three-line block, and the surname line of each was a 32-character hash. Two of the five carry the same hash, which is a second finding in the same response: the same password under two accounts. The trailing dashes and the space comment out the rest of the original statement, so the query ends where my payload ends.</p>
+<figure class="figure"><img src="assets/sql-injection/02-union-response-in-browser.png" width="864" height="871" loading="lazy" alt="The page at low printing five records, each with the injected union text in the ID line, a user name, and a 32-character hash where the surname would be."><figcaption>Figure 2. The response in the browser: five records, the payload repeated in the <code>ID</code> line of each, and a hash in the place the surname belongs. The page had no idea it was printing anything unusual.</figcaption></figure>
+<figure class="figure"><img src="assets/sql-injection/03-repeater-encoded-payload.png" width="905" height="877" loading="lazy" alt="Burp Repeater with the union payload URL encoded in the request line, and the response pane carrying the same five records with hashes."><figcaption>Figure 3. The same request in Repeater, with the payload visible in the request line as it went over the wire: <code>%27</code> for the quote, <code>%2C</code> for the comma, <code>+</code> for the spaces. The cause and the result are in one capture, and the encoding in this pane is the encoding the log will keep.</figcaption></figure>
+<p>If the page returns a database error instead, the column count or the quote is wrong, and the first thing to send is <code>1' UNION SELECT 1,2-- -</code> to learn how many columns there are before putting real fields in them. If the response looks exactly like step 1, the quote was escaped, which is what medium does, so the level is the first thing to check and not the payload.</p>
+<h3 id="sec8">Step 3: the payload in the access log, in the URI</h3>
+<p>I searched <code>access.log</code> for the request across its nine fields. This is the step the post wins or loses on, and I am not looking for the payload to confirm it is there. I am looking at what the record holds before I write a sentence about it.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*/vulnerabilities/sqli/*" earliest=-15m
+| table time, clientip, method, uri, httpversion, status, bytes, referer, useragent</code></pre>
+<p>What I saw: one row, and the payload is inside the <code>uri</code> in full, encoded exactly as Repeater sent it: <code>%27</code> for the quote, <code>+</code> for the spaces, <code>%2C</code> for the comma. Nothing was cut and nothing was dropped. The status is 200 and the response is 1970 bytes, which is the only quantitative trace the attack leaves in this file.</p>
+<figure class="figure"><img src="assets/sql-injection/04-access-log-payload-in-uri.png" width="1603" height="425" loading="lazy" alt="Splunk showing one access-log row for the sqli module: GET, the URI carrying the encoded union payload, status 200 and 1970 bytes, with all nine fields filled."><figcaption>Figure 4. The same request in the file on the host: nine fields, one row, and the whole payload inside the <code>uri</code>. On this level the log quotes the attack, and the referer shows the clean request that came before it.</figcaption></figure>
+<p>If the payload is not in the <code>uri</code> on low, the request came from a form that posts, which means the module is not the one I think it is. If the <code>uri</code> looks cut, look at the end of the line: a truncated field is a log-format problem, not a payload problem, and the appendix shows how to check the shape.</p>
+<h3 id="sec9">Step 4: at medium the value moves into the body</h3>
+<p>I moved to medium and sent the same union again, then ran the search that had just worked. Medium is a filter, and the only way to describe a filter honestly is to say what it does to the value and what happens to the record of it. Both changed here, and only one of them is about security.</p>
+<pre dir="ltr"><code># Repeater, at medium: the form posts, so the value is in the body
+POST /DVWA/vulnerabilities/sqli/
+id=1+UNION+SELECT+user%2C+password+FROM+users&amp;Submit=Submit
+# the same search that worked at low
+index=web sourcetype=apache:access uri="*UNION*" earliest=-15m</code></pre>
+<p>What I saw: the quoted payload from step 2 came back with the quote escaped, so the page printed nothing. The shape that worked is the same union with no quote in it at all, because the query builds the id without quotes around the number and a union still appends rows. The response carried the same five records and the same hashes as step 2.</p>
+<figure class="figure"><img src="assets/sql-injection/05-medium-post-with-payload-in-body.png" width="837" height="865" loading="lazy" alt="Burp Repeater at medium: a POST to the sqli module with the union payload in the body after the blank line, and the five records with hashes in the response."><figcaption>Figure 5. Medium in Repeater: the request is now a POST, the payload is in the body, and the rows still come back. The address bar of the log would show this request's path and nothing else.</figcaption></figure>
+<p>And the search that found the payload on low returns only the four GET requests in figure 10. Not one POST in the window carries a payload in its URI, because the form does not put it there any more. The attack did not stop. It moved.</p>
+<p>If the payload is still in the <code>uri</code> at medium, the form is sending a GET and the level is not the one the page prints. If the response is an error page, the quote I removed broke the statement, so the numeric form is what to send. And if the page returns data with no error at all, do not conclude the level is broken: it escapes the quote, which is not the same as validating a number.</p>
+<h3 id="sec10">Step 5: the same payload in the audit log</h3>
+<p>I opened the audit log and looked for the same request. The payload is not missing from the lab, it is missing from <code>access.log</code>, and I need to see it in the file that carries it before I tell anyone where the evidence lives.</p>
+<pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-24h
+| eval body=mvjoin('request.body{}',"")
+| where match(body, "(?i)(UNION|%27|information_schema)")
+| stats count by transaction.remote_address request.request_line request.body{}</code></pre>
+<p>What I saw: one transaction, from 192.168.1.5, request line <code>POST /DVWA/vulnerabilities/sqli/</code>, and the body holding the union payload encoded exactly as it was sent. Put the two captures side by side and the shape of the whole series is visible: the access row proves the POST happened and says nothing about the value, the audit entry proves what the value was, and neither of them is the whole story on its own.</p>
+<figure class="figure"><img src="assets/sql-injection/06-audit-log-body.png" width="1607" height="381" loading="lazy" alt="Splunk on the audit sourcetype: one transaction from 192.168.1.5 with the request line for the sqli module and the union payload in the body column."><figcaption>Figure 6. The payload that is not in the access log, in the file that has it: one transaction, the client address, the request line, and the union in the body. This row is the answer to the question figure 5 raised.</figcaption></figure>
+<p>No body field at all means part C is off, and that is an audit setting, not a finding about the attack. No audit entry at all means the log is not being forwarded or the index name is different. A body that stops at a fixed length means something cut it, and that limit has to be known before a missing payload is called absent, because a truncated body and an absent one look the same from a distance.</p>
+<h3 id="sec11">Step 6: at high the request that runs the query never held it</h3>
+<p>At high I sent the payload and then looked for the request that actually runs the query. This is where the absence in the log becomes real: not hidden inside a body, but not in the request at all. The difference between high and medium is the difference between a source that is incomplete and a source that has nothing to give.</p>
+<pre dir="ltr"><code># Repeater, at high: the value is stored, then read back
+GET /DVWA/vulnerabilities/sqli/session-input.php  id=1' UNION SELECT user, password FROM users-- -
+# then the page that runs the query
+index=web sourcetype=apache:access uri="*/vulnerabilities/sqli/*" earliest=-5m
+| table time, clientip, method, uri, status, bytes</code></pre>
+<p>What I saw: the value I type goes into a separate page that stores it in the session, and the module then reads it from there. The first capture is that input page, and the server error behind it is the honest part: my first payload asked the union for one column when the query returns two, and the page that ran it came back as a 500 until the payload had both.</p>
+<figure class="figure"><img src="assets/sql-injection/07-high-session-input-page.png" width="747" height="365" loading="lazy" alt="The session input page at high holding a union payload, with a server error visible in the terminal behind the browser."><figcaption>Figure 7. High is a different shape: the value is typed into a page of its own, and the module runs whatever that page stored. The payload here asks the union for one column, and the server error behind it is what the query said about that.</figcaption></figure>
+<figure class="figure"><img src="assets/sql-injection/08-high-two-requests.png" width="1606" height="354" loading="lazy" alt="Splunk access-log rows at high: a POST to the session input page at 804 bytes, and a GET on the module at 1955 bytes with no query string."><figcaption>Figure 8. Two rows, two requests: the POST that carried the value, and the GET that ran the query with no id in its URI at all. The second row is the one an analyst would read as a normal page load, and it is the row that returned the data.</figcaption></figure>
+<p>Read your own rows before writing this down: which request carried the payload, and which one returned the data. If every request carries the id, the level is not high or the module reads the parameter directly. If the response is empty, the stored value may not have survived the conversion, so follow it once in the browser and repeat it in Repeater. And if I cannot say which request produced the data, I write that in the report instead of guessing: a request I cannot attribute is not evidence.</p>
+<h3 id="sec12">Step 7: impossible reads it as a number and returns nothing</h3>
+<p>At impossible I sent the payload at the level that talks to the database differently. This is the level that is not a filter: the value arrives, is read as data, and the page answers with nothing. Seeing it once is what gives the mitigation section its weight.</p>
+<pre dir="ltr"><code>GET /DVWA/vulnerabilities/sqli/?id=1%27+UNION+SELECT+user%2C+password+FROM+users--+-
+-&gt; the page answers with no record and no error</code></pre>
+<p>What I saw: no rows, no database error, and a page that still works. The value is checked to be a number, converted, and then sent to the database as a bound parameter, so the union is not syntax any more and there is nothing to escape. The audit log still records the attempt, and that is the part that matters to a defender: the attack is refused and still countable.</p>
+<figure class="figure"><img src="assets/sql-injection/09-impossible-no-data.png" width="816" height="885" loading="lazy" alt="Burp Repeater at impossible with the union payload in the request line, and a response page that carries no record and no error."><figcaption>Figure 9. Impossible and the payload: the request is accepted, the page comes back clean, and no record is printed. Nothing was stripped and nothing was refused with a message; the value simply never became part of the statement.</figcaption></figure>
+<p>Data coming back at impossible means the level did not change. A database error at impossible means the statement is still built as text somewhere else on the page, and that is a finding worth writing down rather than a step to repeat.</p>
+<h3 id="sec13">Step 8: the four levels in one table</h3>
+<p>The table is the whole lab on one screen: where the payload lives at each level, what the access log shows, and what I need instead. Four levels, four different pictures of one request, and a column that loses information every time the level goes up.</p>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Level</th><th>Where the payload lives</th><th>What access.log shows</th><th>What I need instead</th></tr></thead>
+<tbody>
+<tr><td>low</td><td>The URI, in the query string</td><td>The payload itself, encoded, inside the <code>uri</code></td><td>Nothing: this file is enough</td></tr>
+<tr><td>medium</td><td>The request body</td><td>A POST to the module, and no payload in the line</td><td>The body, from the audit log</td></tr>
+<tr><td>high</td><td>The session, after one request that carried it</td><td>The query request is clean, and the earlier POST is an ordinary page load</td><td>The audit log for the first request, and the response for the second</td></tr>
+<tr><td>impossible</td><td>The same place as high, and refused</td><td>A POST, status 200, and no payload</td><td>The audit log, to show the attempt arrived and was refused</td></tr>
+</tbody></table></div>
+<p>What the table is supposed to show: four rows whose access-log column loses something every time the level goes up, and a right-hand column that names a different source each time. If the table says the access log has the payload at every level, I am reading the audit log and writing it into the wrong column. If two rows are identical in all four columns, the level never changed between them.</p>
+<h2 id="sec14" data-toc-subs>The searches in Splunk</h2>
+<p>Three searches, each answering a different question about the same attack. The first says what the access log can show at all, the second pulls the payloads it cannot, and the third measures what is left in the first file once the payload is gone.</p>
+<h3 id="sec15">Search 1: the payloads the access log can show</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h latest=now
+(uri="*%27*" OR uri="*UNION*" OR uri="*information_schema*")
+| table time, clientip, method, uri, status, bytes
+| sort - time</code></pre>
+<p>What came back: four events in twenty-four hours, all from 192.168.1.5, all GETs, and every one of them carrying the payload in the URI. Two at 1970 bytes on 11 December, one at 302 with a 306-byte body at 22:07, and one at 1811 bytes on 12 December that also carries a form token. Not one POST is in the list.</p>
+<figure class="figure"><img src="assets/sql-injection/10-search1-payload-in-uri.png" width="1620" height="505" loading="lazy" alt="Splunk access-log search for quote or union in the URI: four rows, all GET requests from 192.168.1.5, with the encoded payload visible in each URI."><figcaption>Figure 10. Everything the access log can show about this attack: four rows, four GETs, the payload in the URI of each. The row that returned 302 is the login redirect, and the sizes are the only trace of what came back.</figcaption></figure>
+<p>Why this and not something simpler: this is the search that turns "the log is blind in the body" into a number. It is also the honest boundary of a URI-based detection in this lab: it catches the low requests and nothing above them, which is exactly what the detection section has to say out loud.</p>
+<h3 id="sec16">Search 2: the payloads only the audit log has</h3>
+<pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-24h
+| eval body=mvjoin('request.body{}',"")
+| where match(body, "(?i)(UNION|%27|information_schema|sleep\()")
+| stats count by transaction.remote_address request.request_line body</code></pre>
+<p>What came back: 17 transactions in five rows, and the five rows are the whole story of the levels. The encoded numeric union on <code>POST /DVWA/vulnerabilities/sqli/</code> once, the encoded quoted payload on <code>POST session-input.php</code> three times, the same payload unencoded on that page seven times, and six more on the same page as GETs, split between the two shapes.</p>
+<figure class="figure"><img src="assets/sql-injection/11-search2-payloads-in-body.png" width="1612" height="518" loading="lazy" alt="Splunk audit search matching union or quote in the body: seventeen events in five rows, grouped by client, request line and body, with the payload visible in the body column of each row."><figcaption>Figure 11. The payloads that are not in the access log: 17 transactions in five rows, every one carrying the union in the body column. The rows on the input page are the high level, where the value is stored before the query runs.</figcaption></figure>
+<p>Two things in that result deserve a line each. The first is the encoding: the rows that came from the browser carry <code>%27</code> and <code>%2C</code>, and the rows I typed into Repeater by hand carry the quote and the spaces themselves, so a search written for one shape misses the other. The second is the GETs: a GET on the input page with a body in it is not something the form does, it is what happens when I send the request from Repeater, and it is in the record as such.</p>
+<h3 id="sec17">Search 3: the response size, the one number left</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*/vulnerabilities/sqli/*" earliest=-24h
+| stats count, avg(bytes) as average, max(bytes) as largest by clientip, method
+| sort -largest</code></pre>
+<p>What came back: 47 events in two rows. 34 GETs at an average of 1370 bytes with a largest of 1970, and 13 POSTs at an average of 855 bytes with a largest of 2005. The average hides the one large response inside a lot of normal ones, and the largest hides how ordinary the rest were, so the three numbers are read together.</p>
+<figure class="figure"><img src="assets/sql-injection/12-search3-response-size.png" width="1601" height="413" loading="lazy" alt="Splunk: response size per method on the sqli module, 34 GETs averaging 1370 bytes with a largest of 1970, and 13 POSTs averaging 855 with a largest of 2005."><figcaption>Figure 12. The only quantitative trace left once the payload is in the body: a GET that returns five records is nearly twice the size of a normal one, and the POST average sits low because most of them returned nothing.</figcaption></figure>
+<p>Why this and not something simpler: it is the strongest sentence the access log alone can support for a body-borne attack. "This client's largest response on this module is far above its own average" is a claim about size and not about content, and it is worth exactly what it says: something came back that was bigger than usual, and this file cannot say what.</p>
+<h2 id="sec18">Detection: from the log to Splunk</h2>
+<p>The source: <code>access.log</code> on low only, and the audit log for everything above it. That sentence is the finding of this post, so it belongs in the detection section and not in a footnote: a URI-based detection covers one level of four, and the other three need a source that carries bodies.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h latest=now
+(uri="*%27*" OR uri="*UNION*" OR uri="*information_schema*")
+| table time, clientip, method, uri, status, bytes
+| sort - time</code></pre>
+<p>What came back: the same four rows as figure 10, saved as <code>web-sqli-payload-visible</code>. It returns rows and not an alert, and the name says what it covers: the payloads that are visible. The three pivots worth having on it are the same rows grouped three ways: by <code>clientip</code> for who, by <code>uri</code> for which payloads repeat, and by <code>status</code> for whether one of them failed.</p>
+<p>The innocent explanation to rule out is a developer testing the module with a quote in the parameter, which looks like one address, one payload and one burst during working hours. The ticket line is one sentence: SQL payloads in the URI from this address in this window, and this search does not cover payloads in the body, so see the audit log.</p>
+<p>The companion search is the one the same detection has to run as well, because it is the only one of the two that covers medium and high:</p>
+<pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-24h
+| eval body=mvjoin('request.body{}',"")
+| where match(body, "(?i)(UNION|%27|information_schema|sleep\()")
+| stats count by transaction.remote_address request.request_line</code></pre>
+<p>What came back: the same 17 transactions, in three rows this time: 10 on <code>POST session-input.php</code>, 6 on the same page as GETs, and 1 on <code>POST /DVWA/vulnerabilities/sqli/</code>. The row that matters is the one on the module itself, because it is the only one that is the attack rather than the setup for it.</p>
+<figure class="figure"><img src="assets/sql-injection/13-detection-audit-companion.png" width="1623" height="414" loading="lazy" alt="Splunk audit search grouped by client and request line: seventeen events in three rows, ten POSTs and six GETs on the input page and one POST on the module."><figcaption>Figure 13. The companion search: 17 transactions in three rows, and only one of them on the module that runs the query. That is the difference between a search that measures attempts and a search that finds the request.</figcaption></figure>
+<p>The field that holds the evidence: on low the <code>uri</code> carries the payload and the size carries the size of what came back. From medium up the <code>uri</code> carries nothing and the body carries the payload, with the request line tying it to the access row. The rows the query returned are in neither file: they are in the response, and without the response I can prove an attempt and not a result.</p>
+<p>What the log still cannot say: whether the injection worked, how many rows came back, and what was in them. On high it cannot even say that a payload was sent in the same session. All of that needs the response, the database's own log, or the audit log with part C and the response section both switched on.</p>
+<h2 id="sec19">Mitigation: what actually closes it</h2>
+<p>In plain terms: the query has to travel with its values separate from it, so a value can never be read as part of the statement. Escaping is a patch on a broken design; a prepared statement is the design.</p>
+<p>On the application side, the impossible level in DVWA is the smallest correct version of that: check that the value is a number, convert it, and then bind it to the statement so the database receives it as data.</p>
+<pre dir="ltr"><code>// DVWA impossible level, the part that matters
+if( is_numeric( $id )) {
+    $id = intval( $id );
+    $sql = 'SELECT first_name, last_name FROM users WHERE user_id = :id';
+    $data = $db-&gt;prepare( $sql );
+    $data-&gt;bindParam( ':id', $id, PDO::PARAM_INT );
+    $data-&gt;execute();
+}</code></pre>
+<p>There are two defences in those lines and they are not the same defence. The numeric check refuses anything that is not a number, and that is an allowlist on shape. The prepared statement sends the value outside the statement text, and that is the structural fix that holds even when the check has a hole. Keep both: the check gives a clean refusal, and the statement gives safety when the check is incomplete.</p>
+<p>On the edge, a ModSecurity rule: one file that refuses any request whose <code>id</code> parameter carries SQL syntax, so the payload is refused before the page runs, and it logs the rule id so attempts can be counted.</p>
+<pre dir="ltr"><code># /etc/modsecurity/rules/99-sql-syntax-in-id.conf
+SecRule ARGS:id "@rx (?i)(union\s+select|information_schema|sleep\()" \
+  "id:1000401,\
+   phase:2,\
+   deny,\
+   status:403,\
+   log,\
+   msg:'SQL syntax in the id parameter',\
+   tag:'sql-injection',\
+   severity:'Critical'"
+
+# reload and test
+sudo apache2ctl -t &amp;&amp; sudo systemctl reload apache2
+# replay the payload from Repeater, expect 403, then:
+sudo grep -c '1000401' /var/log/apache2/modsec_audit.log
+
+# rollback
+sudo rm /etc/modsecurity/rules/99-sql-syntax-in-id.conf &amp;&amp; sudo systemctl reload apache2</code></pre>
+<p>The id is inside the range reserved for this series, 1000000 to 1999999. The rule is a blacklist for SQL, and it will break on encodings it does not know, so it does not get presented as the fix: it is the thing that refuses the obvious payload and records the attempt. The prepared statement in the page is the fix, and the order matters when this is written up for someone else.</p>
+<p>The audit settings it needs are the ones the earlier post in this series set up: the engine on, JSON format, and part C for the body. I check the file itself rather than trusting that sentence.</p>
+<h2 id="sec20">Hardening: five changes</h2>
+<p>Five changes, each with its file, the command that proves it, and the line that takes it back.</p>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Change</th><th>Where</th><th>How it is proved</th><th>Rollback</th></tr></thead>
+<tbody>
+<tr><td>Prepared statements everywhere</td><td>The module's PHP file</td><td>The payload returns no data and no error</td><td>Restore the file from the DVWA copy</td></tr>
+<tr><td>Validate and cast the type before the query</td><td>The same file</td><td>A non-numeric id is refused with a message</td><td>Restore the file</td></tr>
+<tr><td>JSON audit log with part C</td><td><code>/etc/modsecurity/modsecurity.conf</code></td><td><code>grep -n '^SecAuditLogFormat\|^SecAuditLogParts'</code></td><td>Put the old values back and restart</td></tr>
+<tr><td>The SQL rule above</td><td><code>/etc/modsecurity/rules/99-sql-syntax-in-id.conf</code></td><td>The replay returns 403 and the rule id is in the audit log</td><td>Delete the file and reload</td></tr>
+<tr><td>Database errors off the page</td><td><code>php.ini</code>, <code>display_errors</code></td><td>A bad query returns a normal page instead of a message</td><td>Put the old value back and restart</td></tr>
+</tbody></table></div>
+<h2 id="sec21">What still gets through</h2>
+<p>A payload that is valid syntax and that the rule does not name, which is why the rule can never be the defence. Escaping without a prepared statement, which fails the moment a number is pasted in without quotes, exactly as medium shows. And on high the page trusts the session: the injection is closed there, but anything that can write to the session writes into the query, which is a different and worse post. The rule reduces what a scanner finds. The prepared statement reduces what anyone finds.</p>
+<h2 id="sec22">The verdict</h2>
+<p>Five questions, each with its answer in the evidence above. I am not writing a verdict on the lab before all five are written.</p>
+<h3>What happened</h3>
+<p>At low, from 192.168.1.5, <code>GET /DVWA/vulnerabilities/sqli/?id=1%27+UNION+SELECT+user%2C+password+FROM+users--+-</code> returned status 200 at 1970 bytes, and the page carried five records with a hash in the surname position. At medium the same union in a POST body returned the same records, and at high the value was stored by one request and the query ran in another that had no id in it.</p>
+<h3>The evidence for it</h3>
+<p>The low row with the payload in the URI and the page that came back, the medium POST row without a payload and the audit entry that has it, and the two high rows: the one that carried the value and the one that returned the data. Every one of those pairs is needed; neither half alone proves anything.</p>
+<h3>What the log proves and what it does not</h3>
+<p>On low the access log proves the injection by quoting it. On medium it proves that a POST happened. On high it proves nothing at all about an injection. None of the three proves what came back.</p>
+<h3>Why I am sure, and what would change my mind</h3>
+<p>I am sure because the same payload that was visible in the URI on low disappeared from the same module on medium and appeared again in the audit body, and because the high run shows two requests where only the first one carried it. What would weaken that: the medium search still finding the payload in the URI, which would mean the form posted nothing and the level was not what the page printed.</p>
+<h3>What is still unknown</h3>
+<p>At medium and high: whether the injection worked and what leaked. That needs another source, the database's own log, the error log, or the WAF with the response section recorded.</p>
+<h2 id="sec23">Checklist</h2>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>The sentence I will write</th><th>The evidence that proves it</th><th>Done</th></tr></thead>
+<tbody>
+<tr><td>The injection worked on low</td><td>A response with user names and hashes</td><td>&#9744;</td></tr>
+<tr><td>The payload is in the log on low</td><td>A GET row whose <code>uri</code> carries <code>%27</code> and <code>UNION</code></td><td>&#9744;</td></tr>
+<tr><td>I proved it disappears at medium</td><td>A POST row with no payload, and the union search returning only GETs</td><td>&#9744;</td></tr>
+<tr><td>I found it again in the audit log</td><td>Figure 6, with the payload in the body</td><td>&#9744;</td></tr>
+<tr><td>I have a high request that carries no payload</td><td>Two rows: one that carried the value and one that returned the data</td><td>&#9744;</td></tr>
+<tr><td>I saw the payload refused at impossible</td><td>No data, no error, and an audit entry</td><td>&#9744;</td></tr>
+<tr><td>The table shows the difference and does not polish it</td><td>Four rows, each naming what it needs instead</td><td>&#9744;</td></tr>
+<tr><td>The post says which level the detection covers</td><td>A sentence naming low only, and the audit log for the rest</td><td>&#9744;</td></tr>
+</tbody></table></div>
+<h2 id="sec24">Every term, one line</h2>
+<p>Every web term that appears in this post, in one sentence, so no word leaves you looking something up.</p>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Term</th><th>What it means</th></tr></thead>
+<tbody>
+<tr><td>SQL</td><td>The language used to ask a database for data and to change it</td></tr>
+<tr><td>query</td><td>One SQL statement, such as looking up a single row by number</td></tr>
+<tr><td>SQL injection</td><td>Sending text the database reads as part of the query instead of as a value</td></tr>
+<tr><td>UNION</td><td>A SQL keyword that joins the results of a second query onto the first</td></tr>
+<tr><td>column</td><td>One field of a row. A union payload has to return the same number of columns as the original query</td></tr>
+<tr><td>prepared statement</td><td>A query sent with its values separate, so the database parses the statement first and the value cannot change its meaning</td></tr>
+<tr><td>bound parameter</td><td>The placeholder in a prepared statement that a value is attached to</td></tr>
+<tr><td>escaping</td><td>Marking a character so it is treated as data. Useful, and weaker than a prepared statement</td></tr>
+<tr><td>error message</td><td>The database's complaint, which often names the column count or the table it wanted</td></tr>
+<tr><td>blind injection</td><td>An injection that returns no data, where the answer has to be inferred from behaviour</td></tr>
+<tr><td>the body</td><td>What follows the blank line in a request, and where form fields travel on a POST</td></tr>
+<tr><td>the cookie</td><td>A value the browser sends with every request, and on high where the record number lives</td></tr>
+</tbody></table></div>
+<h2 id="related">Related</h2>
+<ul>
+<li><a href="command-injection.html">Command Injection: The Attack the Log Never Sees</a> - the post before this one, and the same mistake one layer up: the application builds a string something else reads as code.</li>
+<li><a href="request-line-anatomy.html">Anatomy of the Request Line</a> - the rule this post stands on: a payload in the body is in no access-log row, at any size.</li>
+<li><a href="modsecurity-crs-to-splunk.html">Getting the POST body into Splunk: ModSecurity, CRS and the audit log</a> - the file that carries the body, and the settings that got it into Splunk.</li>
+<li><a href="waf-json-and-access-fields.html">Reading the WAF: the JSON audit log, and the fields inside the access log</a> - the same two sources from the field side, and the field names the searches above use.</li>
+</ul>
+<p>Later in this series: the blind version of the same module, where the page stops returning rows and the answer has to come out of behaviour instead of output.</p>
+                <p class="refline">Previous: <a href="command-injection.html">Command Injection: The Attack the Log Never Sees</a></p>
+            </div>
+        </article>
+
+    </main>
+    <footer class="footer">
+        <div class="container footer-main">
+            <div class="footer-brand">
+                <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <p>Blue team work, documented end to end: labs, detections, research.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="blue-team.html">Blue Team</a>
+                <a href="detections.html">Detections</a>
+                <a href="red-team.html">Red Team</a>
+                <a href="research.html">Research</a>
+                <a href="learning.html">Learning</a>
+                <a href="books.html">Books</a>
+                <a href="about.html">About</a>
+            </nav>
+        </div>
+        <div class="container footer-base">
+            <span class="footer-text">&copy; 2026 Motaw3</span>
+            <a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a>
+            <div class="social-links">
+                <a href="mailto:motaweak226@gmail.com" aria-label="Email">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </a>
+                <a href="https://github.com/Khaledak74" target="_blank" rel="noopener" aria-label="GitHub">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                </a>
+                <a href="https://www.linkedin.com/in/khaled-motawea-0861b1265/" target="_blank" rel="noopener" aria-label="LinkedIn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                </a>
+                <a href="https://www.youtube.com/@Kmotawea" target="_blank" rel="noopener" aria-label="YouTube">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                </a>
+                <a href="https://medium.com/@motaweak226" target="_blank" rel="noopener" aria-label="Medium">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75s-1.19-2.58-1.19-5.75.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg>
+                </a>
+                <a href="https://www.instagram.com/kmotawea16" target="_blank" rel="noopener" aria-label="Instagram">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.17.054 1.805.249 2.227.412.56.216.96.474 1.38.894.42.42.678.82.894 1.38.163.422.358 1.057.412 2.227.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.054 1.17-.249 1.805-.412 2.227-.216.56-.474.96-.894 1.38-.42.42-.82.678-1.38.894-.422.163-1.057.358-2.227.412-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.17-.054-1.805-.249-2.227-.412-.56-.216-.96-.474-1.38-.894-.42-.42-.678-.82-.894-1.38-.163-.422-.358-1.057-.412-2.227-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.054-1.17.249-1.805.412-2.227.216-.56.474-.96.894-1.38.42-.42.82-.678 1.38-.894.422-.163 1.057-.358 2.227-.412 1.266-.058 1.646-.07 4.85-.07zM12 0C8.741 0 8.333.014 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.132 5.775.072 7.053.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126s1.384 1.078 2.126 1.384c.766.296 1.636.499 2.913.558C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.717 2.126-1.384s1.078-1.384 1.384-2.126c.296-.765.499-1.636.558-2.913.058-1.28.072-1.687.072-4.947s-.014-3.667-.072-4.947c-.06-1.277-.262-2.148-.558-2.913-.306-.788-.717-1.459-1.384-2.126s-1.384-1.078-2.126-1.384c-.765-.296-1.636-.499-2.913-.558C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
+            </div>
+            <span class="footer-text">Built with caffeine &amp; curiosity</span>
+        </div>
+    </footer>
+    <script src="main.js?v=8"></script>
+    <script src="blog-toc.js?v=2"></script>
+</body>
+</html>

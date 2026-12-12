@@ -49,6 +49,20 @@ document.addEventListener('DOMContentLoaded', function () {
         a.appendChild(num);
         a.appendChild(document.createTextNode((h.textContent || '').trim()));
         nav.appendChild(a);
+        if (h.hasAttribute('data-toc-subs')) {
+            var sib = h.nextElementSibling;
+            while (sib && sib.tagName !== 'H2') {
+                if (sib.tagName === 'H3') {
+                    if (!sib.id) sib.id = 'section-' + (i + 1) + '-sub';
+                    var sa = document.createElement('a');
+                    sa.className = 'bt-sub';
+                    sa.href = '#' + sib.id;
+                    sa.appendChild(document.createTextNode((sib.textContent || '').trim()));
+                    nav.appendChild(sa);
+                }
+                sib = sib.nextElementSibling;
+            }
+        }
         return a;
     });
 

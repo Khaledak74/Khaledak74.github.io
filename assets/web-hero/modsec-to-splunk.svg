@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family="DejaVu Sans Mono, monospace">
+  <rect width="1600" height="900" fill="#0a0e17"/>
+  <text x="60" y="100" fill="#8b949e" font-size="34" letter-spacing="2">THE BODY, REQUEST TO SEARCH</text>
+  <line x1="60" y1="130" x2="1540" y2="130" stroke="#30363d" stroke-width="3"/>
+
+  <g>
+    <rect x="60" y="300" width="340" height="270" rx="12" fill="#0d1117" stroke="#30363d" stroke-width="3"/>
+    <text x="92" y="370" fill="#39d0d8" font-size="34" letter-spacing="2">REQUEST</text>
+    <text x="92" y="440" fill="#e6edf3" font-size="30">POST</text>
+    <text x="92" y="490" fill="#8b949e" font-size="28">with a body</text>
+  </g>
+  <g stroke="#39d0d8" stroke-width="4" fill="none">
+    <line x1="404" y1="435" x2="426" y2="435"/>
+    <polyline points="414,423 430,435 414,447"/>
+  </g>
+  <g>
+    <rect x="440" y="300" width="340" height="270" rx="12" fill="#0d1117" stroke="#39d0d8" stroke-width="3"/>
+    <text x="472" y="370" fill="#39d0d8" font-size="34" letter-spacing="2">WAF</text>
+    <text x="472" y="440" fill="#e6edf3" font-size="30">mod_security2</text>
+    <text x="472" y="490" fill="#8b949e" font-size="28">CRS 4.25</text>
+  </g>
+  <g stroke="#39d0d8" stroke-width="4" fill="none">
+    <line x1="784" y1="435" x2="806" y2="435"/>
+    <polyline points="794,423 810,435 794,447"/>
+  </g>
+  <g>
+    <rect x="820" y="300" width="340" height="270" rx="12" fill="#0d1117" stroke="#30363d" stroke-width="3"/>
+    <text x="852" y="370" fill="#39d0d8" font-size="34" letter-spacing="2">AUDIT LOG</text>
+    <text x="852" y="440" fill="#e6edf3" font-size="30">modsec_audit</text>
+    <text x="852" y="490" fill="#3fb950" font-size="28">part C: the body</text>
+  </g>
+  <g stroke="#39d0d8" stroke-width="4" fill="none">
+    <line x1="1164" y1="435" x2="1186" y2="435"/>
+    <polyline points="1174,423 1190,435 1174,447"/>
+  </g>
+  <g>
+    <rect x="1200" y="300" width="340" height="270" rx="12" fill="#0d1117" stroke="#30363d" stroke-width="3"/>
+    <text x="1232" y="370" fill="#39d0d8" font-size="34" letter-spacing="2">SPLUNK</text>
+    <text x="1232" y="440" fill="#e6edf3" font-size="30">index=web</text>
+    <text x="1232" y="490" fill="#8b949e" font-size="28">the body</text>
+  </g>
+
+  <g>
+    <rect x="60" y="640" width="1480" height="140" rx="12" fill="#0d1117" stroke="#21262d" stroke-width="3"/>
+    <text x="92" y="700" fill="#8b949e" font-size="30">DetectionOnly: written, not blocked.</text>
+    <text x="92" y="748" fill="#8b949e" font-size="30">A forwarder ships the log to Splunk.</text>
+  </g>
+</svg>

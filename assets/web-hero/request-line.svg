@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-label="Diagram of one request and the two records of it: on the left the raw POST that Burp holds, with its request line, headers, blank line and body; on the right the single Apache access log line for the same request, with nine fields and no body in it.">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a1120"/>
+      <stop offset="1" stop-color="#070c16"/>
+    </linearGradient>
+    <style>
+      .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+      .label{font-size:19px;letter-spacing:3px;fill:#7dd3fc}
+      .code{font-size:21px;fill:#cbd5e1}
+      .dim{font-size:19px;fill:#8b9bb4}
+      .warn{font-size:21px;fill:#fbbf24}
+      .title{font-size:30px;fill:#e6edf7}
+      .sub{font-size:21px;fill:#93a3ba}
+    </style>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <g stroke="#16233b" stroke-width="1">
+    <path d="M0 60H1600M0 180H1600M0 300H1600M0 420H1600M0 540H1600M0 660H1600M0 780H1600"/>
+    <path d="M100 0V900M260 0V900M420 0V900M580 0V900M740 0V900M900 0V900M1060 0V900M1220 0V900M1380 0V900M1540 0V900"/>
+  </g>
+  <rect x="80" y="150" width="690" height="540" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+  <rect x="830" y="150" width="690" height="540" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+  <text class="mono label" x="120" y="205">BURP / THE REQUEST</text>
+  <text class="mono label" x="870" y="205">APACHE / THE LOG LINE</text>
+  <text class="mono code" x="120" y="265">POST /DVWA/login.php HTTP/1.1</text>
+  <text class="mono code" x="120" y="303">Host: 192.168.1.11</text>
+  <text class="mono code" x="120" y="341">User-Agent: Mozilla/5.0</text>
+  <text class="mono code" x="120" y="379">X-Forwarded-For: 203.0.113.9</text>
+  <text class="mono code" x="120" y="417">Cookie: PHPSESSID=4o9emuadq...</text>
+  <text class="mono dim" x="120" y="455">(blank line)</text>
+  <text class="mono code" x="120" y="493">username=admin&amp;password=...&amp;Login=Login</text>
+  <text class="mono dim" x="120" y="551">request line, headers, blank line, body</text>
+  <text class="mono code" x="870" y="265">192.168.1.5 - - [11/Dec/2026:00:04:20 +0000]</text>
+  <text class="mono code" x="870" y="303">"POST /DVWA/login.php HTTP/1.1" 302 412</text>
+  <text class="mono code" x="870" y="341">"-" "-"</text>
+  <text class="mono warn" x="870" y="415">nine fields, no body</text>
+  <text class="mono dim" x="870" y="465">the body the client sent is not</text>
+  <text class="mono dim" x="870" y="497">in this file at all</text>
+  <text class="mono title" x="80" y="775">request-line anatomy</text>
+  <text class="mono sub" x="80" y="820">what an access log records about a request, and what it never does</text>
+</svg>

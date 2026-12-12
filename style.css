@@ -3230,3 +3230,12 @@ a.dl-pad:hover .dl-go { color: var(--track); transform: translateX(3px); }
     .dl-node { left: -1.42rem; }
     .dl-pad { padding: 0.85rem 0.95rem 0.9rem; }
 }
+
+/* --- Figure lightbox: one zoom level, eased, page dimmed, scroll locked --- */
+.lightbox { transition: opacity .28s ease; }
+.lightbox img { width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: contain; transform: scale(.94); opacity: 0; transition: transform .28s cubic-bezier(.2,.8,.2,1), opacity .28s ease; }
+.lightbox.open img { transform: scale(1); opacity: 1; }
+html.lb-open, html.lb-open body { overflow: hidden; }
+.lightbox-close { position: absolute; top: .9rem; right: 1rem; width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 1px solid rgba(255,255,255,.28); background: rgba(0,0,0,.6); color: #fff; font-size: 1.35rem; line-height: 1; cursor: pointer; }
+.lightbox-close:hover { border-color: #4ad0d8; color: #4ad0d8; }
+@media (prefers-reduced-motion: reduce) { .lightbox, .lightbox img { transition: none; } .lightbox img { transform: none; opacity: 1; } }

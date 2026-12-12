@@ -174,3 +174,14 @@
         display: none;
     }
 }
+
+/* nested entries, only in a post whose section heading opts in with data-toc-subs */
+.bt-toc a.bt-sub {
+    padding-left: 1.9rem;
+    font-size: 0.86em;
+    color: var(--text-muted, #8b97a8);
+}
+
+.bt-toc a.bt-sub:hover {
+    color: var(--text-primary, #fff);
+}
