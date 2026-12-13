@@ -3055,22 +3055,15 @@ html[data-theme="light"] .tl-item.is-lit::before {
     display: flex;
     flex-direction: column;
     background: var(--bg-card);
+    /* the track accent is the card's own top border, so it follows the rounded
+       corners instead of being a bar laid over them */
     border: 1px solid var(--border-color);
+    border-top: 3px solid color-mix(in srgb, var(--track) 65%, var(--bg-card));
     border-radius: 12px;
     overflow: hidden;
     transition: var(--transition);
 }
-.tcard::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 3px;
-    background: var(--track);
-    opacity: 0.65;
-    transition: var(--transition);
-}
-.tcard:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--track) 60%, transparent); box-shadow: 0 14px 34px rgba(0,0,0,0.35); }
-.tcard:hover::before { opacity: 1; }
+.tcard:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--track) 60%, transparent); border-top-color: var(--track); box-shadow: 0 14px 34px rgba(0,0,0,0.35); }
 .tcard.is-feature { grid-column: span 2; }
 .tcard-media { display: block; aspect-ratio: 16 / 7; overflow: hidden; background: #05080e; border-bottom: 1px solid var(--border-color); }
 .tcard-media img { width: 100%; height: 100%; object-fit: cover; object-position: top left; opacity: 0.9; transition: var(--transition); }
