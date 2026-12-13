@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-label="How the inclusion travels: a request to the module with a path in the page parameter, the PHP include that follows the path out of the site folder, the file's contents printed inside the module's own page, and what the access log keeps of it, which is the whole path and nothing about whether the read worked.">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a1120"/>
+      <stop offset="1" stop-color="#070c16"/>
+    </linearGradient>
+    <style>
+      .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+      .label{font-size:20px;letter-spacing:2px;fill:#7dd3fc}
+      .code{font-size:26px;fill:#cbd5e1}
+      .dim{font-size:23px;fill:#8b9bb4}
+      .warn{font-size:22px;fill:#fbbf24}
+      .hit{font-size:26px;fill:#f87171}
+      .hitsm{font-size:23px;fill:#f87171}
+      .title{font-size:34px;fill:#e6edf7}
+      .sub{font-size:22px;fill:#93a3ba}
+    </style>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#3b5b86"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <g stroke="#16233b" stroke-width="1">
+    <path d="M0 60H1600M0 180H1600M0 300H1600M0 420H1600M0 540H1600M0 660H1600M0 780H1600"/>
+    <path d="M100 0V900M260 0V900M420 0V900M580 0V900M740 0V900M900 0V900M1060 0V900M1220 0V900M1380 0V900M1540 0V900"/>
+  </g>
+
+  <!-- 1. the request -->
+  <rect x="60" y="80" width="470" height="380" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+  <text class="mono label" x="90" y="128">1 / THE REQUEST</text>
+  <text class="mono code" x="90" y="186">GET /DVWA/</text>
+  <text class="mono code" x="90" y="218">&#160;vulnerabilities/fi/</text>
+  <text class="mono code" x="90" y="250">&#160;?page=<tspan class="hit">../../../../</tspan></text>
+  <text class="mono code" x="90" y="282">&#160;etc/passwd</text>
+  <path d="M90 306H500" stroke="#24344f" stroke-width="1"/>
+  <text class="mono dim" x="90" y="348">the payload is the URI itself</text>
+  <text class="mono dim" x="90" y="378">no body, nothing encoded</text>
+  <text class="mono dim" x="90" y="408">from 192.168.1.5, answered 200</text>
+
+  <path d="M538 270H562" stroke="#3b5b86" stroke-width="3" marker-end="url(#ar)"/>
+
+  <!-- 2. the include -->
+  <rect x="570" y="80" width="400" height="380" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+  <text class="mono label" x="600" y="128">2 / THE INCLUDE</text>
+  <text class="mono code" x="600" y="186">include( $_GET</text>
+  <text class="mono code" x="600" y="218">&#160;[&#8242;page&#8242;] );</text>
+  <path d="M600 242H940" stroke="#24344f" stroke-width="1"/>
+  <text class="mono code" x="600" y="286">resolved from</text>
+  <text class="mono code" x="600" y="318">.../vulnerabilities/fi/</text>
+  <text class="mono dim" x="600" y="366">five levels reach the root,</text>
+  <text class="mono dim" x="600" y="394">four reach nothing at all</text>
+  <text class="mono dim" x="600" y="428">the folder sets the count</text>
+
+  <path d="M978 270H1002" stroke="#3b5b86" stroke-width="3" marker-end="url(#ar)"/>
+
+  <!-- 3. what came back -->
+  <rect x="1010" y="80" width="530" height="380" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+  <text class="mono label" x="1040" y="128">3 / WHAT CAME BACK</text>
+  <text class="mono dim" x="1040" y="180">inside the module's own page:</text>
+  <text class="mono code" x="1040" y="222"><tspan class="hit">root:x:0:0:root:/root:/bin/bash</tspan></text>
+  <text class="mono code" x="1040" y="254"><tspan class="hit">daemon:x:1:1:daemon:/usr/sbin</tspan></text>
+  <text class="mono code" x="1040" y="286"><tspan class="hit">www-data:x:33:33:www-data</tspan></text>
+  <text class="mono hitsm" x="1040" y="344">the file printed where the</text>
+  <text class="mono hitsm" x="1040" y="372">module prints its own content</text>
+  <text class="mono dim" x="1040" y="416">7024 bytes in the response header</text>
+
+  <!-- what each file keeps -->
+  <rect x="60" y="500" width="740" height="200" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+  <rect x="840" y="500" width="700" height="200" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+  <text class="mono label" x="90" y="545">access.log / THE WHOLE PATH</text>
+  <text class="mono code" x="90" y="592">GET /DVWA/.../fi/</text>
+  <text class="mono code" x="90" y="624">?page=../../../../etc/passwd&#160;&#160;200</text>
+  <text class="mono dim" x="90" y="664">the uri holds the attack entire, and the</text>
+  <text class="mono dim" x="90" y="690">bytes are the only hint that a read happened.</text>
+  <text class="mono label" x="870" y="545">modsec_audit / A SECOND COPY</text>
+  <text class="mono code" x="870" y="600">request line, and the response trailer</text>
+  <text class="mono dim" x="870" y="650">no body to add, so it repeats the request</text>
+  <text class="mono dim" x="870" y="678">and carries the size a second time.</text>
+
+  <text class="mono warn" x="60" y="748">the row proves the path was requested: whether the file was read is a claim only the response can carry</text>
+  <text class="mono title" x="60" y="812">file inclusion</text>
+  <text class="mono sub" x="60" y="852">the payload is the URI, so the request is the evidence</text>
+</svg>
