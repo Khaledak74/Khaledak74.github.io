@@ -91,6 +91,20 @@ document.addEventListener('DOMContentLoaded', function() {
         revealObserver.observe(el);
     });
 
+    /* A restored page keeps its inline styles, but anything that was mid-reveal
+       when it left must not come back hidden. */
+    window.addEventListener('pageshow', function (e) {
+        if (!e.persisted) return;
+        revealElements.forEach(function (el) {
+            var r = el.getBoundingClientRect();
+            if (r.top < window.innerHeight && r.bottom > 0) {
+                el.style.opacity = '1';
+                el.style.transform = 'translateY(0)';
+            }
+        });
+        handleScroll();
+    });
+
     // --- Typing effect for hero (optional) ---
     const heroTitle = document.querySelector('.hero h1');
     if (heroTitle && !sessionStorage.getItem('heroAnimated')) {
@@ -135,6 +149,16 @@ document.addEventListener('DOMContentLoaded', function() {
         e.preventDefault();
         document.body.classList.add('page-exit');
         setTimeout(function () { location.href = href; }, 160);
+    });
+    /* Back/forward cache: a page saved while it was fading out comes back at
+       opacity 0, so it reads as blank until a reload. Clear the exit class
+       before that restore paints. */
+    window.addEventListener('pageshow', function () {
+        var b = document.body;
+        if (!b || !b.classList.contains('page-exit')) return;
+        b.style.transition = 'none';
+        b.classList.remove('page-exit');
+        requestAnimationFrame(function () { b.style.transition = ''; });
     });
 })();
 
@@ -427,6 +451,7 @@ var FloatCard = (function () {
   }
   layout();
   window.addEventListener('load', layout);
+  window.addEventListener('pageshow', layout);
   window.addEventListener('resize', layout);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
 
@@ -512,6 +537,8 @@ var FloatCard = (function () {
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', function () { measure(); paint(); });
   window.addEventListener('load', function () { measure(); paint(); });
+  /* the spine has to be in the right state the moment a restored page paints */
+  window.addEventListener('pageshow', function () { measure(); paint(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { measure(); paint(); });
   if (window.ResizeObserver) { new ResizeObserver(function () { measure(); paint(); }).observe(tl); }
 })();
