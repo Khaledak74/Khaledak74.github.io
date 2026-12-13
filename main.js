@@ -327,7 +327,7 @@ document.addEventListener('DOMContentLoaded', function() {
       var d = Math.abs(centers[i] - front);
       if (d < best) { best = d; bestIndex = i; }
     }
-    var next = best <= 80 ? bestIndex : -1;
+    var next = bestIndex;
     if (next !== litIndex) {
       litIndex = next;
       for (var j = 0; j < items.length; j++) items[j].classList.toggle('is-lit', j === next);
