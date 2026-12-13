@@ -1787,6 +1787,16 @@ document.addEventListener('DOMContentLoaded', function() {
         document.body.classList.add('page-exit');
         setTimeout(function () { location.href = href; }, 160);
     });
+    /* Back/forward cache: a page saved while it was fading out comes back at
+       opacity 0, so it reads as blank until a reload. Clear the exit class
+       before that restore paints. */
+    window.addEventListener('pageshow', function () {
+        var b = document.body;
+        if (!b || !b.classList.contains('page-exit')) return;
+        b.style.transition = 'none';
+        b.classList.remove('page-exit');
+        requestAnimationFrame(function () { b.style.transition = ''; });
+    });
 })();
 
 /* --- Figure lightbox: click any article figure to zoom; click or Esc closes --- */
