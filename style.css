@@ -3279,20 +3279,52 @@ html.lb-open, html.lb-open body { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .lightbox, .lightbox img { transition: none; } .lightbox img { transform: none; opacity: 1; } }
 
 /* ---------- inline explain-on-tap ---------- */
+/* Inline term highlight. One rule, shared by the book notes (mark.bn) and the
+   post explain markers, so a highlighted term looks the same in both places. */
+mark.bn,
 .post-content .ex-term{
   font:inherit;
   color:inherit;
-  background:rgba(57,208,216,.10);
+  background:rgba(167,139,250,.13);
   border:0;
-  border-bottom:1px dotted rgba(57,208,216,.55);
+  border-bottom:1.5px dotted rgba(167,139,250,.6);
   border-radius:3px;
-  padding:0 .12em;
-  cursor:pointer;
+  padding:0 .08em;
+  line-height:inherit;
+  cursor:help;
   text-align:inherit;
+  -webkit-box-decoration-break:clone;
+  box-decoration-break:clone;
+  transition:background .2s ease, border-color .2s ease;
+  outline:none;
 }
-.post-content .ex-term:hover{background:rgba(57,208,216,.18)}
-.post-content .ex-term:focus-visible{outline:2px solid var(--accent-cyan);outline-offset:2px}
-.post-content .ex-term[aria-expanded="true"]{background:rgba(57,208,216,.20);border-bottom-style:solid}
+.post-content .ex-term{cursor:pointer;margin-bottom:-1px}
+mark.bn:hover,
+mark.bn.is-open,
+.post-content .ex-term:hover,
+.post-content .ex-term[aria-expanded="true"]{
+  background:rgba(167,139,250,.30);
+  border-bottom-color:rgba(167,139,250,.95);
+  border-bottom-style:solid;
+}
+mark.bn:focus-visible,
+.post-content .ex-term:focus-visible{
+  box-shadow:0 0 0 2px rgba(167,139,250,.55);
+  outline:2px solid #a78bfa;
+  outline-offset:2px;
+}
+html[data-theme="light"] mark.bn,
+html[data-theme="light"] .post-content .ex-term{
+  background:rgba(107,70,193,.10);
+  border-bottom-color:rgba(107,70,193,.50);
+}
+html[data-theme="light"] mark.bn:hover,
+html[data-theme="light"] mark.bn.is-open,
+html[data-theme="light"] .post-content .ex-term:hover,
+html[data-theme="light"] .post-content .ex-term[aria-expanded="true"]{
+  background:rgba(107,70,193,.22);
+  border-bottom-color:rgba(107,70,193,.90);
+}
 .post-content .ex-body{
   display:block;
   margin:.5rem 0 .2rem;
