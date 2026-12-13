@@ -64,7 +64,7 @@
                 <p class="post-meta mono">2026-12-13 &middot; Motaw3 &middot; web / stored xss / dvwa / modsecurity / splunk / detection</p>
             </header>
             <div class="post-content">
-                <figure class="figure"><img src="assets/web-hero/stored-xss.svg" width="1600" height="900" loading="eager" alt="Diagram of a stored message: on the left the guestbook page printing the same two lines for every visitor after the write; on the right the two files that describe the same event, an access-log row that shows a request without saying what it said, and an audit-log entry that keeps the message itself."></figure>
+                <figure class="figure"><img src="assets/web-hero/stored-xss.svg" width="1600" height="900" loading="eager" alt="How the stored message travels: one form post to the guestbook module with a value in the message field, the single row it becomes in the guestbook table, and the guestbook block printing that value inside the page markup on every load after the write, with what the access log and the audit log each keep of the write."></figure>
                 <div class="note"><strong>TL;DR</strong><ul>
                     <li>DVWA's guestbook saves a name and a message and prints them for everyone who loads the page after that. I write once. Every load after it is somebody else's request, it carries nothing of mine, and the log doesn't say who sent it.</li>
                     <li>The 200 on my POST means the request was answered. That the row got stored is a different fact, and the proof I have is a page load that came after the write and still printed the entry.</li>
