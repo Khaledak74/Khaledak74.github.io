@@ -53,7 +53,9 @@
                         <span class="tcard-num">WEB ATTACKS / DETECTION</span>
                         <span class="tcard-name">Web Attacks</span>
                         <span class="tcard-sub">Request body → ModSecurity CRS → audit log Part C → forwarder → Splunk</span>
-                        <span class="tcard-what">Run SQL injection and XSS against DVWA. ModSecurity with CRS inspects the request body; its audit log Part C is forwarded to Splunk, where the detection is built and verified.</span>
+                        <span class="tcard-what">DVWA is a web app that is broken on purpose, and everything in this track runs against it. I take one attack at a time, run it at the level DVWA sets, then go looking for the request in the two files that record it: Apache's access log and ModSecurity's audit log.</span>
+                        <span class="tcard-what">So far that is eight posts: the lab and the WAF's JSON audit log, the anatomy of one request line, then command injection, SQL injection, reflected XSS and stored XSS, each run at all four levels.</span>
+                        <span class="tcard-what">Next is the blind version of the SQL injection module, where the page stops returning rows and the answer has to come out of behaviour instead of output.</span>
                     </span>
                 </a>
             </div>
