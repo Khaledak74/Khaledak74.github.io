@@ -2150,20 +2150,24 @@ body.page-exit {
 
 /* --- Timeline --- */
 .timeline {
-    /* one geometry for the whole spine: the line runs down --tl-x from the
-       timeline's left edge, and each ring is centred on that same axis */
+    /* One axis for the whole spine. The line and every ring share the same
+       left value, --tl-x, and are centred on it with translateX(-50%), so the
+       two cannot round to different device pixels at fractional zoom or DPR.
+       The gutter is padding on each item, not on the list, which keeps the
+       item's left edge on the timeline's left edge. */
     --tl-x: 8px;
     --tl-pad: 2rem;
     --tl-ring: 12px;
     list-style: none;
     position: relative;
     margin: 1.75rem 0 0;
-    padding: 0 0 0 var(--tl-pad);
+    padding: 0;
 }
 .timeline::before {
     content: '';
     position: absolute;
-    left: calc(var(--tl-x) - 1px);
+    left: var(--tl-x);
+    transform: translateX(-50%);
     top: 6px;
     bottom: 6px;
     width: 2px;
@@ -2171,23 +2175,32 @@ body.page-exit {
     background: linear-gradient(180deg, var(--accent-cyan), var(--accent-purple));
     opacity: 0.45;
 }
-.tl-item { position: relative; padding-bottom: 1.9rem; }
+.tl-item { position: relative; padding: 0 0 1.9rem var(--tl-pad); }
 .tl-item:last-child { padding-bottom: 0; }
 .tl-item::before {
+    /* The ring shares the line's 2px box and paints its circle with shadows,
+       so both boxes are identical and cannot round apart at any zoom or DPR. */
     content: '';
     position: absolute;
-    left: calc(var(--tl-x) - var(--tl-ring) / 2 - var(--tl-pad));
-    top: 0.4rem;
-    width: 12px;
-    height: 12px;
+    left: var(--tl-x);
+    transform: translateX(-50%);
+    top: calc(0.4rem + 5px);
+    width: 2px;
+    height: 2px;
+    margin: 0;
+    border: 0;
     border-radius: 50%;
     background: var(--bg-primary);
-    border: 2px solid var(--accent-cyan);
-    box-shadow: 0 0 0 3px rgba(57, 208, 216, 0.12);
+    box-shadow:
+        0 0 0 3px var(--bg-primary),
+        0 0 0 5px var(--accent-cyan),
+        0 0 0 8px rgba(57, 208, 216, 0.12);
 }
 .tl-item.is-now::before {
-    border-color: var(--accent-purple);
-    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.18);
+    box-shadow:
+        0 0 0 3px var(--bg-primary),
+        0 0 0 5px var(--accent-purple),
+        0 0 0 8px rgba(124, 58, 237, 0.18);
 }
 .tl-date {
     display: inline-flex;
@@ -2229,37 +2242,44 @@ body.page-exit {
 .timeline::after {
     content: '';
     position: absolute;
-    left: calc(var(--tl-x) - 1px);
+    left: var(--tl-x);
     top: 6px;
     bottom: 6px;
     width: 2px;
     border-radius: 2px;
     background: linear-gradient(180deg, var(--accent-cyan), var(--accent-cyan) 70%, rgba(124, 58, 237, 0.85));
-    transform: scaleY(var(--tl-progress, 0));
+    transform: translateX(-50%) scaleY(var(--tl-progress, 0));
     transform-origin: top center;
     box-shadow: 0 0 12px rgba(57, 208, 216, 0.7), 0 0 26px rgba(57, 208, 216, 0.3);
     pointer-events: none;
     will-change: transform;
 }
 .tl-item::before {
-    transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
+    transition: background-color 0.3s ease, box-shadow 0.3s ease;
 }
 .tl-item.is-lit::before {
     background: var(--accent-cyan);
-    border-color: var(--accent-cyan);
-    transform: scale(1.15);
-    box-shadow: 0 0 0 4px rgba(57, 208, 216, 0.16), 0 0 12px rgba(57, 208, 216, 0.85), 0 0 26px rgba(57, 208, 216, 0.4);
+    box-shadow:
+        0 0 0 5px var(--accent-cyan),
+        0 0 0 8px rgba(57, 208, 216, 0.18),
+        0 0 12px 2px rgba(57, 208, 216, 0.85),
+        0 0 24px 4px rgba(57, 208, 216, 0.4);
 }
 html[data-theme="light"] .timeline::after {
     box-shadow: 0 0 6px rgba(11, 127, 135, 0.5), 0 0 14px rgba(11, 127, 135, 0.2);
 }
 html[data-theme="light"] .tl-item.is-lit::before {
-    box-shadow: 0 0 0 4px rgba(11, 127, 135, 0.13), 0 0 10px rgba(11, 127, 135, 0.5), 0 0 20px rgba(11, 127, 135, 0.2);
+    background: var(--accent-cyan);
+    box-shadow:
+        0 0 0 5px var(--accent-cyan),
+        0 0 0 8px rgba(11, 127, 135, 0.18),
+        0 0 10px 2px rgba(11, 127, 135, 0.5),
+        0 0 20px 4px rgba(11, 127, 135, 0.2);
 }
 @media (prefers-reduced-motion: reduce) {
     .timeline::after { display: none; }
     .tl-item::before { transition: none; }
-    .tl-item.is-lit::before { transform: none; }
+
 }
 
 /* --- Copy email button --- */

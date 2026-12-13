@@ -298,7 +298,7 @@ document.addEventListener('DOMContentLoaded', function() {
   var tl = document.querySelector('.timeline');
   if (!tl) return;
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
-  if (reduce && reduce.matches) return;
+  var reduced = !!(reduce && reduce.matches);
 
   var items = Array.prototype.slice.call(tl.querySelectorAll('.tl-item'));
   if (!items.length) return;
@@ -320,17 +320,14 @@ document.addEventListener('DOMContentLoaded', function() {
     var readLine = window.pageYOffset + window.innerHeight * 0.62;
     var p = (readLine - top) / height;
     p = p < 0 ? 0 : p > 1 ? 1 : p;
-    tl.style.setProperty('--tl-progress', p.toFixed(4));
+    if (!reduced) tl.style.setProperty('--tl-progress', p.toFixed(4));
 
-    var front = p * height, best = 1e9, bestIndex = -1;
-    for (var i = 0; i < centers.length; i++) {
-      var d = Math.abs(centers[i] - front);
-      if (d < best) { best = d; bestIndex = i; }
-    }
-    var next = bestIndex;
-    if (next !== litIndex) {
-      litIndex = next;
-      for (var j = 0; j < items.length; j++) items[j].classList.toggle('is-lit', j === next);
+    /* cumulative: every node the reader has passed stays lit */
+    var front = p * height, upto = 0;
+    for (var i = 0; i < centers.length; i++) if (centers[i] <= front) upto = i;
+    if (upto !== litIndex) {
+      litIndex = upto;
+      for (var j = 0; j < items.length; j++) items[j].classList.toggle('is-lit', j <= upto);
     }
   }
 
