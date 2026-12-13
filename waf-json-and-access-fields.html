@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reading the WAF: the JSON audit log, and the fields inside the access log &gt; Motaw3</title>
     <meta name="description" content="Two logs, one lab: ModSecurity 2.9 writing its audit log as JSON and the CRS rules read back out of it with rex, then the Apache access log given real fields so stats and table stop coming back empty.">
-    <link rel="preload" href="style.css?v=32" as="style">
-    <link rel="stylesheet" href="style.css?v=32">
+    <link rel="preload" href="style.css?v=33" as="style">
+    <link rel="stylesheet" href="style.css?v=33">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -173,7 +173,7 @@ html.lb-open, html.lb-open body { overflow: hidden; }
 </ul></div>
 <h2 id="s1">Why the shape of the file matters</h2>
 <p>I started from what the two logs can do. The access log records the request line, the status and the size, and Apache writes it for every request, which makes it cheap and complete. What it can't do is show a payload, because the body isn't its business. That's why the last post in this series needed the WAF at all.</p>
-<p>The audit log is the other side of it. The engine reads the request before the application does<button type="button" class="iw-chip" data-iw="iw-waf-json-and-a-1" data-date="2026-01" aria-expanded="false">In the wild <span class="iw-chip-date">2026-01</span></button>, so it can record the body, the headers and the rules that matched. The problem was the shape of the file. In the native format a transaction is several blocks, the body sits inside part C as one URL-encoded line, and any search that reaches into it needs a regular expression that breaks the first time a request changes shape.</p>
+<p>The audit log is the other side of it. The engine reads the request before the application does, so it can record the body, the headers and the rules that matched. The problem was the shape of the file. In the native format a transaction is several blocks, the body sits inside part C as one URL-encoded line, and any search that reaches into it needs a regular expression that breaks the first time a request changes shape.<button type="button" class="iw-chip" data-iw="iw-waf-json-and-a-1" data-date="2026-01" aria-expanded="false">In the wild <span class="iw-chip-date">2026-01</span></button></p>
 <aside class="iw-note" id="iw-waf-json-and-a-1" data-iw="iw-waf-json-and-a-1">
 <span class="iw-label">In the wild<span class="iw-sep">·</span><span class="iw-date">2026-01</span></span>
 <p class="iw-body">OWASP CRS rule 922110 validated only the last part's charset in a multipart body, so a UTF-7 payload in an earlier part reached the application: CVE-2026-21876, fixed in CRS 4.22.0 and 3.3.8 in January 2026. The engine reading the body is the only reason this lab has a record of the attack, and a rule that reads part of the body is a gap in that record.</p>

@@ -3465,7 +3465,8 @@ body.iw-collapsed .iw-note{display:none}
 body.iw-collapsed .iw-chip{display:inline-block}
 
 /* the same note, once it is inside the shared card */
-.ex-card .iw-note{
+.ex-card .iw-note,
+body.iw-collapsed .ex-card .iw-note{
   position:static;
   display:block;
   left:auto;

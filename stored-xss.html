@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Stored XSS: The Payload That Lives in the Database &gt; Motaw3</title>
     <meta name="description" content="A message written once into DVWA's guestbook and printed for every visitor who loads the page afterwards: the access-log row that shows a request without saying what it said, the audit entry that keeps the message, and the encoding that closes it.">
-    <link rel="preload" href="style.css?v=32" as="style">
-    <link rel="stylesheet" href="style.css?v=32">
+    <link rel="preload" href="style.css?v=33" as="style">
+    <link rel="stylesheet" href="style.css?v=33">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -109,7 +109,7 @@
 <p>That's why I spent this lab reading logs instead of looking at a payload. The string isn't the finding. The finding is that one write is followed by page loads that look like ordinary traffic, and that describing the event takes two files.</p>
 <p>One more thing, and it follows the fix rather than the attack. Encoding the value when it's written protects the pages that encode and does nothing for anything already in the table. Encoding it when it's printed protects the page whatever the table holds. The level that closes it here encodes on the way in, so I have to say both things: it works, and it's the weaker of the two designs.</p>
 <h2 id="s2">What I set up</h2>
-<p>Kali at 192.168.1.5 with Burp Suite Community in front of the browser, and a SIFT box at 192.168.1.11 running Apache 2.4.58, DVWA, and ModSecurity 2.9.7 with the CRS rules writing a JSON audit log. Splunk reads the Apache access log as <code>sourcetype=apache:access</code> and the ModSecurity audit log as <code>sourcetype=modsec_audit</code>, both in <code>index=web</code>. The target is DVWA's XSS (stored) page, a guestbook that saves a name and a message and prints every entry<button type="button" class="iw-chip" data-iw="iw-stored-xss-1" data-date="2026-12" aria-expanded="false">In the wild <span class="iw-chip-date">2026-12</span></button> for whoever loads the page next.</p>
+<p>Kali at 192.168.1.5 with Burp Suite Community in front of the browser, and a SIFT box at 192.168.1.11 running Apache 2.4.58, DVWA, and ModSecurity 2.9.7 with the CRS rules writing a JSON audit log. Splunk reads the Apache access log as <code>sourcetype=apache:access</code> and the ModSecurity audit log as <code>sourcetype=modsec_audit</code>, both in <code>index=web</code>. The target is DVWA's XSS (stored) page, a guestbook that saves a name and a message and prints every entry for whoever loads the page next.<button type="button" class="iw-chip" data-iw="iw-stored-xss-1" data-date="2026-12" aria-expanded="false">In the wild <span class="iw-chip-date">2026-12</span></button></p>
 <aside class="iw-note" id="iw-stored-xss-1" data-iw="iw-stored-xss-1">
 <span class="iw-label">In the wild<span class="iw-sep">·</span><span class="iw-date">2026-12</span></span>
 <p class="iw-body">One email to an osTicket help desk put code into a ticket through the collaborator names in its To and CC fields, and a staff member who previewed the ticket ran it with an administrator's session, planting an admin that survived the ticket's deletion (CVE-2026-144337, fixed 2 December 2026). The value is saved once and printed for whoever reads next, which is what the guestbook entry does.</p>

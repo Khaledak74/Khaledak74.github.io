@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Getting the POST body into Splunk: ModSecurity, CRS and the audit log &gt; Motaw3</title>
     <meta name="description" content="ModSecurity 2.9.7 with OWASP CRS 4.25 in <span class="ex"><button type="button" class="ex-term" aria-expanded="false">DetectionOnly</button><span class="ex-body" hidden>The engine reads every request and blocks none of them. On a lab that is the only mode that works: with blocking on, the first attack closes DVWA and the exercise ends.</span></span> on the SIFT machine: the audit log switched to carry the request body, a Universal Forwarder shipping it to Splunk on 192.168.1.3, and the searches that find the payload.">
-    <link rel="preload" href="style.css?v=32" as="style">
-    <link rel="stylesheet" href="style.css?v=32">
+    <link rel="preload" href="style.css?v=33" as="style">
+    <link rel="stylesheet" href="style.css?v=33">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -265,7 +265,7 @@ sudo tail -n 45 /var/log/apache2/modsec_audit.log</code></pre>
 </figure>
 <p>The CRS messages are in part H of the same entry: 941100 detected the XSS through libinjection and 941110 matched the script tag in <code>ARGS:q</code>. So the rule set was already working before I had a body to read. The frame stops at H, so part Z isn't in it.</p>
 <h2 id="s5">First attack: a stored XSS in the body</h2>
-<p>Then a real attack: login from Kali, the level on low, and a stored XSS sent in the body of the guestbook form<button type="button" class="iw-chip" data-iw="iw-modsecurity-cr-1" data-date="2026-10" aria-expanded="false">In the wild <span class="iw-chip-date">2026-10</span></button>. On low the page stores what it's given, so this is a working attack and not an attempt.</p>
+<p>Then a real attack: login from Kali, the level on low, and a stored XSS sent in the body of the guestbook form. On low the page stores what it's given, so this is a working attack and not an attempt.<button type="button" class="iw-chip" data-iw="iw-modsecurity-cr-1" data-date="2026-10" aria-expanded="false">In the wild <span class="iw-chip-date">2026-10</span></button></p>
 <aside class="iw-note" id="iw-modsecurity-cr-1" data-iw="iw-modsecurity-cr-1">
 <span class="iw-label">In the wild<span class="iw-sep">·</span><span class="iw-date">2026-10</span></span>
 <p class="iw-body">From 4 October 2026 the same JavaScript was pushed through stored XSS in WPC Product Bundles (CVE-2026-93836) and then Ninja Forms (CVE-2026-94504), running inside a logged-in administrator's browser and installing an administrator hidden from the Users screen. A value saved once by the attacker and printed to somebody else is the shape of the guestbook write in this step.</p>
@@ -292,7 +292,7 @@ $ tail /var/log/apache2/access.log</code></pre>
 </figure>
 <p>Two frames, one request, same second. One has the body and the other has the path, and that's the whole reason for everything above this line.</p>
 <h2 id="s6">Second attack: a blind SQLi at medium</h2>
-<p>Once could be a coincidence, so I did it again with a different attack on a different level. The level went to medium, a blind SQLi went out, and the evidence this time is time<button type="button" class="iw-chip" data-iw="iw-modsecurity-cr-2" data-date="2026-08" aria-expanded="false">In the wild <span class="iw-chip-date">2026-08</span></button>: the page returns nothing useful, so the five seconds it takes to answer is the result.</p>
+<p>Once could be a coincidence, so I did it again with a different attack on a different level. The level went to medium, a blind SQLi went out, and the evidence this time is time: the page returns nothing useful, so the five seconds it takes to answer is the result.<button type="button" class="iw-chip" data-iw="iw-modsecurity-cr-2" data-date="2026-08" aria-expanded="false">In the wild <span class="iw-chip-date">2026-08</span></button></p>
 <aside class="iw-note" id="iw-modsecurity-cr-2" data-iw="iw-modsecurity-cr-2">
 <span class="iw-label">In the wild<span class="iw-sep">·</span><span class="iw-date">2026-08</span></span>
 <p class="iw-body">Cacti's sanitize_sql_column() kept parentheses and dots so expressions like COUNT(id) would work, and a SLEEP() call passed through the sort_column parameter untouched in CVE-2026-71287, published 5 August 2026, letting an authenticated user time the database's answers. The five seconds on the clock in this frame are that same technique, aimed at a page that returns nothing.</p>
