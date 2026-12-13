@@ -2291,8 +2291,12 @@ html[data-theme="light"] .tl-thumb {
     margin: 0 0 1.5rem var(--tl-pad);
     padding: 0;
     background: var(--bg-card);
-    border: 1px solid var(--border-color);
+    /* this is the red team's track, so the card's edge and its glow are a faint
+       red, not the site's cyan. The spine and its rings keep their own colours:
+       they belong to the timeline, not to the card. */
+    border: 1px solid color-mix(in srgb, var(--accent-red) 36%, var(--border-color));
     border-radius: 12px;
+    box-shadow: 0 0 20px rgba(248, 81, 73, 0.09);
     /* no overflow clip here: the node ring is drawn just outside the card's
        left edge, in the gutter, and a clip on the card would eat it. The
        illustration clips itself to the card's corners instead. */
@@ -2329,14 +2333,18 @@ html[data-theme="light"] .tl-thumb {
 .timeline-cards .tl-item:hover,
 .timeline-cards .tl-item:focus-within {
     transform: translateY(-4px);
-    border-color: rgba(57, 208, 216, 0.45);
+    border-color: color-mix(in srgb, var(--accent-red) 62%, var(--border-color));
     box-shadow:
         0 18px 38px rgba(0, 0, 0, 0.45),
-        0 0 0 1px rgba(57, 208, 216, 0.22),
-        0 0 26px rgba(57, 208, 216, 0.10);
+        0 0 0 1px rgba(248, 81, 73, 0.20),
+        0 0 26px rgba(248, 81, 73, 0.12);
 }
+/* the title text is the link inside the heading, so the colour has to be set
+   on the anchor: the heading on its own never showed a change */
 .timeline-cards .tl-item:hover .tl-title,
-.timeline-cards .tl-item:focus-within .tl-title { color: var(--accent-cyan); }
+.timeline-cards .tl-item:focus-within .tl-title,
+.timeline-cards .tl-item:hover .tl-title a,
+.timeline-cards .tl-item:focus-within .tl-title a { color: var(--accent-red); }
 /* the ring belongs to the spine, not to the card: it stays on its line when
    the card lifts */
 .timeline-cards .tl-item:hover::before,
