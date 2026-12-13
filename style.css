@@ -2282,6 +2282,13 @@ html[data-theme="light"] .tl-thumb {
 /* --- The track page: one card holds the whole series ---
    The card borrows the hub card's own parts (label, title, pipeline line,
    body copy) so the two pages read as the same object at two sizes. */
+.series-lead {
+    font-size: 1rem;
+    color: var(--text-secondary);
+    max-width: 600px;
+    margin: 2.6rem auto 0;
+    text-align: center;
+}
 .series-card {
     position: relative;
     background: var(--bg-card);
