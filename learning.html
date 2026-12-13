@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Learning &gt; Motaw3</title>
     <meta name="description" content="The learning tracks: Web Attacks is the one running now, and every post in the series is on its track page.">
-    <link rel="preload" href="style.css?v=21" as="style">
-    <link rel="stylesheet" href="style.css?v=21">
+    <link rel="preload" href="style.css?v=48" as="style">
+    <link rel="stylesheet" href="style.css?v=48">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -48,12 +48,14 @@
             </div>
             <div class="tcards">
                 <a class="tcard tk-web is-feature" id="t-web" href="learning-web.html" style="color:inherit;text-decoration:none">
-                    <span class="tcard-media"><img src="assets/covers/rt-web-attacks.jpg" alt="Web attack request moving from an attacker terminal through the application into a SIEM dashboard" loading="lazy"></span>
+                    <span class="tcard-media"><img src="assets/covers/web-attacks-track.jpg" alt="A hooded attacker at a laptop firing one red request into a cracking browser window, with cyan log streams running down into a monitoring dashboard" loading="lazy"></span>
                     <span class="tcard-body">
                         <span class="tcard-num">WEB ATTACKS / DETECTION</span>
                         <span class="tcard-name">Web Attacks</span>
                         <span class="tcard-sub">Request body → ModSecurity CRS → audit log Part C → forwarder → Splunk</span>
-                        <span class="tcard-what">Run SQL injection and XSS against DVWA. ModSecurity with CRS inspects the request body; its audit log Part C is forwarded to Splunk, where the detection is built and verified.</span>
+                        <span class="tcard-what">DVWA is a web app that is broken on purpose, and everything in this track runs against it. I take one attack at a time, run it at the level DVWA sets, then go looking for the request in the two files that record it: Apache's access log and ModSecurity's audit log.</span>
+                        <span class="tcard-what">So far that is eight posts: the lab and the WAF's JSON audit log, the anatomy of one request line, then command injection, SQL injection, reflected XSS and stored XSS, each run at all four levels.</span>
+                        <span class="tcard-what">Next is the blind version of the SQL injection module, where the page stops returning rows and the answer has to come out of behaviour instead of output.</span>
                     </span>
                 </a>
             </div>
@@ -103,6 +105,6 @@
         </div>
     </footer>
 
-    <script src="main.js?v=8"></script>
+    <script src="main.js?v=20"></script>
 </body>
 </html>

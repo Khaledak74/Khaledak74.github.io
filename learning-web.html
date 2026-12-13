@@ -6,8 +6,8 @@
     <title>Web Attacks, post by post &gt; Motaw3</title>
     <meta name="description" content="Web application attacks and the request that carries them: DVWA as the target, one technique at a time, then the same request found again in the access log.">
     
-    <link rel="preload" href="style.css?v=21" as="style">
-    <link rel="stylesheet" href="style.css?v=21">
+    <link rel="preload" href="style.css?v=48" as="style">
+    <link rel="stylesheet" href="style.css?v=48">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -46,49 +46,60 @@
         <section class="container">
             <div class="page-header">
                 <h1 class="section-title">Web Attacks</h1>
-                <p>Web application attacks and the request that carries them: DVWA as the target, one technique at a time, then the same request found again in the access log.</p>
-                <p class="track-meta">Every post in the series, in order &middot; one entry per post</p>
+                <p class="track-intro">The series runs in order. The first post sets up the target, the second makes the request body readable, and every attack after that assumes both, so it reads best from the top down rather than jumping to the attack that looks most interesting.</p>
             </div>
 
-            <ol class="timeline">
+            <ol class="timeline timeline-cards">
                 <li class="tl-item">
-                    <span class="tl-date">9 December 2026 &middot; post 1</span>
                     <h3 class="tl-title"><a href="dvwa-target-on-sift.html">The DVWA target on SIFT: address, login, and the access log</a></h3>
                     <p class="tl-body">The target before the first payload. DVWA behind Apache 2.4.58 on 192.168.1.11, reachable from Kali, every service checked, the login proved, and the request found again in the target's own access log. What that log does and does not carry is the reason the next post exists.</p>
                     <div class="tags"><span class="tag">DVWA</span><span class="tag">SIFT</span><span class="tag">Apache</span><span class="tag">access log</span></div>
-                </li>
+                
+                    <a class="tl-thumb" href="dvwa-target-on-sift.html" tabindex="-1" aria-hidden="true"><img src="assets/timeline/dvwa-target-on-sift.webp" alt="" width="720" height="405" loading="lazy" decoding="async"></a></li>
                 <li class="tl-item">
-                    <span class="tl-date">9 December 2026 &middot; post 2</span>
                     <h3 class="tl-title"><a href="modsecurity-crs-to-splunk.html">Getting the POST body into Splunk: ModSecurity, CRS and the audit log</a></h3>
                     <p class="tl-body">The body made readable. ModSecurity 2.9.7 with CRS 4.25 in DetectionOnly, the audit log switched to JSON, part C carrying the body, the forwarder shipping one entry per transaction, and the searches that came back empty before the fix.</p>
                     <div class="tags"><span class="tag">ModSecurity</span><span class="tag">CRS</span><span class="tag">Splunk</span><span class="tag">audit log</span></div>
-                </li>
+                
+                    <a class="tl-thumb" href="modsecurity-crs-to-splunk.html" tabindex="-1" aria-hidden="true"><img src="assets/timeline/modsecurity-crs-to-splunk.webp" alt="" width="720" height="405" loading="lazy" decoding="async"></a></li>
                 <li class="tl-item">
-                    <span class="tl-date">11 December 2026 &middot; post 3</span>
                     <h3 class="tl-title"><a href="waf-json-and-access-fields.html">Reading the WAF: the JSON audit log, and the fields inside the access log</a></h3>
                     <p class="tl-body">The WAF's own record of the request. ModSecurity 2.9.7 writing its audit log as JSON, the two props changes that carry it to Splunk as one entry per transaction, KV_MODE on the search head, and the field extraction that gives the Apache access log a clientip, a status and a useragent.</p>
                     <div class="tags"><span class="tag">WAF</span><span class="tag">JSON audit log</span><span class="tag">access log</span><span class="tag">Splunk</span></div>
-                </li>
+                
+                    <a class="tl-thumb" href="waf-json-and-access-fields.html" tabindex="-1" aria-hidden="true"><img src="assets/timeline/waf-json-and-access-fields.webp" alt="" width="720" height="405" loading="lazy" decoding="async"></a></li>
                 <li class="tl-item">
-                    <span class="tl-date">11 December 2026 &middot; post 4</span>
                     <h3 class="tl-title"><a href="request-line-anatomy.html">Anatomy of the Request Line</a></h3>
                     <p class="tl-body">The request taken apart: the five parts it is made of, the nine fields Apache writes for it in one line, and the search that proves a payload carried in the body is in no access-log row at any size.</p>
                     <div class="tags"><span class="tag">Apache</span><span class="tag">Burp</span><span class="tag">Splunk</span><span class="tag">request line</span></div>
-                </li>
+                
+                    <a class="tl-thumb" href="request-line-anatomy.html" tabindex="-1" aria-hidden="true"><img src="assets/timeline/request-line-anatomy.webp" alt="" width="720" height="405" loading="lazy" decoding="async"></a></li>
                 <!-- post 3 points at its review copy until the published page lands; swap the href to the published filename then -->
                 <li class="tl-item">
-                    <span class="tl-date">11 December 2026 &middot; post 5</span>
                     <h3 class="tl-title"><a href="command-injection.html">Command Injection: The Attack the Log Never Sees</a></h3>
                     <p class="tl-body">The attack that runs and leaves no line: a second command inside the ip field on DVWA's ping form, the access-log row that proves the request and not the command, the body that only the audit log carries, and the four levels side by side, with what actually got through at high.</p>
                     <div class="tags"><span class="tag">command injection</span><span class="tag">DVWA</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
-                </li>
+                
+                    <a class="tl-thumb" href="command-injection.html" tabindex="-1" aria-hidden="true"><img src="assets/timeline/command-injection.webp" alt="" width="720" height="405" loading="lazy" decoding="async"></a></li>
                 <li class="tl-item">
-                    <span class="tl-date">12 December 2026 &middot; post 6</span>
                     <h3 class="tl-title"><a href="sql-injection.html">SQL Injection: The Payload That Leaves a Log Behind</a></h3>
                     <p class="tl-body">One union payload in the id parameter, sent at all four levels: the access-log line that quotes it on low, the body that only the audit log records from medium up, the high level where the request that runs the query never held it, and the detection that covers one level of four.</p>
                     <div class="tags"><span class="tag">SQL injection</span><span class="tag">DVWA</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
-                </li>
+                
+                    <a class="tl-thumb" href="sql-injection.html" tabindex="-1" aria-hidden="true"><img src="assets/timeline/sql-injection.webp" alt="" width="720" height="405" loading="lazy" decoding="async"></a></li>
                 <!-- add the next post here: copy this block and change the date, the title link and the one-line body -->
+                <li class="tl-item">
+                    <h3 class="tl-title"><a href="reflected-xss.html">Reflected XSS: The Payload That Shows Up in the URL</a></h3>
+                    <p class="tl-body">The value that never leaves the request. A name sent in the URL of DVWA's reflected module and printed back in the same response: the access-log row that already carries the payload, the audit entry that only has the request line, four shapes at four levels, and the search that decodes the field before it matches.</p>
+                    <div class="tags"><span class="tag">reflected XSS</span><span class="tag">DVWA</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
+                
+                    <a class="tl-thumb" href="reflected-xss.html" tabindex="-1" aria-hidden="true"><img src="assets/timeline/reflected-xss.webp" alt="" width="720" height="405" loading="lazy" decoding="async"></a></li>
+                <li class="tl-item">
+                    <h3 class="tl-title"><a href="stored-xss.html">Stored XSS: The Payload That Lives in the Database</a></h3>
+                    <p class="tl-body">The value that leaves the request. A message written once into DVWA's guestbook and printed for every page load after it: the access-log row that shows a request without saying what it said, the audit entry that keeps the message, the page loads that came after the write, and the fix that encodes where the value is printed.</p>
+                    <div class="tags"><span class="tag">stored XSS</span><span class="tag">DVWA</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
+                
+                    <a class="tl-thumb" href="stored-xss.html" tabindex="-1" aria-hidden="true"><img src="assets/timeline/stored-xss.webp" alt="" width="720" height="405" loading="lazy" decoding="async"></a></li>
             </ol>
 
         </section>
@@ -350,6 +361,6 @@ document.addEventListener('DOMContentLoaded', function() {
 })();
 
 </script>
-<script src="main.js?v=8"></script>
+<script src="main.js?v=20"></script>
 </body>
 </html>

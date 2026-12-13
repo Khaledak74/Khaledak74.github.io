@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The DVWA target on SIFT: address, login, and the access log &gt; Motaw3</title>
     <meta name="description" content="Standing up the DVWA target on SIFT at 192.168.1.11: the setup check, a real login at the low security level, the access log every later detection is written from, and the proof that nothing outside the lab can reach it.">
-    <link rel="preload" href="style.css?v=16" as="style">
-    <link rel="stylesheet" href="style.css?v=16">
+    <link rel="preload" href="style.css?v=48" as="style">
+    <link rel="stylesheet" href="style.css?v=48">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -117,6 +117,7 @@
     <script src="theme.js?v=3"></script>
     <!-- GoatCounter: private per-page visit counts. Site code lives in goatcounter.js. -->
     <script src="goatcounter.js" async></script>
+<noscript><style>.post-content .ex-body[hidden]{display:inline !important}.ex-body[hidden]::before{content:" ("}.ex-body[hidden]::after{content:")"}</style></noscript>
 </head>
     <nav class="navbar">
         <div class="container">
@@ -146,121 +147,114 @@
                 <p class="post-meta mono">2026-12-09 &middot; Motaw3 &middot; web security / red team / detection</p>
             </header>
             <div class="post-content">
-<p class="meta-line">2026-12-09 · SIFT 192.168.1.11 · Kali 192.168.1.5 · Splunk 192.168.1.3</p>
+<p dir="ltr"><strong>Lab:</strong> Kali 192.168.1.5 &middot; SIFT 192.168.1.11 (Ubuntu 24.04.5, Apache 2.4.58, DVWA) &middot; Splunk 192.168.1.3 &middot; all on the nat_1 network in VirtualBox</p>
 <figure class="figure"><img src="assets/web-hero/dvwa-target.svg" width="1600" height="900" loading="eager" alt="Diagram of the lab: Kali at 192.168.1.5 sends HTTP to the DVWA target on SIFT at 192.168.1.11 inside the VirtualBox nat_1 network, the target writes access.log, and the log goes on to Splunk at 192.168.1.3. A line under the diagram says there is no route to the target from outside the lab."></figure>
-<p>Before the first payload, the machine has to be something known. This part is the boring one, and it is written down here too, because every claim after it in the series stands on it: if I cannot say what the target is, what it answers on, and that nobody outside the lab can reach it, then an attack that "worked" proves nothing.</p>
-
-<p>The machine this document is about: SIFT on 192.168.1.11 (Ubuntu 24.04.5, Apache 2.4.58), Kali on 192.168.1.5, and Splunk on 192.168.1.3, all on the nat_1 network in VirtualBox. The screenshots are captured off the screen as they are, and the explanation under each one is written from exactly what it shows; where a frame shows something the step does not mention, that is said plainly.</p>
-<h2>The core run</h2>
-
-    <h3>Step 1: take a snapshot and read the clock</h3>
+<p>Before the first payload, the machine has to be something known. This is the boring part of the series and I'm writing it down anyway, because every claim after it stands on it: if I can't say what the target is, what it answers on, and that nobody outside the lab can reach it, then an attack that worked proves nothing.</p>
+<p>So this post is the day I spent turning a fresh VM into a target I could trust: a snapshot to come back to, a clock I can quote, an address that doesn't move, the ports it actually offers, the database bound where it should be, a login, a security level, and the log file the rest of the series reads. Twenty-one captures, in the order I took them.</p>
+<h2 id="s1">The machine, before anything else</h2>
 <p>I took a named snapshot before touching anything, then read the target's clock and hostname, so every timestamp in the report has one source.</p>
 <pre dir="ltr"><code>date -u
 hostnamectl 2&gt;/dev/null | head -3 || uname -a</code></pre>
-<p>The clock reads Wed Dec 9 15:37:18 UTC 2026, and the machine calls itself siftworkstation. The snapshot panel shows web-day0-start taken at 17:37 local time, the same minute, so the state I started from and the clock I started at agree.</p>
-<figure class="figure"><img src="assets/web-day0/img01.webp" alt="" loading="lazy">
-<figcaption>The web-day0-start snapshot in the VirtualBox panel, taken 12/9/2026 5:37 PM.</figcaption></figure>
-<p>VirtualBox Manager: the machine that is running is named vm with (web-day0-start) beside it and its state Running, and the list also holds kali (day0-dvwa-ready) running, winserver 2022, henry, EVE-COMM-VM and ryu-controller. The Snapshots panel on the right has a snapshot named web-day0-start taken 12/9/2026 5:37 PM, with Current State (changed) under it. So the state I started the day from is saved under a name, and anything I break afterwards can come back to it.</p>
-<figure class="figure"><img src="assets/web-day0/img02.webp" alt="" loading="lazy">
-<figcaption>date -u and hostnamectl on the target: Wed Dec 9 15:37:18 UTC 2026, hostname siftworkstation.</figcaption></figure>
-<p>The terminal is on the target itself, prompt sansforensics@siftworkstation in /var/www/html/DVWA. date -u returned Wed Dec 9 15:37:18 UTC 2026, and hostnamectl | head -3 returned Static hostname: siftworkstation, Icon name: computer-vm and Chassis: vm. So the time the whole report is built on has one source, and the hostname is confirmed. Note that the OS line is not in the frame: only the first three lines of hostnamectl are shown.</p>
-<h3>Step 2: read the address and the route</h3>
-<p>Next the address and the route, read from inside the target, to confirm it holds a static address rather than one from DHCP.</p>
+<p>The clock read Wed Dec 9 15:37:18 UTC 2026 and the machine called itself siftworkstation. The VirtualBox panel shows the snapshot named web-day0-start taken at 17:37 local time, the same minute, so the state I started from and the clock I started at agree. The list beside it holds the other machines in the lab: kali (day0-dvwa-ready), winserver 2022, henry, EVE-COMM-VM and ryu-controller.</p>
+<figure class="figure"><img src="assets/web-day0/img01.webp" alt="VirtualBox Manager with the running VM and its Snapshots panel showing web-day0-start taken 12/9/2026 5:37 PM." loading="lazy">
+<figcaption>The web-day0-start snapshot in the VirtualBox panel, taken 12/9/2026 5:37 PM, with Current State (changed) under it.</figcaption></figure>
+<figure class="figure"><img src="assets/web-day0/img02.webp" alt="Terminal on the target: date -u returns Wed Dec 9 15:37:18 UTC 2026, and hostnamectl prints Static hostname siftworkstation." loading="lazy">
+<figcaption>date -u and hostnamectl on the target: Wed Dec 9 15:37:18 UTC 2026, hostname siftworkstation. Only the first three lines of hostnamectl are in the frame.</figcaption></figure>
+<h2 id="s2">The address is set by hand</h2>
+<p>Next the address and the route, read from inside the target, because I wanted to know the address was static rather than handed out by DHCP.</p>
 <pre dir="ltr"><code>ip -br a
 ip route</code></pre>
-<p>enp0s17 carries 192.168.1.11/24, and the default route leaves through 192.168.1.1 on the same interface. The word proto static is the important one: the address was set by hand, and an address from DHCP would show proto dhcp in the same place. The second interface, docker0, is down on 172.17.0.1 and is not part of the lab.</p>
-<figure class="figure"><img src="assets/web-day0/img03.webp" alt="" loading="lazy">
-<figcaption>ip -br a and ip route on the target: enp0s17 up with 192.168.1.11/24, default route via 192.168.1.1 marked proto static.</figcaption></figure>
-<p>ip -br a and ip route on the target: enp0s17 is UP with 192.168.1.11/24 and fe80::/64, docker0 is DOWN with 172.17.0.1/16, and lo is loopback. In the route: default via 192.168.1.1 dev enp0s17 proto static, and 192.168.1.0/24 on enp0s17. The word that matters is proto static: the address was set by hand, and if it came from DHCP the same line would say proto dhcp.</p>
-<h3>Step 3: check the address is alive and the server answers</h3>
-<p>Two different questions: the address is alive, and the server answers on it. I asked them on the target first, then from Kali, because the two say different things. The target proves the services are running, and Kali proves the path between the machines.</p>
+<p>enp0s17 carries 192.168.1.11/24 and the default route leaves through 192.168.1.1 on the same interface, marked <span class="ex"><button type="button" class="ex-term" aria-expanded="false">proto static</button><span class="ex-body" hidden>The address was set by hand and not handed out by DHCP. Every log line in the series is tied to that address, so if it moved, two rows from the same machine would look like two machines.</span></span>. That word is the whole point of the check: an address from DHCP would say <span class="ex"><button type="button" class="ex-term" aria-expanded="false">proto dhcp</button><span class="ex-body" hidden>What the same line would say if the address came from a DHCP server. The difference between <code>static</code> and <code>dhcp</code> there is the difference between a log line that can be tied to a machine and one that cannot.</span></span> in the same place, and every log line after this would be pinned to an address that could change. docker0 is down on 172.17.0.1 and isn't part of the lab.</p>
+<figure class="figure"><img src="assets/web-day0/img03.webp" alt="ip -br a and ip route on the target: enp0s17 up with 192.168.1.11/24, default route via 192.168.1.1 marked proto static, docker0 down." loading="lazy">
+<figcaption>ip -br a and ip route: enp0s17 UP with 192.168.1.11/24, default via 192.168.1.1 proto static, docker0 DOWN on 172.17.0.1/16.</figcaption></figure>
+<h2 id="s3">It answers, and Kali can reach it</h2>
+<p>Two different questions: is the address alive, and does the server answer on it. I asked both on the target first and then from Kali, because the target proves the services run and Kali proves the path between the machines.</p>
 <pre dir="ltr"><code>ping -c 2 192.168.1.11
 curl -sI http://192.168.1.11/DVWA/login.php | head -n 1</code></pre>
-<p>On the target: zero percent packet loss, and the login page answers HTTP/1.1 200 OK, which means Apache and PHP are serving.</p>
-<figure class="figure"><img src="assets/web-day0/img04.webp" alt="" loading="lazy">
-<figcaption>ping -c 2 192.168.1.11 on the target: 2 transmitted, 2 received, 0% packet loss.</figcaption></figure>
-<p>ping -c 2 192.168.1.11 from the target itself: 2 packets transmitted, 2 received, 0% packet loss, rtt min/avg/max/mdev = 0.031/0.033/0.036/0.002 ms. So the address is alive and the machine answers itself at the same moment the snapshot was taken.</p>
-<figure class="figure"><img src="assets/web-day0/img05.webp" alt="" loading="lazy">
-<figcaption>curl -sI against the login page answers HTTP/1.1 200 OK.</figcaption></figure>
-<p>curl -sI against http://192.168.1.11/DVWA/login.php with head -n 1 returned HTTP/1.1 200 OK. That proves Apache and PHP are serving the login page on this address, not just that the address answers. The command uses -sI to ask for headers only, and head -n 1 because the first line carries the status code.</p>
-<p>Then the same two checks from Kali:</p>
-<pre dir="ltr"><code>ping -c 4 192.168.1.11
-curl -I http://192.168.1.11/DVWA/login.php</code></pre>
-<p>All four packets came back, the round trip under half a millisecond, and the login page answered 200 to Kali with Server: Apache/2.4.58 (Ubuntu), the SIFT banner itself. Two headers deserve a second read: Set-Cookie: security=low is the application handing the browser the low level as a cookie, and step 7 depends on it, and Date carries the moment the check ran, in GMT. The path from the attacker machine is now proven from the attacker machine, and the same requests are in the target's log in step 8.</p>
-<figure class="figure"><img src="assets/web-day0/img18.webp" alt="" loading="lazy">
-<figcaption>ping -c 4 192.168.1.11 from Kali: 4 transmitted, 4 received, 0% packet loss, 0.330 ms average.</figcaption></figure>
-<p>From Kali (prompt mo@kali in ~/lab-evidence): ping -c 4 192.168.1.11 returned 4 packets transmitted, 4 received, 0% packet loss, with the four replies at 0.430, 0.316, 0.317 and 0.257 ms, and the summary rtt min/avg/max/mdev = 0.257/0.330/0.430/0.062 ms. That is the path from the attacker machine to the target, taken in the second pass after the first one ran on the target itself.</p>
-<figure class="figure"><img src="assets/web-day0/img19.webp" alt="" loading="lazy">
-<figcaption>curl -I from Kali: HTTP/1.1 200 OK, Server: Apache/2.4.58 (Ubuntu), and Set-Cookie: security=low.</figcaption></figure>
-<p>From Kali: curl -I http://192.168.1.11/DVWA/login.php returned HTTP/1.1 200 OK, Date: Wed, 09 Dec 2026 16:25:36 GMT, Server: Apache/2.4.58 (Ubuntu), and two cookies: Set-Cookie: security=low; path=/ with no expiry (a session cookie), and Set-Cookie: PHPSESSID=sk9bb4ndff93ulsnajv7ooaucd; expires=Thu, 10 Dec 2026 16:25:36 GMT; Max-Age=86400. The Date here is GMT and 16:25:36 is the same as 18:25 Cairo time, so the Kali checks happened at exactly that minute. The Expires showing 2009 is DVWA's old cache-defeating behaviour, not a fault.</p>
-<h3>Step 4: scan which ports are open</h3>
-<p>Three ports matter: 80 for the application, 3306 for the database, and 22 because it is the second service a Linux host usually runs. nmap was not installed on this machine, so the first attempt failed and I installed it mid-run. The scan the answer rests on was made from Kali.</p>
+<p>On the target: 2 packets transmitted, 2 received, 0% packet loss, and the login page answered HTTP/1.1 200 OK. That's Apache and PHP serving a page, not just a machine answering pings.</p>
+<figure class="figure"><img src="assets/web-day0/img04.webp" alt="ping -c 2 192.168.1.11 on the target: 2 transmitted, 2 received, 0% packet loss." loading="lazy">
+<figcaption>ping from the target to itself: 2 packets, 0% loss, rtt 0.031/0.033/0.036 ms.</figcaption></figure>
+<figure class="figure"><img src="assets/web-day0/img05.webp" alt="curl -sI against the DVWA login page returning HTTP/1.1 200 OK." loading="lazy">
+<figcaption>curl -sI against the login page answers HTTP/1.1 200 OK, so the application is serving on that address.</figcaption></figure>
+<p>Then the same two checks from Kali. All four packets came back, average 0.330 ms, and the login page answered 200 to Kali with Server: Apache/2.4.58 (Ubuntu), the SIFT banner itself. Two headers in that response matter later: Set-Cookie: security=low is the application handing the browser the low level as a cookie, and the Date header carries the moment of the check in GMT, which is how I line the two machines' clocks up.</p>
+<figure class="figure"><img src="assets/web-day0/img18.webp" alt="ping -c 4 192.168.1.11 from Kali: 4 transmitted, 4 received, 0% packet loss, 0.330 ms average." loading="lazy">
+<figcaption>ping from Kali: 4 packets, 0% loss, 0.257/0.330/0.430 ms. The path from the attacker machine works.</figcaption></figure>
+<figure class="figure"><img src="assets/web-day0/img19.webp" alt="curl -I from Kali: HTTP/1.1 200 OK, Server Apache/2.4.58 (Ubuntu), Set-Cookie security=low and PHPSESSID, Date 09 Dec 2026 16:25:36 GMT." loading="lazy">
+<figcaption>curl -I from Kali: 200 OK, Apache 2.4.58 (Ubuntu), Date 16:25:36 GMT, Set-Cookie security=low and a PHPSESSID. The Kali prompt prints EET while the target printed UTC, so the two clocks describe the same minute in different zones.</figcaption></figure>
+<h2 id="s4">Which ports are open</h2>
+<p>Three ports interested me: 80 for the application, 3306 for the database, and 22 because it's the second service a Linux host usually runs. nmap wasn't installed on the target, so the first attempt failed and I installed it mid-run. The scan I quote was made from Kali, against the machine from the outside.</p>
 <pre dir="ltr"><code>sudo nmap -sT -p 80,3306 192.168.1.11</code></pre>
-<p>Port 80 is open because the application has to run. Port 3306 is closed on that address, which is the right shape for a database that should only be read locally. Two limits have to be said plainly: the scan was run from the target against itself, so it is a local view and not an attacker's view, and 3306 being closed here does not mean MariaDB is not listening. Step 5 answers that from inside, and the Kali scan below answers it from outside.</p>
-<figure class="figure"><img src="assets/web-day0/img06.webp" alt="" loading="lazy">
-<figcaption>nmap was not installed on the target: the first run returned nmap: command not found, and sudo apt install nmap pulled 7.94.</figcaption></figure>
-<p>The screen shows the first attempt: sudo nmap -sT -p 80,3306 192.168.1.11 returned sudo: nmap: command not found, so nmap was not installed on the target. Then sudo apt install nmap pulled nmap 7.94 with liblinear4 and nmap-common: 3 new packages, 5928 kB downloaded, 26.3 MB of extra disk. That failed attempt is part of the record, not a hidden mistake.</p>
-<figure class="figure"><img src="assets/web-day0/img07.webp" alt="" loading="lazy">
-<figcaption>sudo nmap -sT -p 80,3306 192.168.1.11: 80/tcp open http and 3306/tcp closed mysql, scan finished in 0.09 seconds.</figcaption></figure>
-<p>The same screen after the install finished: sudo nmap -sT -p 80,3306 192.168.1.11 printed Starting Nmap 7.94SVN at 2026-12-09 15:42 UTC, Host is up (0.000068s latency), and the result 80/tcp open http and 3306/tcp closed mysql, finished in 0.09 seconds. The scan is from the target against itself: it says the application runs on 80 and that 3306 is closed on this address, but it does not say the database is not running, because it could be listening on loopback.</p>
-<p>Then the same question from the attacker machine, with service detection:</p>
+<p>On the target the answer was 80/tcp open http and 3306/tcp closed mysql, finished in 0.09 seconds. I'm keeping that in the record with its limit attached: the scan ran from the target against itself, so it's a local view, and 3306 closed on this address doesn't mean MariaDB isn't listening. The next check answers that from inside, and the Kali scan answers it from outside.</p>
+<figure class="figure"><img src="assets/web-day0/img06.webp" alt="Terminal: nmap not installed, command not found, then apt install pulls nmap 7.94." loading="lazy">
+<figcaption>The failed attempt is part of the record: nmap: command not found, then apt pulled 7.94 with two dependencies.</figcaption></figure>
+<figure class="figure"><img src="assets/web-day0/img07.webp" alt="nmap -sT -p 80,3306 from the target: 80/tcp open http, 3306/tcp closed mysql, 0.09 seconds." loading="lazy">
+<figcaption>The local scan: 80 open, 3306 closed, host up in 0.000068 seconds. A view from the machine itself.</figcaption></figure>
 <pre dir="ltr"><code>nmap -sV -p 22,80,3306 192.168.1.11</code></pre>
-<p>This is the attacker's view, taken from another machine. 80 and 3306 match the local scan, so the two views agree and the answer holds from outside the machine. Two things are new: 22 is open, which the two-port check never saw at all, so the machine also offers SSH and everything later in the series has to count it; and the version names the two services, OpenSSH 9.6p1 and Apache 2.4.58, both Ubuntu packages. The MAC address is a VirtualBox virtual NIC, the expected shape for a VM. The scan took 6.81 seconds, and nmap on Kali is 7.95, one version ahead of the 7.94 on the target.</p>
-<figure class="figure"><img src="assets/web-day0/img20.webp" alt="" loading="lazy">
-<figcaption>nmap -sV -p 22,80,3306 192.168.1.11 from Kali: 22 and 80 open, 3306 closed, OpenSSH 9.6p1 and Apache 2.4.58 identified.</figcaption></figure>
-<p>From Kali: nmap -sV -p 22,80,3306 192.168.1.11 started Nmap 7.95 at 2026-12-09 18:25 EET, Host is up (0.00039s latency), and the result: 22/tcp open ssh OpenSSH 9.6p1 Ubuntu 3ubuntu13.20, 80/tcp open http Apache httpd 2.4.58 ((Ubuntu)), 3306/tcp closed mysql, MAC Address 08:00:27:AA:70:2B (Oracle VirtualBox virtual NIC), OS: Linux, finished in 6.81 seconds. Note the prompt here prints EET time while the target's terminal printed UTC, so the two describe the same day in different zones, which is what makes comparing clocks need care.</p>
-<h3>Step 5: see which service listens on which address</h3>
-<p>nmap sees the target from one side. The socket table shows which address each service is bound to, and that is the fact that decides whether the database is reachable from the network.</p>
+<p>From Kali the same two ports matched, so the two views agree. Two things were new. 22 was open, which the two-port check never saw at all, so the machine also offers SSH and everything later in the series has to count it. And the version detection named the services: OpenSSH 9.6p1 and Apache 2.4.58, both Ubuntu packages. The MAC is a VirtualBox virtual NIC, which is what a VM should look like. The scan took 6.81 seconds, and the nmap on Kali is 7.95 against the 7.94 I had just installed on the target.</p>
+<div class="ai-note"><span class="note-label">Adversary AI note</span>
+<p>What changes when the work is driven by an agent is the number of places a request arrives at, not how clever any one of them is. I checked one service at a time and stayed where the login was; a run that points the same tool at every port in the same minute fills the log with coverage that is even in a way my afternoon was not. No single row of it is harder to read, and nothing extra appears in the access log, because the log only ever holds what it held. The shape I have to recognise is breadth, and breadth is what a scan looks like too.</p>
+</div>
+<div class="pentest-note"><span class="note-label">Pentester note</span>
+<p>A host that answers on 22 and 80 and keeps its database on loopback is a normal shape, and it is also the shape that leaves the web application as the only door. This scan took 6.81 seconds and wrote five lines; the same scan run slowly writes the same lines spread over an hour, and that is the version that reads as background traffic.</p></div>
+<figure class="figure"><img src="assets/web-day0/img20.webp" alt="nmap -sV -p 22,80,3306 from Kali: 22 and 80 open, 3306 closed, OpenSSH 9.6p1 and Apache 2.4.58 identified, VirtualBox MAC." loading="lazy">
+<figcaption>The attacker's view: 22 open (SSH 9.6p1), 80 open (Apache 2.4.58), 3306 closed, VirtualBox NIC, 6.81 seconds.</figcaption></figure>
+<h2 id="s5">Where the database actually listens</h2>
+<p>nmap sees the machine from one side. The <span class="ex"><button type="button" class="ex-term" aria-expanded="false">socket table</button><span class="ex-body" hidden>The kernel list of what is listening, read with <code>ss</code>. It answers a different question from a port scan: not whether the port is reachable, but which address the service bound to, which is what decides who can reach it.</span></span> shows which address each service is bound to, and that is the fact that decides whether the database is reachable from the network at all.</p>
 <pre dir="ltr"><code>sudo ss -ltnp | grep -E ':80|:3306'</code></pre>
-<p>Read by column: MariaDB listens on 127.0.0.1:3306, the loopback address, so nothing outside the machine reaches the database. Apache listens on 192.168.1.11:80, the lab address only, not on every interface. The 0.0.0.0:* in the column before the process list is the peer address, not a second listener.</p>
-<figure class="figure"><img src="assets/web-day0/img08.webp" alt="" loading="lazy">
-<figcaption>ss -ltnp: mariadbd on 127.0.0.1:3306 and apache2 on 192.168.1.11:80, each on its own address.</figcaption></figure>
-<p>sudo ss -ltnp | grep -E ':80|:3306' shows who is listening and where: mariadbd on 127.0.0.1:3306 (pid 1557), and apache2 on 192.168.1.11:80 across several processes (20965, 20961, 20960, 20958, 20957 and 1582). So the database is on loopback only and nobody outside the machine can reach it, and Apache is on the lab address only, not on every interface. The 0.0.0.0:* in the column beside the process is the peer address, not another listener.</p>
-<h3>Step 6: read the setup page the application prints</h3>
-<p>DVWA has a check page, and it is the quickest way to see whether the stack is complete: the PHP version, the database, and the two folders it has to be able to write to.</p>
+<p>MariaDB listens on 127.0.0.1:3306, loopback only, so nothing outside the machine reaches it. Apache listens on 192.168.1.11:80, the lab address, not on every interface. The 0.0.0.0:* in the column beside the process list is the peer address and not a second listener.<button type="button" class="iw-chip" data-iw="iw-dvwa-target-on-2" data-date="2026-11" aria-expanded="false">In the wild <span class="iw-chip-date">2026-11</span></button></p>
+<aside class="iw-note" id="iw-dvwa-target-on-2" data-iw="iw-dvwa-target-on-2">
+<span class="iw-label">In the wild<span class="iw-sep">·</span><span class="iw-date">2026-11</span></span>
+<p class="iw-body">Comparitech put an unauthenticated MongoDB on the internet in September 2026 and a remote client deleted it 2 hours and 54 minutes later, with five more wipes during the 48-hour test. A database that answers from outside the box is found and emptied in hours, which is why the loopback bind below is the check I would make first on any machine.</p>
+<a class="iw-src" href="https://www.comparitech.com/news/we-exposed-an-unprotected-database-to-the-internet-it-was-wiped-in-2-hours-and-54-minutes/" target="_blank" rel="noopener">source</a>
+</aside>
+<div class="soc-note"><span class="note-label">SOC analyst note</span>
+<p>A closed port in nmap is not a service that is not running. 3306 came back closed from the scan and the socket table shows <code>mariadbd</code> on 127.0.0.1:3306 the whole time. When a scan says closed, the next question is which address the service is bound to, not whether it exists.</p></div>
+<figure class="figure"><img src="assets/web-day0/img08.webp" alt="ss -ltnp: mariadbd on 127.0.0.1:3306 and apache2 on 192.168.1.11:80." loading="lazy">
+<figcaption>ss -ltnp: mariadbd on 127.0.0.1:3306 (pid 1557) and apache2 on 192.168.1.11:80 across six processes.</figcaption></figure>
+<h2 id="s6">The application checks its own stack</h2>
+<p>DVWA has a check page, and it's the quickest way to see whether the stack is complete: the PHP version, the database, and the two folders it has to be able to write to.</p>
 <pre dir="ltr"><code>http://192.168.1.11/DVWA/setup.php</code></pre>
-<p>PHP 8.3.6, both writable folders Yes, SERVER_NAME 192.168.1.11, mod_rewrite working, gd, mysqli and pdo_mysql installed, the database on 127.0.0.1:3306, and DVWA git reference 502ac150ce37c20ca6e04cab7c5ca959f315f2d0. Two lines are red and neither is a fault in the lab: the reCAPTCHA key is missing, which disables that one module, and the API vendor files are an optional module installed separately.</p>
-<figure class="figure"><img src="assets/web-day0/img09.webp" alt="" loading="lazy">
-<figcaption>The full Setup Check page from Kali: PHP 8.3.6, both folders Yes, SERVER_NAME 192.168.1.11, database on 127.0.0.1:3306.</figcaption></figure>
-<p>The full DVWA Setup Check page, from the Kali browser at 192.168.1.11/DVWA/setup.php: operating system *nix, DVWA git reference 502ac150ce37c20ca6e04cab7c5ca959f315f2d0 (Robin Wood), reCAPTCHA key: Missing, both writable folders /var/www/html/DVWA/hackable/uploads/ and /var/www/html/DVWA/config showing Yes, SERVER_NAME: 192.168.1.11, mod_rewrite: Enabled, PHP 8.3.6, display_errors and allow_url_include Enabled, gd, mysqli and pdo_mysql Installed, the database MySQL/MariaDB with user dvwa on 127.0.0.1:3306, and API vendor files: Not installed. The red on reCAPTCHA and API is not a fault in the lab: the first disables one module, the second is an optional module.</p>
-<figure class="figure"><img src="assets/web-day0/img10.webp" alt="" loading="lazy">
-<figcaption>A zoom on the top of the same page: the git reference, reCAPTCHA missing, both folders Yes, SERVER_NAME 192.168.1.11.</figcaption></figure>
-<p>A zoom on the top of the same page: Operating system: *nix, Git reference 502ac150ce37c20ca6e04cab7c5ca959f315f2d0, Author: Robin Wood, reCAPTCHA key: Missing in red, the Writable folder lines for uploads and config with Yes in green, SERVER_NAME: 192.168.1.11, mod_rewrite: Enabled. The zoom is deliberate: the values the report cites (the git reference and the green state) are the ones in the frame.</p>
-<h3>Step 7: log in and set the security level to low</h3>
-<p>Then a real login, with the security level on low. The level decides how much protection sits in front of each module, so it is the first thing to pin down before any session after this.</p>
+<p>PHP 8.3.6, both writable folders Yes, SERVER_NAME 192.168.1.11, mod_rewrite enabled, gd, mysqli and pdo_mysql installed, the database on 127.0.0.1:3306, and the DVWA git reference 502ac150ce37c20ca6e04cab7c5ca959f315f2d0. Two lines are red and neither is a fault in the lab: the reCAPTCHA key is missing, which disables that one module, and the API vendor files are an optional module installed separately.</p>
+<figure class="figure"><img src="assets/web-day0/img09.webp" alt="DVWA Setup Check page: PHP 8.3.6, both writable folders Yes, SERVER_NAME 192.168.1.11, database on 127.0.0.1:3306, reCAPTCHA missing." loading="lazy">
+<figcaption>The full setup page: PHP 8.3.6, both folders green, the database on loopback, reCAPTCHA missing and API files not installed in red.</figcaption></figure>
+<figure class="figure"><img src="assets/web-day0/img10.webp" alt="Zoom on the top of the setup page: git reference, reCAPTCHA missing, both folders Yes, SERVER_NAME 192.168.1.11, mod_rewrite enabled." loading="lazy">
+<figcaption>A zoom on the top of the same page: the git reference I quote, the red reCAPTCHA line, and both writable folders green.</figcaption></figure>
+<h2 id="s7">A session, at the low level</h2>
+<p>Then a real login with the default account, and the security level set to low. The level decides how much protection sits in front of each module, so it's the first thing to pin down before any session after this one.<button type="button" class="iw-chip" data-iw="iw-dvwa-target-on-1" data-date="2026-06" aria-expanded="false">In the wild <span class="iw-chip-date">2026-06</span></button></p>
+<aside class="iw-note" id="iw-dvwa-target-on-1" data-iw="iw-dvwa-target-on-1">
+<span class="iw-label">In the wild<span class="iw-sep">·</span><span class="iw-date">2026-06</span></span>
+<p class="iw-body">In June 2026 the FortiBleed campaign broke into 86,644 internet-facing FortiGate firewalls, and SOCRadar counted generic admin accounts at 35% of the stolen logins and built-in Fortinet accounts at 28.3%, after mass-scanning for the login pages and spraying credentials that had never been renamed. The login on the next page is that same door left at its factory account, on one machine instead of 86,644.</p>
+<a class="iw-src" href="https://thehackernews.com/2026/06/cisa-warns-fortinet-customers-as.html" target="_blank" rel="noopener">source</a>
+</aside>
 <pre dir="ltr"><code>http://192.168.1.11/DVWA/login.php</code></pre>
-<p>I logged in with the default account, then set DVWA Security to low. The main page came back with the full left menu: every module available, and a Logout link, which is what a working session looks like. The application is now running as an application and not as a page that answers: it has a session, a database behind it, and every module in the menu.</p>
-<figure class="figure"><img src="assets/web-day0/img11.webp" alt="" loading="lazy">
-<figcaption>The main page after login, with the full left menu and the Logout link showing.</figcaption></figure>
-<p>The DVWA main page (192.168.1.11/DVWA/index.php) from Firefox on Kali, with tabs open for Kali Linux, Kali Tools, Kali Docs, Kali Forums, Kali NetHunter, Exploit-DB, Google Hacking DB and OffSec. The left menu holds every module from Brute Force to API. This screen proves the application answered and opened, and the next step, choosing the security level, starts from here.</p>
-<figure class="figure"><img src="assets/web-day0/img12.webp" alt="" loading="lazy">
-<figcaption>The DVWA Security page: Security Level is currently: low, with Low selected.</figcaption></figure>
-<p>The DVWA Security page showing Security Level is currently: low, the dropdown on Low with Submit beside it, the explanation of the four levels (low, medium, high and impossible) underneath, and an Additional Tools section with View Broken Access Control Logs. The step needs the low level because the rest of the day works on the most exposed version, and this level is what every request after it gets recorded against.</p>
-<h3>Step 8: read the access log the series stands on</h3>
-<p>This line is what becomes detection later, so it gets read before anything is attacked, while the traffic is still mine and still boring.</p>
+<p>The main page came back with the full left menu and a Logout link, which is what a working session looks like. The application is now an application and not a page that answers: it has a session, a database behind it, and every module in the menu.</p>
+<figure class="figure"><img src="assets/web-day0/img11.webp" alt="The DVWA main page after login with the full left menu and a Logout link." loading="lazy">
+<figcaption>The main page after login, full menu from Brute Force to API. The application answered and opened.</figcaption></figure>
+<figure class="figure"><img src="assets/web-day0/img12.webp" alt="The DVWA Security page showing Security Level is currently: low, with Low selected." loading="lazy">
+<figcaption>The Security page: currently low, with the four levels explained underneath. Every request after this is recorded against that level.</figcaption></figure>
+<h2 id="s8">The file the series stands on</h2>
+<p>This is the line that becomes detection later, so I read it before anything was attacked, while the traffic was still mine and still boring.</p>
 <pre dir="ltr"><code>sudo tail -n 5 /var/log/apache2/access.log</code></pre>
-<p>Every request made one line: source, time, path, response code, size, client. The source is 192.168.1.5, which is Kali, so this is also proof that the browser side of the day came from the other machine. The login POST answered 302, a redirect back to the main page, and the lines after it answered 200. The log writes +0000, and the lines fall between 15:49 and 15:50 UTC, after the 15:37 snapshot.</p>
-<figure class="figure"><img src="assets/web-day0/img13.webp" alt="" loading="lazy">
-<figcaption>tail -n 5 on access.log: Kali at 192.168.1.5, the POST to login.php answering 302, then index.php and security.php answering 200.</figcaption></figure>
-<p>sudo tail -n 5 /var/log/apache2/access.log on SIFT (prompt sansforensics@siftworkstation:/var/www/html/DVWA) shows five lines from 192.168.1.5 (Kali) on 09/Dec/2026: 15:49:45 for login_logo.png, 15:49:53 POST /DVWA/login.php answering 302 with 449 bytes, 15:50:37 GET /DVWA/security.php answering 200 with 2252 bytes, and 15:50:38 GET lock.png answering 304. So the log records source address, path and status, which is what gets read later during the injection work. Every time is +0000, that is UTC and not Cairo time.</p>
-<p>The same log five minutes later, after the Kali checks in steps 3 and 4:</p>
-<pre dir="ltr"><code>sudo tail -5 /var/log/apache2/access.log</code></pre>
-<p>All five lines are stamped 16:26:18 UTC, the minute the Kali scan ran, and all five come from 192.168.1.5. The three 404s are the version probe guessing paths the machine does not have (/sdk, /evox/about and /HNAP1), and in those lines the client string names the Nmap Scripting Engine outright. The two GET / lines answered 200 with no client string: that is the probe fetching the main page to read the server banner. The scan is not silent. It writes its own record, and that record is the first thing a defender sees.</p>
-<figure class="figure"><img src="assets/web-day0/img21.webp" alt="" loading="lazy">
-<figcaption>tail -5 on access.log after the Kali pass: NSE probes answering 404, the main page answering 200, all from 192.168.1.5 at 16:26:18 +0000.</figcaption></figure>
-<p>The same log after the Kali pass: tail -5 /var/log/apache2/access.log on SIFT in ~/lab-evidence, with all five lines from 192.168.1.5 and stamped 09/Dec/2026:16:26:18 +0000. The first three, POST /sdk, GET /evox/about and GET /HNAP1, all answered 404 with 454 bytes, and their user agent says Mozilla/5.0 (compatible; Nmap Scripting Engine; https://nmap.org/book/nse.html) outright. After them GET / answered 200 with 10945 bytes over HTTP/1.0 and GET / answered 200 with 10926 bytes over HTTP/1.1, both with no user agent ("-" "-"). So the scan left its own record, the first thing a defender sees, and it also shows nmap sends POST requests, not only GET.</p>
-<h3>Step 9: prove the target is closed from outside</h3>
-<p>The other half of "lab": proof that nobody outside reaches the target. The test is a Windows host sitting outside the lab network.</p>
+<p>Every request made one line: source, time, path, response code, size, client. The source is 192.168.1.5, which is Kali, so this is also proof that the browser side of the day came from the other machine. The login POST answered 302, a redirect back to the main page, and the lines after it answered 200. Every stamp is +0000, that is UTC and not Cairo time, and the lines fall between 15:49 and 15:50 UTC, after the 15:37 snapshot.</p>
+<figure class="figure"><img src="assets/web-day0/img13.webp" alt="tail -n 5 on access.log: requests from 192.168.1.5, the POST to login.php answering 302, then security.php and lock.png." loading="lazy">
+<figcaption>The log before anything was attacked: five lines from Kali, the login POST at 302, then 200s, all stamped +0000.</figcaption></figure>
+<p>Five minutes later, after the Kali checks, the log looked like this. All five lines are stamped 16:26:18 UTC, the minute the scan ran, and all five come from 192.168.1.5. The three 404s are the version probe guessing paths the machine doesn't have (/sdk, /evox/about and /HNAP1), and in those lines the client string names the Nmap Scripting Engine outright. The two GET / lines answered 200 with no client string at all, which is the probe fetching the main page to read the server banner. The scan is not silent. It writes its own record, and that record is the first thing a defender sees.</p>
+<div class="hunt-note"><span class="note-label">Threat hunter note</span>
+<p>That user agent is the seed for a hunt rather than a finding on its own: search the estate for the same NSE string in the last thirty days and count which hosts answered 200 to it. One host is a scan; five hosts with the same string in one hour is somebody mapping the range.</p></div>
+<div class="soc-note"><span class="note-label">SOC analyst note</span>
+<p>The scan named itself: three 404s with the <span class="ex"><button type="button" class="ex-term" aria-expanded="false">Nmap Scripting Engine</button><span class="ex-body" hidden>nmap&rsquo;s own user agent, sent when it probes for versions. It is why a scan is easy to find in a log, and why a scan that wants to hide changes it.</span></span> user agent in the same second. A defender who filters on status 200 keeps the two quiet rows and throws away the loudest part of that window, and the user agent is the field that identifies it.</p></div>
+<figure class="figure"><img src="assets/web-day0/img21.webp" alt="tail -5 on access.log after the Kali pass: three 404s with the Nmap Scripting Engine user agent, then two GET / answering 200." loading="lazy">
+<figcaption>The same log after the scan: NSE probes at 404, the main page at 200, every line from 192.168.1.5 at 16:26:18 +0000.</figcaption></figure>
+<h2 id="s9">Nobody outside the lab gets in</h2>
+<p>The other half of "lab" is proof that nobody outside it reaches the target. The test is a Windows host sitting outside the lab network.</p>
 <pre dir="ltr"><code>curl.exe -sI --max-time 5 http://192.168.1.11/DVWA/</code></pre>
-<p>The command came back after five seconds with nothing printed: no headers, no status line, no connection. A machine on a NAT network with no port forwarding rule cannot reach the application, which is the intended result. The adapter confirms the reason: attached to NAT Network nat_1, promiscuous mode denied, cable connected. The settings window also carries VirtualBox's own "Invalid settings detected" at the bottom; nothing in the day's results depended on it and I did not chase it.</p>
-<figure class="figure"><img src="assets/web-day0/img14.webp" alt="" loading="lazy">
-<figcaption>curl.exe on the Windows host returned to the prompt with no output: no connection to 192.168.1.11:80 from outside the lab network.</figcaption></figure>
-<p>Windows PowerShell on a Windows machine: curl.exe -sI --max-time 5 http://192.168.1.11/DVWA/ was run, but the answer is not visible in the frame (the cursor came back to the prompt with no lines). The screen proves a third machine outside the two reached the application on the lab network, but the result of the request itself is not captured, so there is no evidence here of the status code.</p>
-<figure class="figure"><img src="assets/web-day0/img15.webp" alt="" loading="lazy">
-<figcaption>The target's adapter in VirtualBox: attached to NAT Network nat_1, promiscuous mode Deny, cable connected.</figcaption></figure>
-<p>VirtualBox on Windows: the VM named vm is running, with a snapshot named web-day0-start taken 12/9/2026 at 5:37 PM (17 minutes ago) and its state Current State (changed). The Settings window on Network, Adapter 1: Attached to NAT Network, name nat_1, type Intel PRO/1000 MT Server, Promiscuous Mode: Deny, MAC 080027AA702B, Virtual Cable Connected, and Invalid settings detected right at the bottom. This screen is the network map: every machine is on nat_1, and the snapshot is the point to return to if something breaks.</p>
-<h3>Step 10: close the day with a snapshot and an evidence line</h3>
-<p>The day closes on a documented state: a second snapshot, and a short file saying what was checked and what the result was.</p>
+<p>The command came back to the prompt with nothing printed: no headers, no status line, no connection. My reading of that is that a machine on a NAT network with no port forwarding rule can't reach the application, which is the intended result, and I'm flagging that the frame shows the empty return and not a timeout message. The evidence file at the end of the day says it timed out, and that line is my writing, not a capture.</p>
+<figure class="figure"><img src="assets/web-day0/img14.webp" alt="Windows PowerShell: curl.exe against 192.168.1.11/DVWA returned to the prompt with no output." loading="lazy">
+<figcaption>curl.exe from the Windows host, back to the prompt with no output. The frame does not show a status line or a timeout message.</figcaption></figure>
+<figure class="figure"><img src="assets/web-day0/img15.webp" alt="VirtualBox network settings: attached to NAT Network nat_1, promiscuous mode Deny, cable connected, and Invalid settings detected." loading="lazy">
+<figcaption>The target's adapter: NAT Network nat_1, promiscuous mode Deny, cable connected. Every machine in the lab is on that network.</figcaption></figure>
+<h2 id="s10">Closing the day on a known state</h2>
+<p>The day closes on a documented state: a second snapshot, and a short file saying what was checked and what came back.</p>
 <pre dir="ltr"><code>cat &gt;&gt; ~/lab-evidence/$(date +%F)-web/EVIDENCE.md &lt;&lt;'EOF'
 # Web Attacks Day 0
 target: 192.168.1.11 DVWA, security level low
@@ -269,17 +263,17 @@ not exposed: no port forwarding, adapter NAT Network, host curl times out
 snapshot: web-day0-verified
 EOF
 cat ~/lab-evidence/$(date +%F)-web/EVIDENCE.md</code></pre>
-<p>Both snapshots are now in the panel: web-day0-start at 5:37 PM and web-day0-verified at 6:01 PM, 24 minutes apart. Anyone reading this file, me included three weeks from now, knows where the day started, what was checked, and which state to come back to.</p>
-<figure class="figure"><img src="assets/web-day0/img16.webp" alt="" loading="lazy">
-<figcaption>Both snapshots in the VirtualBox panel: web-day0-start at 5:37 PM and web-day0-verified at 6:01 PM.</figcaption></figure>
-<p>The Snapshots panel after the end of the day: web-day0-start taken 12/9/2026 5:37 PM (24 minutes ago) and web-day0-verified taken 12/9/2026 6:01 PM (18 seconds ago), with Current State (changed) under them. The VM itself is now named vm (web-day0-verified) and its state is Running. So there are two return points: one before anything, and one after every check finished, and the gap between them is exactly 24 minutes.</p>
-<figure class="figure"><img src="assets/web-day0/img17.webp" alt="" loading="lazy">
-<figcaption>EVIDENCE.md written with the heredoc, then printed with cat.</figcaption></figure>
-<p>The terminal in ~/lab-evidence: the command cat &gt;&gt; ~/lab-evidence/$(date +%F)-web/EVIDENCE.md &lt;&lt;'EOF' wrote the evidence file, and the cat after it printed the same content: # Web Attacks Day 0, target: 192.168.1.11 DVWA, security level low, checked: address, ping, 80 open, 3306 closed on 127.0.0.1, setup page all Yes, login ok, not exposed: no port forwarding, adapter NAT Network, host curl times out, snapshot: web-day0-verified. The last line of the file says the host curl times out, while the frame that holds the curl itself (the curl.exe screenshot in step 9) shows no message, so the timeout is written in the file, not captured. The frame also does not show the dated folder being created; it is already there.</p>
-<h2>What this proves, and what it does not</h2>
-<p>What was verified: the target holds a static address on the lab network, the server answers on that address, the database listens on loopback only, the application passed its checks with both writable folders green, login works and the level is low, Kali reached the target with ping, curl and nmap and left its lines in the access log, and a Windows host outside the lab could not connect.</p>
-<p>What was not verified: that the application is hardened, or that it is weak in any particular vulnerability. Nothing here tests a vulnerability; it proves the target is up and closed. Nor was it verified that SSH is supposed to be open, only that it is: 22 answers from Kali, and nothing here says whether that is intended.</p>
-<p>What comes next: the next post starts from this machine, running, at the low level, and the access log is where the first detection gets written from.</p>
+<p>Both snapshots are now in the panel, web-day0-start at 5:37 PM and web-day0-verified at 6:01 PM, 24 minutes apart. Anyone reading that file, me included three weeks from now, knows where the day started, what was checked, and which state to come back to.</p>
+<div class="dfir-note"><span class="note-label">DFIR note</span>
+<p>Two snapshots are a state I can go back to, and they are also the first thing a responder would ask for: what changed between 5:37 and 6:01. Everything else in this post is a claim about a disk that no longer exists once the VM moves on, so the snapshot is the only copy of the evidence in the shape I saw it.</p></div>
+<figure class="figure"><img src="assets/web-day0/img16.webp" alt="The VirtualBox Snapshots panel with web-day0-start at 5:37 PM and web-day0-verified at 6:01 PM." loading="lazy">
+<figcaption>Two return points, 24 minutes apart: before anything, and after every check finished.</figcaption></figure>
+<figure class="figure"><img src="assets/web-day0/img17.webp" alt="Terminal: the heredoc wrote EVIDENCE.md and cat printed the same content back." loading="lazy">
+<figcaption>EVIDENCE.md written with the heredoc and printed back. The folder it went into was already there, and the frame doesn't show it being created.</figcaption></figure>
+<h2 id="s11">What I take from it</h2>
+<p>The target holds a static address on the lab network, the server answers on it, the database listens on loopback only, the application passed its own checks with both writable folders green, the login works and the level is low, Kali reached it with ping, curl and nmap and left its lines in the access log, and a Windows host outside the lab could not connect.</p>
+<p>What none of this proves is that the application is hardened or weak in any particular way. Nothing here tests a vulnerability; it proves the target is up and closed. SSH being open is a fact and not a judgement: 22 answers from Kali, and nothing in this day says whether that was intended.</p>
+<p>The next post starts from this machine, running, at the low level, and the access log I read here is where the first detection gets written from.</p>
                 <p class="refline">Next: <a href="modsecurity-crs-to-splunk.html">Getting the POST body into Splunk: ModSecurity, CRS and the audit log</a></p>
             </div>
         </article>
@@ -327,7 +321,7 @@ cat ~/lab-evidence/$(date +%F)-web/EVIDENCE.md</code></pre>
         </div>
     </footer>
 
-    <script src="main.js?v=8"></script>
+    <script src="main.js?v=20"></script>
     <script src="blog-toc.js?v=3" defer></script>
     <script>
       /* the rail's box is measured from the window on every scroll and resize rather

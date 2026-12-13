@@ -227,3 +227,291 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 })();
+
+/* One floating card, shared by the term markers and the margin notes.
+   It is appended to the body, positioned in page coordinates, and holds the
+   real content node while it is open. */
+var FloatCard = (function () {
+  var card = document.createElement('div');
+  card.className = 'ex-card';
+  card.id = 'ex-card';
+  card.setAttribute('role', 'note');
+  var head = document.createElement('span');
+  head.className = 'ex-card-head';
+  var slot = document.createElement('div');
+  card.appendChild(head);
+  card.appendChild(slot);
+  document.body.appendChild(card);
+
+  var state = null, ticking = false;
+
+  function place() {
+    ticking = false;
+    if (!state) return;
+    var r = state.anchor.getBoundingClientRect();
+    var host = state.host;
+    var hr = host ? host.getBoundingClientRect() : r;
+    var vw = window.innerWidth, vh = window.innerHeight, gap = 12;
+    var cw = card.offsetWidth, ch = card.offsetHeight;
+    var left = Math.min(Math.max(r.left, gap), Math.max(gap, vw - cw - gap));
+    var below = hr.bottom + 10, above = hr.top - ch - 10, top;
+    if (below + ch <= vh - gap) top = below;
+    else if (above >= gap) top = above;
+    else top = Math.max(gap, Math.min(below, vh - ch - gap));
+    card.style.left = Math.round(left + window.pageXOffset) + 'px';
+    card.style.top = Math.round(top + window.pageYOffset) + 'px';
+    card.style.maxHeight = (vh - 2 * gap) + 'px';
+  }
+  function queue() { if (!ticking) { ticking = true; window.requestAnimationFrame(place); } }
+
+  function show(anchor, host, headNodes, content, onHide) {
+    if (state) hide();
+    head.innerHTML = '';
+    for (var i = 0; i < headNodes.length; i++) head.appendChild(headNodes[i]);
+    if (content.parentNode !== slot) slot.appendChild(content);
+    content.hidden = false;
+    state = { anchor: anchor, host: host, content: content, onHide: onHide };
+    card.classList.add('is-visible');
+    place();
+    window.requestAnimationFrame(place);
+  }
+  function hide() {
+    if (!state) return;
+    var st = state;
+    state = null;
+    card.classList.remove('is-visible');
+    st.content.hidden = true;
+    if (st.onHide) st.onHide();
+  }
+  function isOpenFor(anchor) { return !!(state && state.anchor === anchor); }
+
+  var closeTimer = null;
+  function scheduleClose() {
+    if (closeTimer) clearTimeout(closeTimer);
+    closeTimer = setTimeout(function () { closeTimer = null; hide(); }, 200);
+  }
+  function cancelClose() {
+    if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+  }
+  card.addEventListener('mouseenter', cancelClose);
+  card.addEventListener('mouseleave', function () { if (state) scheduleClose(); });
+
+  document.addEventListener('click', function (e) {
+    if (!state) return;
+    var t = e.target;
+    if (card.contains(t)) return;
+    if (t.closest && (t.closest('.ex-term') || t.closest('.iw-chip'))) return;
+    hide();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || !state) return;
+    var a = state.anchor;
+    hide();
+    if (a && a.focus) a.focus();
+  });
+  window.addEventListener('scroll', queue, { passive: true });
+  window.addEventListener('resize', queue);
+
+  return { show: show, hide: hide, isOpenFor: isOpenFor, queue: queue, scheduleClose: scheduleClose, cancelClose: cancelClose };
+})();
+
+/* explain-on-tap: the term keeps its place, the card floats above the content */
+(function () {
+  function bodyOf(btn) {
+    if (btn.__exBody) return btn.__exBody;
+    var b = btn.parentNode.querySelector('.ex-body');
+    if (!b) return null;
+    btn.__exBody = b;
+    btn.__exHome = { parent: b.parentNode, next: b.nextSibling };
+    return b;
+  }
+  function open(btn) {
+    var body = bodyOf(btn);
+    if (!body) return;
+    if (!body.id) body.id = 'ex-note-' + Math.random().toString(36).slice(2, 7);
+    var label = document.createElement('span');
+    label.textContent = 'Note';
+    var sep = document.createElement('span');
+    sep.className = 'ex-card-sep';
+    sep.textContent = '\u00b7';
+    var term = document.createElement('span');
+    term.className = 'ex-card-term';
+    term.textContent = btn.textContent.trim();
+    btn.setAttribute('aria-expanded', 'true');
+    btn.setAttribute('aria-describedby', body.id);
+    FloatCard.show(btn, btn.closest('p, li, h2, h3, h4, h5, blockquote, figcaption, td'), [label, sep, term], body, function () {
+      btn.setAttribute('aria-expanded', 'false');
+      btn.removeAttribute('aria-describedby');
+      if (btn.__exHome && btn.__exHome.parent) {
+        btn.__exHome.parent.insertBefore(body, btn.__exHome.next || null);
+      }
+      body.hidden = true;
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var term = e.target.closest ? e.target.closest('.ex-term') : null;
+    if (!term) return;
+    if (FloatCard.isOpenFor(term)) { FloatCard.hide(); return; }
+    open(term);
+  });
+
+  /* Hover opens the card, but only after a short intent delay, and never from a
+     hover that happens while the page is scrolling under a still pointer. */
+  var hoverTimer = null, lastScroll = 0, lastTouch = 0;
+  window.addEventListener('scroll', function () { lastScroll = Date.now(); }, { passive: true });
+  document.addEventListener('touchstart', function () { lastTouch = Date.now(); }, { passive: true });
+  function mousePointer(e) {
+    if (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return false;
+    return Date.now() - lastTouch > 600;
+  }
+
+  document.addEventListener('mouseover', function (e) {
+    if (!mousePointer(e)) return;
+    var term = e.target.closest ? e.target.closest('.ex-term') : null;
+    if (!term) return;
+    if (e.relatedTarget && term.contains(e.relatedTarget)) return;
+    if (hoverTimer) clearTimeout(hoverTimer);
+    if (FloatCard.isOpenFor(term)) { FloatCard.cancelClose(); return; }
+    hoverTimer = setTimeout(function () {
+      hoverTimer = null;
+      if (Date.now() - lastScroll < 250) return;
+      if (FloatCard.isOpenFor(term)) return;
+      open(term);
+    }, 120);
+  });
+  document.addEventListener('mouseout', function (e) {
+    if (!mousePointer(e)) return;
+    var term = e.target.closest ? e.target.closest('.ex-term') : null;
+    if (!term) return;
+    if (e.relatedTarget && term.contains(e.relatedTarget)) return;
+    if (hoverTimer) { clearTimeout(hoverTimer); hoverTimer = null; }
+    if (FloatCard.isOpenFor(term)) FloatCard.scheduleClose();
+  });
+})();
+
+/* Margin notes: in the right margin on wide screens, a chip and the shared card
+   when there is no margin. */
+(function () {
+  var notes = [].slice.call(document.querySelectorAll('.iw-note'));
+  if (!notes.length) return;
+  var pc = document.querySelector('.post-content');
+  if (!pc) return;
+  var GAP = 24, MIN = 200, STACK = 14;
+
+  notes.forEach(function (note) {
+    var chip = note.parentNode.querySelector('.iw-chip[data-iw="' + note.getAttribute('data-iw') + '"]');
+    note.__chip = chip;
+    if (chip) chip.__note = note;
+  });
+
+  function layout() {
+    var pcRect = pc.getBoundingClientRect();
+    var avail = window.innerWidth - pcRect.right - GAP - 12;
+    var collapsed = avail < MIN;
+    document.body.classList.toggle('iw-collapsed', collapsed);
+    if (collapsed) {
+      notes.forEach(function (n) { n.style.top = ''; n.style.width = ''; });
+      return;
+    }
+    var width = Math.min(260, avail), lastBottom = -100000;
+    notes.forEach(function (n) {
+      var host = n.previousElementSibling;
+      while (host && host.classList && host.classList.contains('iw-note')) host = host.previousElementSibling;
+      if (!host) return;
+      var hostTop = host.getBoundingClientRect().top - pcRect.top;
+      n.style.width = width + 'px';
+      var top = Math.max(hostTop, lastBottom + STACK);
+      n.style.top = Math.round(top) + 'px';
+      lastBottom = top + n.offsetHeight;
+    });
+  }
+  layout();
+  window.addEventListener('load', layout);
+  window.addEventListener('resize', layout);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+
+  document.addEventListener('click', function (e) {
+    var chip = e.target.closest ? e.target.closest('.iw-chip') : null;
+    if (!chip) return;
+    var note = chip.__note;
+    if (!note) return;
+    if (FloatCard.isOpenFor(chip)) { FloatCard.hide(); return; }
+    var label = document.createElement('span');
+    label.textContent = 'In the wild';
+    var sep = document.createElement('span');
+    sep.className = 'ex-card-sep';
+    sep.textContent = '\u00b7';
+    var date = document.createElement('span');
+    date.className = 'ex-card-term';
+    date.textContent = chip.getAttribute('data-date') || '';
+    var home = { parent: note.parentNode, next: note.nextSibling };
+    chip.setAttribute('aria-expanded', 'true');
+    FloatCard.show(chip, chip.closest('p'), [label, sep, date], note, function () {
+      chip.setAttribute('aria-expanded', 'false');
+      home.parent.insertBefore(note, home.next || null);
+      note.hidden = true;
+    });
+  });
+})();
+
+/* Timeline spine: one scroll listener, one custom property, no layout reads per frame */
+(function () {
+  var tl = document.querySelector('.timeline');
+  if (!tl) return;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+  var reduced = !!(reduce && reduce.matches);
+
+  var items = Array.prototype.slice.call(tl.querySelectorAll('.tl-item'));
+  if (!items.length) return;
+
+  var top = 0, height = 1, rows = [], ticking = false, litIndex = -2, nowIndex = -2;
+
+  function measure() {
+    var box = tl.getBoundingClientRect();
+    top = box.top + window.pageYOffset;
+    height = Math.max(box.height, 1);
+    rows = items.map(function (el) {
+      var b = el.getBoundingClientRect();
+      var t = b.top + window.pageYOffset - top;
+      return { top: t, bottom: t + b.height, node: t + Math.min(b.height * 0.35, 70) };
+    });
+  }
+
+  function paint() {
+    ticking = false;
+    var readLine = window.pageYOffset + window.innerHeight * 0.62;
+    var p = (readLine - top) / height;
+    p = p < 0 ? 0 : p > 1 ? 1 : p;
+    /* the fill is feedback, not motion: it runs with reduced motion too */
+    tl.style.setProperty('--tl-progress', p.toFixed(4));
+
+    /* cumulative: every node the reader has passed stays lit */
+    var front = readLine - top, upto = 0, now = 0;
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].node <= front) upto = i;
+      if (rows[i].top <= front) now = i;
+    }
+    /* the row you are on is lit too, so it never reads as ahead of the line */
+    if (now > upto) upto = now;
+    if (upto !== litIndex) {
+      litIndex = upto;
+      for (var j = 0; j < items.length; j++) items[j].classList.toggle('is-lit', j <= upto);
+    }
+    if (now !== nowIndex) {
+      nowIndex = now;
+      for (var k = 0; k < items.length; k++) items[k].classList.toggle('is-now', k === now);
+    }
+  }
+
+  function onScroll() {
+    if (!ticking) { ticking = true; window.requestAnimationFrame(paint); }
+  }
+
+  measure();
+  paint();
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', function () { measure(); paint(); });
+  window.addEventListener('load', function () { measure(); paint(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { measure(); paint(); });
+  if (window.ResizeObserver) { new ResizeObserver(function () { measure(); paint(); }).observe(tl); }
+})();

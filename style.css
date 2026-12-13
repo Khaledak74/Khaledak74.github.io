@@ -2150,40 +2150,54 @@ body.page-exit {
 
 /* --- Timeline --- */
 .timeline {
+    /* One axis for the whole spine. The line and every ring share the same
+       left value, --tl-x, and are centred on it with translateX(-50%), so the
+       two cannot round to different device pixels at fractional zoom or DPR.
+       The gutter is padding on each item, not on the list, which keeps the
+       item's left edge on the timeline's left edge. */
+    --tl-x: 8px;
+    --tl-pad: 2rem;
+    --tl-ring: 12px;
     list-style: none;
     position: relative;
     margin: 1.75rem 0 0;
-    padding: 0 0 0 2rem;
+    padding: 0;
 }
 .timeline::before {
     content: '';
     position: absolute;
-    left: 7px;
+    z-index: 0;
+    left: var(--tl-x);
+    transform: translateX(-50%);
     top: 6px;
     bottom: 6px;
     width: 2px;
     border-radius: 2px;
     background: linear-gradient(180deg, var(--accent-cyan), var(--accent-purple));
-    opacity: 0.45;
+    opacity: 0.2;
 }
-.tl-item { position: relative; padding-bottom: 1.9rem; }
+html[data-theme="light"] .timeline::before { opacity: 0.3; }
+.tl-item { position: relative; z-index: 1; padding: 0 0 1.9rem var(--tl-pad); }
 .tl-item:last-child { padding-bottom: 0; }
 .tl-item::before {
+    /* The ring shares the line's 2px box and draws its circle with an outline,
+       so both boxes are identical and cannot round apart at any zoom or DPR.
+       The hole stays transparent, so the line reads through it. */
     content: '';
     position: absolute;
-    left: -2rem;
-    top: 0.4rem;
-    width: 12px;
-    height: 12px;
+    left: var(--tl-x);
+    transform: translateX(-50%);
+    top: calc(0.4rem + 8px);
+    width: 2px;
+    height: 2px;
+    margin: 0;
+    border: 0;
     border-radius: 50%;
-    background: var(--bg-primary);
-    border: 2px solid var(--accent-cyan);
-    box-shadow: 0 0 0 3px rgba(57, 208, 216, 0.12);
+    background: transparent;
+    outline: 2px solid var(--accent-cyan);
+    outline-offset: 3px;
 }
-.tl-item.is-now::before {
-    border-color: var(--accent-purple);
-    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.18);
-}
+.tl-item.is-now::before { outline-color: var(--accent-purple); }
 .tl-date {
     display: inline-flex;
     align-items: center;
@@ -2219,12 +2233,364 @@ body.page-exit {
     margin-top: -0.75rem;
 }
 
+/* --- Timeline thumbnail: one illustration per row, on the right ---
+   The row is a two-column grid: the text keeps the left column and the
+   illustration sits in the empty space on the right, level with the top of
+   the row. Below 760px there is no room for two columns, so the row stacks
+   and the illustration takes the full width under the tags. */
+.timeline { --tl-thumb: 288px; }
+.tl-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--tl-thumb);
+    column-gap: 1.75rem;
+    align-items: start;
+}
+.tl-date, .tl-title, .tl-body, .tags { grid-column: 1; }
+.tl-thumb {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    display: block;
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #070d18;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+.tl-thumb img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+}
+.tl-thumb:hover, .tl-thumb:focus-visible {
+    border-color: rgba(57, 208, 216, 0.55);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(57, 208, 216, 0.25);
+    transform: translateY(-2px);
+}
+html[data-theme="light"] .tl-thumb {
+    border-color: rgba(15, 23, 42, 0.12);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+}
+@media (max-width: 760px) {
+    .tl-item { display: block; }
+    /* the title's top margin collapses into the row here, so the node moves up with it */
+    .tl-item::before { top: calc(0.4rem + 3px); }
+    .tl-thumb { margin-top: 1rem; }
+}
+
+/* --- One card per post: the title, the body and the tags sit in the card's
+   own padding, and the illustration is a full-bleed panel that runs to the
+   card's top, right and bottom edges --- */
+.timeline-cards { --tl-card-pad: 1.25rem; --tl-card-padx: 1.35rem; --tl-thumb: 380px; }
+.timeline-cards .tl-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--tl-thumb);
+    align-items: start;
+    margin: 0 0 1.5rem var(--tl-pad);
+    padding: 0;
+    background: var(--bg-card);
+    /* this is the red team's track, so the card's edge and its glow are a faint
+       red, not the site's cyan. The spine and its rings keep their own colours:
+       they belong to the timeline, not to the card. */
+    border: 1px solid color-mix(in srgb, var(--accent-red) 36%, var(--border-color));
+    border-radius: 12px;
+    box-shadow: 0 0 20px rgba(248, 81, 73, 0.09);
+    /* no overflow clip here: the node ring is drawn just outside the card's
+       left edge, in the gutter, and a clip on the card would eat it. The
+       illustration clips itself to the card's corners instead. */
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.timeline-cards .tl-item:last-child { margin-bottom: 0; }
+.timeline-cards .tl-title { margin: 0; padding: var(--tl-card-pad) var(--tl-card-padx) 0; }
+/* the titles wear the card's own faint red instead of the site's cyan link
+   colour, so the words and the edge belong to the same track */
+.timeline-cards .tl-title a { color: color-mix(in srgb, var(--accent-red) 62%, var(--text-secondary)); }
+.timeline-cards .tl-body { margin: 0; padding: 0.5rem var(--tl-card-padx) 0; }
+.timeline-cards .tl-item > .tags { margin: 0; padding: 0.9rem var(--tl-card-padx) var(--tl-card-pad); }
+.timeline-cards .tl-thumb {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: stretch;
+    margin: 0;
+    border: 0;
+    border-left: 1px solid var(--border-color);
+    /* the panel follows the card's own corners, so the picture inside it does
+       too without the card having to clip anything */
+    border-radius: 0 11px 11px 0;
+    box-shadow: none;
+    background: #05080e;
+    transition: none;
+}
+.timeline-cards .tl-thumb img {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    object-fit: cover;
+    object-position: center center;
+}
+.timeline-cards .tl-thumb:hover,
+.timeline-cards .tl-thumb:focus-visible { border-color: var(--border-color); box-shadow: none; transform: none; }
+/* the whole card lifts under the cursor, not the title or the picture alone */
+.timeline-cards .tl-item:hover,
+.timeline-cards .tl-item:focus-within {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--accent-red) 88%, var(--border-color));
+    box-shadow:
+        0 18px 38px rgba(0, 0, 0, 0.45),
+        0 0 0 1px rgba(248, 81, 73, 0.34),
+        0 0 30px rgba(248, 81, 73, 0.18);
+}
+/* the title text is the link inside the heading, so the colour has to be set
+   on the anchor: the heading on its own never showed a change */
+.timeline-cards .tl-item:hover .tl-title,
+.timeline-cards .tl-item:focus-within .tl-title,
+.timeline-cards .tl-item:hover .tl-title a,
+.timeline-cards .tl-item:focus-within .tl-title a { color: var(--accent-red); }
+/* the ring belongs to the spine, not to the card: it stays on its line when
+   the card lifts */
+.timeline-cards .tl-item:hover::before,
+.timeline-cards .tl-item:focus-within::before { transform: translateX(-50%) translateY(calc(-50% + 4px)); }
+/* the node is on the timeline's axis, in the gutter beside the card */
+/* the node sits at the middle of its card, not on the title's first line */
+.timeline-cards .tl-item::before {
+    left: calc(var(--tl-x) - var(--tl-pad));
+    top: 50%;
+    transform: translateX(-50%) translateY(-50%);
+}
+@media (max-width: 760px) {
+    .timeline-cards { --tl-pad: 1.75rem; --tl-card-pad: 1.05rem; --tl-card-padx: 1rem; }
+    .timeline-cards .tl-item { display: block; }
+    .timeline-cards .tl-thumb {
+        margin: 1rem 0 0;
+        border-left: 0;
+        border-top: 1px solid var(--border-color);
+        border-radius: 0 0 11px 11px;
+    }
+    .timeline-cards .tl-thumb img { height: auto; aspect-ratio: 16 / 9; }
+}
+
+/* --- Timeline spine: the lit part travels with the reader --- */
+.timeline { --tl-progress: 0; }
+.timeline::after {
+    content: '';
+    position: absolute;
+    z-index: 0;
+    left: var(--tl-x);
+    top: 6px;
+    bottom: 6px;
+    width: 2px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, var(--accent-cyan), var(--accent-cyan) 70%, rgba(124, 58, 237, 0.85));
+    transform: translateX(-50%) scaleY(var(--tl-progress, 0));
+    transform-origin: top center;
+    box-shadow: 0 0 12px rgba(57, 208, 216, 0.7), 0 0 26px rgba(57, 208, 216, 0.3);
+    pointer-events: none;
+    will-change: transform;
+}
+.tl-item::before {
+    transition: background-color 0.3s ease, box-shadow 0.3s ease, outline-color 0.3s ease;
+}
+.tl-item.is-lit::before {
+    background: var(--accent-cyan);
+    box-shadow:
+        0 0 0 5px var(--accent-cyan),
+        0 0 12px 2px rgba(57, 208, 216, 0.85),
+        0 0 24px 4px rgba(57, 208, 216, 0.4);
+}
+/* the row the reader is on: lit like the passed rows, with a purple ring
+   around it so one node reads as the current one */
+.tl-item.is-lit.is-now::before {
+    outline-color: var(--accent-purple);
+    box-shadow:
+        0 0 0 5px var(--accent-cyan),
+        0 0 0 8px rgba(124, 58, 237, 0.6),
+        0 0 16px 3px rgba(124, 58, 237, 0.45);
+}
+html[data-theme="light"] .timeline::after {
+    box-shadow: 0 0 6px rgba(11, 127, 135, 0.5), 0 0 14px rgba(11, 127, 135, 0.2);
+}
+html[data-theme="light"] .tl-item.is-lit::before {
+    background: var(--accent-cyan);
+    box-shadow:
+        0 0 0 5px var(--accent-cyan),
+        0 0 10px 2px rgba(11, 127, 135, 0.5),
+        0 0 20px 4px rgba(11, 127, 135, 0.2);
+}
+@media (prefers-reduced-motion: reduce) {
+    /* the fill is scroll feedback, not an animation: it stays, only the
+       transitions go */
+    .tl-item::before { transition: none; }
+}
+
+/* --- The node on the cards: a soft disc centred on its card ---
+   The ring is a shadow rather than an outline, so it can blur into the page
+   and the hole stays open for the line to read through. Passed rows are filled,
+   the row you are on keeps its purple ring and breathes, the rest stay hollow. */
+.timeline-cards .tl-item::before {
+    width: 13px;
+    height: 13px;
+    outline: 0;
+    background: transparent;
+    box-shadow:
+        0 0 0 2px rgba(57, 208, 216, 0.70),
+        0 0 10px 1px rgba(57, 208, 216, 0.28);
+    transition: box-shadow 0.3s ease, background 0.3s ease, transform 0.25s ease,
+                width 0.3s ease, height 0.3s ease;
+}
+.timeline-cards .tl-item.is-lit::before {
+    background: radial-gradient(circle at 50% 45%, #8ff0f4 0%, var(--accent-cyan) 58%, #17949c 100%);
+    box-shadow:
+        0 0 0 2px rgba(57, 208, 216, 0.95),
+        0 0 12px 2px rgba(57, 208, 216, 0.50),
+        0 0 22px 6px rgba(57, 208, 216, 0.18);
+}
+.timeline-cards .tl-item.is-lit.is-now::before { animation: tl-node-pulse 2.8s ease-in-out infinite; }
+@keyframes tl-node-pulse {
+    0%, 100% {
+        box-shadow:
+            0 0 0 2px var(--accent-purple),
+            0 0 0 5px rgba(124, 58, 237, 0.26),
+            0 0 14px 3px rgba(124, 58, 237, 0.42);
+    }
+    50% {
+        box-shadow:
+            0 0 0 2px var(--accent-purple),
+            0 0 0 8px rgba(124, 58, 237, 0.10),
+            0 0 20px 5px rgba(124, 58, 237, 0.55);
+    }
+}
+html[data-theme="light"] .timeline-cards .tl-item::before {
+    box-shadow:
+        0 0 0 2px rgba(11, 127, 135, 0.65),
+        0 0 9px 1px rgba(11, 127, 135, 0.22);
+}
+html[data-theme="light"] .timeline-cards .tl-item.is-lit::before {
+    background: radial-gradient(circle at 50% 45%, #6fe3ea 0%, #0b7f87 62%, #075b61 100%);
+    box-shadow:
+        0 0 0 2px rgba(11, 127, 135, 0.95),
+        0 0 10px 2px rgba(11, 127, 135, 0.35),
+        0 0 20px 5px rgba(11, 127, 135, 0.14);
+}
+html[data-theme="light"] .timeline-cards .tl-item.is-lit.is-now::before {
+    animation: tl-node-pulse-light 2.8s ease-in-out infinite;
+}
+@keyframes tl-node-pulse-light {
+    0%, 100% {
+        box-shadow:
+            0 0 0 2px var(--accent-purple),
+            0 0 0 5px rgba(124, 58, 237, 0.22),
+            0 0 14px 3px rgba(124, 58, 237, 0.35);
+    }
+    50% {
+        box-shadow:
+            0 0 0 2px var(--accent-purple),
+            0 0 0 8px rgba(124, 58, 237, 0.08),
+            0 0 20px 5px rgba(124, 58, 237, 0.45);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    /* the pulse is decoration: the three states still read without it */
+    .timeline-cards .tl-item.is-lit.is-now::before,
+    html[data-theme="light"] .timeline-cards .tl-item.is-lit.is-now::before { animation: none; }
+}
+
+/* --- The spine belongs to the red team's track too ---
+   The line ahead of the reader is a quiet red hairline, the part already read
+   is a brighter red with a red glow, and the nodes are red in all three states.
+   The current node is told apart by shape and light rather than by hue: a hot
+   core and a wider halo that breathes, where the passed rows are a plain disc
+   and the rows ahead are a hollow ring. */
+.timeline-cards.timeline::before {
+    background: var(--accent-red);
+    opacity: 0.16;
+}
+.timeline-cards.timeline::after {
+    background: linear-gradient(180deg, #ff7b72, var(--accent-red) 72%, rgba(248, 81, 73, 0.9));
+    box-shadow: 0 0 12px rgba(248, 81, 73, 0.55), 0 0 26px rgba(248, 81, 73, 0.22);
+}
+.timeline-cards .tl-item::before {
+    box-shadow:
+        0 0 0 2px rgba(248, 81, 73, 0.55),
+        0 0 10px 1px rgba(248, 81, 73, 0.22);
+}
+.timeline-cards .tl-item.is-lit::before {
+    background: radial-gradient(circle at 50% 45%, #ffb3ac 0%, var(--accent-red) 58%, #a32b26 100%);
+    box-shadow:
+        0 0 0 2px rgba(248, 81, 73, 0.85),
+        0 0 12px 2px rgba(248, 81, 73, 0.45),
+        0 0 22px 6px rgba(248, 81, 73, 0.18);
+}
+.timeline-cards .tl-item.is-lit.is-now::before {
+    /* a step bigger than the passed rows, so the row you are on reads as the
+       current one without needing a second colour */
+    width: 16px;
+    height: 16px;
+    background: radial-gradient(circle at 50% 45%, #fff1ef 0%, #ff7a70 52%, #cf352b 100%);
+    animation: tl-node-pulse-red 2.8s ease-in-out infinite;
+}
+@keyframes tl-node-pulse-red {
+    0%, 100% {
+        box-shadow:
+            0 0 0 2px rgba(248, 81, 73, 0.95),
+            0 0 0 5px rgba(248, 81, 73, 0.28),
+            0 0 14px 3px rgba(248, 81, 73, 0.45);
+    }
+    50% {
+        box-shadow:
+            0 0 0 2px rgba(248, 81, 73, 0.95),
+            0 0 0 9px rgba(248, 81, 73, 0.10),
+            0 0 22px 6px rgba(248, 81, 73, 0.60);
+    }
+}
+html[data-theme="light"] .timeline-cards.timeline::before { opacity: 0.26; }
+html[data-theme="light"] .timeline-cards.timeline::after {
+    background: linear-gradient(180deg, #d63a30, var(--accent-red) 72%, rgba(200, 32, 43, 0.9));
+    box-shadow: 0 0 6px rgba(200, 32, 43, 0.40), 0 0 14px rgba(200, 32, 43, 0.16);
+}
+html[data-theme="light"] .timeline-cards .tl-item::before {
+    box-shadow:
+        0 0 0 2px rgba(200, 32, 43, 0.45),
+        0 0 9px 1px rgba(200, 32, 43, 0.18);
+}
+html[data-theme="light"] .timeline-cards .tl-item.is-lit::before {
+    background: radial-gradient(circle at 50% 45%, #f08a82 0%, var(--accent-red) 60%, #8d1520 100%);
+    box-shadow:
+        0 0 0 2px rgba(200, 32, 43, 0.85),
+        0 0 10px 2px rgba(200, 32, 43, 0.30),
+        0 0 20px 5px rgba(200, 32, 43, 0.12);
+}
+html[data-theme="light"] .timeline-cards .tl-item.is-lit.is-now::before {
+    width: 16px;
+    height: 16px;
+    background: radial-gradient(circle at 50% 45%, #ffd9d5 0%, #e04a40 52%, #a81c26 100%);
+    animation: tl-node-pulse-red-light 2.8s ease-in-out infinite;
+}
+@keyframes tl-node-pulse-red-light {
+    0%, 100% {
+        box-shadow:
+            0 0 0 2px rgba(200, 32, 43, 0.9),
+            0 0 0 5px rgba(200, 32, 43, 0.22),
+            0 0 14px 3px rgba(200, 32, 43, 0.35);
+    }
+    50% {
+        box-shadow:
+            0 0 0 2px rgba(200, 32, 43, 0.9),
+            0 0 0 9px rgba(200, 32, 43, 0.08),
+            0 0 20px 5px rgba(200, 32, 43, 0.45);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .timeline-cards .tl-item.is-lit.is-now::before,
+    html[data-theme="light"] .timeline-cards .tl-item.is-lit.is-now::before { animation: none; }
+}
+
 /* --- Copy email button --- */
 .btn.copied { border-color: var(--accent-green); color: var(--accent-green); }
 
 @media (max-width: 600px) {
-    .timeline { padding-left: 1.5rem; }
-    .tl-item::before { left: -1.5rem; }
+    .timeline { --tl-pad: 1.5rem; }
     .footer .container.footer-main { flex-direction: column; gap: 1rem; }
 }
 
@@ -2525,6 +2891,13 @@ body.page-exit {
     text-transform: uppercase;
     color: var(--text-muted);
     margin-top: 0.9rem;
+}
+
+/* the line under the track title: plain prose, not a label */
+.page-header .track-intro {
+    max-width: 620px;
+    line-height: 1.75;
+    margin: 0.2rem auto 0;
 }
 
 .track-section {
@@ -2862,22 +3235,15 @@ body.page-exit {
     display: flex;
     flex-direction: column;
     background: var(--bg-card);
+    /* the track accent is the card's own top border, so it follows the rounded
+       corners instead of being a bar laid over them */
     border: 1px solid var(--border-color);
+    border-top: 3px solid color-mix(in srgb, var(--track) 65%, var(--bg-card));
     border-radius: 12px;
     overflow: hidden;
     transition: var(--transition);
 }
-.tcard::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 3px;
-    background: var(--track);
-    opacity: 0.65;
-    transition: var(--transition);
-}
-.tcard:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--track) 60%, transparent); box-shadow: 0 14px 34px rgba(0,0,0,0.35); }
-.tcard:hover::before { opacity: 1; }
+.tcard:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--track) 60%, transparent); border-top-color: var(--track); box-shadow: 0 14px 34px rgba(0,0,0,0.35); }
 .tcard.is-feature { grid-column: span 2; }
 .tcard-media { display: block; aspect-ratio: 16 / 7; overflow: hidden; background: #05080e; border-bottom: 1px solid var(--border-color); }
 .tcard-media img { width: 100%; height: 100%; object-fit: cover; object-position: top left; opacity: 0.9; transition: var(--transition); }
@@ -3095,7 +3461,7 @@ body.page-exit {
 @media (max-width: 420px) { .month-legend { grid-template-columns: 1fr; } }
 
 /* --- hub v2: captures shown whole, on the terminal's own background --- */
-.tcard.is-feature .tcard-media { background: #2d2f3a; }
+.tcard.is-feature .tcard-media { background: #000000; }
 .tcard.is-feature .tcard-media img { object-fit: contain; object-position: center center; filter: contrast(1.06) brightness(1.03); }
 .wfeature-media { background: #2d2f3a; }
 .wfeature-media img { width: 100%; height: auto; max-height: 430px; object-fit: contain; object-position: center center; filter: contrast(1.08) brightness(1.04); }
@@ -3239,3 +3605,376 @@ html.lb-open, html.lb-open body { overflow: hidden; }
 .lightbox-close { position: absolute; top: .9rem; right: 1rem; width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 1px solid rgba(255,255,255,.28); background: rgba(0,0,0,.6); color: #fff; font-size: 1.35rem; line-height: 1; cursor: pointer; }
 .lightbox-close:hover { border-color: #4ad0d8; color: #4ad0d8; }
 @media (prefers-reduced-motion: reduce) { .lightbox, .lightbox img { transition: none; } .lightbox img { transform: none; opacity: 1; } }
+
+/* ---------- inline explain-on-tap ---------- */
+/* Inline term highlight. One rule, shared by the book notes (mark.bn) and the
+   post explain markers, so a highlighted term looks the same in both places. */
+mark.bn,
+.post-content .ex-term{
+  font:inherit;
+  color:inherit;
+  background:rgba(167,139,250,.13);
+  border:0;
+  border-bottom:1.5px dotted rgba(167,139,250,.6);
+  border-radius:3px;
+  padding:0 .08em;
+  line-height:inherit;
+  cursor:help;
+  text-align:inherit;
+  -webkit-box-decoration-break:clone;
+  box-decoration-break:clone;
+  transition:background .2s ease, border-color .2s ease;
+  outline:none;
+}
+.post-content .ex-term{cursor:pointer;margin-bottom:-1px;border-bottom:0}
+mark.bn:hover,
+mark.bn.is-open,
+.post-content .ex-term:hover,
+.post-content .ex-term[aria-expanded="true"]{
+  background:rgba(167,139,250,.30);
+  border-bottom-color:rgba(167,139,250,.95);
+  border-bottom-style:solid;
+}
+mark.bn:focus-visible,
+.post-content .ex-term:focus-visible{
+  box-shadow:0 0 0 2px rgba(167,139,250,.55);
+  outline:2px solid #a78bfa;
+  outline-offset:2px;
+}
+html[data-theme="light"] mark.bn,
+html[data-theme="light"] .post-content .ex-term{
+  background:rgba(107,70,193,.10);
+  border-bottom-color:rgba(107,70,193,.50);
+}
+html[data-theme="light"] mark.bn:hover,
+html[data-theme="light"] mark.bn.is-open,
+html[data-theme="light"] .post-content .ex-term:hover,
+html[data-theme="light"] .post-content .ex-term[aria-expanded="true"]{
+  background:rgba(107,70,193,.22);
+  border-bottom-color:rgba(107,70,193,.90);
+}
+.post-content .ex-body{
+  display:block;
+  margin:.5rem 0 .2rem;
+  padding:.6rem .85rem;
+  border-left:2px solid var(--accent-cyan);
+  background:var(--bg-card);
+  border-radius:var(--radius-sm);
+  font-size:.9rem;
+  color:var(--text-secondary);
+}
+/* The explain card: floats above the content, anchored to the term, and takes
+   no space in the flow, so opening one never moves the paragraph. */
+.ex-card{
+  position:absolute;
+  z-index:70;
+  width:330px;
+  max-width:calc(100vw - 24px);
+  max-height:calc(100vh - 24px);
+  overflow-y:auto;
+  padding:.85rem 1rem .95rem;
+  background:var(--bg-card);
+  color:var(--text-secondary);
+  border:1px solid var(--border-color);
+  border-left:3px solid #a78bfa;
+  border-radius:10px;
+  box-shadow:0 18px 44px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.35);
+  font-size:.9rem;
+  line-height:1.6;
+  opacity:0;
+  visibility:hidden;
+  transition:opacity .16s ease;
+}
+.ex-card.is-visible{opacity:1;visibility:visible}
+.ex-card .ex-card-head{
+  display:block;
+  margin:0 0 .5rem;
+  font-family:var(--font-mono);
+  font-size:.66rem;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--text-muted);
+}
+.ex-card .ex-card-term{color:var(--text-primary);letter-spacing:.02em;text-transform:none;font-size:.74rem}
+.ex-card .ex-card-sep{margin:0 .4rem;opacity:.75}
+.ex-card .ex-body{
+  display:block;
+  margin:0;
+  padding:0;
+  border:0;
+  background:none;
+  font-size:.92rem;
+  line-height:1.62;
+  color:var(--text-primary);
+  opacity:.92;
+}
+html[data-theme="light"] .ex-card{border-left-color:#6b46c1;box-shadow:0 18px 44px rgba(15,23,42,.22), 0 2px 8px rgba(15,23,42,.12)}
+/* Mobile: a wide table scrolls inside its own box instead of being clipped by
+   the page edge. The table keeps its shape; the reader swipes it sideways. */
+@media (max-width: 700px){
+  /* code wraps on a phone instead of running off the right edge */
+  .post-content pre,
+  .post-content pre code{
+    white-space:pre-wrap !important;
+    overflow-wrap:anywhere;
+    word-break:break-word;
+  }
+  .post-content table{
+    display:block;
+    max-width:100%;
+    overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+  .post-content table th,
+  .post-content table td{white-space:normal}
+}
+
+/* Right-margin note: same card language as the floating note card, sitting in
+   the margin beside the paragraph that carries its anchor. */
+.post-content{position:relative}
+.iw-note{
+  position:absolute;
+  left:calc(100% + 24px);
+  top:0;
+  width:244px;
+  padding:.72rem .85rem .8rem;
+  background:var(--bg-card);
+  color:var(--text-secondary);
+  border:1px solid var(--border-color);
+  border-left:3px solid #a78bfa;
+  border-radius:10px;
+  box-shadow:0 12px 28px rgba(0,0,0,.38);
+  font-size:.78rem;
+  line-height:1.55;
+  z-index:2;
+}
+.iw-note .iw-label{
+  display:block;
+  margin:0 0 .35rem;
+  font-family:var(--font-mono);
+  font-size:.6rem;
+  letter-spacing:.13em;
+  text-transform:uppercase;
+  color:var(--text-muted);
+}
+.iw-note .iw-sep{margin:0 .4rem;opacity:.75}
+.iw-note .iw-date{color:var(--text-secondary);letter-spacing:.02em;text-transform:none;font-size:.68rem}
+.iw-note .iw-body{margin:0;font-size:.78rem;line-height:1.55;color:var(--text-primary);opacity:.92}
+.iw-note .iw-src{
+  display:inline-block;
+  margin-top:.5rem;
+  font-family:var(--font-mono);
+  font-size:.6rem;
+  letter-spacing:.09em;
+  text-transform:uppercase;
+  color:var(--accent-cyan);
+  border-bottom:1px solid rgba(57,208,216,.35);
+}
+html[data-theme="light"] .iw-note{border-left-color:#6b46c1;box-shadow:0 12px 28px rgba(15,23,42,.16)}
+
+.iw-chip{
+  display:none;
+  margin:0 .18em;
+  padding:.04rem .45rem .08rem;
+  font-family:var(--font-mono);
+  font-size:.62rem;
+  letter-spacing:.09em;
+  text-transform:uppercase;
+  line-height:1.35;
+  color:#a78bfa;
+  background:rgba(167,139,250,.12);
+  border:1px solid rgba(167,139,250,.38);
+  border-radius:999px;
+  cursor:pointer;
+  vertical-align:baseline;
+}
+.iw-chip:hover{background:rgba(167,139,250,.2)}
+.iw-chip:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
+html[data-theme="light"] .iw-chip{color:#5f2dbd;border-color:rgba(95,45,189,.4);background:rgba(124,58,237,.1)}
+body.iw-collapsed .iw-note{display:none}
+body.iw-collapsed .iw-chip{display:inline-block}
+
+/* the same note, once it is inside the shared card */
+.ex-card .iw-note,
+body.iw-collapsed .ex-card .iw-note{
+  position:static;
+  display:block;
+  left:auto;
+  width:auto;
+  padding:0;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  background:none;
+  font-size:.92rem;
+  line-height:1.62;
+}
+.ex-card .iw-note .iw-label{display:none}
+.ex-card .iw-note .iw-body{font-size:.92rem;line-height:1.62}
+@media (prefers-reduced-motion: reduce){.ex-card{transition:none}}
+@media print{.ex-card{display:none}}
+.post-content .ex-body[hidden]{display:none}
+@media print{.post-content .hunt-note,.post-content .intel-note,.post-content .dfir-note,.post-content .ai-note,.post-content .ex-body{break-inside:avoid}}
+
+.post-content code .ex-body,
+.post-content .ex-body code{font-family:var(--font-mono)}
+.post-content .ex-body{font-family:var(--font-body)}
+
+/* ---------- editorial callouts: six kinds, one system ---------- */
+.post-content .soc-note,
+.post-content .pentest-note,
+.post-content .hunt-note,
+.post-content .intel-note,
+.post-content .dfir-note,
+.post-content .ai-note{
+  position:relative;
+  margin:1.85rem 2px;
+  padding:1rem 1.15rem 1.05rem 1.25rem;
+  border:1px solid var(--note-border);
+  border-radius:var(--radius-sm);
+  background-color:var(--bg-card);
+  background-image:linear-gradient(var(--note-bg),var(--note-bg));
+  box-shadow:
+    -7px 0 26px -6px var(--note-glow),
+    inset 5px 0 16px -9px var(--note-glow),
+    0 1px 2px rgba(0,0,0,.18);
+}
+.post-content .soc-note,
+.post-content .pentest-note,
+.post-content .hunt-note,
+.post-content .intel-note,
+.post-content .dfir-note,
+.post-content .ai-note{
+  border-left:2px solid var(--note);
+}
+.post-content .soc-note .note-label,
+.post-content .pentest-note .note-label,
+.post-content .hunt-note .note-label,
+.post-content .intel-note .note-label,
+.post-content .dfir-note .note-label,
+.post-content .ai-note .note-label{
+  display:inline-block;
+  margin:0 0 .55rem;
+  padding:.17rem .55rem .14rem;
+  border:1px solid var(--note-border-strong);
+  border-radius:999px;
+  background:var(--note-chip);
+  color:var(--note);
+  font-family:var(--font-mono);
+  font-size:.68rem;
+  letter-spacing:.09em;
+  text-transform:uppercase;
+  line-height:1.35;
+}
+.post-content .soc-note p,
+.post-content .pentest-note p,
+.post-content .hunt-note p,
+.post-content .intel-note p,
+.post-content .dfir-note p,
+.post-content .ai-note p{font-size:.95rem;margin:0;color:var(--text-secondary)}
+.post-content .soc-note p + p,
+.post-content .pentest-note p + p,
+.post-content .hunt-note p + p,
+.post-content .intel-note p + p,
+.post-content .dfir-note p + p,
+.post-content .ai-note p + p{margin-top:.6rem}
+
+/* one colour per kind, dark theme first */
+/* the halo, the fill and the pill are held back so a note reads as a quiet
+   callout instead of a lit panel; the label and body colours are untouched, so
+   the contrast that carries the words is the same as before */
+.post-content .soc-note{
+  --note:#39d0d8;
+  --note-bg:rgba(57,208,216,.07);
+  --note-border:rgba(57,208,216,.30);
+  --note-border-strong:rgba(57,208,216,.36);
+  --note-chip:rgba(57,208,216,.11);
+  --note-glow:rgba(57,208,216,.40);
+}
+.post-content .pentest-note{
+  --note:#f85149;
+  --note-bg:rgba(248,81,73,.07);
+  --note-border:rgba(248,81,73,.31);
+  --note-border-strong:rgba(248,81,73,.37);
+  --note-chip:rgba(248,81,73,.11);
+  --note-glow:rgba(248,81,73,.40);
+}
+.post-content .hunt-note{
+  --note:#ff9d42;
+  --note-bg:rgba(255,157,66,.08);
+  --note-border:rgba(255,157,66,.31);
+  --note-border-strong:rgba(255,157,66,.37);
+  --note-chip:rgba(255,157,66,.11);
+  --note-glow:rgba(255,157,66,.40);
+}
+.post-content .intel-note{
+  --note:#a78bfa;
+  --note-bg:rgba(167,139,250,.08);
+  --note-border:rgba(167,139,250,.32);
+  --note-border-strong:rgba(167,139,250,.38);
+  --note-chip:rgba(167,139,250,.12);
+  --note-glow:rgba(167,139,250,.40);
+}
+.post-content .dfir-note{
+  --note:#3fb950;
+  --note-bg:rgba(63,185,80,.08);
+  --note-border:rgba(63,185,80,.31);
+  --note-border-strong:rgba(63,185,80,.37);
+  --note-chip:rgba(63,185,80,.11);
+  --note-glow:rgba(63,185,80,.40);
+}
+.post-content .ai-note{
+  --note:#ec4899;
+  --note-bg:rgba(236,72,153,.08);
+  --note-border:rgba(236,72,153,.31);
+  --note-border-strong:rgba(236,72,153,.37);
+  --note-chip:rgba(236,72,153,.12);
+  --note-glow:rgba(236,72,153,.40);
+}
+
+/* light theme: the same colours, held back so they do not wash out */
+[data-theme="light"] .post-content .soc-note{--note-bg:rgba(57,208,216,.07);--note-border:rgba(20,140,150,.28);--note-border-strong:rgba(20,140,150,.42);--note-chip:rgba(57,208,216,.13);--note-glow:rgba(20,140,150,.16)}
+[data-theme="light"] .post-content .pentest-note{--note-bg:rgba(248,81,73,.07);--note-border:rgba(190,40,35,.28);--note-border-strong:rgba(190,40,35,.42);--note-chip:rgba(248,81,73,.12);--note-glow:rgba(190,40,35,.16)}
+[data-theme="light"] .post-content .hunt-note{--note-bg:rgba(255,157,66,.09);--note-border:rgba(170,95,15,.28);--note-border-strong:rgba(170,95,15,.42);--note-chip:rgba(255,157,66,.15);--note-glow:rgba(170,95,15,.16)}
+[data-theme="light"] .post-content .intel-note{--note-bg:rgba(124,58,237,.07);--note-border:rgba(95,45,190,.27);--note-border-strong:rgba(95,45,190,.40);--note-chip:rgba(124,58,237,.11);--note-glow:rgba(95,45,190,.15)}
+[data-theme="light"] .post-content .dfir-note{--note-bg:rgba(63,185,80,.08);--note-border:rgba(30,130,50,.27);--note-border-strong:rgba(30,130,50,.40);--note-chip:rgba(63,185,80,.13);--note-glow:rgba(30,130,50,.15)}
+[data-theme="light"] .post-content .ai-note{--note-bg:rgba(236,72,153,.07);--note-border:rgba(170,20,95,.28);--note-border-strong:rgba(170,20,95,.42);--note-chip:rgba(236,72,153,.12);--note-glow:rgba(170,20,95,.16)}
+[data-theme="light"] .post-content .soc-note,
+[data-theme="light"] .post-content .pentest-note,
+[data-theme="light"] .post-content .hunt-note,
+[data-theme="light"] .post-content .intel-note,
+[data-theme="light"] .post-content .dfir-note,
+[data-theme="light"] .post-content .ai-note{box-shadow:-4px 0 16px -6px var(--note-glow),inset 4px 0 12px -10px var(--note-glow),0 1px 2px rgba(0,0,0,.06)}
+[data-theme="light"] .post-content .soc-note .note-label{color:#0b2b2e}
+[data-theme="light"] .post-content .pentest-note .note-label{color:#4a0d0b}
+[data-theme="light"] .post-content .hunt-note .note-label{color:#3d2205}
+[data-theme="light"] .post-content .intel-note .note-label{color:#241046}
+[data-theme="light"] .post-content .dfir-note .note-label{color:#0b2a12}
+[data-theme="light"] .post-content .ai-note .note-label{color:#4a0a2a}
+
+@media (max-width:600px){
+  .post-content .soc-note,
+  .post-content .pentest-note,
+  .post-content .hunt-note,
+  .post-content .intel-note,
+  .post-content .dfir-note,
+  .post-content .ai-note{margin:1.4rem 0;padding:.85rem .9rem .9rem 1rem}
+  .post-content .soc-note p,
+  .post-content .pentest-note p,
+  .post-content .hunt-note p,
+  .post-content .intel-note p,
+  .post-content .dfir-note p,
+  .post-content .ai-note p{font-size:.92rem}
+}
+@media print{.post-content .soc-note,.post-content .pentest-note,.post-content .hunt-note,.post-content .intel-note,.post-content .dfir-note,.post-content .ai-note{break-inside:avoid;box-shadow:none}}
+
+/* --- hub feature card: the track illustration fills its panel edge to edge ---
+   The panel is taller than the artwork's own ratio at desktop and wider at
+   phone width, so the picture covers the panel instead of letterboxing inside
+   it. The artwork is composed to the panel's tall shape and carries detail
+   into all four corners, so the crop costs nothing. */
+.tcard.is-feature .tcard-media img {
+    object-fit: cover;
+    object-position: center center;
+    filter: contrast(1.06) brightness(1.03);
+}
