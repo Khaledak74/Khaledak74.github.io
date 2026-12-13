@@ -3740,3 +3740,14 @@ body.iw-collapsed .ex-card .iw-note{
   .post-content .ai-note p{font-size:.92rem}
 }
 @media print{.post-content .soc-note,.post-content .pentest-note,.post-content .hunt-note,.post-content .intel-note,.post-content .dfir-note,.post-content .ai-note{break-inside:avoid;box-shadow:none}}
+
+/* --- hub feature card: the track illustration fills its panel edge to edge ---
+   The panel is taller than the artwork's own ratio at desktop and wider at
+   phone width, so the picture covers the panel instead of letterboxing inside
+   it. The artwork is composed to the panel's tall shape and carries detail
+   into all four corners, so the crop costs nothing. */
+.tcard.is-feature .tcard-media img {
+    object-fit: cover;
+    object-position: center center;
+    filter: contrast(1.06) brightness(1.03);
+}
