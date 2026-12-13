@@ -228,69 +228,106 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 })();
 
-/* explain-on-tap: one open at a time, keyboard accessible, harmless with JS off.
-   The aside moves below the paragraph that holds the term, so opening one never
-   splits the sentence; closing puts it back exactly where it came from. */
+/* explain-on-tap: one floating card, anchored to the term, above the content.
+   Nothing moves in the flow, so a paragraph never shifts when a card opens. */
 (function () {
-  function asideFor(btn) {
+  var card = document.createElement('div');
+  card.className = 'ex-card';
+  card.id = 'ex-card';
+  card.setAttribute('role', 'note');
+  var head = document.createElement('span');
+  head.className = 'ex-card-head';
+  var slot = document.createElement('div');
+  card.appendChild(head);
+  card.appendChild(slot);
+  document.body.appendChild(card);
+
+  var openBtn = null, ticking = false, seq = 0;
+
+  function bodyOf(btn) {
     if (btn.__exBody) return btn.__exBody;
-    var body = btn.parentNode.querySelector('.ex-body');
-    if (body) {
-      btn.__exBody = body;
-      btn.__exHome = { parent: body.parentNode, next: body.nextSibling };
-    }
-    return body;
+    var b = btn.parentNode.querySelector('.ex-body');
+    if (!b) return null;
+    btn.__exBody = b;
+    btn.__exHome = { parent: b.parentNode, next: b.nextSibling };
+    return b;
   }
-  function close(btn) {
-    var body = asideFor(btn);
-    btn.setAttribute('aria-expanded', 'false');
-    if (!body) return;
-    var back = body.querySelector('.ex-body-term');
-    if (back) back.parentNode.removeChild(back);
-    body.classList.remove('ex-body--below');
-    if (btn.__exHome && btn.__exHome.parent) {
-      btn.__exHome.parent.insertBefore(body, btn.__exHome.next || null);
-    }
-    body.hidden = true;
+
+  function place() {
+    ticking = false;
+    if (!openBtn) return;
+    var r = openBtn.getBoundingClientRect();
+    var vw = window.innerWidth, vh = window.innerHeight, gap = 12;
+    var cw = card.offsetWidth, ch = card.offsetHeight;
+    var left = Math.min(Math.max(r.left, gap), Math.max(gap, vw - cw - gap));
+    var below = r.bottom + 8, above = r.top - ch - 8, top;
+    if (below + ch <= vh - gap) top = below;
+    else if (above >= gap) top = above;
+    else top = Math.max(gap, Math.min(below, vh - ch - gap));
+    card.style.left = Math.round(left + window.pageXOffset) + 'px';
+    card.style.top = Math.round(top + window.pageYOffset) + 'px';
+    card.style.maxHeight = (vh - 2 * gap) + 'px';
   }
+  function queue() { if (!ticking) { ticking = true; window.requestAnimationFrame(place); } }
+
   function open(btn) {
-    var body = asideFor(btn);
+    var body = bodyOf(btn);
     if (!body) return;
-    var host = btn.closest ? btn.closest('p, li, h2, h3, h4, h5, blockquote, figcaption, td') : null;
-    if (host && host.parentNode) {
-      host.parentNode.insertBefore(body, host.nextSibling);
-      body.classList.add('ex-body--below');
-      var back = document.createElement('button');
-      back.type = 'button';
-      back.className = 'ex-body-term';
-      back.textContent = btn.textContent.trim();
-      back.setAttribute('aria-label', 'Close the note on ' + btn.textContent.trim());
-      back.__exBtn = btn;
-      body.insertBefore(back, body.firstChild);
-    }
+    if (!body.id) body.id = 'ex-note-' + (++seq);
+    head.innerHTML = '';
+    var label = document.createElement('span');
+    label.textContent = 'Note';
+    var sep = document.createElement('span');
+    sep.className = 'ex-card-sep';
+    sep.textContent = '\u00b7';
+    var term = document.createElement('span');
+    term.className = 'ex-card-term';
+    term.textContent = btn.textContent.trim();
+    head.appendChild(label);
+    head.appendChild(sep);
+    head.appendChild(term);
+    if (body.parentNode !== slot) slot.appendChild(body);
     body.hidden = false;
+    openBtn = btn;
     btn.setAttribute('aria-expanded', 'true');
+    btn.setAttribute('aria-describedby', body.id);
+    card.classList.add('is-visible');
+    place();
+    window.requestAnimationFrame(place);
   }
-  function closeAll(except) {
-    var openList = document.querySelectorAll('.ex-term[aria-expanded="true"]');
-    for (var i = 0; i < openList.length; i++) if (openList[i] !== except) close(openList[i]);
+
+  function close(btn) {
+    if (!btn) return;
+    var body = btn.__exBody;
+    btn.setAttribute('aria-expanded', 'false');
+    btn.removeAttribute('aria-describedby');
+    if (body) {
+      if (btn.__exHome && btn.__exHome.parent) {
+        btn.__exHome.parent.insertBefore(body, btn.__exHome.next || null);
+      }
+      body.hidden = true;
+    }
+    if (openBtn === btn) { openBtn = null; card.classList.remove('is-visible'); }
   }
+
   document.addEventListener('click', function (e) {
-    var back = e.target.closest ? e.target.closest('.ex-body-term') : null;
-    if (back) {
-      var target = back.__exBtn;
-      closeAll(null);
-      if (target) target.focus();
+    var term = e.target.closest ? e.target.closest('.ex-term') : null;
+    if (term) {
+      if (term === openBtn) { close(term); return; }
+      if (openBtn) close(openBtn);
+      open(term);
       return;
     }
-    var btn = e.target.closest ? e.target.closest('.ex-term') : null;
-    closeAll(btn);
-    if (!btn) return;
-    if (btn.getAttribute('aria-expanded') === 'true') close(btn); else open(btn);
+    if (openBtn && !card.contains(e.target)) close(openBtn);
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') closeAll(null);
+    if (e.key !== 'Escape' || !openBtn) return;
+    var b = openBtn;
+    close(b);
+    b.focus();
   });
+  window.addEventListener('scroll', queue, { passive: true });
+  window.addEventListener('resize', queue);
 })();
 
 /* Timeline spine: one scroll listener, one custom property, no layout reads per frame */

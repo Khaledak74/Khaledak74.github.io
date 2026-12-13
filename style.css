@@ -2166,6 +2166,7 @@ body.page-exit {
 .timeline::before {
     content: '';
     position: absolute;
+    z-index: 0;
     left: var(--tl-x);
     transform: translateX(-50%);
     top: 6px;
@@ -2175,11 +2176,12 @@ body.page-exit {
     background: linear-gradient(180deg, var(--accent-cyan), var(--accent-purple));
     opacity: 0.45;
 }
-.tl-item { position: relative; padding: 0 0 1.9rem var(--tl-pad); }
+.tl-item { position: relative; z-index: 1; padding: 0 0 1.9rem var(--tl-pad); }
 .tl-item:last-child { padding-bottom: 0; }
 .tl-item::before {
-    /* The ring shares the line's 2px box and paints its circle with shadows,
-       so both boxes are identical and cannot round apart at any zoom or DPR. */
+    /* The ring shares the line's 2px box and draws its circle with an outline,
+       so both boxes are identical and cannot round apart at any zoom or DPR.
+       The hole stays transparent, so the line reads through it. */
     content: '';
     position: absolute;
     left: var(--tl-x);
@@ -2190,18 +2192,11 @@ body.page-exit {
     margin: 0;
     border: 0;
     border-radius: 50%;
-    background: var(--bg-primary);
-    box-shadow:
-        0 0 0 3px var(--bg-primary),
-        0 0 0 5px var(--accent-cyan),
-        0 0 0 8px rgba(57, 208, 216, 0.12);
+    background: transparent;
+    outline: 2px solid var(--accent-cyan);
+    outline-offset: 3px;
 }
-.tl-item.is-now::before {
-    box-shadow:
-        0 0 0 3px var(--bg-primary),
-        0 0 0 5px var(--accent-purple),
-        0 0 0 8px rgba(124, 58, 237, 0.18);
-}
+.tl-item.is-now::before { outline-color: var(--accent-purple); }
 .tl-date {
     display: inline-flex;
     align-items: center;
@@ -2242,6 +2237,7 @@ body.page-exit {
 .timeline::after {
     content: '';
     position: absolute;
+    z-index: 0;
     left: var(--tl-x);
     top: 6px;
     bottom: 6px;
@@ -2255,13 +2251,12 @@ body.page-exit {
     will-change: transform;
 }
 .tl-item::before {
-    transition: background-color 0.3s ease, box-shadow 0.3s ease;
+    transition: background-color 0.3s ease, box-shadow 0.3s ease, outline-color 0.3s ease;
 }
 .tl-item.is-lit::before {
     background: var(--accent-cyan);
     box-shadow:
         0 0 0 5px var(--accent-cyan),
-        0 0 0 8px rgba(57, 208, 216, 0.18),
         0 0 12px 2px rgba(57, 208, 216, 0.85),
         0 0 24px 4px rgba(57, 208, 216, 0.4);
 }
@@ -2272,7 +2267,6 @@ html[data-theme="light"] .tl-item.is-lit::before {
     background: var(--accent-cyan);
     box-shadow:
         0 0 0 5px var(--accent-cyan),
-        0 0 0 8px rgba(11, 127, 135, 0.18),
         0 0 10px 2px rgba(11, 127, 135, 0.5),
         0 0 20px 4px rgba(11, 127, 135, 0.2);
 }
@@ -3322,7 +3316,7 @@ mark.bn,
   transition:background .2s ease, border-color .2s ease;
   outline:none;
 }
-.post-content .ex-term{cursor:pointer;margin-bottom:-1px}
+.post-content .ex-term{cursor:pointer;margin-bottom:-1px;border-bottom:0}
 mark.bn:hover,
 mark.bn.is-open,
 .post-content .ex-term:hover,
@@ -3359,22 +3353,54 @@ html[data-theme="light"] .post-content .ex-term[aria-expanded="true"]{
   font-size:.9rem;
   color:var(--text-secondary);
 }
-.post-content .ex-body--below{margin:.6rem 0 1.2rem}
-.post-content .ex-body-term{
-  display:block;
-  margin:0 0 .45rem;
-  padding:0;
-  font-family:var(--font-mono);
-  font-size:.68rem;
-  letter-spacing:.09em;
-  text-transform:uppercase;
-  color:#a78bfa;
-  background:none;
-  border:0;
-  cursor:pointer;
+/* The explain card: floats above the content, anchored to the term, and takes
+   no space in the flow, so opening one never moves the paragraph. */
+.ex-card{
+  position:absolute;
+  z-index:70;
+  width:330px;
+  max-width:calc(100vw - 24px);
+  max-height:calc(100vh - 24px);
+  overflow-y:auto;
+  padding:.85rem 1rem .95rem;
+  background:var(--bg-card);
+  color:var(--text-secondary);
+  border:1px solid var(--border-color);
+  border-left:3px solid #a78bfa;
+  border-radius:10px;
+  box-shadow:0 18px 44px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.35);
+  font-size:.9rem;
+  line-height:1.6;
+  opacity:0;
+  visibility:hidden;
+  transition:opacity .16s ease;
 }
-.post-content .ex-body-term:hover{text-decoration:underline}
-html[data-theme="light"] .post-content .ex-body-term{color:#6b46c1}
+.ex-card.is-visible{opacity:1;visibility:visible}
+.ex-card .ex-card-head{
+  display:block;
+  margin:0 0 .5rem;
+  font-family:var(--font-mono);
+  font-size:.66rem;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--text-muted);
+}
+.ex-card .ex-card-term{color:var(--text-primary);letter-spacing:.02em;text-transform:none;font-size:.74rem}
+.ex-card .ex-card-sep{margin:0 .4rem;opacity:.75}
+.ex-card .ex-body{
+  display:block;
+  margin:0;
+  padding:0;
+  border:0;
+  background:none;
+  font-size:.92rem;
+  line-height:1.62;
+  color:var(--text-primary);
+  opacity:.92;
+}
+html[data-theme="light"] .ex-card{border-left-color:#6b46c1;box-shadow:0 18px 44px rgba(15,23,42,.22), 0 2px 8px rgba(15,23,42,.12)}
+@media (prefers-reduced-motion: reduce){.ex-card{transition:none}}
+@media print{.ex-card{display:none}}
 .post-content .ex-body[hidden]{display:none}
 @media print{.post-content .hunt-note,.post-content .intel-note,.post-content .dfir-note,.post-content .ai-note,.post-content .ex-body{break-inside:avoid}}
 
