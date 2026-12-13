@@ -2293,7 +2293,9 @@ html[data-theme="light"] .tl-thumb {
     background: var(--bg-card);
     border: 1px solid var(--border-color);
     border-radius: 12px;
-    overflow: hidden;
+    /* no overflow clip here: the node ring is drawn just outside the card's
+       left edge, in the gutter, and a clip on the card would eat it. The
+       illustration clips itself to the card's corners instead. */
     transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .timeline-cards .tl-item:last-child { margin-bottom: 0; }
@@ -2307,7 +2309,9 @@ html[data-theme="light"] .tl-thumb {
     margin: 0;
     border: 0;
     border-left: 1px solid var(--border-color);
-    border-radius: 0;
+    /* the panel follows the card's own corners, so the picture inside it does
+       too without the card having to clip anything */
+    border-radius: 0 11px 11px 0;
     box-shadow: none;
     background: #05080e;
     transition: none;
@@ -2349,6 +2353,7 @@ html[data-theme="light"] .tl-thumb {
         margin: 1rem 0 0;
         border-left: 0;
         border-top: 1px solid var(--border-color);
+        border-radius: 0 0 11px 11px;
     }
     .timeline-cards .tl-thumb img { height: auto; aspect-ratio: 16 / 9; }
 }
