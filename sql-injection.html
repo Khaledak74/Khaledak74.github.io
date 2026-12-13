@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SQL Injection: The Payload That Leaves a Log Behind &gt; Motaw3</title>
     <meta name="description" content="One payload in the id parameter on DVWA's SQL injection module, sent at all four security levels: the access-log line that carries it on low, the body that only the audit log records from medium up, and the high level where the request that runs the query never held the payload at all.">
-    <link rel="preload" href="style.css?v=19" as="style">
-    <link rel="stylesheet" href="style.css?v=19">
+    <link rel="preload" href="style.css?v=20" as="style">
+    <link rel="stylesheet" href="style.css?v=20">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -77,6 +77,9 @@
 <p>The page has no idea it is being attacked. It asks the database for the row with the id it was given, the database returns more rows than the page asked for, and the page prints them in the same format it uses for one. That's the quality that makes this class last: the response is a normal response.</p>
 <p>What this post watches isn't the injection itself. It's where the payload travels, because that decides which file has it. On low the id sits in the URI, and the URI is the part of the request Apache writes to <code>access.log</code> on every request it serves. On medium the form posts and the value moves into the body. On high the value is <span class="ex"><button type="button" class="ex-term" aria-expanded="false">stored</button><span class="ex-body" hidden>Written by one request and used by another. That is why the payload is absent from the request that runs the query, and why the cookie is the only thing joining the two rows.</span></span> on one request and used on another, and the request that runs the query carries nothing at all.</p>
 <p>Three levels, three places, one attack. The same payload from the same address against the same module produces a line that quotes it, a line that only says a request happened, and a line that looks like a normal page load. An analyst with <code>access.log</code> alone reads all three the same way unless they know which level they're looking at.</p>
+<div class="ai-note"><span class="note-label">Adversary AI note</span>
+<p>The payloads I write by hand are the ones I thought of. A run that generates them sends a hundred variations of the same idea, most worse than mine and a few in shapes I would not have tried, which leaves me a set of requests that are identical except for one field. Grouping those is easier than reading them one at a time, and it is also where the honest limit sits: every one of those variations is invisible to a search on the URI if the keyword only ever travelled in the body. Automation moves the volume, not the field the detection reads.</p>
+</div>
 <p>The other file is the audit log again, and it's where the body is. It records the body on medium, and it records the request on high even though that request has no payload in it, because the engine logs every transaction that reaches it. What neither file holds is the answer: the rows the query returned.</p>
 <p>One more thing decides whether any of this is readable: the <span class="ex"><button type="button" class="ex-term" aria-expanded="false">column count</button><span class="ex-body" hidden>How many values the original query returns. A union has to match that number or the database refuses the whole statement, which is why the same payload works on one page and errors on the next.</span></span>. A union has to return the same number of columns as the query it's appended to, or the database refuses the whole statement. Two columns here, first name and last name. That's a property of the query, not of the attack, and it's the reason a payload that works on one page returns an error on the next.</p>
 <h2 id="s2">What the server actually does wrong</h2>

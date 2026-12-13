@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The DVWA target on SIFT: address, login, and the access log &gt; Motaw3</title>
     <meta name="description" content="Standing up the DVWA target on SIFT at 192.168.1.11: the setup check, a real login at the low security level, the access log every later detection is written from, and the proof that nothing outside the lab can reach it.">
-    <link rel="preload" href="style.css?v=19" as="style">
-    <link rel="stylesheet" href="style.css?v=19">
+    <link rel="preload" href="style.css?v=20" as="style">
+    <link rel="stylesheet" href="style.css?v=20">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -191,6 +191,9 @@ curl -sI http://192.168.1.11/DVWA/login.php | head -n 1</code></pre>
 <figcaption>The local scan: 80 open, 3306 closed, host up in 0.000068 seconds. A view from the machine itself.</figcaption></figure>
 <pre dir="ltr"><code>nmap -sV -p 22,80,3306 192.168.1.11</code></pre>
 <p>From Kali the same two ports matched, so the two views agree. Two things were new. 22 was open, which the two-port check never saw at all, so the machine also offers SSH and everything later in the series has to count it. And the version detection named the services: OpenSSH 9.6p1 and Apache 2.4.58, both Ubuntu packages. The MAC is a VirtualBox virtual NIC, which is what a VM should look like. The scan took 6.81 seconds, and the nmap on Kali is 7.95 against the 7.94 I had just installed on the target.</p>
+<div class="ai-note"><span class="note-label">Adversary AI note</span>
+<p>What changes when the work is driven by an agent is the number of places a request arrives at, not how clever any one of them is. I checked one service at a time and stayed where the login was; a run that points the same tool at every port in the same minute fills the log with coverage that is even in a way my afternoon was not. No single row of it is harder to read, and nothing extra appears in the access log, because the log only ever holds what it held. The shape I have to recognise is breadth, and breadth is what a scan looks like too.</p>
+</div>
 <div class="pentest-note"><span class="note-label">Pentester note</span>
 <p>A host that answers on 22 and 80 and keeps its database on loopback is a normal shape, and it is also the shape that leaves the web application as the only door. This scan took 6.81 seconds and wrote five lines; the same scan run slowly writes the same lines spread over an hour, and that is the version that reads as background traffic.</p></div>
 <figure class="figure"><img src="assets/web-day0/img20.webp" alt="nmap -sV -p 22,80,3306 from Kali: 22 and 80 open, 3306 closed, OpenSSH 9.6p1 and Apache 2.4.58 identified, VirtualBox MAC." loading="lazy">

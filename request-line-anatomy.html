@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Anatomy of the Request Line &gt; Motaw3</title>
     <meta name="description" content="What an Apache access log records about an HTTP request, and what it never records: the five parts of a request, the nine fields in a log line, where the body really lives, and the searches that prove it.">
-    <link rel="preload" href="style.css?v=19" as="style">
-    <link rel="stylesheet" href="style.css?v=19">
+    <link rel="preload" href="style.css?v=20" as="style">
+    <link rel="stylesheet" href="style.css?v=20">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -151,7 +151,10 @@ username=admin&amp;password=...&amp;Login=Login   &lt;- body</code></pre>
 <p>The raw line comes first because anything I say about a field has to be visible in it. These fields are the server's reading of the line, and the line is what the server wrote. When I name a client address in this post, the same row has to show the same numbers in the raw text. <span class="key">Any field I cannot point at in the line is a field I am taking on trust</span>, and the whole point of the exercise is not to trust what I cannot see.</p>
 <p>The nine names are not a choice either. They are what the extraction on sourcetype <code>apache:access</code> produces, and a search that asks for a name that does not exist returns an empty column rather than an error.</p>
 <div class="soc-note"><span class="note-label">SOC analyst note</span>
-<p>The size column is the field that survives when the payload does not. It is a weak signal and it is the only one left on a body-borne request, which is why it earns its place in a search that has nothing better.</p></div>
+<p>The size column is the field that survives when the payload does not. It is a weak signal and it is the only one left on a body-borne request, which is why it earns its place in a search that has nothing better.</p>
+<div class="ai-note"><span class="note-label">Adversary AI note</span>
+<p>A run driven by an agent shows up here as sameness. The method, the path and the user agent are the same string every time, the intervals between rows are regular, and the only thing that moves is one field. There are no gaps where someone stopped for lunch and no run of guesses that ends because the page finally answered, which is the tell I look for in a human campaign. None of that adds a field to the line. It changes which of the nine I sort by first.</p>
+</div></div>
 <div class="tbl" dir="ltr"><table><thead><tr><th>Field</th><th>What it holds</th><th>Where it comes from in the request</th></tr></thead><tbody>
 <tr><td><code>clientip</code></td><td>the address of the machine that opened the connection</td><td>the socket, not any header</td></tr>
 <tr><td><code>time</code></td><td>the time inside the brackets</td><td>the moment the server handed off the request</td></tr>

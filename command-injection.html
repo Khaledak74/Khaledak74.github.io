@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Command Injection: The Attack the Log Never Sees &gt; Motaw3</title>
     <meta name="description" content="A second command inside the ip field on DVWA's ping form: the access-log row that proves the request and not the command, the body only the audit log carries, and the four security levels side by side.">
-    <link rel="preload" href="style.css?v=19" as="style">
-    <link rel="stylesheet" href="style.css?v=19">
+    <link rel="preload" href="style.css?v=20" as="style">
+    <link rel="stylesheet" href="style.css?v=20">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -111,7 +111,10 @@ ip=127.0.0.1%3B+id&amp;Submit=Submit</code></pre>
 <div class="dfir-note"><span class="note-label">DFIR note</span>
 <p>The command ran as the web server user, so what it left is on the host and not in either log: process accounting if it was on, the shell history of that account, and any file it wrote or read. The logs say the request arrived; the host says what it did.</p></div>
 <div class="soc-note"><span class="note-label">SOC analyst note</span>
-<p>The module path says the form was used and the size says the response was larger than a ping. That pair is everything the access log gives on this attack: enough to open the question, not enough to answer it.</p></div>
+<p>The module path says the form was used and the size says the response was larger than a ping. That pair is everything the access log gives on this attack: enough to open the question, not enough to answer it.</p>
+<div class="ai-note"><span class="note-label">Adversary AI note</span>
+<p>The pace is what changes for me, not the evidence. The same broken <code>ip</code> field can arrive a thousand times while I am still reading the first line, with the second command varied in ways I would not have bothered to vary by hand. The row in the access log still shows a POST and a 200, and the command that ran is still only in the audit log's body, so a machine cadence does not create evidence the log does not carry. If the field I have cannot see the command, no amount of automation on the other side puts it there.</p>
+</div></div>
 <h2 id="s6">The same request in the audit log</h2>
 <p>I opened the audit log and looked for the same request. The payload wasn't missing from the lab, it was missing from <code>access.log</code>. The audit log is the file that carries it, and I wanted to see it there myself before telling anyone where the evidence lives.</p>
 <pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-30m
