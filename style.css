@@ -2232,6 +2232,51 @@ body.page-exit {
     margin-top: -0.75rem;
 }
 
+/* --- Timeline thumbnail: one illustration per row, on the right ---
+   The row is a two-column grid: the text keeps the left column and the
+   illustration sits in the empty space on the right, level with the top of
+   the row. Below 760px there is no room for two columns, so the row stacks
+   and the illustration takes the full width under the tags. */
+.timeline { --tl-thumb: 288px; }
+.tl-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--tl-thumb);
+    column-gap: 1.75rem;
+    align-items: start;
+}
+.tl-date, .tl-title, .tl-body, .tags { grid-column: 1; }
+.tl-thumb {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    display: block;
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #070d18;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+.tl-thumb img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+}
+.tl-thumb:hover, .tl-thumb:focus-visible {
+    border-color: rgba(57, 208, 216, 0.55);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(57, 208, 216, 0.25);
+    transform: translateY(-2px);
+}
+html[data-theme="light"] .tl-thumb {
+    border-color: rgba(15, 23, 42, 0.12);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+}
+@media (max-width: 760px) {
+    .tl-item { display: block; }
+    .tl-thumb { margin-top: 1rem; }
+}
+
 /* --- Timeline spine: the lit part travels with the reader --- */
 .timeline { --tl-progress: 0; }
 .timeline::after {
