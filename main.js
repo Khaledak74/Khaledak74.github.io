@@ -257,10 +257,15 @@ document.addEventListener('DOMContentLoaded', function() {
     ticking = false;
     if (!openBtn) return;
     var r = openBtn.getBoundingClientRect();
+    /* Anchor to the paragraph, not to the term's line: the card starts under
+       the block that carries the term, so it never covers the sentence the
+       reader is in. */
+    var host = openBtn.closest ? openBtn.closest('p, li, h2, h3, h4, h5, blockquote, figcaption, td') : null;
+    var hr = host ? host.getBoundingClientRect() : r;
     var vw = window.innerWidth, vh = window.innerHeight, gap = 12;
     var cw = card.offsetWidth, ch = card.offsetHeight;
     var left = Math.min(Math.max(r.left, gap), Math.max(gap, vw - cw - gap));
-    var below = r.bottom + 8, above = r.top - ch - 8, top;
+    var below = hr.bottom + 10, above = hr.top - ch - 10, top;
     if (below + ch <= vh - gap) top = below;
     else if (above >= gap) top = above;
     else top = Math.max(gap, Math.min(below, vh - ch - gap));
