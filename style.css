@@ -2219,6 +2219,44 @@ body.page-exit {
     margin-top: -0.75rem;
 }
 
+/* --- Timeline spine: the lit part travels with the reader --- */
+.timeline { --tl-progress: 0; }
+.timeline::after {
+    content: '';
+    position: absolute;
+    left: 7px;
+    top: 6px;
+    bottom: 6px;
+    width: 2px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, var(--accent-cyan), var(--accent-cyan) 70%, rgba(124, 58, 237, 0.85));
+    transform: scaleY(var(--tl-progress, 0));
+    transform-origin: top center;
+    box-shadow: 0 0 12px rgba(57, 208, 216, 0.7), 0 0 26px rgba(57, 208, 216, 0.3);
+    pointer-events: none;
+    will-change: transform;
+}
+.tl-item::before {
+    transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
+}
+.tl-item.is-lit::before {
+    background: var(--accent-cyan);
+    border-color: var(--accent-cyan);
+    transform: scale(1.15);
+    box-shadow: 0 0 0 4px rgba(57, 208, 216, 0.16), 0 0 12px rgba(57, 208, 216, 0.85), 0 0 26px rgba(57, 208, 216, 0.4);
+}
+html[data-theme="light"] .timeline::after {
+    box-shadow: 0 0 6px rgba(11, 127, 135, 0.5), 0 0 14px rgba(11, 127, 135, 0.2);
+}
+html[data-theme="light"] .tl-item.is-lit::before {
+    box-shadow: 0 0 0 4px rgba(11, 127, 135, 0.13), 0 0 10px rgba(11, 127, 135, 0.5), 0 0 20px rgba(11, 127, 135, 0.2);
+}
+@media (prefers-reduced-motion: reduce) {
+    .timeline::after { display: none; }
+    .tl-item::before { transition: none; }
+    .tl-item.is-lit::before { transform: none; }
+}
+
 /* --- Copy email button --- */
 .btn.copied { border-color: var(--accent-green); color: var(--accent-green); }
 

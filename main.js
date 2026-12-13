@@ -253,3 +253,55 @@ document.addEventListener('DOMContentLoaded', function() {
     if (e.key === 'Escape') closeAll(null);
   });
 })();
+
+/* Timeline spine: one scroll listener, one custom property, no layout reads per frame */
+(function () {
+  var tl = document.querySelector('.timeline');
+  if (!tl) return;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+  if (reduce && reduce.matches) return;
+
+  var items = Array.prototype.slice.call(tl.querySelectorAll('.tl-item'));
+  if (!items.length) return;
+
+  var top = 0, height = 1, centers = [], ticking = false, litIndex = -2;
+
+  function measure() {
+    var box = tl.getBoundingClientRect();
+    top = box.top + window.pageYOffset;
+    height = Math.max(box.height, 1);
+    centers = items.map(function (el) {
+      var b = el.getBoundingClientRect();
+      return b.top + window.pageYOffset + Math.min(b.height * 0.35, 70) - top;
+    });
+  }
+
+  function paint() {
+    ticking = false;
+    var readLine = window.pageYOffset + window.innerHeight * 0.62;
+    var p = (readLine - top) / height;
+    p = p < 0 ? 0 : p > 1 ? 1 : p;
+    tl.style.setProperty('--tl-progress', p.toFixed(4));
+
+    var front = p * height, best = 1e9, bestIndex = -1;
+    for (var i = 0; i < centers.length; i++) {
+      var d = Math.abs(centers[i] - front);
+      if (d < best) { best = d; bestIndex = i; }
+    }
+    var next = best <= 80 ? bestIndex : -1;
+    if (next !== litIndex) {
+      litIndex = next;
+      for (var j = 0; j < items.length; j++) items[j].classList.toggle('is-lit', j === next);
+    }
+  }
+
+  function onScroll() {
+    if (!ticking) { ticking = true; window.requestAnimationFrame(paint); }
+  }
+
+  measure();
+  paint();
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', function () { measure(); paint(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { measure(); paint(); });
+})();
