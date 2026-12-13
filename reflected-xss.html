@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reflected XSS: The Payload That Shows Up in the URL &gt; Motaw3</title>
     <meta name="description" content="A value sent in the URL of DVWA's reflected XSS module and printed back in the same response: the access-log row that carries the payload, the audit entry that only has the request line, four shapes at four levels, and the encoding that closes it.">
-    <link rel="preload" href="style.css?v=17" as="style">
-    <link rel="stylesheet" href="style.css?v=17">
+    <link rel="preload" href="style.css?v=18" as="style">
+    <link rel="stylesheet" href="style.css?v=18">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -71,6 +71,8 @@
                     <li>The payload sits in the <code>uri</code> field in two forms, literal when I paste it and percent-encoded when a browser sends it, so the search I saved decodes the field before it matches. 46 requests in the window, 31 answered 200, and the payload rows are in the same field a defender already searches.</li>
                 </ul></div>
                 <p dir="ltr"><strong>Lab:</strong> Kali 192.168.1.5 (Burp Suite Community) &middot; SIFT 192.168.1.11 (Apache 2.4.58, DVWA, ModSecurity 2.9.7 with CRS) &middot; Splunk with <code>index=web</code>, <code>sourcetype=apache:access</code> and <code>sourcetype=modsec_audit</code></p>
+<div class="hunt-note"><span class="note-label">Threat hunter note</span>
+<p>The search that decodes first is the seed for a hunt across every module, not just this one: same decode, no path filter, and the count per path over a day. A single module with hits is a test; hits spread across modules from one address is somebody working through the site.</p></div>
                 <nav class="toc" dir="ltr"><strong>Contents</strong><ol>
 <li><a href="#s1">The payload that shows up in the URL</a></li>
 <li><a href="#s2">What I set up</a></li>
@@ -104,7 +106,7 @@
 <h2 id="s1">The payload that shows up in the URL</h2>
 <p>Stored XSS keeps the value in a database and serves it to whoever loads the page next. Reflected XSS doesn't store anything. The page reads a value out of the request that asked for it and prints it back in the same response, so the payload travels in the URL and comes back in the answer to the same request. Nothing is written anywhere, and the value stops existing when the response is finished.</p>
 <p>That one difference decides which file has the evidence. In the stored lab I had to open the audit log to find the text, because the message went in a POST body and the access log doesn't keep bodies. Here the value is in the request line, and the request line is the first thing <code>access.log</code> writes. The row has the payload in it. That's the whole reason I ran this lab second: the same question, a value in a request, and a different file answering it.</p>
-<p>What the row doesn't have is any sign that a browser ran anything. Execution happens in the browser, after the response has left the server. The log's last word on the event is a status code and a byte count. So the claim these files support is that the payload reached the server and the page answered with it in its markup. The claim that a script ran needs a browser I was watching, and my captures are source views and tool frames, not a browser window with an alert in it. I'll say which is which as I go, because it's the one thing in this post I could get wrong and still sound convincing.</p>
+<p>What the row doesn't have is any sign that a browser ran anything. Execution happens in the browser, after the response has left the server. The log's last word on the event is a status code and a byte count. So the claim these files support is that the payload reached the server and the page answered with it in its markup. The claim that a script ran needs a browser I was watching, and my captures are <span class="ex"><button type="button" class="ex-term" aria-expanded="false">source views</button><span class="ex-body" hidden>What the server sent, not what a browser did with it. Every frame in this post is a source view or a tool view for that reason: the page&rsquo;s markup is evidence, and the script running is a different claim.</span></span> and tool frames, not a browser window with an alert in it. I'll say which is which as I go, because it's the one thing in this post I could get wrong and still sound convincing.</p>
 <p>There's a second consequence, and it's the one that shaped the whole lab. Because the value is in the URL, it's also in the referer, in the browser's history, and in the field a defender already searches. The same property that makes it easy to find makes it easy to record. Recording it is not the same as stopping it, and finding it is not the same as proving what it did.</p>
 <h2 id="s2">What I set up</h2>
 <p>Kali at 192.168.1.5 with Burp Suite Community in front of Firefox, and the SIFT box at 192.168.1.11 running Apache 2.4.58, DVWA, and ModSecurity 2.9.7 with the CRS rules writing a JSON audit log. Splunk reads the Apache access log as <code>sourcetype=apache:access</code> and the ModSecurity audit log as <code>sourcetype=modsec_audit</code>, both in <code>index=web</code>. The target is DVWA's XSS (reflected) module: one form, one field, and a page that prints the name back inside a <code>&lt;pre&gt;</code> block.</p>
@@ -150,9 +152,11 @@
 <div class="soc-note"><span class="note-label">SOC analyst note</span>
 <p>High is a longer list, not a safe level: three script shapes went and the image shape printed as markup. A report that says high blocked it is describing the list, not the page.</p></div>
 <h3 id="s3g">The level that encodes</h3>
-<p>The last level sends the value through an encoder on the way in, and the response source shows the value as entities: <code>&amp;lt;script&amp;gt;</code> where the level below showed a tag. Nothing on that page can start a tag from a value in that form. This frame also carries the page token, in the URL and in a hidden field in the form, which is what this level adds to the request.</p>
+<p>The last level sends the value through an encoder on the way in, and the response source shows the value as <span class="ex"><button type="button" class="ex-term" aria-expanded="false">entities</button><span class="ex-body" hidden>The characters printed as <code>&amp;lt;</code> and <code>&amp;gt;</code> instead of as brackets. A browser reading that page shows text, because the value never becomes markup.</span></span>: <code>&amp;lt;script&amp;gt;</code> where the level below showed a tag. Nothing on that page can start a tag from a value in that form. This frame also carries the page token, in the URL and in a hidden field in the form, which is what this level adds to the request.</p>
 <figure class="figure"><img src="assets/reflected-xss/r05-13.png" width="744" height="738" loading="lazy" alt="Burp frame at the level that encodes: the request with the value and the page token in the URL, and the response source printing the value as entities."><figcaption>Figure 13. The level that encodes: the request with the page token, and the response source printing the value as entities. Text where the level below printed markup.</figcaption></figure>
 <p>This is the only capture I have of this level, and it's the tag in lowercase. The other three shapes aren't captured there. I'm not going to fill those cells in from the way the function works and call it a result: what the frame shows is that the one value I sent came back encoded, and the reason I expect the same for any shape is that the encoding is applied to the value rather than to a list of shapes. That's reasoning, and it's labelled as reasoning.</p>
+<div class="dfir-note"><span class="note-label">DFIR note</span>
+<p>Nothing the browser did with that response exists on this box: no file, no process, no log line. That is why a reflected XSS report is built from the request side only, and why a real incident needs the client: browser history, the proxy log, or the endpoint telemetry that recorded the script running.</p></div>
 <div class="pentest-note"><span class="note-label">Pentester note</span>
 <p>The encoding closes the position, so the next thing to try is not a shape of tag but a different sink: a page that builds its markup in the browser, or a field that never goes through the encoder. Neither would appear in this module log at all.</p></div>
 <h3 id="s3h">Four shapes by four levels</h3>
@@ -168,7 +172,7 @@
 <h2 id="s4" data-toc-subs>Five searches I ran</h2>
 <p>The first search is the one that decided how the rest are written, so it comes first in the document and in the table of contents.</p>
 <h3 id="s4a">The search that decodes first</h3>
-<p>The payload arrives in two forms. When I paste it into Repeater it goes in the request line literally, and that's what figures 2 and 5 to 12 show. When a browser sends it, the brackets and quotes go out percent-encoded, which is what figure 11's request line shows. Both forms are in the same field. A search that matches the literal form misses the encoded one, and the other way round, and a report built on one of them undercounts the other.</p>
+<p>The payload arrives in two forms. When I paste it into Repeater it goes in the request line literally, and that's what figures 2 and 5 to 12 show. When a browser sends it, the brackets and quotes go out <span class="ex"><button type="button" class="ex-term" aria-expanded="false">percent-encoded</button><span class="ex-body" hidden>The value written with %3C and %3E instead of the characters themselves, which is how a browser sends it. The log keeps whichever form arrived, so a search written for one form misses the other.</span></span>, which is what figure 11's request line shows. Both forms are in the same field. A search that matches the literal form misses the encoded one, and the other way round, and a report built on one of them undercounts the other.</p>
 <pre dir="ltr"><code>index=web sourcetype=apache:access uri="*xss_r*" earliest=-24h
 | eval d=urldecode(uri)
 | where match(d, "(?i)(&lt;script|onerror|%3Cscript)")
@@ -180,7 +184,7 @@
 <pre dir="ltr"><code>index=web sourcetype=apache:access uri="*xss_r*" earliest=-24h
 | stats count as requests, sum(bytes) as bytes by status
 | sort -requests</code></pre>
-<p>46 events in three rows: 31 answered 200 with 52,800 bytes, twelve answered 302 with 3,672, and three answered 400 with 1,449. The 200s are the page being served. The 302s are the level that sends the value and then redirects, and the 400s are requests that were refused before the module ran. This file says a request was refused and doesn't say why; the reason is in the audit log, and that's where I'd go next on a real ticket.</p>
+<p>46 events in three rows: 31 answered 200 with 52,800 bytes, twelve answered 302 with 3,672, and three answered 400 with 1,449. The 200s are the page being served. The <span class="ex"><button type="button" class="ex-term" aria-expanded="false">302</button><span class="ex-body" hidden>A redirect rather than a page. The level that encodes sends the value and then redirects, so the row exists and the response carries no page at all, which is why the status split matters more than the total.</span></span>s are the level that sends the value and then redirects, and the 400s are requests that were refused before the module ran. This file says a request was refused and doesn't say why; the reason is in the audit log, and that's where I'd go next on a real ticket.</p>
 <figure class="figure"><img src="assets/reflected-xss/r05-15.png" width="1593" height="390" loading="lazy" alt="Splunk statistics of requests to the reflected module by status: thirty-one at 200 totalling 52800 bytes, twelve at 302 totalling 3672 bytes, and three at 400 totalling 1449 bytes."><figcaption>Figure 15. Requests by status: thirty-one served, twelve redirected, three refused. A count that doesn't split by status reports forty-six requests where thirty-one pages were served.</figcaption></figure>
 <h3 id="s4c">The encoded form on its own</h3>
 <pre dir="ltr"><code>index=web sourcetype=apache:access uri="*xss_r*" earliest=-24h
@@ -289,7 +293,7 @@ echo '&lt;pre&gt;Hello ' . $name . '&lt;/pre&gt;';</code></pre>
             <span class="footer-text">Built with caffeine &amp; curiosity</span>
         </div>
     </footer>
-    <script src="main.js?v=8"></script>
+    <script src="main.js?v=9"></script>
     <script src="blog-toc.js?v=2"></script>
 </body>
 </html>

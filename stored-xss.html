@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Stored XSS: The Payload That Lives in the Database &gt; Motaw3</title>
     <meta name="description" content="A message written once into DVWA's guestbook and printed for every visitor who loads the page afterwards: the access-log row that shows a request without saying what it said, the audit entry that keeps the message, and the encoding that closes it.">
-    <link rel="preload" href="style.css?v=17" as="style">
-    <link rel="stylesheet" href="style.css?v=17">
+    <link rel="preload" href="style.css?v=18" as="style">
+    <link rel="stylesheet" href="style.css?v=18">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -102,9 +102,9 @@
 <li><a href="#s10">What I take from it</a></li>
 </ol></nav>
 <h2 id="s1">The value that lives in the database</h2>
-<p>Reflected XSS puts the value in the response to the request that carried it, so the person it's aimed at has to be holding that request: a link, a form, a page I control. Stored XSS moves it one step back. I write it into the application's own storage once, and the response that carries it is the response to somebody else's request. Their request is clean. Their page is the application's page, at the application's address, and it prints what the database gave it.</p>
+<p>Reflected XSS puts the value in the response to the request that carried it, so the person it's aimed at has to be holding that request: a link, a form, a page I control. <span class="ex"><button type="button" class="ex-term" aria-expanded="false">Stored XSS</button><span class="ex-body" hidden>The value goes into the application&rsquo;s own storage, and the response that carries it answers somebody else&rsquo;s request. That is what separates it from the reflected case in the post before this one.</span></span> moves it one step back. I write it into the application's own storage once, and the response that carries it is the response to somebody else's request. Their request is clean. Their page is the application's page, at the application's address, and it prints what the database gave it.</p>
 <p>That one move changes what the whole event looks like. There's a write, which is one request from me. Then there are reads, which are page loads by anyone who arrives afterwards. Between the two there's a database, and neither file on this box holds a record of a row going into a table and coming back out again.</p>
-<p>So the plain description of this attack is a link between two rows in two files, and the link itself is invisible. The access log has the write as a request that happened: a method, a path, a status, a size. It doesn't have the message, because on a POST the message travels in the body and the body isn't in that file. The audit log has the body, and only because part C is on. Neither file knows what the reader's browser did with what it was served.</p>
+<p>So the plain description of this attack is a link between two rows in two files, and the link itself is invisible. The access log has the write as a request that happened: a method, a path, a status, a size. It doesn't have the message, because on a POST the message travels in the body and the body isn't in that file. The audit log has the body, and only because <span class="ex"><button type="button" class="ex-term" aria-expanded="false">part C</button><span class="ex-body" hidden>The request body in the audit log. Turn that part off and the only file with the message is gone, which is the difference between evidence and nothing.</span></span> is on. Neither file knows what the reader's browser did with what it was served.</p>
 <p>That's why I spent this lab reading logs instead of looking at a payload. The string isn't the finding. The finding is that one write is followed by page loads that look like ordinary traffic, and that describing the event takes two files.</p>
 <p>One more thing, and it follows the fix rather than the attack. Encoding the value when it's written protects the pages that encode and does nothing for anything already in the table. Encoding it when it's printed protects the page whatever the table holds. The level that closes it here encodes on the way in, so I have to say both things: it works, and it's the weaker of the two designs.</p>
 <h2 id="s2">What I set up</h2>
@@ -115,7 +115,7 @@
 <h3 id="s4a">The write, and the page that printed it</h3>
 <p>The first capture is the plainest one: a message with nothing in it, and the page that came back. The body carries three form values and the message is the middle one. The response prints the entry inside <code>&lt;div id="guestbook_comments"&gt;</code>, name on one line and message on the next, in the same position as the markup around it. That position is the whole finding. The page didn't put the message somewhere it would be read as text; it put it where it would be read as part of the page.</p>
 <figure class="figure"><img src="assets/stored-xss/01-write-request-and-page.png" width="716" height="702" loading="lazy" alt="The full Burp frame of the write: the request line and headers, the body carrying the name, a plain message and the button value, and below it the response printing the entry inside the guestbook comments block."><figcaption>Figure 1. The write as Burp held it: the request with the three form values in the body, and the response printing the entry inside the guestbook block.</figcaption></figure>
-<p>The status on it was 200, which tells me the request was answered and nothing more. Whether the row got stored is a separate fact, and the proof I have is a page load that came after the write and still printed the entry. A 200 on a POST and a stored row are two different claims and I keep them apart.</p>
+<p>The status on it was <span class="ex"><button type="button" class="ex-term" aria-expanded="false">200</button><span class="ex-body" hidden>The request was answered. Whether the row was stored is a separate fact, and the proof is a later page load that still prints the entry.</span></span>, which tells me the request was answered and nothing more. Whether the row got stored is a separate fact, and the proof I have is a page load that came after the write and still printed the entry. A 200 on a POST and a stored row are two different claims and I keep them apart.</p>
 <h3 id="s4b">The same write in the access log</h3>
 <p>Same write, as <code>access.log</code> recorded it, across the nine fields that file writes.</p>
 <pre dir="ltr"><code>index=web sourcetype=apache:access uri="*xss_s*" method=POST earliest=-15m
@@ -124,7 +124,9 @@
 <figure class="figure"><img src="assets/stored-xss/02-write-row-access-log.png" width="1619" height="390" loading="lazy" alt="Splunk access-log search for POST requests to the guestbook module: two rows from 192.168.1.5 at 2058 and 2137 bytes, status 200, with the module path as the URI and no message in any field."><figcaption>Figure 2. The same write in the access log: nine fields, two rows, status 200, and the path with nothing after it. This is everything I get when the audit log isn't set up.</figcaption></figure>
 <p>I expected the write to come back as a redirect. It came back 200, so a 302 isn't the sign of a successful write here. The one 302 in this window is a different write, the one carrying the page token, and it shows up in the counts below as the 300-byte row.</p>
 <div class="soc-note"><span class="note-label">SOC analyst note</span>
-<p>A write row and a read row have the same shape in this file: a method, a path, a status. Nothing in <code>access.log</code> says which POST stored the value or which GET printed it, so the two events only meet in the database or the audit log.</p></div>
+<p>A write row and a read row have the same shape in this file: a method, a path, a status. Nothing in <code>access.log</code> says which POST stored the value or which GET printed it, so the two events only meet in the database or the audit log.</p>
+<div class="hunt-note"><span class="note-label">Threat hunter note</span>
+<p>The pattern to hunt is a write followed by loads of the same page from a different address, and neither file pairs them for me. The pivot is the page and the hour: a burst of loads on a page that is normally read once a day is the shape worth chasing.</p></div></div>
 <h3 id="s4c">Where the message actually is</h3>
 <p>Until the message appears in a file, I have evidence of a request and nothing about content. This is the file that has it.</p>
 <pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-15m
@@ -241,7 +243,7 @@ $data = $db-&gt;prepare( 'INSERT INTO guestbook ( comment, name )
 $data-&gt;bindParam( ':message', $message, PDO::PARAM_STR );
 $data-&gt;bindParam( ':name', $name, PDO::PARAM_STR );
 $data-&gt;execute();</code></pre>
-<p>The right place for the encoding is the render, not the write, and figure 7 is why. That level took the tag off before storing it, so the rows already in the table still carry theirs, and the page still printed one of them as markup in the same response where it printed mine as text. Encoding on output means the table stays an honest record and each page decides for its own context. DVWA's hardened level encodes on the write because it's a teaching page, and I'm recommending the render.</p>
+<p>The right place for the encoding is the <span class="ex"><button type="button" class="ex-term" aria-expanded="false">render</button><span class="ex-body" hidden>The moment the page prints the value. Encoding there protects the page whatever the table holds; encoding on the way in protects only what is written after it.</span></span>, not the write, and figure 7 is why. That level took the tag off before storing it, so the rows already in the table still carry theirs, and the page still printed one of them as markup in the same response where it printed mine as text. Encoding on output means the table stays an honest record and each page decides for its own context. DVWA's hardened level encodes on the write because it's a teaching page, and I'm recommending the render.</p>
 <p>I check it without putting anything live on the page: an inert marker, a value with no meaning of its own that does nothing if it's served as text, and the check is the page source rather than the page. If the source shows the marker's characters as entities, the path encodes and the value can't become part of the markup. The result reads the same either way: the page prints values as text.</p>
 <p>Two smaller controls sit beside it and neither replaces it. A content security policy narrows what a page is allowed to load and run, so it limits what a value could do if a page ever printed it as markup. An edge rule, as above, is a signal about what arrives, and its reach is exactly the shapes it was written for.</p>
 <h2 id="s8">Hardening: five changes</h2>
@@ -257,6 +259,8 @@ $data-&gt;execute();</code></pre>
 </tbody></table></div>
 <h2 id="s9">What still gets through</h2>
 <p>Encoding on the write leaves everything already in the table raw, and it hides the original text from any other consumer of that table. A content security policy limits what a running value could reach and doesn't stop it from being served. A value printed by a page that builds its markup in the browser, or written into a field that was never encoded, is unaffected by all of it. The edge rule reduces what a scanner finds. The render reduces what anyone finds.</p>
+<div class="dfir-note"><span class="note-label">DFIR note</span>
+<p>The row in the database is the one piece of evidence that survives a reboot, and it survives in the form it was written, which is why the table is worth reading before anything is cleaned up. The log rotation window is the limit: once those rows age out, the only copy of the write is the table itself.</p></div>
 <div class="pentest-note"><span class="note-label">Pentester note</span>
 <p>Encoding on the way in protects the pages that encode and leaves everything already in the table raw, which is why an older entry still printed as markup beside mine. The other path is any consumer of that table that does not encode: a report, an export, an admin page.</p></div>
 <h2 id="s10">What I take from it</h2>
@@ -320,7 +324,7 @@ $data-&gt;execute();</code></pre>
             <span class="footer-text">Built with caffeine &amp; curiosity</span>
         </div>
     </footer>
-    <script src="main.js?v=8"></script>
+    <script src="main.js?v=9"></script>
     <script src="blog-toc.js?v=2"></script>
 </body>
 </html>

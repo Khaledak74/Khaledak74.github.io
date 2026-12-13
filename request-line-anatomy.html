@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Anatomy of the Request Line &gt; Motaw3</title>
     <meta name="description" content="What an Apache access log records about an HTTP request, and what it never records: the five parts of a request, the nine fields in a log line, where the body really lives, and the searches that prove it.">
-    <link rel="preload" href="style.css?v=17" as="style">
-    <link rel="stylesheet" href="style.css?v=17">
+    <link rel="preload" href="style.css?v=18" as="style">
+    <link rel="stylesheet" href="style.css?v=18">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -98,8 +98,8 @@
 <h2 id="sec2">Two records of one request</h2>
 <p>Apache writes one line to <code>access.log</code> for every request that reaches it, in a shape decided in advance by a directive called <code>LogFormat</code>. That line is the whole record: any part of the request the format does not name is not written anywhere, and no search after the fact recovers it.</p>
 <p>Burp shows the request as the browser built it. The request line, the headers, a blank line, the body, and nothing else. Every attack in this series lives in one of those five places, and this anatomy is what decides whether the log can see it.</p>
-<p>The default format on Ubuntu, which is what runs on SIFT, is Combined, and it writes nine values into one line: the client address, two identity fields, the time in brackets, the request line in quotes, the status code, the response size, the referer in quotes and the user agent in quotes.</p>
-<p>I read that list twice before I believed what is missing from it. The body is missing. Every header except the referer and the user agent is missing. Everything about the response except its status code and its size is missing. The time the server spent is missing.</p>
+<p>The default format on Ubuntu, which is what runs on SIFT, is <span class="ex"><button type="button" class="ex-term" aria-expanded="false">Combined</button><span class="ex-body" hidden>The default log format on Ubuntu: nine values written into one line, decided before any request arrives. Every field the line does not name is a field the log will never have.</span></span>, and it writes nine values into one line: the client address, two identity fields, the time in brackets, the request line in quotes, the status code, the response size, the referer in quotes and the user agent in quotes.</p>
+<p>I read that list twice before I believed what is missing from it. The body is missing. Every header except the <span class="ex"><button type="button" class="ex-term" aria-expanded="false">referer</button><span class="ex-body" hidden>The page the request came from, written by the client and kept in the log. It is the only header besides the user agent that this format records, and like the user agent it is a claim.</span></span> and the user agent is missing. Everything about the response except its status code and its size is missing. The time the server spent is missing.</p>
 <p>That is not a defect in Apache. The line is a fixed-length record written on every request, and the server writes what it can write cheaply. What that costs is a detection rule that is only as good as the place the payload travels.</p>
 <h2 id="sec3">The five parts of a request</h2>
 <p>One POST held in Burp, named once, because every section after this one points back at these names:</p>
@@ -135,8 +135,10 @@ username=admin&amp;password=...&amp;Login=Login   &lt;- body</code></pre>
 <p>I sent the POST to Repeater, changed the User-Agent to a string of my own, added <code>X-Forwarded-For: 203.0.113.9</code>, and sent it twice.</p>
 <figure class="figure"><img src="assets/request-line/repeater-headers.png" alt="Burp Repeater with the edited User-Agent and the added X-Forwarded-For header, and the 302 Found response underneath." loading="lazy"><figcaption>Figure 3. Repeater with the two edited headers, and the 302 Found coming back. I read the status line in the response window before going anywhere near the log: a request that never reached the server is not in the log at all.</figcaption></figure>
 <p>Two of the three things I changed deserve a sentence each, because they are not the same kind of lie.</p>
-<p>The User-Agent is whatever the client chooses to write there, and the log records it as a fact, because the log has no way to tell a browser from a script. The X-Forwarded-For is a lie about where the connection came from, and the log ignores it completely: the client address in the line is the address of the machine that opened the socket, read from the socket and not from any header.</p>
+<p>The User-Agent is whatever the client chooses to write there, and the log records it as a fact, because the log has no way to tell a browser from a script. The <span class="ex"><button type="button" class="ex-term" aria-expanded="false">X-Forwarded-For</button><span class="ex-body" hidden>A header a client or a proxy can write to claim where a request came from. The log ignores it unless the format is changed to name it, and after that the value is a claim rather than a fact.</span></span> is a lie about where the connection came from, and the log ignores it completely: the client address in the line is the address of the machine that opened the socket, read from the socket and not from any header.</p>
 <p>That difference is why I trust a detection built on <code>clientip</code> more than one built on a header, and it is also why a proxy in front of the server changes what <code>clientip</code> means.</p>
+<div class="intel-note"><span class="note-label">Threat intel note</span>
+<p>An IP reputation feed is the cheapest thing to attach to this field and the easiest to be wrong with: the lab address is private and will never appear in one, and on a real box a shared NAT address carries hundreds of people. A hit on a feed is a reason to look, not a finding.</p></div>
 <div class="pentest-note"><span class="note-label">Pentester note</span>
 <p><code>X-Forwarded-For</code> is the header I would use to make a request look like it came from somewhere else, and the log ignores it because <code>clientip</code> comes from the socket. That cuts both ways: an attacker cannot hide behind a header here, and an analyst who reads the header instead of the field will name the wrong machine.</p></div>
 <h3 id="sec6">The nine fields on one row</h3>
@@ -174,8 +176,10 @@ username=admin&amp;password=...&amp;Login=Login   &lt;- body</code></pre>
 <p>Repetition is the first thing any detection sees without understanding anything, and ten requests are the cheapest way to look at what repetition looks like as rows. I sent the login POST from Intruder ten times with a different password each time.</p>
 <figure class="figure"><img src="assets/request-line/intruder-results.png" alt="Burp Intruder results table: ten payload rows, each answered 302 with the same length of 412." loading="lazy"><figcaption>Figure 6. Intruder after the attack: ten payloads, ten 302 responses, and the same length of 412 on every single one, including the row where the password was correct.</figcaption></figure>
 <figure class="figure"><img src="assets/request-line/repeater-success.png" alt="Burp Repeater sending the same login POST with the correct password, answered with a 302 redirect." loading="lazy"><figcaption>Figure 7. The same request with the correct password, sent by hand from Repeater: also 302, also a redirect. This is the surprise I did not plan for.</figcaption></figure>
-<p>Here is what I expected and what I got. I expected the status column to separate the two outcomes, a large response for a failure and a small one for a success. In my setup it did not. DVWA answers every login attempt with a 302 and the same length, so the ten rows in the log are identical in every field except the timestamp.</p>
+<p>Here is what I expected and what I got. I expected the status column to separate the two outcomes, a large response for a failure and a small one for a success. In my setup it did not. DVWA answers every login attempt with <span class="ex"><button type="button" class="ex-term" aria-expanded="false">a 302 and the same length</button><span class="ex-body" hidden>A redirect, and in DVWA the answer to every login attempt whether the password was right or not. Status and size are therefore the same on both outcomes, and the difference lives in a header the log does not keep.</span></span>, so the ten rows in the log are identical in every field except the timestamp.</p>
 <p>That is a finding, not a broken step, and it is worth more than the result I predicted. It means that on this application <span class="key">the access log cannot tell a guessed password from a correct one at all</span>, not even by status or size, because the difference lives in the Location header and in the session cookie, and the log records neither. Ten identical rows in a short window is still exactly the shape of password guessing from the log's side. It is also exactly the shape of a health check that runs every few seconds. The log alone will not separate them. That limit is honest, and the analyst's eye in the detection section is what rules one of them out.</p>
+<div class="hunt-note"><span class="note-label">Threat hunter note</span>
+<p>The pivot from that row is the user agent and the interval: group the same login path by <code>useragent</code> over a week and look for one string that only appears during the burst. Ten rows are a data point; the same string across three applications is a hunt.</p></div>
 <div class="soc-note"><span class="note-label">SOC analyst note</span>
 <p>Ten identical rows is the shape of password guessing and the shape of a health check, and the log cannot separate them. What separates them is the interval and the endpoint, not the row.</p></div>
 <p>One practical note from the tool: Burp Community throttles Intruder on purpose, so ten requests take much longer than ten requests. That is a property of the tool, not of the lab, and it is worth knowing before it confuses the timing later.</p>
@@ -339,7 +343,7 @@ sudo rm /etc/modsecurity/rules/99-body-visibility.conf &amp;&amp; sudo systemctl
             <span class="footer-text">Built with caffeine &amp; curiosity</span>
         </div>
     </footer>
-    <script src="main.js?v=8"></script>
+    <script src="main.js?v=9"></script>
     <script src="blog-toc.js?v=2"></script>
 </body>
 </html>

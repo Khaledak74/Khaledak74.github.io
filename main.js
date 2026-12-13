@@ -227,3 +227,29 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 })();
+
+/* explain-on-tap: one open at a time, keyboard accessible, harmless with JS off */
+(function () {
+  function closeAll(except) {
+    var open = document.querySelectorAll('.ex-term[aria-expanded="true"]');
+    for (var i = 0; i < open.length; i++) {
+      if (open[i] === except) continue;
+      open[i].setAttribute('aria-expanded', 'false');
+      var body = open[i].parentNode.querySelector('.ex-body');
+      if (body) body.hidden = true;
+    }
+  }
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('.ex-term') : null;
+    closeAll(btn);
+    if (!btn) return;
+    var body = btn.parentNode.querySelector('.ex-body');
+    if (!body) return;
+    var isOpen = btn.getAttribute('aria-expanded') === 'true';
+    btn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+    body.hidden = isOpen;
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeAll(null);
+  });
+})();

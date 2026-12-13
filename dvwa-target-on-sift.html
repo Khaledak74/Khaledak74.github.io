@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The DVWA target on SIFT: address, login, and the access log &gt; Motaw3</title>
     <meta name="description" content="Standing up the DVWA target on SIFT at 192.168.1.11: the setup check, a real login at the low security level, the access log every later detection is written from, and the proof that nothing outside the lab can reach it.">
-    <link rel="preload" href="style.css?v=17" as="style">
-    <link rel="stylesheet" href="style.css?v=17">
+    <link rel="preload" href="style.css?v=18" as="style">
+    <link rel="stylesheet" href="style.css?v=18">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -163,7 +163,7 @@ hostnamectl 2&gt;/dev/null | head -3 || uname -a</code></pre>
 <p>Next the address and the route, read from inside the target, because I wanted to know the address was static rather than handed out by DHCP.</p>
 <pre dir="ltr"><code>ip -br a
 ip route</code></pre>
-<p>enp0s17 carries 192.168.1.11/24 and the default route leaves through 192.168.1.1 on the same interface, marked proto static. That word is the whole point of the check: an address from DHCP would say proto dhcp in the same place, and every log line after this would be pinned to an address that could change. docker0 is down on 172.17.0.1 and isn't part of the lab.</p>
+<p>enp0s17 carries 192.168.1.11/24 and the default route leaves through 192.168.1.1 on the same interface, marked <span class="ex"><button type="button" class="ex-term" aria-expanded="false">proto static</button><span class="ex-body" hidden>The address was set by hand and not handed out by DHCP. Every log line in the series is tied to that address, so if it moved, two rows from the same machine would look like two machines.</span></span>. That word is the whole point of the check: an address from DHCP would say <span class="ex"><button type="button" class="ex-term" aria-expanded="false">proto dhcp</button><span class="ex-body" hidden>What the same line would say if the address came from a DHCP server. The difference between <code>static</code> and <code>dhcp</code> there is the difference between a log line that can be tied to a machine and one that cannot.</span></span> in the same place, and every log line after this would be pinned to an address that could change. docker0 is down on 172.17.0.1 and isn't part of the lab.</p>
 <figure class="figure"><img src="assets/web-day0/img03.webp" alt="ip -br a and ip route on the target: enp0s17 up with 192.168.1.11/24, default route via 192.168.1.1 marked proto static, docker0 down." loading="lazy">
 <figcaption>ip -br a and ip route: enp0s17 UP with 192.168.1.11/24, default via 192.168.1.1 proto static, docker0 DOWN on 172.17.0.1/16.</figcaption></figure>
 <h2 id="s3">It answers, and Kali can reach it</h2>
@@ -195,7 +195,7 @@ curl -sI http://192.168.1.11/DVWA/login.php | head -n 1</code></pre>
 <figure class="figure"><img src="assets/web-day0/img20.webp" alt="nmap -sV -p 22,80,3306 from Kali: 22 and 80 open, 3306 closed, OpenSSH 9.6p1 and Apache 2.4.58 identified, VirtualBox MAC." loading="lazy">
 <figcaption>The attacker's view: 22 open (SSH 9.6p1), 80 open (Apache 2.4.58), 3306 closed, VirtualBox NIC, 6.81 seconds.</figcaption></figure>
 <h2 id="s5">Where the database actually listens</h2>
-<p>nmap sees the machine from one side. The socket table shows which address each service is bound to, and that is the fact that decides whether the database is reachable from the network at all.</p>
+<p>nmap sees the machine from one side. The <span class="ex"><button type="button" class="ex-term" aria-expanded="false">socket table</button><span class="ex-body" hidden>The kernel list of what is listening, read with <code>ss</code>. It answers a different question from a port scan: not whether the port is reachable, but which address the service bound to, which is what decides who can reach it.</span></span> shows which address each service is bound to, and that is the fact that decides whether the database is reachable from the network at all.</p>
 <pre dir="ltr"><code>sudo ss -ltnp | grep -E ':80|:3306'</code></pre>
 <p>MariaDB listens on 127.0.0.1:3306, loopback only, so nothing outside the machine reaches it. Apache listens on 192.168.1.11:80, the lab address, not on every interface. The 0.0.0.0:* in the column beside the process list is the peer address and not a second listener.</p>
 <div class="soc-note"><span class="note-label">SOC analyst note</span>
@@ -225,8 +225,10 @@ curl -sI http://192.168.1.11/DVWA/login.php | head -n 1</code></pre>
 <figure class="figure"><img src="assets/web-day0/img13.webp" alt="tail -n 5 on access.log: requests from 192.168.1.5, the POST to login.php answering 302, then security.php and lock.png." loading="lazy">
 <figcaption>The log before anything was attacked: five lines from Kali, the login POST at 302, then 200s, all stamped +0000.</figcaption></figure>
 <p>Five minutes later, after the Kali checks, the log looked like this. All five lines are stamped 16:26:18 UTC, the minute the scan ran, and all five come from 192.168.1.5. The three 404s are the version probe guessing paths the machine doesn't have (/sdk, /evox/about and /HNAP1), and in those lines the client string names the Nmap Scripting Engine outright. The two GET / lines answered 200 with no client string at all, which is the probe fetching the main page to read the server banner. The scan is not silent. It writes its own record, and that record is the first thing a defender sees.</p>
+<div class="hunt-note"><span class="note-label">Threat hunter note</span>
+<p>That user agent is the seed for a hunt rather than a finding on its own: search the estate for the same NSE string in the last thirty days and count which hosts answered 200 to it. One host is a scan; five hosts with the same string in one hour is somebody mapping the range.</p></div>
 <div class="soc-note"><span class="note-label">SOC analyst note</span>
-<p>The scan named itself: three 404s with the Nmap Scripting Engine user agent in the same second. A defender who filters on status 200 keeps the two quiet rows and throws away the loudest part of that window, and the user agent is the field that identifies it.</p></div>
+<p>The scan named itself: three 404s with the <span class="ex"><button type="button" class="ex-term" aria-expanded="false">Nmap Scripting Engine</button><span class="ex-body" hidden>nmap&rsquo;s own user agent, sent when it probes for versions. It is why a scan is easy to find in a log, and why a scan that wants to hide changes it.</span></span> user agent in the same second. A defender who filters on status 200 keeps the two quiet rows and throws away the loudest part of that window, and the user agent is the field that identifies it.</p></div>
 <figure class="figure"><img src="assets/web-day0/img21.webp" alt="tail -5 on access.log after the Kali pass: three 404s with the Nmap Scripting Engine user agent, then two GET / answering 200." loading="lazy">
 <figcaption>The same log after the scan: NSE probes at 404, the main page at 200, every line from 192.168.1.5 at 16:26:18 +0000.</figcaption></figure>
 <h2 id="s9">Nobody outside the lab gets in</h2>
@@ -248,6 +250,8 @@ snapshot: web-day0-verified
 EOF
 cat ~/lab-evidence/$(date +%F)-web/EVIDENCE.md</code></pre>
 <p>Both snapshots are now in the panel, web-day0-start at 5:37 PM and web-day0-verified at 6:01 PM, 24 minutes apart. Anyone reading that file, me included three weeks from now, knows where the day started, what was checked, and which state to come back to.</p>
+<div class="dfir-note"><span class="note-label">DFIR note</span>
+<p>Two snapshots are a state I can go back to, and they are also the first thing a responder would ask for: what changed between 5:37 and 6:01. Everything else in this post is a claim about a disk that no longer exists once the VM moves on, so the snapshot is the only copy of the evidence in the shape I saw it.</p></div>
 <figure class="figure"><img src="assets/web-day0/img16.webp" alt="The VirtualBox Snapshots panel with web-day0-start at 5:37 PM and web-day0-verified at 6:01 PM." loading="lazy">
 <figcaption>Two return points, 24 minutes apart: before anything, and after every check finished.</figcaption></figure>
 <figure class="figure"><img src="assets/web-day0/img17.webp" alt="Terminal: the heredoc wrote EVIDENCE.md and cat printed the same content back." loading="lazy">
@@ -303,7 +307,7 @@ cat ~/lab-evidence/$(date +%F)-web/EVIDENCE.md</code></pre>
         </div>
     </footer>
 
-    <script src="main.js?v=8"></script>
+    <script src="main.js?v=9"></script>
     <script src="blog-toc.js?v=3" defer></script>
     <script>
       /* the rail's box is measured from the window on every scroll and resize rather

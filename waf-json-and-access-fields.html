@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reading the WAF: the JSON audit log, and the fields inside the access log &gt; Motaw3</title>
     <meta name="description" content="Two logs, one lab: ModSecurity 2.9 writing its audit log as JSON and the CRS rules read back out of it with rex, then the Apache access log given real fields so stats and table stop coming back empty.">
-    <link rel="preload" href="style.css?v=17" as="style">
-    <link rel="stylesheet" href="style.css?v=17">
+    <link rel="preload" href="style.css?v=18" as="style">
+    <link rel="stylesheet" href="style.css?v=18">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -226,6 +226,8 @@ sudo tail -n 1 /var/log/apache2/modsec_audit.log | python3 -m json.tool | head -
 <p>If the line still started with <code>--id-A--</code> the format never changed, and there are two reasons: a setting Apache hasn't read, or a restart that never happened. If the line is JSON and the body is missing, the answer is part C and not the format.</p>
 <figure class="figure"><img src="assets/web-waf/waf-06.webp" alt="SIFT terminal: tail and cut show the start of one JSON line with transaction, request_line and body, and the python json.tool output below shows the same entry indented" loading="lazy"><figcaption>Figure 6. The start of the JSON line, carrying request_line and, further in, the body.</figcaption></figure>
 <p>The top half of that frame is the raw entry, and it starts <code>{"transaction":{"time":"10/Dec/2026:19:34:00.058703 +0000","transaction_id":"axr-qAqEnv8_7AfkTt-FQAAAI","remote_address":"192.168.1.5","remote_port":57796,"local_address":"192.168.1.11","local_port":80},"request":{"request_line":"POST /DVWA/login.php HTTP/1.1",...</code>. The bottom half is the same event through <code>json.tool</code>, and there <code>request.body</code> is a list with one element, <code>"username=admin&amp;password=password&amp;Login=Login"</code>, the response is <code>302</code>, and the <code>PHPSESSID</code> cookie carries an expiry of 11 Dec 2026 19:34:00 GMT. That body string is the thing the access log never showed, and it took four steps to get it into a named field.</p>
+<div class="intel-note"><span class="note-label">Threat intel note</span>
+<p>A feed of malicious addresses would add nothing to this row, because the address is my own lab box and the payload is the finding. What a feed would add is context on the rule ids: 942100 and 942160 are stable across versions, which is why they travel into a report and a message string does not.</p></div>
 <div class="pentest-note"><span class="note-label">Pentester note</span>
 <p>The JSON format made the log easier for me to read and easier for anyone with access to read: the body is a named field now, so one search returns every credential that crossed a form. The change that makes detection cheap also makes a compromised index expensive.</p></div>
 <h3 id="s2e">Teaching the forwarder and the search head the new shape</h3>
@@ -258,9 +260,9 @@ EOF
 sudo /opt/splunk/bin/splunk restart</code></pre>
 <p>The stanza was added, Splunk restarted, and the web interface came back up with its ports open.</p>
 <p>Here <code>tee -a</code> is right and on the forwarder it was wrong, because this file already holds other stanzas and appending keeps them. Later in the post the same file is edited again, and that time the existing stanza is amended rather than a second one added, for the same reason.</p>
-<figure class="figure"><img src="assets/web-waf/waf-10.webp" alt="Splunk machine terminal: tee -a writes the modsec_audit stanza with KV_MODE json, then splunk restart prints the port checks" loading="lazy"><figcaption>Figure 10. The new stanza on the search head, and the restart after it.</figcaption></figure>
+<figure class="figure"><img src="assets/web-waf/waf-10.webp" alt="Splunk machine terminal: tee -a writes the modsec_audit stanza with <span class="ex"><button type="button" class="ex-term" aria-expanded="false">KV_MODE</button><span class="ex-body" hidden>Tells the search head to pull fields out of a JSON event as it reads it. It belongs on the machine answering the search and not on the forwarder, which is the placement mistake that produces empty fields with no error.</span></span> json, then splunk restart prints the port checks" loading="lazy"><figcaption>Figure 10. The new stanza on the search head, and the restart after it.</figcaption></figure>
 <p>The prompt reads <code>mo@mo-VirtualBox:~/Desktop</code>, which is the Splunk machine and not SIFT, and that's the detail worth reading off the frame. Under the restart the checks list <code>http port [8000]: open</code>, <code>mgmt port [8089]: open</code>, <code>appserver port [127.0.0.1:8065]: open</code> and <code>kvstore port [8191]: open</code>, so the interface and the API are both back.</p>
-<h3 id="s2f">Reading the fields without spath</h3>
+<h3 id="s2f">Reading the fields without <span class="ex"><button type="button" class="ex-term" aria-expanded="false">spath</button><span class="ex-body" hidden>A search command that reads JSON out of an event at search time, whatever the index settings are. It is the control in this post: if <code>spath</code> returns fields and the plain search does not, the format is fine and the extraction is what is missing.</span></span></h3>
 <p>Two searches, and the difference between them is the whole test. The first uses <code>spath</code>, which reads the JSON at search time and works whatever the settings say. The second asks for the fields directly, so it only returns rows if <code>KV_MODE</code> actually reached this machine.</p>
 <pre dir="ltr"><code>index=web sourcetype=modsec_audit | head 1 | spath | table transaction.remote_address, request.request_line, response.status
 index=web sourcetype=modsec_audit earliest=-15m | table transaction.remote_address, request.request_line | head 5</code></pre>
@@ -335,6 +337,8 @@ TRUNCATE = 0</code></pre>
 <h2 id="s3" class="part part2" data-toc-subs>Part 2: the access log, field by field</h2>
 <p>The access log was already arriving. Both Apache logs come through the same forwarder, and <code>sourcetype=apache:access</code> had 35 events in the window. The problem was that each event is one line of text with no fields in it, so every search that assumes fields answers with nothing.</p>
 <p>Why that happens is the same rule in every Splunk deployment. Splunk reads the event as raw text. The address, the method, the status and the size that I can see with my eyes in the log are not fields inside Splunk just because the log arrived. A field exists only after someone defines it once for the sourcetype, and from then on Splunk extracts it from every new event on its own. <code>stats</code> and <code>table</code> don't invent fields either: they work on fields that are already there, and when the name doesn't exist the result stays empty.</p>
+<div class="dfir-note"><span class="note-label">DFIR note</span>
+<p>The extraction lives on the search head and the raw event stays as it arrived, so a field that is missing today can be rebuilt tomorrow from the same index. What cannot be rebuilt is the event that was never indexed, which makes retention on the index a decision made before the incident and not during it.</p></div>
 <div class="soc-note"><span class="note-label">SOC analyst note</span>
 <p>A field that exists on one sourcetype and not another is the quietest failure in Splunk. The events arrive, the count is healthy, and the table is empty. Thirty-five events next to zero rows is a sourcetype problem before it is anything else.</p></div>
 <h3 id="s3a">The search that came back empty</h3>
@@ -513,7 +517,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <span class="footer-text">Built with caffeine &amp; curiosity</span>
         </div>
     </footer>
-    <script src="main.js?v=8"></script>
+    <script src="main.js?v=9"></script>
     <script src="blog-toc.js?v=2"></script>
 <script>
       /* the rail's box is measured from the window on every scroll and resize rather
