@@ -2174,8 +2174,9 @@ body.page-exit {
     width: 2px;
     border-radius: 2px;
     background: linear-gradient(180deg, var(--accent-cyan), var(--accent-purple));
-    opacity: 0.45;
+    opacity: 0.2;
 }
+html[data-theme="light"] .timeline::before { opacity: 0.3; }
 .tl-item { position: relative; z-index: 1; padding: 0 0 1.9rem var(--tl-pad); }
 .tl-item:last-child { padding-bottom: 0; }
 .tl-item::before {
@@ -2307,6 +2308,15 @@ html[data-theme="light"] .tl-thumb {
         0 0 12px 2px rgba(57, 208, 216, 0.85),
         0 0 24px 4px rgba(57, 208, 216, 0.4);
 }
+/* the row the reader is on: lit like the passed rows, with a purple ring
+   around it so one node reads as the current one */
+.tl-item.is-lit.is-now::before {
+    outline-color: var(--accent-purple);
+    box-shadow:
+        0 0 0 5px var(--accent-cyan),
+        0 0 0 8px rgba(124, 58, 237, 0.6),
+        0 0 16px 3px rgba(124, 58, 237, 0.45);
+}
 html[data-theme="light"] .timeline::after {
     box-shadow: 0 0 6px rgba(11, 127, 135, 0.5), 0 0 14px rgba(11, 127, 135, 0.2);
 }
@@ -2318,9 +2328,9 @@ html[data-theme="light"] .tl-item.is-lit::before {
         0 0 20px 4px rgba(11, 127, 135, 0.2);
 }
 @media (prefers-reduced-motion: reduce) {
-    .timeline::after { display: none; }
+    /* the fill is scroll feedback, not an animation: it stays, only the
+       transitions go */
     .tl-item::before { transition: none; }
-
 }
 
 /* --- Copy email button --- */

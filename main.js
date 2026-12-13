@@ -464,15 +464,16 @@ var FloatCard = (function () {
   var items = Array.prototype.slice.call(tl.querySelectorAll('.tl-item'));
   if (!items.length) return;
 
-  var top = 0, height = 1, centers = [], ticking = false, litIndex = -2;
+  var top = 0, height = 1, rows = [], ticking = false, litIndex = -2, nowIndex = -2;
 
   function measure() {
     var box = tl.getBoundingClientRect();
     top = box.top + window.pageYOffset;
     height = Math.max(box.height, 1);
-    centers = items.map(function (el) {
+    rows = items.map(function (el) {
       var b = el.getBoundingClientRect();
-      return b.top + window.pageYOffset + Math.min(b.height * 0.35, 70) - top;
+      var t = b.top + window.pageYOffset - top;
+      return { top: t, bottom: t + b.height, node: t + Math.min(b.height * 0.35, 70) };
     });
   }
 
@@ -481,14 +482,22 @@ var FloatCard = (function () {
     var readLine = window.pageYOffset + window.innerHeight * 0.62;
     var p = (readLine - top) / height;
     p = p < 0 ? 0 : p > 1 ? 1 : p;
-    if (!reduced) tl.style.setProperty('--tl-progress', p.toFixed(4));
+    /* the fill is feedback, not motion: it runs with reduced motion too */
+    tl.style.setProperty('--tl-progress', p.toFixed(4));
 
     /* cumulative: every node the reader has passed stays lit */
-    var front = p * height, upto = 0;
-    for (var i = 0; i < centers.length; i++) if (centers[i] <= front) upto = i;
+    var front = readLine - top, upto = 0, now = 0;
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].node <= front) upto = i;
+      if (rows[i].top <= front) now = i;
+    }
     if (upto !== litIndex) {
       litIndex = upto;
       for (var j = 0; j < items.length; j++) items[j].classList.toggle('is-lit', j <= upto);
+    }
+    if (now !== nowIndex) {
+      nowIndex = now;
+      for (var k = 0; k < items.length; k++) items[k].classList.toggle('is-now', k === now);
     }
   }
 
@@ -500,5 +509,7 @@ var FloatCard = (function () {
   paint();
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', function () { measure(); paint(); });
+  window.addEventListener('load', function () { measure(); paint(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { measure(); paint(); });
+  if (window.ResizeObserver) { new ResizeObserver(function () { measure(); paint(); }).observe(tl); }
 })();
