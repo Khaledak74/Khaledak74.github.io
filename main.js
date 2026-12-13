@@ -491,6 +491,8 @@ var FloatCard = (function () {
       if (rows[i].node <= front) upto = i;
       if (rows[i].top <= front) now = i;
     }
+    /* the row you are on is lit too, so it never reads as ahead of the line */
+    if (now > upto) upto = now;
     if (upto !== litIndex) {
       litIndex = upto;
       for (var j = 0; j < items.length; j++) items[j].classList.toggle('is-lit', j <= upto);

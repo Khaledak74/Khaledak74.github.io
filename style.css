@@ -2280,6 +2280,28 @@ html[data-theme="light"] .tl-thumb {
     .tl-thumb { margin-top: 1rem; }
 }
 
+/* --- One card per post: the title, the body, the tags and the illustration
+   sit in one box, and the spine with its nodes stays outside it on the left --- */
+.timeline-cards { --tl-card-pad: 1.25rem; }
+.timeline-cards .tl-item {
+    margin: 0 0 1.5rem var(--tl-pad);
+    padding: var(--tl-card-pad) 1.35rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+}
+.timeline-cards .tl-item:last-child { margin-bottom: 0; }
+/* the node is on the timeline's axis, in the gutter beside the card */
+.timeline-cards .tl-item::before {
+    left: calc(var(--tl-x) - var(--tl-pad) - 2px);
+    top: calc(var(--tl-card-pad) + 0.4rem + 8px);
+}
+@media (max-width: 760px) {
+    .timeline-cards { --tl-pad: 1.75rem; --tl-card-pad: 1.05rem; }
+    .timeline-cards .tl-item { padding: var(--tl-card-pad) 1rem; }
+    .timeline-cards .tl-item::before { top: calc(var(--tl-card-pad) + 0.4rem + 3px); }
+}
+
 /* --- Timeline spine: the lit part travels with the reader --- */
 .timeline { --tl-progress: 0; }
 .timeline::after {
@@ -2638,6 +2660,13 @@ html[data-theme="light"] .tl-item.is-lit::before {
     text-transform: uppercase;
     color: var(--text-muted);
     margin-top: 0.9rem;
+}
+
+/* the line under the track title: plain prose, not a label */
+.page-header .track-intro {
+    max-width: 620px;
+    line-height: 1.75;
+    margin: 0.2rem auto 0;
 }
 
 .track-section {

@@ -46,10 +46,10 @@
         <section class="container">
             <div class="page-header">
                 <h1 class="section-title">Web Attacks</h1>
-                <p class="track-meta">Every post in the series, in order &middot; one entry per post, and one slot held</p>
+                <p class="track-intro">The series runs in order. The first post sets up the target, the second makes the request body readable, and every attack after that assumes both, so it reads best from the top down rather than jumping to the attack that looks most interesting.</p>
             </div>
 
-            <ol class="timeline">
+            <ol class="timeline timeline-cards">
                 <li class="tl-item">
                     <h3 class="tl-title"><a href="dvwa-target-on-sift.html">The DVWA target on SIFT: address, login, and the access log</a></h3>
                     <p class="tl-body">The target before the first payload. DVWA behind Apache 2.4.58 on 192.168.1.11, reachable from Kali, every service checked, the login proved, and the request found again in the target's own access log. What that log does and does not carry is the reason the next post exists.</p>
