@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-label="Diagram of a reflected value: on the left the request with the payload in the URL and the page printing it back, on the right the two files that carry the same payload, an access-log row with it in the URI and an audit entry with it in the request line and an empty body.">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a1120"/>
+      <stop offset="1" stop-color="#070c16"/>
+    </linearGradient>
+    <style>
+      .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+      .label{font-size:19px;letter-spacing:3px;fill:#7dd3fc}
+      .code{font-size:21px;fill:#cbd5e1}
+      .dim{font-size:19px;fill:#8b9bb4}
+      .warn{font-size:21px;fill:#fbbf24}
+      .title{font-size:30px;fill:#e6edf7}
+      .sub{font-size:21px;fill:#93a3ba}
+    </style>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <g stroke="#16233b" stroke-width="1">
+    <path d="M0 60H1600M0 180H1600M0 300H1600M0 420H1600M0 540H1600M0 660H1600M0 780H1600"/>
+    <path d="M100 0V900M260 0V900M420 0V900M580 0V900M740 0V900M900 0V900M1060 0V900M1220 0V900M1380 0V900M1540 0V900"/>
+  </g>
+  <rect x="80" y="150" width="690" height="540" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+  <rect x="830" y="150" width="690" height="540" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+  <text class="mono label" x="120" y="205">THE REQUEST / THE PAYLOAD IS IN THE URL</text>
+  <text class="mono code" x="120" y="262">GET /DVWA/vulnerabilities/xss_r/</text>
+  <text class="mono code" x="120" y="296">?name=%3Cscript%3Ealert(1)%3C%2Fscript%3E</text>
+  <text class="mono code" x="120" y="360">&lt;pre&gt;Hello &lt;script&gt;alert(1)&lt;/script&gt;&lt;/pre&gt;</text>
+  <text class="mono dim" x="120" y="416">the value comes back in the response to the</text>
+  <text class="mono dim" x="120" y="448">request that carried it</text>
+  <text class="mono warn" x="120" y="510">the person has to open a link I sent</text>
+  <text class="mono dim" x="120" y="570">the page prints it where the page prints text,</text>
+  <text class="mono dim" x="120" y="602">and the browser reads that as markup</text>
+  <text class="mono label" x="870" y="205">TWO FILES / THE SAME PAYLOAD</text>
+  <text class="mono code" x="870" y="262">access.log</text>
+  <text class="mono code" x="890" y="296">uri: /xss_r/?name=%3Cscript%3E...</text>
+  <text class="mono dim" x="890" y="334">the payload is in the row, in the form it arrived</text>
+  <text class="mono code" x="870" y="400">modsec_audit</text>
+  <text class="mono code" x="890" y="434">request.request_line: the same payload</text>
+  <text class="mono dim" x="890" y="472">request.body: empty, because a GET has none</text>
+  <text class="mono warn" x="870" y="540">neither file saw a browser run anything</text>
+  <text class="mono dim" x="870" y="600">execution happens after the response leaves,</text>
+  <text class="mono dim" x="870" y="632">and no log on this box sees it</text>
+  <text class="mono title" x="80" y="775">reflected xss</text>
+  <text class="mono sub" x="80" y="820">the value stays in the request, so the log can show it arrived and not that it ran</text>
+</svg>

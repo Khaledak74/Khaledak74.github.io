@@ -273,16 +273,16 @@ $data-&gt;execute();</code></pre>
 <p>What I still don't know: the content of a message from the access log alone, and who any page load belonged to. On this lab the writer and the reader share an address, so nothing in these files names a person, and I'm not going to name one.</p>
 <h2 id="related">Related</h2>
 <ul>
-<li><a href="sql-injection.html">SQL Injection: The Payload That Leaves a Log Behind</a> - the post before this one, and the same question about where a value travels: the URI, the body, or the session.</li>
+<li><a href="reflected-xss.html">Reflected XSS: The Payload That Shows Up in the URL</a> - the other half of this post: the same value, but it travels in the request that asks for the page, and the file that has it is the access log.</li>
+<li><a href="sql-injection.html">SQL Injection: The Payload That Leaves a Log Behind</a> - the post before that one, and the same question about where a value travels: the URI, the body, or the session.</li>
 <li><a href="request-line-anatomy.html">Anatomy of the Request Line</a> - the rule this post stands on: a payload in the body is in no access-log row, at any size.</li>
 <li><a href="waf-json-and-access-fields.html">Reading the WAF: the JSON audit log, and the fields inside the access log</a> - the two sources this post reads side by side, and the field names the searches use.</li>
 <li><a href="modsecurity-crs-to-splunk.html">Getting the POST body into Splunk: ModSecurity, CRS and the audit log</a> - part C, and why the body is in one file and not the other.</li>
 </ul>
-                <p class="refline">Previous: <a href="sql-injection.html">SQL Injection: The Payload That Leaves a Log Behind</a></p>
+                <p class="refline">Previous: <a href="reflected-xss.html">Reflected XSS: The Payload That Shows Up in the URL</a></p>
             </div>
         </article>
 
-    </main>
     </main>
     <footer class="footer">
         <div class="container footer-main">
