@@ -74,7 +74,6 @@
                 <nav class="toc" dir="ltr"><strong>Contents</strong><ol>
 <li><a href="#s1">The value that lives in the database</a></li>
 <li><a href="#s2">What I set up</a></li>
-<li><a href="#s3">Words I use</a></li>
 <li><a href="#s4">What came back</a>
 <ol>
 <li><a href="#s4a">The write, and the page that printed it</a></li>
@@ -111,17 +110,6 @@
 <h2 id="s2">What I set up</h2>
 <p>Kali at 192.168.1.5 with Burp Suite Community in front of the browser, and a SIFT box at 192.168.1.11 running Apache 2.4.58, DVWA, and ModSecurity 2.9.7 with the CRS rules writing a JSON audit log. Splunk reads the Apache access log as <code>sourcetype=apache:access</code> and the ModSecurity audit log as <code>sourcetype=modsec_audit</code>, both in <code>index=web</code>. The target is DVWA's XSS (stored) page, a guestbook that saves a name and a message and prints every entry for whoever loads the page next.</p>
 <p>The plan was simple. Do the thing, then look at what turned up in the log, from both sides: what I wrote, and what a defender gets to see of it.</p>
-<h2 id="s3">Words I use</h2>
-<div class="tbl"><table class="tbl" dir="ltr">
-<thead><tr><th>Term</th><th>What it means here</th></tr></thead>
-<tbody>
-<tr><td>write and read</td><td>The POST that stores the value, and the GETs that serve the page to other people</td></tr>
-<tr><td>the body</td><td>What follows the blank line in a request. Where the message travels during the write, and the reason the access log shows a request without saying what was written</td></tr>
-<tr><td>stripping</td><td>Taking the markup out of a value and keeping the text around it, which is not the same as encoding the value</td></tr>
-<tr><td>entities</td><td>The encoded form of a character, so <code>&amp;lt;</code> is printed as text where <code>&lt;</code> would start a tag</td></tr>
-<tr><td>render time</td><td>The moment the page prints the value, which is where encoding belongs</td></tr>
-<tr><td>write time</td><td>The moment the value is stored, which is not where encoding belongs on its own</td></tr>
-</tbody></table></div>
 <h2 id="s4" data-toc-subs>What came back</h2>
 <p>Eighteen captures, in the order I took them. Each one is the whole frame as the tool gave it to me, and each one sits next to the sentence it supports.</p>
 <h3 id="s4a">The write, and the page that printed it</h3>
