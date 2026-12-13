@@ -3335,6 +3335,22 @@ html[data-theme="light"] .post-content .ex-term[aria-expanded="true"]{
   font-size:.9rem;
   color:var(--text-secondary);
 }
+.post-content .ex-body--below{margin:.6rem 0 1.2rem}
+.post-content .ex-body-term{
+  display:inline-block;
+  margin:0 0 .4rem;
+  padding:0;
+  font-family:var(--font-mono);
+  font-size:.68rem;
+  letter-spacing:.09em;
+  text-transform:uppercase;
+  color:#a78bfa;
+  background:none;
+  border:0;
+  cursor:pointer;
+}
+.post-content .ex-body-term:hover{text-decoration:underline}
+html[data-theme="light"] .post-content .ex-body-term{color:#6b46c1}
 .post-content .ex-body[hidden]{display:none}
 @media print{.post-content .hunt-note,.post-content .intel-note,.post-content .dfir-note,.post-content .ai-note,.post-content .ex-body{break-inside:avoid}}
 

@@ -228,26 +228,64 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 })();
 
-/* explain-on-tap: one open at a time, keyboard accessible, harmless with JS off */
+/* explain-on-tap: one open at a time, keyboard accessible, harmless with JS off.
+   The aside moves below the paragraph that holds the term, so opening one never
+   splits the sentence; closing puts it back exactly where it came from. */
 (function () {
-  function closeAll(except) {
-    var open = document.querySelectorAll('.ex-term[aria-expanded="true"]');
-    for (var i = 0; i < open.length; i++) {
-      if (open[i] === except) continue;
-      open[i].setAttribute('aria-expanded', 'false');
-      var body = open[i].parentNode.querySelector('.ex-body');
-      if (body) body.hidden = true;
+  function asideFor(btn) {
+    if (btn.__exBody) return btn.__exBody;
+    var body = btn.parentNode.querySelector('.ex-body');
+    if (body) {
+      btn.__exBody = body;
+      btn.__exHome = { parent: body.parentNode, next: body.nextSibling };
     }
+    return body;
+  }
+  function close(btn) {
+    var body = asideFor(btn);
+    btn.setAttribute('aria-expanded', 'false');
+    if (!body) return;
+    var back = body.querySelector('.ex-body-term');
+    if (back) back.parentNode.removeChild(back);
+    body.classList.remove('ex-body--below');
+    if (btn.__exHome && btn.__exHome.parent) {
+      btn.__exHome.parent.insertBefore(body, btn.__exHome.next || null);
+    }
+    body.hidden = true;
+  }
+  function open(btn) {
+    var body = asideFor(btn);
+    if (!body) return;
+    var host = btn.closest ? btn.closest('p, li, h2, h3, h4, h5, blockquote, figcaption, td') : null;
+    if (host && host.parentNode) {
+      host.parentNode.insertBefore(body, host.nextSibling);
+      body.classList.add('ex-body--below');
+      var back = document.createElement('button');
+      back.type = 'button';
+      back.className = 'ex-body-term';
+      back.textContent = btn.textContent + ' \u2191';
+      back.__exBtn = btn;
+      body.insertBefore(back, body.firstChild);
+    }
+    body.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+  }
+  function closeAll(except) {
+    var openList = document.querySelectorAll('.ex-term[aria-expanded="true"]');
+    for (var i = 0; i < openList.length; i++) if (openList[i] !== except) close(openList[i]);
   }
   document.addEventListener('click', function (e) {
+    var back = e.target.closest ? e.target.closest('.ex-body-term') : null;
+    if (back) {
+      var target = back.__exBtn;
+      closeAll(null);
+      if (target) target.focus();
+      return;
+    }
     var btn = e.target.closest ? e.target.closest('.ex-term') : null;
     closeAll(btn);
     if (!btn) return;
-    var body = btn.parentNode.querySelector('.ex-body');
-    if (!body) return;
-    var isOpen = btn.getAttribute('aria-expanded') === 'true';
-    btn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
-    body.hidden = isOpen;
+    if (btn.getAttribute('aria-expanded') === 'true') close(btn); else open(btn);
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') closeAll(null);
