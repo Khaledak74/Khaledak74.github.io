@@ -2299,7 +2299,7 @@ html[data-theme="light"] .tl-thumb {
 @media (max-width: 760px) {
     .timeline-cards { --tl-pad: 1.75rem; --tl-card-pad: 1.05rem; }
     .timeline-cards .tl-item { padding: var(--tl-card-pad) 1rem; }
-    .timeline-cards .tl-item::before { top: calc(var(--tl-card-pad) + 0.4rem + 3px); }
+    .timeline-cards .tl-item::before { top: calc(var(--tl-card-pad) + 0.4rem + 8px); }
 }
 
 /* --- Timeline spine: the lit part travels with the reader --- */
