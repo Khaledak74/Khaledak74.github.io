@@ -263,7 +263,8 @@ document.addEventListener('DOMContentLoaded', function() {
       var back = document.createElement('button');
       back.type = 'button';
       back.className = 'ex-body-term';
-      back.textContent = btn.textContent + ' \u2191';
+      back.textContent = btn.textContent.trim();
+      back.setAttribute('aria-label', 'Close the note on ' + btn.textContent.trim());
       back.__exBtn = btn;
       body.insertBefore(back, body.firstChild);
     }
