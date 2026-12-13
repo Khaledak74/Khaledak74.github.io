@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Stored XSS: The Payload That Lives in the Database &gt; Motaw3</title>
     <meta name="description" content="A message written once into DVWA's guestbook and printed for every visitor who loads the page afterwards: the access-log row that shows a request without saying what it said, the audit entry that keeps the message, and the encoding that closes it.">
-    <link rel="preload" href="style.css?v=16" as="style">
-    <link rel="stylesheet" href="style.css?v=16">
+    <link rel="preload" href="style.css?v=17" as="style">
+    <link rel="stylesheet" href="style.css?v=17">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -123,6 +123,8 @@
 <p>Two POST rows from 192.168.1.5, at 23:50:16 and 23:51:29, 2058 and 2137 bytes, both 200, both on <code>/DVWA/vulnerabilities/xss_s/</code>, the module page as the referer, the same client string. Every field is about the request happening. Not one of them is about what was in it: no name, no message, no length of either.</p>
 <figure class="figure"><img src="assets/stored-xss/02-write-row-access-log.png" width="1619" height="390" loading="lazy" alt="Splunk access-log search for POST requests to the guestbook module: two rows from 192.168.1.5 at 2058 and 2137 bytes, status 200, with the module path as the URI and no message in any field."><figcaption>Figure 2. The same write in the access log: nine fields, two rows, status 200, and the path with nothing after it. This is everything I get when the audit log isn't set up.</figcaption></figure>
 <p>I expected the write to come back as a redirect. It came back 200, so a 302 isn't the sign of a successful write here. The one 302 in this window is a different write, the one carrying the page token, and it shows up in the counts below as the 300-byte row.</p>
+<div class="soc-note"><span class="note-label">SOC analyst note</span>
+<p>A write row and a read row have the same shape in this file: a method, a path, a status. Nothing in <code>access.log</code> says which POST stored the value or which GET printed it, so the two events only meet in the database or the audit log.</p></div>
 <h3 id="s4c">Where the message actually is</h3>
 <p>Until the message appears in a file, I have evidence of a request and nothing about content. This is the file that has it.</p>
 <pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-15m
@@ -161,6 +163,8 @@
 <h3 id="s4h">What the two files give me together</h3>
 <p>Together they say that a write happened, when, from which address, and with which body when the audit log kept it; and that the page was loaded afterwards, how many times, with which status. What they don't say is which load followed which write. That link is a row in the database, and neither file holds it. A report that says this write was served to that reader is describing a chain it can't show.</p>
 <p>The same limit applies to people. Every row in my lab belongs to one address, so nothing in either file names a visitor, and the reader side is a count of page loads, not a count of people. On a real deployment the addresses would differ and the counts would still be page loads.</p>
+<div class="soc-note"><span class="note-label">SOC analyst note</span>
+<p>Fifteen writes accepted, one redirected, five loads at 200 and ten at 404. A count that does not split by status reports fifteen exposures where five pages were served, and the split number is the one that goes in a report.</p></div>
 <h3 id="s4i">Red and blue in one table</h3>
 <p>The two shapes side by side: which request carries the value, which row names whom, and what each file can support.</p>
 <div class="tbl"><table class="tbl" dir="ltr">
@@ -253,6 +257,8 @@ $data-&gt;execute();</code></pre>
 </tbody></table></div>
 <h2 id="s9">What still gets through</h2>
 <p>Encoding on the write leaves everything already in the table raw, and it hides the original text from any other consumer of that table. A content security policy limits what a running value could reach and doesn't stop it from being served. A value printed by a page that builds its markup in the browser, or written into a field that was never encoded, is unaffected by all of it. The edge rule reduces what a scanner finds. The render reduces what anyone finds.</p>
+<div class="pentest-note"><span class="note-label">Pentester note</span>
+<p>Encoding on the way in protects the pages that encode and leaves everything already in the table raw, which is why an older entry still printed as markup beside mine. The other path is any consumer of that table that does not encode: a report, an export, an admin page.</p></div>
 <h2 id="s10">What I take from it</h2>
 <p>At low, from 192.168.1.5, one POST to <code>/DVWA/vulnerabilities/xss_s/</code> carried a message and came back 200. A page load after that write printed the entry inside the guestbook block. Fifteen writes in the window were accepted and one was redirected; five loads returned the module at 200 and ten returned 404.</p>
 <p>I need three things to tell that story and none of them alone will do it: the POST row in the access log with the path and no message, the audit entry with the body that has it, and the loads that came after. The access row alone can't say what was written, and the audit row alone can't say the page was ever served.</p>

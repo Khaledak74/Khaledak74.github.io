@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reading the WAF: the JSON audit log, and the fields inside the access log &gt; Motaw3</title>
     <meta name="description" content="Two logs, one lab: ModSecurity 2.9 writing its audit log as JSON and the CRS rules read back out of it with rex, then the Apache access log given real fields so stats and table stop coming back empty.">
-    <link rel="preload" href="style.css?v=16" as="style">
-    <link rel="stylesheet" href="style.css?v=16">
+    <link rel="preload" href="style.css?v=17" as="style">
+    <link rel="stylesheet" href="style.css?v=17">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -226,6 +226,8 @@ sudo tail -n 1 /var/log/apache2/modsec_audit.log | python3 -m json.tool | head -
 <p>If the line still started with <code>--id-A--</code> the format never changed, and there are two reasons: a setting Apache hasn't read, or a restart that never happened. If the line is JSON and the body is missing, the answer is part C and not the format.</p>
 <figure class="figure"><img src="assets/web-waf/waf-06.webp" alt="SIFT terminal: tail and cut show the start of one JSON line with transaction, request_line and body, and the python json.tool output below shows the same entry indented" loading="lazy"><figcaption>Figure 6. The start of the JSON line, carrying request_line and, further in, the body.</figcaption></figure>
 <p>The top half of that frame is the raw entry, and it starts <code>{"transaction":{"time":"10/Dec/2026:19:34:00.058703 +0000","transaction_id":"axr-qAqEnv8_7AfkTt-FQAAAI","remote_address":"192.168.1.5","remote_port":57796,"local_address":"192.168.1.11","local_port":80},"request":{"request_line":"POST /DVWA/login.php HTTP/1.1",...</code>. The bottom half is the same event through <code>json.tool</code>, and there <code>request.body</code> is a list with one element, <code>"username=admin&amp;password=password&amp;Login=Login"</code>, the response is <code>302</code>, and the <code>PHPSESSID</code> cookie carries an expiry of 11 Dec 2026 19:34:00 GMT. That body string is the thing the access log never showed, and it took four steps to get it into a named field.</p>
+<div class="pentest-note"><span class="note-label">Pentester note</span>
+<p>The JSON format made the log easier for me to read and easier for anyone with access to read: the body is a named field now, so one search returns every credential that crossed a form. The change that makes detection cheap also makes a compromised index expensive.</p></div>
 <h3 id="s2e">Teaching the forwarder and the search head the new shape</h3>
 <p>The old breaker glued the native entry back together, because a native transaction is several lines. With one line per transaction the breaker becomes the newline, and the truncation limit stays high so a long body isn't cut in half.</p>
 <pre dir="ltr"><code># on SIFT, Universal Forwarder
@@ -328,9 +330,13 @@ TRUNCATE = 0</code></pre>
 <tr><td><code>producer</code></td><td>the module and the CRS signatures</td><td>A</td></tr>
 </tbody></table></div>
 <p>The <code>actionset</code> and <code>operator</code> rows are gone on purpose. They describe a shape the 2.9 writer doesn't produce, and every search that asked for them came back empty. The row that replaces them is <code>audit_data.messages{}</code> plus four <code>rex</code> commands, which is what the frame above shows working.</p>
+<div class="soc-note"><span class="note-label">SOC analyst note</span>
+<p>Two names in that map are the ones an analyst gets wrong first: the date field is <code>time</code> and not <code>date</code>, and the user agent has no underscore. A search written with the wrong names returns rows with empty columns, which reads exactly like a broken extraction.</p></div>
 <h2 id="s3" class="part part2" data-toc-subs>Part 2: the access log, field by field</h2>
 <p>The access log was already arriving. Both Apache logs come through the same forwarder, and <code>sourcetype=apache:access</code> had 35 events in the window. The problem was that each event is one line of text with no fields in it, so every search that assumes fields answers with nothing.</p>
 <p>Why that happens is the same rule in every Splunk deployment. Splunk reads the event as raw text. The address, the method, the status and the size that I can see with my eyes in the log are not fields inside Splunk just because the log arrived. A field exists only after someone defines it once for the sourcetype, and from then on Splunk extracts it from every new event on its own. <code>stats</code> and <code>table</code> don't invent fields either: they work on fields that are already there, and when the name doesn't exist the result stays empty.</p>
+<div class="soc-note"><span class="note-label">SOC analyst note</span>
+<p>A field that exists on one sourcetype and not another is the quietest failure in Splunk. The events arrive, the count is healthy, and the table is empty. Thirty-five events next to zero rows is a sourcetype problem before it is anything else.</p></div>
 <h3 id="s3a">The search that came back empty</h3>
 <p>This is the state before anything is fixed, and it's worth a screenshot, because the empty grid is the evidence that the fields don't exist.</p>
 <pre dir="ltr"><code>index=web sourcetype=apache:access | table clientip, date, method, uri, status, bytes, referer, user_agent</code></pre>

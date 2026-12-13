@@ -3239,3 +3239,28 @@ html.lb-open, html.lb-open body { overflow: hidden; }
 .lightbox-close { position: absolute; top: .9rem; right: 1rem; width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 1px solid rgba(255,255,255,.28); background: rgba(0,0,0,.6); color: #fff; font-size: 1.35rem; line-height: 1; cursor: pointer; }
 .lightbox-close:hover { border-color: #4ad0d8; color: #4ad0d8; }
 @media (prefers-reduced-motion: reduce) { .lightbox, .lightbox img { transition: none; } .lightbox img { transform: none; opacity: 1; } }
+
+/* ---------- editorial callouts: SOC analyst note / Pentester note ---------- */
+.post-content .soc-note,
+.post-content .pentest-note{
+  margin:1.6rem 0;
+  padding:.8rem 1rem .8rem 1.05rem;
+  border-left:3px solid var(--accent-cyan);
+  background:var(--bg-card);
+  border-radius:var(--radius-sm);
+}
+.post-content .pentest-note{border-left-color:var(--accent-red)}
+.post-content .soc-note .note-label,
+.post-content .pentest-note .note-label{
+  display:block;
+  font-family:var(--font-mono);
+  font-size:.72rem;
+  letter-spacing:.09em;
+  text-transform:uppercase;
+  margin:0 0 .35rem;
+  color:var(--accent-cyan);
+}
+.post-content .pentest-note .note-label{color:var(--accent-red)}
+.post-content .soc-note p,
+.post-content .pentest-note p{font-size:.95rem;margin:0;color:var(--text-secondary)}
+@media print{.post-content .soc-note,.post-content .pentest-note{break-inside:avoid}}

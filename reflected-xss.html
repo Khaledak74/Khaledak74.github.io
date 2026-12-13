@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reflected XSS: The Payload That Shows Up in the URL &gt; Motaw3</title>
     <meta name="description" content="A value sent in the URL of DVWA's reflected XSS module and printed back in the same response: the access-log row that carries the payload, the audit entry that only has the request line, four shapes at four levels, and the encoding that closes it.">
-    <link rel="preload" href="style.css?v=16" as="style">
-    <link rel="stylesheet" href="style.css?v=16">
+    <link rel="preload" href="style.css?v=17" as="style">
+    <link rel="stylesheet" href="style.css?v=17">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -124,6 +124,8 @@
 <p>Eighteen events between 5:23 and 5:38, all from 192.168.1.5, all Firefox, all <code>HTTP/1.1</code>. The rows at the top of the table are the module page itself at 5:37:28, the plain name at 5:37:33, and the payload at 5:38:00. The payload is in the <code>uri</code> column, in the form the request carried it, and the response to it was 200.</p>
 <figure class="figure"><img src="assets/reflected-xss/r05-03.png" width="1610" height="564" loading="lazy" alt="Splunk access-log search for the reflected module in fifteen minutes: eighteen events from 192.168.1.5, the payload visible in the uri column at status 200, with the plain-name row and the module page above it."><figcaption>Figure 3. The same window in the access log: eighteen events, and the payload sitting in the <code>uri</code> column in the form the request carried it. This is the file that had nothing to say in the stored lab.</figcaption></figure>
 <p>Two things I take from it. The value is in a field that gets written whether or not anyone set up an audit log, so this detection needs no extra configuration on the web server. And the byte count on the payload row is a few bytes above the plain-name row, which is the length of the response and nothing else. A size difference is not evidence of anything on its own, and I'd rather say that here than let it look like a signal.</p>
+<div class="soc-note"><span class="note-label">SOC analyst note</span>
+<p>The payload sits in <code>uri</code> in the form it was sent: literal when I pasted it into Repeater, percent-encoded when a browser sent it. A search written for one form undercounts the other, which is why the saved search decodes the field before it matches.</p></div>
 <h3 id="s3d">The audit log, and the body that isn't there</h3>
 <p>The other file, over the same window.</p>
 <pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-15m
@@ -145,10 +147,14 @@
 <figure class="figure"><img src="assets/reflected-xss/r05-11.png" width="710" height="749" loading="lazy" alt="Burp frame at the higher level with the image shape: the request line with the value percent-encoded, and the response source printing the whole value inside the pre block."><figcaption>Figure 11. The higher level with the image shape: the value prints back whole, inside the <code>pre</code> block, with its spaces and equals signs percent-encoded in the request line. This is the frame that says the higher level isn't the safe one.</figcaption></figure>
 <figure class="figure"><img src="assets/reflected-xss/r05-12.png" width="715" height="743" loading="lazy" alt="Burp frame at the higher level with a tag written inside a tag: the response source prints the greeting and a single closing angle bracket where the value was."><figcaption>Figure 12. The higher level with a tag written inside a tag: the same single character. The shape that beat the middle level doesn't beat this one.</figcaption></figure>
 <p>So the honest reading of this level is a longer list, not a closed position. Three script shapes went, the image shape stayed, and the page still printed something I wrote into its markup. If the value had been encoded instead of filtered, all four would have printed as text, and that's the difference between the middle two levels and the last one.</p>
+<div class="soc-note"><span class="note-label">SOC analyst note</span>
+<p>High is a longer list, not a safe level: three script shapes went and the image shape printed as markup. A report that says high blocked it is describing the list, not the page.</p></div>
 <h3 id="s3g">The level that encodes</h3>
 <p>The last level sends the value through an encoder on the way in, and the response source shows the value as entities: <code>&amp;lt;script&amp;gt;</code> where the level below showed a tag. Nothing on that page can start a tag from a value in that form. This frame also carries the page token, in the URL and in a hidden field in the form, which is what this level adds to the request.</p>
 <figure class="figure"><img src="assets/reflected-xss/r05-13.png" width="744" height="738" loading="lazy" alt="Burp frame at the level that encodes: the request with the value and the page token in the URL, and the response source printing the value as entities."><figcaption>Figure 13. The level that encodes: the request with the page token, and the response source printing the value as entities. Text where the level below printed markup.</figcaption></figure>
 <p>This is the only capture I have of this level, and it's the tag in lowercase. The other three shapes aren't captured there. I'm not going to fill those cells in from the way the function works and call it a result: what the frame shows is that the one value I sent came back encoded, and the reason I expect the same for any shape is that the encoding is applied to the value rather than to a list of shapes. That's reasoning, and it's labelled as reasoning.</p>
+<div class="pentest-note"><span class="note-label">Pentester note</span>
+<p>The encoding closes the position, so the next thing to try is not a shape of tag but a different sink: a page that builds its markup in the browser, or a field that never goes through the encoder. Neither would appear in this module log at all.</p></div>
 <h3 id="s3h">Four shapes by four levels</h3>
 <div class="tbl"><table class="tbl" dir="ltr">
 <thead><tr><th>Value I sent</th><th>Low</th><th>Middle</th><th>Higher</th><th>Encodes</th></tr></thead>

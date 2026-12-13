@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Getting the POST body into Splunk: ModSecurity, CRS and the audit log &gt; Motaw3</title>
     <meta name="description" content="ModSecurity 2.9.7 with OWASP CRS 4.25 in DetectionOnly on the SIFT machine: the audit log switched to carry the request body, a Universal Forwarder shipping it to Splunk on 192.168.1.3, and the searches that find the payload.">
-    <link rel="preload" href="style.css?v=16" as="style">
-    <link rel="stylesheet" href="style.css?v=16">
+    <link rel="preload" href="style.css?v=17" as="style">
+    <link rel="stylesheet" href="style.css?v=17">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -246,6 +246,8 @@ sudo systemctl restart apache2</code></pre>
 <figcaption>Figure 7. After the change: DetectionOnly, the engine On, parts ABCFHZ, and the audit log path the forwarder reads.</figcaption>
 </figure>
 <p>The two frames are the before and the after, and the difference between them is the lesson: <code>RelevantOnly</code> became <code>On</code>, the parts gained a C, and the path is the one the forwarder will read. RelevantOnly is the trap I'd warn anyone about: it writes an entry only when the request is "relevant", and a request that answers 200 is not.</p>
+<div class="soc-note"><span class="note-label">SOC analyst note</span>
+<p>RelevantOnly is the setting that makes a working attack invisible. It writes an entry only when the request is relevant, and a request that answers 200 is not. On a production box with the rules scoring, that is a tuning decision; on this build it would have hidden the only thing the build existed to show.</p></div>
 <h2 id="s4">A GET has no body</h2>
 <p>Then a request with the value in the URL, to see the first transaction in the file. That was the first time the work showed itself running, and the first time the absence of C showed.</p>
 <pre dir="ltr"><code># run on Kali 192.168.1.5
@@ -300,6 +302,8 @@ sudo tail -n 45 /var/log/apache2/modsec_audit.log</code></pre>
 <figcaption>Figure 14. The same request in access.log: 200 and 1819 bytes. The five seconds are not in the file.</figcaption>
 </figure>
 <p>Same shape as the XSS: the body is in C, the access log has the path and 1819 bytes, and the five seconds are nowhere in it. The frame stops on the first line of part H, so the SQLi rules that matched here (942100 and 942160) aren't in it; they show up in the Splunk search further down.</p>
+<div class="pentest-note"><span class="note-label">Pentester note</span>
+<p>The two attacks differ in what they leave behind: the XSS travels in the body, the blind SQLi travels in the body once the level is medium, and both are absent from <code>access.log</code>. An attacker who keeps every request looking like the last one leaves the rule set as the only witness, and a rule set in DetectionOnly is a witness that does not act.</p></div>
 <h2 id="s7">Getting it to Splunk</h2>
 <p>The log now had what I wanted. It was still on SIFT, so the rest of the build was getting it to 192.168.1.3: an index that exists, a port that listens, a forwarder that reads the file, and a way for Splunk to know where one entry ends.</p>
 <pre dir="ltr"><code># run on 192.168.1.3 (Splunk)
@@ -381,6 +385,8 @@ index=web sourcetype=apache:access | head 5</code></pre>
 <figcaption>Figure 21. The access log in Splunk: one request line per event, split the way it should be.</figcaption>
 </figure>
 <p>The access log split the way it should, one request line per event. The audit log didn't: the first search returned five events, and each one is a slice of an entry rather than a whole one. The data arrived, the sourcetype is right, and the splitting is not what props was supposed to do. I'm leaving that in the post as it came out, because a search that works on a broken index is exactly how a detection ends up matching half a request.</p>
+<div class="soc-note"><span class="note-label">SOC analyst note</span>
+<p>Five events where one entry should be is not a data problem, it is a props problem, and the event count still looks healthy while the searches answer the wrong question. If a search over the body returns fragments, read the line breaker before blaming the rule.</p></div>
 <h2 id="s8">The searches</h2>
 <p>Three searches, in the order I ran them: one for each attack in the audit log, then one that asks both files the same question.</p>
 <pre dir="ltr"><code>index=web sourcetype=modsec_audit "*%3Cscript%3E*"</code></pre>

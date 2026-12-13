@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SQL Injection: The Payload That Leaves a Log Behind &gt; Motaw3</title>
     <meta name="description" content="One payload in the id parameter on DVWA's SQL injection module, sent at all four security levels: the access-log line that carries it on low, the body that only the audit log records from medium up, and the high level where the request that runs the query never held the payload at all.">
-    <link rel="preload" href="style.css?v=16" as="style">
-    <link rel="stylesheet" href="style.css?v=16">
+    <link rel="preload" href="style.css?v=17" as="style">
+    <link rel="stylesheet" href="style.css?v=17">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -118,6 +118,8 @@ index=web sourcetype=apache:access uri="*UNION*" earliest=-15m</code></pre>
 <p>And the search that found the payload on low returns only the four GET requests in figure 10. Not one POST in the window carries a payload in its URI, because the form does not put it there any more. The attack did not stop. It moved.</p>
 <figure class="figure"><img src="assets/sql-injection/05-medium-post-with-payload-in-body.png" width="837" height="865" loading="lazy" alt="Burp Repeater at medium: a POST to the sqli module with the union payload in the body after the blank line, and the five records with hashes in the response."><figcaption>Figure 5. Medium in Repeater: the request is now a POST, the payload is in the body, and the rows still come back. The address bar of the log would show this request's path and nothing else.</figcaption></figure>
 <p>The search that found the payload on low returns only the four GET requests in figure 10. Not one POST in the window carries a payload in its URI, because the form doesn't put it there any more. The attack didn't stop. It moved. If the payload were still in the <code>uri</code> at medium, the form would be sending a GET and the level wouldn't be the one the page prints.</p>
+<div class="soc-note"><span class="note-label">SOC analyst note</span>
+<p>The medium row is a POST to the module with a status, and it is indistinguishable from a login. The only field that moved is the size. Read cold, that row is normal traffic, and that is the honest cost of this level.</p></div>
 <h2 id="s7">The same payload in the audit log</h2>
 <p>I opened the audit log and looked for the same request. The payload isn't missing from the lab, it's missing from <code>access.log</code>, and I wanted to see it in the file that carries it before telling anyone where the evidence lives.</p>
 <pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-24h
@@ -138,6 +140,8 @@ index=web sourcetype=apache:access uri="*/vulnerabilities/sqli/*" earliest=-5m
 <figure class="figure"><img src="assets/sql-injection/07-high-session-input-page.png" width="747" height="365" loading="lazy" alt="The session input page at high holding a union payload, with a server error visible in the terminal behind the browser."><figcaption>Figure 7. High is a different shape: the value is typed into a page of its own, and the module runs whatever that page stored. The payload here asks the union for one column, and the server error behind it is what the query said about that.</figcaption></figure>
 <figure class="figure"><img src="assets/sql-injection/08-high-two-requests.png" width="1606" height="354" loading="lazy" alt="Splunk access-log rows at high: a POST to the session input page at 804 bytes, and a GET on the module at 1955 bytes with no query string."><figcaption>Figure 8. Two rows, two requests: the POST that carried the value, and the GET that ran the query with no id in its URI at all. The second row is the one an analyst would read as a normal page load, and it is the row that returned the data.</figcaption></figure>
 <p>Two rows, two requests: the POST that carried the value, and the GET that ran the query with no id in its URI at all. The second row is the one an analyst would read as a normal page load, and it's the row that returned the data. That's the sentence worth carrying out of this post: on high, the request that answers the question never held the payload.</p>
+<div class="soc-note"><span class="note-label">SOC analyst note</span>
+<p>A search for the parameter finds the request that stored the value and misses the request that used it. The session is the join key between the two rows and it is not in the line, so the pair only exists in the audit log.</p></div>
 <h2 id="s9">Impossible reads it as a number</h2>
 <p>At impossible I sent the payload at the level that talks to the database differently. This is the level that isn't a filter: the value arrives, is read as data, and the page answers with nothing. Seeing it once is what gives the mitigation section its weight.</p>
 <pre dir="ltr"><code>GET /DVWA/vulnerabilities/sqli/?id=1%27+UNION+SELECT+user%2C+password+FROM+users--+-
@@ -145,6 +149,8 @@ index=web sourcetype=apache:access uri="*/vulnerabilities/sqli/*" earliest=-5m
 <p>What I saw: no rows, no database error, and a page that still works. The value is checked to be a number, converted, and then sent to the database as a bound parameter, so the union is not syntax any more and there is nothing to escape. The audit log still records the attempt, and that is the part that matters to a defender: the attack is refused and still countable.</p>
 <figure class="figure"><img src="assets/sql-injection/09-impossible-no-data.png" width="816" height="885" loading="lazy" alt="Burp Repeater at impossible with the union payload in the request line, and a response page that carries no record and no error."><figcaption>Figure 9. Impossible and the payload: the request is accepted, the page comes back clean, and no record is printed. Nothing was stripped and nothing was refused with a message; the value simply never became part of the statement.</figcaption></figure>
 <p>Nothing was stripped and nothing was refused with a message; the value simply never became part of the statement. Data coming back at that level would mean the level didn't change, and a database error there would mean the statement is still built as text somewhere else on the page, which is a finding and not a section to repeat.</p>
+<div class="pentest-note"><span class="note-label">Pentester note</span>
+<p>Storing the value on one request and using it on another is the cheapest way to break a URI-based detection, and it costs the attacker one extra request. What it leaves is two rows that do not look related unless the cookie is in the record.</p></div>
 <h2 id="s10">The four levels in one table</h2>
 <p>The table is the whole lab on one screen: where the payload lives at each level, what the access log shows, and what I need instead. Four levels, four pictures of one request, and a column that loses information every time the level goes up.</p>
 <div class="tbl"><table class="tbl" dir="ltr">
