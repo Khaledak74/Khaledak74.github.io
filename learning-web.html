@@ -19,6 +19,11 @@
     <script src="goatcounter.js" async></script>
     <!-- GoatCounter: private per-page visit counts. Site code lives in goatcounter.js. -->
     
+    <style>
+.tl-held{opacity:.62}
+.tl-held .tl-title{color:var(--text-muted)}
+.tl-held .tl-title::after{content:""}
+</style>
 </head>
 <body>
 
@@ -47,7 +52,7 @@
             <div class="page-header">
                 <h1 class="section-title">Web Attacks</h1>
                 <p>Web application attacks and the request that carries them: DVWA as the target, one technique at a time, then the same request found again in the access log.</p>
-                <p class="track-meta">Every post in the series, in order &middot; one entry per post</p>
+                <p class="track-meta">Every post in the series, in order &middot; one entry per post, and one slot held</p>
             </div>
 
             <ol class="timeline">
@@ -89,7 +94,18 @@
                     <div class="tags"><span class="tag">SQL injection</span><span class="tag">DVWA</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
                 </li>
                 <!-- add the next post here: copy this block and change the date, the title link and the one-line body -->
-            </ol>
+                            <li class="tl-item tl-held">
+                    <span class="tl-date">held &middot; post 7 <span class="tl-gap">not published</span></span>
+                    <h3 class="tl-title">Reserved</h3>
+                    <p class="tl-body">A slot kept open for a post that is not published.</p>
+                </li>
+                <li class="tl-item is-now">
+                    <span class="tl-date">13 December 2026 &middot; post 8</span>
+                    <h3 class="tl-title"><a href="stored-xss.html">Stored XSS: The Payload That Lives in the Database</a></h3>
+                    <p class="tl-body">The value that leaves the request. A message written once into DVWA's guestbook and printed for every page load after it: the access-log row that shows a request without saying what it said, the audit entry that keeps the message, the page loads that came after the write, and the fix that encodes where the value is printed.</p>
+                    <div class="tags"><span class="tag">stored XSS</span><span class="tag">DVWA</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
+                </li>
+</ol>
 
         </section>
     </main>

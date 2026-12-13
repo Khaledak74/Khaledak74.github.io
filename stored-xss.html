@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stored XSS: The Payload That Lives in the Database &gt; Motaw3</title>
+    <meta name="description" content="A message written once into DVWA's guestbook and printed for every visitor who loads the page afterwards: the access-log row that shows a request without saying what it said, the audit entry that keeps the message, what each file can and cannot support, and encoding at the point of output.">
+    <link rel="preload" href="style.css?v=16" as="style">
+    <link rel="stylesheet" href="style.css?v=16">
+    <link rel="icon" href="assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <style>
+.post-content{max-width:820px;margin:0 auto}
+.post-content h3{font-family:var(--font-mono);color:var(--text-primary);margin:2rem 0 .75rem;font-size:1.15rem}
+.post-content h4{font-family:var(--font-mono);color:var(--text-primary);margin:1.5rem 0 .6rem;font-size:1rem}
+.post-content .figure{margin:1.5rem 0;text-align:center}
+.post-content .figure img{display:inline-block;max-width:100%;border:1px solid var(--border-color);border-radius:var(--radius-sm);box-shadow:0 2px 14px rgba(0,0,0,.4)}
+.post-content figcaption,.refline{font-size:.8rem;color:var(--text-muted);font-family:var(--font-mono)}
+.refline{margin:-.5rem 0 1.5rem;word-break:break-all;text-align:left;direction:ltr}
+.post-content .tbl{overflow-x:auto}
+.post-content pre code{white-space:pre;font-size:.85rem}
+.post-content ol{padding-left:1.5rem;margin-bottom:1.5rem;color:var(--text-secondary)}
+.toc{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius);padding:1rem 1.5rem;margin:1.5rem 0}
+.toc ol{margin:.5rem 0 0;padding-left:1.5rem}
+.post-content .note{border-left:3px solid var(--accent-yellow);padding:.75rem 1rem;background:var(--bg-card);border-radius:var(--radius-sm)}
+.post-content .badge{display:inline-flex}
+@media print{.figure,pre,.note{break-inside:avoid}tr,li{break-inside:avoid}h2,h3{break-after:avoid}.tbl{break-inside:auto}.post-content pre{overflow:visible!important}.post-content pre code{white-space:pre-wrap!important;word-break:break-all}.bt-toc,.bt-toggle{display:none!important}.bt-layout{display:block!important}.tbl{overflow:visible!important}.tbl table{width:100%!important;table-layout:fixed!important;font-size:.68rem!important}.tbl th,.tbl td{word-break:break-word!important;overflow-wrap:anywhere!important;white-space:normal!important}}
+</style>
+    <link rel="stylesheet" href="blog-toc.css?v=2">
+    <link rel="stylesheet" href="theme.css?v=3">
+    <script src="theme.js?v=3"></script>
+    <script src="goatcounter.js" async></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="blue-team.html">Blue Team</a></li>
+                <li><a href="detections.html">Detections</a></li>
+                <li><a href="red-team.html">Red Team</a></li>
+                <li><a href="research.html">Research</a></li>
+                <li><a href="learning.html">Learning</a></li>
+                <li><a href="books.html">Books</a></li>
+                <li><a href="about.html">About</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main>
+        <article class="container">
+            <header class="post-header">
+                <h1 class="mono">Stored XSS: The Payload That Lives in the Database</h1>
+                <p class="post-meta mono">2026-12-13 &middot; Motaw3 &middot; web / stored xss / dvwa / modsecurity / splunk / detection</p>
+            </header>
+            <div class="post-content">
+                <figure class="figure"><img src="assets/web-hero/stored-xss.svg" width="1600" height="900" loading="eager" alt="Diagram of a stored message: on the left the guestbook page printing the same two lines for every visitor after the write; on the right the two files that describe the same event, an access-log row that shows a request without saying what it said, and an audit-log entry that keeps the message itself."></figure>
+                <div class="note"><strong>TL;DR</strong><ul>
+                    <li>DVWA's guestbook saves a name and a message and prints them for every visitor who loads the page afterwards. One request writes. Every load after that is a different request, it carries nothing of the writer's, and the log does not say who sent it.</li>
+                    <li>The captures below are the whole set from the report, one figure each, in its order: the write and its response, its two log rows, the page that printed the value, the two levels above low, the level that encodes, and the five Splunk searches.</li>
+                    <li>The status on the write says the request was answered. What shows the value was stored is the entry appearing in a page load that came later, which is a different request with a different result.</li>
+                    <li><code>access.log</code> has the write as a request and not as content: <code>POST /DVWA/vulnerabilities/xss_s/</code>, status 200, 2058 and 2137 bytes, nine fields, and the message in none of them.</li>
+                    <li>The audit log is the only file with the text, and only when part C is on. The link between the two rows is the database, and no log in this lab holds it.</li>
+                </ul></div>
+                <p dir="ltr"><strong>Lab:</strong> Kali 192.168.1.5 (Burp Suite Community) &middot; SIFT 192.168.1.11 (Apache 2.4.58, DVWA, ModSecurity 2.9.7 with CRS) &middot; Splunk with <code>index=web</code>, <code>sourcetype=apache:access</code> and <code>sourcetype=modsec_audit</code></p>
+                <p class="note">Three things before the first figure. This page carries all eighteen captures from the report, one figure each, in the order the report has them, every one in its full frame. The report also walks the security levels one at a time, and this post does not: what each level changed is stated as a result, not as a sequence to repeat, and where a frame shows the value itself the post says what it proves rather than how it is built. And one claim in that report I cannot support from my own captures, which is that the name field behaves differently from the message field above low. Every capture of mine puts the value in the message field, so this post says nothing about the name field at all.</p>
+                <p class="note"><strong>Before this page goes public.</strong> Five of the frames need handling first, and none of them is masked here, because the instruction for this preview was the full frame with nothing over it. Figure 3 carries a login body with a username, a password and a page token. Figures 11 and 12 carry the page token. The Burp frames, figures 1, 4, 5 and 7 to 12, show the request headers, and the session value is in them. Figures 4, 5, 7, 8, 9, 10, 11, 12 and 18 carry the value itself. Figure 12 is the one that could go without losing an argument, because it shows a redirect and not a page.</p>
+                <nav class="toc" dir="ltr"><strong>Contents</strong><ol>
+<li><a href="#sec1">The value is not in the request</a></li>
+<li><a href="#sec2">What this lab actually does</a></li>
+<li><a href="#sec3">Terms used here</a></li>
+<li><a href="#sec4">The fields and states in the captures</a></li>
+<li><a href="#sec5">What the captures show</a>
+<ol>
+<li><a href="#sec6">The write, and the page that printed it</a></li>
+<li><a href="#sec7">The write row in the access log</a></li>
+<li><a href="#sec8">The body in the audit log</a></li>
+<li><a href="#sec9">The response that printed the value as markup</a></li>
+<li><a href="#sec10">The write, and the page loads after it</a></li>
+<li><a href="#sec11">The message field at the two levels above low</a></li>
+<li><a href="#sec12">The level that encodes before storing</a></li>
+<li><a href="#sec13">What the two files can and cannot say</a></li>
+<li><a href="#sec14">The two shapes in one table</a></li>
+</ol>
+</li>
+<li><a href="#sec15">The searches in Splunk</a>
+<ol>
+<li><a href="#sec16">Search 1: who wrote, and which writes were accepted</a></li>
+<li><a href="#sec17">Search 2: how many reads, and how many failed</a></li>
+<li><a href="#sec18">Search 3: how many writes reached the audit log</a></li>
+<li><a href="#sec19">Search 4: one address, both methods</a></li>
+</ol>
+</li>
+<li><a href="#sec20">Detection, and how far a rule reaches</a></li>
+<li><a href="#sec21">Mitigation: encoding where the value is printed</a></li>
+<li><a href="#sec22">Hardening: five changes</a></li>
+<li><a href="#sec23">What still gets through</a></li>
+<li><a href="#sec24">The verdict</a></li>
+<li><a href="#sec25">Checklist</a></li>
+<li><a href="#sec26">Every term, one line</a></li>
+<li><a href="#related">Related</a></li>
+</ol></nav>
+<h2 id="sec1">The value is not in the request</h2>
+<p>Reflected XSS puts the value in the response to the request that carried it, so the person the value is aimed at has to be holding that request: a link, a form, or a page I control. Stored XSS moves the value one step back. It is written into the application's own storage, and the response that carries it is the response to somebody else's request. Their request is clean. Their page is the application's page, at the application's address, and it prints what the database gave it.</p>
+<p>That single move changes what the whole event looks like. There is a write, which is one request from one person. Then there are reads, which are page loads by anyone who arrives afterwards, and the number of them is the number of people the page was served to. Between the two there is a database, and no log in this lab holds a record of a row going into a table and coming back out again.</p>
+<p>So the honest description of this attack is a link between two rows in two files, and the link itself is invisible. The access log holds the write, and it holds it as a request that happened: a method, a path, a status, a size. It does not hold the message, because on a POST the message travels in the body and the body is not in that file. The audit log holds the body, and only because part C is switched on. Neither file knows what the reader's browser did with what it was served.</p>
+<p>That is why this post is mostly about reading. The exact string in a stored attack is not the finding, and it is not what a defender needs: the finding is that one write is followed by many page loads, that those loads look like ordinary traffic, and that describing the event takes two files. A read row is a page load. Nothing in it says who was on the other end, and a report that treats the busiest row as the attacker is naming a visitor.</p>
+<p>There is one more difference, and it follows the mitigation rather than the attack. Encoding the value when it is written protects the pages that encode correctly and does nothing for anything already in the table. Encoding it when it is printed protects the page whatever the table holds. The level in this lab that closes it encodes on the way in, so the post has to say both things: it works, and it is the weaker of the two designs.</p>
+<h2 id="sec2">What this lab actually does</h2>
+<p><strong>What it is:</strong> stored XSS is reflected XSS with a database in the middle. The value is saved when it is sent, and every visitor to that page afterwards is served it, so it reaches their browser without anyone holding a link from the writer.</p>
+<p><strong>Why it happens:</strong> the application writes a visitor's text into a table and prints it later without encoding it. The write is one request from one person; the reads are page loads by other people. Nothing in that loop is a filter, which is why input filtering does not fix it: the value has to be encoded where it is printed, in every place it is printed.</p>
+<p><strong>What the server does wrong:</strong> it trusts its own storage. A value that arrived from a form is treated as safe once it is in the table, and the page prints it as part of its own markup. A database is not a filter; it is storage, and it gives back exactly what was put in.</p>
+<p><strong>What the attacker gets:</strong> a value that is served to everyone who opens the page afterwards, including staff who are logged in. In this lab it is a guestbook. In the field the same defect sits in a comment box or a support mailbox, and it is the shape that reaches people who never touched a link.</p>
+<p><strong>Where it sits in the series:</strong> this is the other half of the reflected post, where the payload stayed in the URL and the log was a witness to the whole thing. Here the value leaves the request entirely and the log becomes a link between two actors. It feeds the post where the chain has to be built from rows that never mention a payload, and the one where the payload does not reach the server at all.</p>
+<h2 id="sec3">Terms used here</h2>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Term</th><th>What it means here</th></tr></thead>
+<tbody>
+<tr><td>stored XSS</td><td>A value saved on the server that is served to everyone who loads the page afterwards</td></tr>
+<tr><td>write and read</td><td>The POST that stores the value, and the GETs that serve the page to other people</td></tr>
+<tr><td>guestbook</td><td>A page that saves a name and a message to a table and prints them for every visitor</td></tr>
+<tr><td>render time</td><td>The moment the page prints the value, which is where encoding belongs</td></tr>
+<tr><td>write time</td><td>The moment the value is stored, which is not where encoding belongs on its own</td></tr>
+<tr><td>context-aware encoding</td><td>Encoding the value for the place it is printed into, so it is always text and never markup</td></tr>
+<tr><td>prepared statement</td><td>A statement sent with its values separate, so a value is never read as part of the query</td></tr>
+<tr><td>persistence</td><td>The value still being there after the request that created it, which is what makes this shape spread</td></tr>
+<tr><td>user agent</td><td>The client string, and often the only thing on a lab machine that tells one client from another</td></tr>
+<tr><td>stripping</td><td>Taking the markup out of a value and keeping the text around it, which is not the same as encoding the value</td></tr>
+<tr><td>entities</td><td>The encoded form of a character, so <code>&amp;lt;</code> is printed as text where <code>&lt;</code> would start a tag</td></tr>
+</tbody></table></div>
+<h2 id="sec4">The fields and states in the captures</h2>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Field or state</th><th>What it means</th></tr></thead>
+<tbody>
+<tr><td>the message field</td><td>The message box, and the one whose text is printed into the page for later visitors.</td></tr>
+<tr><td>the <code>uri</code> field</td><td>The path in the access log. Writes and reads share it, which is exactly why their rows look alike.</td></tr>
+<tr><td>the body</td><td>Where the message travels during the write, and the reason the access log shows a request without saying what was written.</td></tr>
+<tr><td>stored</td><td>The value living in the table and not in a request, which is the difference between this post and the reflected one.</td></tr>
+<tr><td>the GET request</td><td>A page load that serves whatever the table holds. It carries nothing of the writer's, which is the point of the next section.</td></tr>
+<tr><td>status 200</td><td>The request was answered. The write and the reads both carry it, so it separates neither the writer from the readers nor a write from a read.</td></tr>
+<tr><td>status 302</td><td>A redirect after a write. One write in this window came back this way, and it is the one that carried the page token.</td></tr>
+<tr><td>status 404</td><td>The page did not exist for that request. Ten of the loads in this window came back this way, and a count that ignores status counts them as readers.</td></tr>
+<tr><td>write-time encoding</td><td>Encoding the value as it is stored rather than as it is printed. It works here and it fails the moment the same value is printed anywhere else.</td></tr>
+</tbody></table></div>
+<h2 id="sec5" data-toc-subs>What the captures show</h2>
+<p>Eighteen captures, one figure each, in the order the report has them. Every frame is the whole capture as it came out of the tool: nothing cropped, nothing masked, nothing laid over the image. That is a decision and not an accident, and it is the reason this page is a private preview: several frames carry a session value, a page token, or the string itself, and one carries a login body with a password in it. The list is at the top of the page.</p>
+<p>Nothing below is a walk-through. Each frame is a file, and the sentence it can support. Where a sentence would need something the file does not have, it is not written.</p>
+<h3 id="sec6">The write, and the page that printed it</h3>
+<p>The first capture is the plainest one I have: a message with nothing in it, and the page that came back. It is the whole frame Burp held, request over response, headers included, because that is what the tool showed me at the time.</p>
+<p>What it shows: the body of the write carries three form values, and the message is the middle one. The response prints the entry inside <code>&lt;div id="guestbook_comments"&gt;</code> with the name on one line and the message on the next, in the same position as the markup around it. That position is the whole finding. The page did not put the message somewhere it would be read as text; it put it where it would be read as part of the page.</p>
+<figure class="figure"><img src="assets/stored-xss/01-write-request-and-page.png" width="716" height="702" loading="lazy" alt="The full Burp frame of the write: the request line and headers, the body carrying the name, a plain message and the button value, and below it the response printing the entry inside the guestbook comments block."><figcaption>Figure 1. The write as Burp held it, full frame: the request line and headers, the three form values in the body, and the response printing the entry inside the guestbook block. Nothing in this capture is a value with a meaning of its own. The session value in the request headers is visible here, and it would come out of any copy that left this machine.</figcaption></figure>
+<p>The status on this write was 200, and it is worth being exact about what that proves. It proves the request was answered. Persistence is a separate fact, and the evidence for it is a page load that came after the write and still printed the entry, which is a different request with its own row. A 200 on a POST and a stored row are two different claims, and this post keeps them apart.</p>
+<h3 id="sec7">The write row in the access log</h3>
+<p>The second capture is the same write as <code>access.log</code> recorded it, across the nine fields that file writes.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*xss_s*" method=POST earliest=-15m
+| table time, clientip, method, uri, httpversion, status, bytes, referer, useragent</code></pre>
+<p>What it shows: two POST rows from 192.168.1.5, at 23:50:16 and 23:51:29, 2058 and 2137 bytes, both status 200, both on <code>/DVWA/vulnerabilities/xss_s/</code>, with the module page as the referer and the same client string. Every field is about the request happening. Not one of them is about what was in it: no name, no message, no length of either.</p>
+<figure class="figure"><img src="assets/stored-xss/02-write-row-access-log.png" width="1619" height="390" loading="lazy" alt="Splunk access-log search for POST requests to the guestbook module: two rows from 192.168.1.5 at 2058 and 2137 bytes, status 200, with the module path as the URI and no message in any field."><figcaption>Figure 2. The write as the access log has it: nine fields, two rows, status 200, and the path with nothing after it. This is the whole of what an analyst has when the audit log is not set up.</figcaption></figure>
+<p>One correction to what I expected: the write came back 200 and not the redirect I had written down, so a 302 is not the sign of a successful write here. The single 302 in this window belongs to a different write, the one that carried the page token, and it appears in the counts below as the 300-byte row.</p>
+<h3 id="sec8">The body in the audit log</h3>
+<p>The third capture is the file that does have the text. Until the message appears in a file, a report has evidence of a request and nothing about content.</p>
+<pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-15m
+| eval body=mvjoin('request.body{}',"")
+| where match(body, "(?i)(mtxMessage|name=)")
+| table transaction.remote_address request.request_line body</code></pre>
+<p>What it shows: three events in fifteen minutes, two of them writes to the module with the three form values in full, and one a login of mine to the same box with its body in full too. The login row is there because the search matches any body with a form in it, and it is the reason a frame like this one gets handled before it leaves the machine: the body it printed holds a password. Read the two files together and the pair is the answer to the question in the title: the content of a stored write lives in the audit log, and the fact of the write lives in the access log.</p>
+<figure class="figure"><img src="assets/stored-xss/03-audit-body.png" width="1608" height="389" loading="lazy" alt="The full Splunk audit search result: three events, two POSTs to the guestbook module and one POST to the login page, each with its whole body in the request.body column."><figcaption>Figure 3. The body the access log does not have, in the file that keeps it: the address, the request line, and the full body in <code>request.body</code>, for every row the search returned. The login row is mine, and it is in the frame because the search asks for a form body and not for a guestbook write. That row carries a username, a password and a page token in clear text.</figcaption></figure>
+<p>No body at all means part C is off, which is an audit setting and not a finding about the attack. A body that stops at a fixed length means something cut it, and a cut body and an absent one look the same from a distance, so the limit has to be known before a message is called missing.</p>
+<h3 id="sec9">The response that printed the value as markup</h3>
+<p>The fourth and fifth captures are the pair the report puts at its step four: the response to a write whose message is markup, and the same page after a second shape went in. I am not describing how either value is put together. The frames already show the string, the post's job is what the string proves, and anyone who wants the construction can read the report.</p>
+<p>What figure 4 shows: the body carries the message in its encoded form, the inspector pane decodes it to the value the form held, and the response prints the entry inside the guestbook block with the tag as a tag. That is the whole of the finding. The page printed the message where the browser reads markup, not where it reads text.</p>
+<p>What it does not show: that anyone else ever loaded the page. This is the write's own response, sent back to the writer, and a response to a write is not a page load by a visitor.</p>
+<figure class="figure"><img src="assets/stored-xss/04-response-with-markup.png" width="717" height="759" loading="lazy" alt="Burp frame: the write's request line and headers, the body carrying the message in encoded form, the inspector decoding it, and the response printing the entry with its tag intact inside the guestbook block."><figcaption>Figure 4. The write with a value that has a meaning of its own, full frame: the request, the decoded value in the inspector, and the response printing the entry with its tag intact. What the frame cannot show is a second reader, because this response went back to the writer.</figcaption></figure>
+<p>What figure 5 shows: the same page after a second write with the other shape. Two entries are printed in the source, the one from figure 4 and this one, and the source is what says the value went into the markup rather than beside it.</p>
+<p>What it does not show: a browser doing anything with it. The frame is a source view, and a source view is not a render. That is the line the report crosses when it reads a capture like this as proof that something ran. What the capture proves is that the value is served as part of the page, and a page is what a browser then parses.</p>
+<figure class="figure"><img src="assets/stored-xss/05-source-with-two-entries.png" width="715" height="727" loading="lazy" alt="Burp frame: the second write with the image-shaped value, and below it the page source printing two stored entries inside the guestbook block."><figcaption>Figure 5. The same page after the second shape was written: two entries in the source, the first from figure 4 and this one, with the request that produced it above. A source view is not a render, so this frame shows what the page is made of and not what a browser did with it.</figcaption></figure>
+<h3 id="sec10">The write, and the page loads after it</h3>
+<p>The sixth capture is the one that decides how the rest of the post is worded: the write and the page loads after it, side by side in the same file.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*xss_s*" earliest=-30m
+| table time, clientip, method, status, bytes, useragent
+| sort - time</code></pre>
+<p>What it shows: seven rows in thirty minutes, all from 192.168.1.5, all status 200, all with the same client string. Two GETs at 23:48:32 and 23:48:58 at 2118 and 2046 bytes, then five POSTs. In this lab the writer and the readers are the same machine, so the address separates nothing at all; the method and the order do.</p>
+<figure class="figure"><img src="assets/stored-xss/06-write-and-read-rows.png" width="1539" height="491" loading="lazy" alt="Splunk access-log rows for the guestbook module in thirty minutes: seven rows from one address at status 200, two GETs followed by five POSTs, all with the same client string."><figcaption>Figure 6. Seven rows, one address, two methods. The GETs are page loads and the POSTs are writes, and the same client string on every row is why the address names nobody here.</figcaption></figure>
+<p>I had this section written as one writer and many readers, and the capture does not support it: it shows one address using both methods. The correction is worth more than the sentence it replaced, because the same mistake in a real report is a claim about a person who only loaded a page. A read row proves that the page was served. It does not say who was behind the request, whether they were logged in, or what their browser did with the response, and nothing in these two files closes that gap.</p>
+<h3 id="sec11">The message field at the two levels above low</h3>
+<p>Four frames, two levels, one field. The report's step six gives two different outcomes, one for the message field and one for the name field. What follows is what the captures hold.</p>
+<p>At the middle level, with the tag shape, the stored entry comes back as the text that was inside the tag and the tag is gone (figure 7). With the image shape at the same level, the removal leaves an empty entry and the page prints a bare line break (figure 8). At the higher level the two shapes give the same two results (figures 9 and 10). The inspector pane in all four frames shows the decoded value the request carried, which is the check that the value arrived intact and the change happened after that.</p>
+<figure class="figure"><img src="assets/stored-xss/07-medium-tag-form.png" width="959" height="752" loading="lazy" alt="Burp frame at the middle level with the tag-shaped value in the message field: the decoded value in the inspector, and the response printing the entry with the tag removed and the text inside it kept."><figcaption>Figure 7. The middle level, the tag shape, the message field: the request carried the value, the inspector decodes it, and the page prints the text inside the tag with the tag removed. The block above it, in the same response, is an older entry that still carries its tag and is printed as markup, and nothing in this frame concerns the name field.</figcaption></figure>
+<figure class="figure"><img src="assets/stored-xss/08-medium-image-form.png" width="952" height="775" loading="lazy" alt="Burp frame at the middle level with the image-shaped value in the message field: the decoded value in the inspector, and the response printing the entry with an empty message."><figcaption>Figure 8. The same level, the other shape: the removal leaves the entry with nothing in it, and the page prints the name and a line break. The difference between figures 7 and 8 is what each shape loses when the tag comes off.</figcaption></figure>
+<figure class="figure"><img src="assets/stored-xss/09-high-image-form.png" width="953" height="750" loading="lazy" alt="Burp frame at the higher level with the image-shaped value in the message field: the decoded value in the inspector, and the response printing an empty message."><figcaption>Figure 9. The higher level, the image shape: the same empty entry as figure 8, with a different name in the frame. Two levels, one result, and the frame says nothing about the name field.</figcaption></figure>
+<figure class="figure"><img src="assets/stored-xss/10-high-tag-form.png" width="944" height="727" loading="lazy" alt="Burp frame at the higher level with the tag-shaped value in the message field: the decoded value in the inspector, and the response printing the text inside the tag with the tag removed."><figcaption>Figure 10. The higher level, the tag shape: the text inside the tag survives as text, so the page prints the word and not the tag. Four frames, two levels, one field.</figcaption></figure>
+<p>So the sentence these four frames support is narrow: at these two levels the message field does not keep the tag. What they do not support is the report's claim that the name field behaves differently above low. Every one of the four puts the value in the message field, the inspector says so on each, and the document holds no capture of the name field at these levels. That is why this post says nothing about the name field: not because the claim is wrong, but because I cannot show it.</p>
+<p>There is a second thing these frames show, and it matters more than the first. What is removed is the tag and what stays is the text, so a level that takes the tag off has not encoded anything. Figure 7 also answers a question the frames would otherwise leave open, which is whether the tag came off on the way in or on the way out: its response holds two entries, the one written now with the tag gone, and an older one whose message still carries its tag and is printed as markup, on the same page in the same response. One render, two results, so the difference is in what the table holds and not in how the page prints. The tag came off before storage, which means the filter protects the writes that come after it and nothing that is already there. That is the argument for encoding at the render, and the level that closes the defect is the next section.</p>
+<h3 id="sec12">The level that encodes before storing</h3>
+<p>Two frames at the level that closes the defect. Figure 11 is the tag shape: the body carries the value in encoded form, the inspector decodes it, and the page prints the entry as entities, so the source shows <code>&amp;lt;script&amp;gt;</code> where the level below showed a tag. Figure 12 is the image shape at the same level, and its response is a redirect with headers and no body.</p>
+<figure class="figure"><img src="assets/stored-xss/11-impossible-encoded-entry.png" width="940" height="733" loading="lazy" alt="Burp frame at the level that encodes before storing, tag shape: the request with the value and the page token, the inspector decoding it, and the response printing the entry as entities."><figcaption>Figure 11. The level that encodes before storing, the tag shape: the entry comes back as entities, the source shows the encoded form, and the page prints text where the level below printed markup. The request body in this frame carries the page token, and the session value is a different one from the frames above.</figcaption></figure>
+<figure class="figure"><img src="assets/stored-xss/12-impossible-redirect.png" width="946" height="706" loading="lazy" alt="Burp frame at the level that encodes before storing, image shape: the request with the value and the page token, and a response of 302 Found with headers only."><figcaption>Figure 12. The same level, the other shape: the write came back as a 302 with headers only, so this frame has no page source in it. What it does not show is the stored entry. The evidence for this level is figure 11, and a report that cites this frame for a stored result is citing a redirect.</figcaption></figure>
+<p>What figure 11 establishes: the stored value is no longer the text the visitor typed, and the page prints text where the page below it printed markup. What it does not establish: that the encoding happens at the render. It happens on the way in, which is why the table holds the encoded form, why every consumer of that table inherits the decision, and why anything already in the table is untouched by the change.</p>
+<h3 id="sec13">What the two files can and cannot say</h3>
+<p>Six captures in, the question is what the pair of files can support together. It is less than the report claims and more than the access log alone gives.</p>
+<p>What they support: that a write happened, when, from which address, and with which body when the audit log kept it; and that the page was loaded afterwards, how many times, and with which status. What they do not support: the link between a particular write and a particular load. That link is a row in the database, and neither file holds it. A report that says this write was served to that reader is describing a chain it cannot show.</p>
+<p>The same limit applies to people. In this lab every row belongs to one address, so nothing in either file names a visitor, and the reader side is a count of page loads and not a count of people. On a real deployment the addresses would differ and the counts would still be page loads.</p>
+<h3 id="sec14">The two shapes in one table</h3>
+<p>The table is the pair on one screen: which request carries the value, which row names whom, and what each file can support. This is the lesson the two posts exist for, and it fits in five rows.</p>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th></th><th>Reflected</th><th>Stored</th></tr></thead>
+<tbody>
+<tr><td>Which request carries the value</td><td>The request that asked for it, in the <code>uri</code></td><td>The write, in the body</td></tr>
+<tr><td>What the access log shows of it</td><td>The value itself, encoded</td><td>Nothing; the text is in the audit log</td></tr>
+<tr><td>What the row identifies</td><td>Whoever sent the request</td><td>The writer in one row, and each page load in rows of its own</td></tr>
+<tr><td>How many rows it takes</td><td>One</td><td>One write row, and one row per page load</td></tr>
+<tr><td>What proves the value reached a page</td><td>The response to that request</td><td>The response to a later page load, and its source</td></tr>
+</tbody></table></div>
+<p>What the table is supposed to show: one column where a single request holds everything, and one where the event is split across a write, a table, and an unknown number of page loads. If my table puts the value in a reader's GET, I am looking at a reflected value that happens to sit on the same page. If the stored column has one row in it, the reader side was never looked at.</p>
+<h2 id="sec15" data-toc-subs>The searches in Splunk</h2>
+<p>Four searches over the same window, each answering a different question. Who wrote and which writes were accepted, how many page loads came back and how many of them failed, how many writes the audit log kept, and what one address looks like when it is both the writer and the reader.</p>
+<h3 id="sec16">Search 1: who wrote, and which writes were accepted</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*xss_s*" method=POST earliest=-24h
+| stats count as writes, sum(bytes) as bytes by clientip, status
+| sort -writes</code></pre>
+<p>What came back: 16 events in two rows. Fifteen writes at status 200 summing to 31,594 bytes, and one write at 302 with 300 bytes, both from 192.168.1.5. Counting POSTs by path sorts the module; splitting by client turns it into a list of writers, and the status column is what separates a write that was stored from one that was refused.</p>
+<figure class="figure"><img src="assets/stored-xss/13-writes-by-client-status.png" width="1615" height="318" loading="lazy" alt="Splunk statistics of guestbook writes by client address and status: fifteen writes at status 200 totalling 31594 bytes and one write at status 302 of 300 bytes, both from 192.168.1.5."><figcaption>Figure 13. Every write in the window, by address and status: fifteen accepted at 200, and one redirect at 302. A refused write is the row worth reading in a real report, and this window has none.</figcaption></figure>
+<p>Why this and not something simpler: a count of writes is the one number a guestbook module produces without any WAF help, which makes it the cheapest detection in the post. What it cannot do is say whether a write carried anything: that needs the body.</p>
+<h3 id="sec17">Search 2: how many reads, and how many failed</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*xss_s*" method=GET earliest=-24h
+| stats count as reads, dc(clientip) as clients by status
+| sort -reads</code></pre>
+<p>What came back: 15 events. Five loads at status 200 and ten at status 404, one client either way. That is the honest shape of the reader side: the page served the stored value five times in this window, and ten requests to the module were answered with nothing at all.</p>
+<figure class="figure"><img src="assets/stored-xss/14-reads-by-status.png" width="1617" height="362" loading="lazy" alt="Splunk statistics of guestbook reads by status: ten reads at 404 and five at 200, one client in each row."><figcaption>Figure 14. Page loads by status: five pages served and ten 404s. A count that does not split by status reports fifteen exposures where five pages were served, which is the kind of number that gets quoted in an incident report.</figcaption></figure>
+<p>Why this and not something simpler: the load count is the exposure number and the client count is the number of addresses, and they answer different questions. The status split is the check that the page was serving content, and here it says two thirds of the requests were not.</p>
+<h3 id="sec18">Search 3: how many writes reached the audit log</h3>
+<pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-15m
+| eval body=mvjoin('request.body{}',"")
+| where match(body, "(?i)(mtxMessage|name=)")
+| stats count by transaction.remote_address request.request_line</code></pre>
+<p>What came back: four events in one row, one address, one request line, <code>POST /DVWA/vulnerabilities/xss_s/</code>. The same writes as figure 3, grouped instead of listed. This is the only search in the post that looks at content, and it looks at it by decoding the body rather than by matching a string someone chose in advance.</p>
+<figure class="figure"><img src="assets/stored-xss/15-audit-transactions.png" width="1644" height="338" loading="lazy" alt="Splunk audit search grouped by client and request line: four events in one row for POST requests to the guestbook module from 192.168.1.5."><figcaption>Figure 15. Four writes in fifteen minutes, one address, one request line, and no body in this view. The count is the point: the audit log can say how many writes it saw, and the row in figure 3 is what says what they contained.</figcaption></figure>
+<p>Why this and not something simpler: a search for a shape someone chose in advance finds the writes that look like that shape, and a body-shaped search finds the writes that exist. The second one is the one that keeps working when the shape changes.</p>
+<h3 id="sec19">Search 4: one address, both methods</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*xss_s*" earliest=-24h
+| stats count as requests, values(method) as methods,
+        dc(clientip) as clients by clientip
+| sort -requests</code></pre>
+<p>What came back: 31 events in one row, one address, both GET and POST, one client. This is the whole report in one search and it is deliberately raw: it shows that the address writes and reads, and it does not link a particular write to a particular page load.</p>
+<figure class="figure"><img src="assets/stored-xss/16-one-address-both-methods.png" width="1638" height="364" loading="lazy" alt="Splunk: one client address with 31 requests on the guestbook module and both GET and POST in the methods column."><figcaption>Figure 16. One address, thirty-one requests, two methods. On a lab machine the writer and the reader are the same person, and the row says so instead of pretending the split exists.</figcaption></figure>
+<p>Why this and not something simpler: it is the shape a real incident would show if the writer and the visitors were behind one address, which is common on a shared network. Saying that out loud is more useful than a diagram of two columns the data does not have.</p>
+<h2 id="sec20">Detection, and how far a rule reaches</h2>
+<p>The source: <code>access.log</code> for both events, and <code>modsec_audit</code> for the content of the write. No single file describes this attack: one knows a write happened, the other knows what was written, and neither knows what the readers' browsers did.</p>
+<p>The search: the write side, saved and scheduled, because a write to the guestbook is the event worth watching and it is visible without the audit log.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*xss_s*" method=POST earliest=-24h latest=now
+| stats count as writes, dc(clientip) as writers by status
+| sort -writes</code></pre>
+<p>What came back: the same 16 events in two rows as figure 13, saved as <code>web-guestbook-writes</code>. It returns rows and not an alert, and the name says which side it covers: the writes. The three pivots worth having on it are the same rows grouped three ways: by <code>clientip</code> for who, by <code>status</code> for whether the writes were accepted, and by time for bursts.</p>
+<figure class="figure"><img src="assets/stored-xss/17-detection-writes.png" width="1610" height="326" loading="lazy" alt="Splunk saved search for guestbook writes: sixteen events, fifteen writes at status 200 from one writer and one write at status 302 from one writer."><figcaption>Figure 17. The saved search: fifteen accepted writes from one address and one redirect, and the writer count is one on both rows. That single number is what the detection is worth on its own, before any body is read.</figcaption></figure>
+<p>The innocent explanation to rule out is a moderation or test account posting on a regular cadence, which looks like one address with an even rhythm. The ticket line is one sentence: this many writes to the guestbook from these addresses in this window, and the content of each needs the audit log.</p>
+<p>The companion search is the one that turns a write into a suspected stored value, and it is the only one of the two that reads content. It is the search I actually ran, saved as it stands:</p>
+<pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-24h
+| eval body=mvjoin('request.body{}',"")
+| eval in_uri=if(match(request.request_line,"(?i)(&lt;script|onerror|%3Cscript)"),"yes","no")
+| eval in_body=if(match(body,"(?i)(&lt;script|onerror|%3Cscript)"),"yes","no")
+| where in_uri="yes" OR in_body="yes"
+| table transaction.remote_address request.request_line body in_uri in_body</code></pre>
+<p>What came back: eleven events, and the two flag columns are the finding. Every row matched in the body and not one matched in the request line, which is the same thing figure 2 said with fewer words: the value travels in the body, and a rule that reads only the request line returns nothing for this attack. The body column is what makes the result readable, and it is also why the frame has to be handled before it leaves the machine.</p>
+<figure class="figure"><img src="assets/stored-xss/18-detection-bodies.png" width="1614" height="679" loading="lazy" alt="Splunk audit search with two flag columns: eleven events, every one matched in the body and none in the request line, with the full request body in the table."><figcaption>Figure 18. The companion search over the audit log: eleven writes in the window, every one matched in the body and none in the request line. The flag columns are the finding, and the body column is the reason this frame carries the value in clear text.</figcaption></figure>
+<p>How far a rule reaches, and this is the part worth being careful about: an edge rule and a search like the one above can only describe the shapes someone wrote into them, and they can only read what the engine in front of the application is set up to inspect. A match is a signal that something arrived which the rule was written to catch. A miss is not evidence that nothing arrived, and it does not move the fix anywhere: the fix is in the page that prints the value. I would report a rule as coverage of what it inspects, in the same sentence as the place it cannot see, and never as a control that closes the defect.</p>
+<p>The field that holds the evidence: <code>method</code> and <code>clientip</code> separate the writer from the page loads, and <code>request.body</code> holds the message itself. The GET that serves the page carries nothing that identifies the value, so those rows are counted and never attributed to a particular message.</p>
+<p>What the log still cannot say: what was written, from the access log alone; whether a page load served a value that had a meaning of its own; and whether a particular load came after a particular write. The database is the link, and anything that reads it is outside these two files.</p>
+
+<h2 id="sec21">Mitigation: encoding where the value is printed</h2>
+<p>In plain terms: the text has to be stored as it was typed and encoded for the place it is printed into, so it is always text and never markup. Encoding on the way in protects one output; encoding on the way out protects every output that uses the same function. The insert also belongs in a prepared statement, so the value cannot change the shape of the query.</p>
+<p>What that looks like in the page, in the shape DVWA's own hardened level uses:</p>
+<pre dir="ltr"><code>// the shape of the fix: encode for the output context, bind the value
+$message = htmlspecialchars( $message, ENT_QUOTES, 'UTF-8' );
+$name    = htmlspecialchars( $name, ENT_QUOTES, 'UTF-8' );
+
+$data = $db-&gt;prepare( 'INSERT INTO guestbook ( comment, name )
+                       VALUES ( :message, :name );' );
+$data-&gt;bindParam( ':message', $message, PDO::PARAM_STR );
+$data-&gt;bindParam( ':name', $name, PDO::PARAM_STR );
+$data-&gt;execute();</code></pre>
+<p>The right place for the encoding is the render, not the write, and the difference deserves a line. Encoding on input means the table holds something other than what the visitor typed, every consumer of that table inherits the decision, and anything stored before the change is still raw. Encoding on output means the table is an honest record and each page decides for its own context. DVWA's hardened level encodes on the write because it is a teaching page; I am saying so, and recommending the render.</p>
+<p>How I check it without putting anything live on the page: an inert marker. The message gets a value that has no meaning of its own and does nothing if it is served as text, and the check is the page source rather than the page: if the source shows the marker's characters as entities, the path encodes and the value cannot become part of the markup. The marker never needs to be something that would run, and the result is the same sentence either way: the page prints values as text.</p>
+<p>Two smaller controls belong beside it, and neither replaces it. A content security policy narrows what a page is allowed to load and run, so it limits what a value could do if a page ever printed it as markup; it is a second line, not the first. An edge rule, as above, is a signal about what arrives, and its reach is exactly the shapes it was written for.</p>
+<h2 id="sec22">Hardening: five changes</h2>
+<p>Five changes, each with its file and the evidence that it is in place.</p>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Change</th><th>Where</th><th>How it is shown</th></tr></thead>
+<tbody>
+<tr><td>Encode at render time</td><td>The guestbook's PHP file</td><td>The page source shows a stored value as entities</td></tr>
+<tr><td>Insert with a prepared statement</td><td>The same file</td><td>An apostrophe in the message is stored as typed</td></tr>
+<tr><td>Send a content security policy</td><td>The vhost file in Apache</td><td>The response headers carry the CSP header</td></tr>
+<tr><td>An edge rule for script-shaped bodies</td><td><code>/etc/modsecurity/rules/</code>, one file</td><td>The rule id appears in the audit log when it matches</td></tr>
+<tr><td>JSON audit log with part C</td><td><code>/etc/modsecurity/modsecurity.conf</code></td><td><code>grep -n '^SecAuditLogFormat\|^SecAuditLogParts'</code></td></tr>
+</tbody></table></div>
+<h2 id="sec23">What still gets through</h2>
+<p>Encoding on the write leaves everything already in the table raw, and it hides the original text from any other consumer of that table. A content security policy limits what a running value could reach and does not stop it from being served. A value printed by a page that builds its markup in the browser, or written into a field that was never encoded, is unaffected by all of it, which is why the render is where the decision belongs. The edge rule reduces what a scanner finds. The render reduces what anyone finds.</p>
+<h2 id="sec24">The verdict</h2>
+<p>Five questions, each with its answer in the evidence above. I am not writing a verdict on the lab before all five are written.</p>
+<h3>What happened</h3>
+<p>At low, from 192.168.1.5, one POST to <code>/DVWA/vulnerabilities/xss_s/</code> carried a message and was answered with status 200. A page load after that write printed the entry inside the guestbook block. Fifteen writes in the window were accepted and one was redirected; five page loads returned the module at status 200 and ten returned 404.</p>
+<h3>The evidence for it</h3>
+<p>The POST row in the access log with the path and no message, the audit entry with the body that has it, and the page loads that came after. All three, because any two leave the story half told: the access row alone cannot say what was written, and the audit row alone cannot say that the page was ever served.</p>
+<h3>What the log shows and what it does not</h3>
+<p>It shows that a POST was sent and answered, and that the page was loaded. It does not show that the write was accepted or stored, it does not show what was written because the body is absent from the access log, and it does not show who was on the other end of a load or what their browser did. Those need the audit log, the application, and the database.</p>
+<h3>Why I am sure, and what would change my mind</h3>
+<p>The message was in the body of the write, the write was in the access log, and a later page load printed the entry inside the guestbook markup rather than as text. What would weaken that: the source of that later load showing the value as entities, which would mean the page encoded it and the stored row was not what reached the browser.</p>
+<h3>What is still unknown</h3>
+<p>The content of a message from the access log alone, and who any page load belonged to. On this lab the writer and the reader share an address, so nothing in these files names a person, and I am not going to name one.</p>
+<h2 id="sec25">Checklist</h2>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>The sentence I will write</th><th>The evidence that supports it</th><th>Done</th></tr></thead>
+<tbody>
+<tr><td>The write carried the message in its body</td><td>Figure 1, the request block</td><td>&#9744;</td></tr>
+<tr><td>The response printed the entry inside the guestbook block</td><td>Figure 1, the response block</td><td>&#9744;</td></tr>
+<tr><td>The page printed the value where a browser reads markup</td><td>Figures 4 and 5, the source view</td><td>&#9744;</td></tr>
+<tr><td>The entry was still served by a later page load</td><td>Figure 6, a load after the write, separate from the write's own response</td><td>&#9744;</td></tr>
+<tr><td>I have the write row, and it holds no content</td><td>Figure 2, nine fields and no message</td><td>&#9744;</td></tr>
+<tr><td>I have the message from the audit log</td><td>Figure 3, <code>request.body</code> with the name and the message</td><td>&#9744;</td></tr>
+<tr><td>I have not called a source view an execution</td><td>Figures 4 and 5 are views of the source and not of the rendered page</td><td>&#9744;</td></tr>
+<tr><td>I have not called a tag filter an encoding</td><td>Figures 7 to 10, the text kept and the tag gone</td><td>&#9744;</td></tr>
+<tr><td>I have shown where the tag came off</td><td>Figure 7, two entries in one response, one of them still carrying its tag</td><td>&#9744;</td></tr>
+<tr><td>I have not read a stored result off a redirect</td><td>Figure 12, a 302 with no body</td><td>&#9744;</td></tr>
+<tr><td>I have not called a page load a person</td><td>Figures 6 and 16, one address on both sides</td><td>&#9744;</td></tr>
+<tr><td>I have not claimed anything about the name field</td><td>None of the eighteen frames shows it</td><td>&#9744;</td></tr>
+<tr><td>The two-shape table is filled and not polished</td><td>Five rows, each naming what it needs</td><td>&#9744;</td></tr>
+</tbody></table></div>
+<h2 id="sec26">Every term, one line</h2>
+<p>Every web term that appears in this post, in one sentence, so no word leaves you looking something up.</p>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Term</th><th>What it means</th></tr></thead>
+<tbody>
+<tr><td>stored XSS</td><td>A value saved on the server and served to visitors afterwards, so it needs no link from the writer</td></tr>
+<tr><td>reflected XSS</td><td>A value returned in the same response, where the visitor has to be holding the writer's request</td></tr>
+<tr><td>persistence</td><td>The value still being there after the request that created it, which is what lets this defect spread on its own</td></tr>
+<tr><td>payload</td><td>The text that carries the attack</td></tr>
+<tr><td>write and read</td><td>The request that stores the value, and the page loads that serve it to other people</td></tr>
+<tr><td>the body</td><td>What follows the blank line in a request, and where the message travels during the write</td></tr>
+<tr><td>write-time encoding</td><td>Encoding as the value is stored, which protects one output and not the next</td></tr>
+<tr><td>render-time encoding</td><td>Encoding as the value is printed, which protects every output that uses the same function</td></tr>
+<tr><td>content security policy</td><td>A response header that limits what a page is allowed to load and run</td></tr>
+<tr><td>inert marker</td><td>A value with no meaning of its own, used to see whether a page prints text as text</td></tr>
+</tbody></table></div>
+<h2 id="related">Related</h2>
+<ul>
+<li><a href="sql-injection.html">SQL Injection: The Payload That Leaves a Log Behind</a> - the post before this one, and the same question about where a value travels: the URI, the body, or the session.</li>
+<li><a href="request-line-anatomy.html">Anatomy of the Request Line</a> - the rule this post stands on: a payload in the body is in no access-log row, at any size.</li>
+<li><a href="waf-json-and-access-fields.html">Reading the WAF: the JSON audit log, and the fields inside the access log</a> - the two sources this post reads side by side, and the field names the searches use.</li>
+<li><a href="modsecurity-crs-to-splunk.html">Getting the POST body into Splunk: ModSecurity, CRS and the audit log</a> - part C, and why the body is in one file and not the other.</li>
+</ul>
+<p>Later in this series: the same module at the level that encodes on the way in, and what that decision costs the table it writes to.</p>
+                <p class="refline">Previous: <a href="sql-injection.html">SQL Injection: The Payload That Leaves a Log Behind</a></p>
+            </div>
+        </article>
+
+    </main>
+    </main>
+    <footer class="footer">
+        <div class="container footer-main">
+            <div class="footer-brand">
+                <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <p>Blue team work, documented end to end: labs, detections, research.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="blue-team.html">Blue Team</a>
+                <a href="detections.html">Detections</a>
+                <a href="red-team.html">Red Team</a>
+                <a href="research.html">Research</a>
+                <a href="learning.html">Learning</a>
+                <a href="books.html">Books</a>
+                <a href="about.html">About</a>
+            </nav>
+        </div>
+        <div class="container footer-base">
+            <span class="footer-text">&copy; 2026 Motaw3</span>
+            <a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a>
+            <div class="social-links">
+                <a href="mailto:motaweak226@gmail.com" aria-label="Email">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </a>
+                <a href="https://github.com/Khaledak74" target="_blank" rel="noopener" aria-label="GitHub">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                </a>
+                <a href="https://www.linkedin.com/in/khaled-motawea-0861b1265/" target="_blank" rel="noopener" aria-label="LinkedIn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                </a>
+                <a href="https://www.youtube.com/@Kmotawea" target="_blank" rel="noopener" aria-label="YouTube">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                </a>
+                <a href="https://medium.com/@motaweak226" target="_blank" rel="noopener" aria-label="Medium">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75s-1.19-2.58-1.19-5.75.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg>
+                </a>
+                <a href="https://www.instagram.com/kmotawea16" target="_blank" rel="noopener" aria-label="Instagram">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.17.054 1.805.249 2.227.412.56.216.96.474 1.38.894.42.42.678.82.894 1.38.163.422.358 1.057.412 2.227.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.054 1.17-.249 1.805-.412 2.227-.216.56-.474.96-.894 1.38-.42.42-.82.678-1.38.894-.422.163-1.057.358-2.227.412-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.17-.054-1.805-.249-2.227-.412-.56-.216-.96-.474-1.38-.894-.42-.42-.678-.82-.894-1.38-.163-.422-.358-1.057-.412-2.227-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.054-1.17.249-1.805.412-2.227.216-.56.474-.96.894-1.38.42-.42.82-.678 1.38-.894.422-.163 1.057-.358 2.227-.412 1.266-.058 1.646-.07 4.85-.07zM12 0C8.741 0 8.333.014 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.132 5.775.072 7.053.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126s1.384 1.078 2.126 1.384c.766.296 1.636.499 2.913.558C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.717 2.126-1.384s1.078-1.384 1.384-2.126c.296-.765.499-1.636.558-2.913.058-1.28.072-1.687.072-4.947s-.014-3.667-.072-4.947c-.06-1.277-.262-2.148-.558-2.913-.306-.788-.717-1.459-1.384-2.126s-1.384-1.078-2.126-1.384c-.765-.296-1.636-.499-2.913-.558C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
+            </div>
+            <span class="footer-text">Built with caffeine &amp; curiosity</span>
+        </div>
+    </footer>
+    <script src="main.js?v=8"></script>
+    <script src="blog-toc.js?v=2"></script>
+</body>
+</html>
