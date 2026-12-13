@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SQL Injection: The Payload That Leaves a Log Behind &gt; Motaw3</title>
     <meta name="description" content="One payload in the id parameter on DVWA's SQL injection module, sent at all four security levels: the access-log line that carries it on low, the body that only the audit log records from medium up, and the high level where the request that runs the query never held the payload at all.">
-    <link rel="preload" href="style.css?v=31" as="style">
-    <link rel="stylesheet" href="style.css?v=31">
+    <link rel="preload" href="style.css?v=32" as="style">
+    <link rel="stylesheet" href="style.css?v=32">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -32,7 +32,7 @@
     <link rel="stylesheet" href="theme.css?v=3">
     <script src="theme.js?v=3"></script>
     <script src="goatcounter.js" async></script>
-<noscript><style>.ex-body[hidden]{display:inline}.ex-body[hidden]::before{content:" ("}.ex-body[hidden]::after{content:")"}</style></noscript>
+<noscript><style>.post-content .ex-body[hidden]{display:inline !important}.ex-body[hidden]::before{content:" ("}.ex-body[hidden]::after{content:")"}</style></noscript>
 </head>
 <body>
     <nav class="navbar">
@@ -95,7 +95,12 @@ http://192.168.1.11/DVWA/vulnerabilities/sqli/     id 1, Submit
 <figure class="figure"><img src="assets/sql-injection/01-low-plain-record-browser.png" width="1338" height="539" loading="lazy" alt="The SQL injection module at low with id 1 in the address bar, and the page printing ID 1, First name admin and Surname admin."><figcaption>Figure 1. The plain record: <code>id=1</code> in the address bar, one row back, and the value sitting in the URI where the access log can see it. This is the weight every payload after this is measured against.</figcaption></figure>
 <p>If the search came back empty before I touched it, the lab database wasn't seeded and an injection on top of it proves nothing. If the page printed a level other than low, the level was chosen and not sent, and every comparison below would be against the wrong code path.</p>
 <h2 id="s4">A union in the id, and every user on the page</h2>
-<p>I replaced the number with a union that returns two columns, and read the page again. One change, one response, and the difference between them is mine. This is also the moment the injection shows what it's worth: the response carries the thing the page was never meant to print.</p>
+<p>I replaced the number with a union that returns two columns<button type="button" class="iw-chip" data-iw="iw-sql-injection-1" data-date="2026-05" aria-expanded="false">In the wild <span class="iw-chip-date">2026-05</span></button>, and read the page again. One change, one response, and the difference between them is mine. This is also the moment the injection shows what it's worth: the response carries the thing the page was never meant to print.</p>
+<aside class="iw-note" id="iw-sql-injection-1" data-iw="iw-sql-injection-1">
+<span class="iw-label">In the wild<span class="iw-sep">·</span><span class="iw-date">2026-05</span></span>
+<p class="iw-body">Drupal Core's JSON:API module put request data into a query, CVE-2026-9082, unauthenticated, with privilege escalation and remote code execution behind it; CISA added it to KEV within days of the 20 May 2026 fix and Imperva counted over 15,000 attempts against almost 6,000 sites. One parameter reaching the query is the same mistake as the id in this request.</p>
+<a class="iw-src" href="https://thehackernews.com/2026/05/drupal-core-sql-injection-bug-actively.html" target="_blank" rel="noopener">source</a>
+</aside>
 <pre dir="ltr"><code># the id value becomes
 1' UNION SELECT user, password FROM users-- -
 # URL encoded, which is how it arrives
@@ -111,8 +116,13 @@ id=1%27+UNION+SELECT+user%2C+password+FROM+users--+-&amp;Submit=Submit</code></p
 <p>What I saw: one row, and the payload is inside the <code>uri</code> in full, encoded exactly as Repeater sent it: <code>%27</code> for the quote, <code>+</code> for the spaces, <code>%2C</code> for the comma. Nothing was cut and nothing was dropped. The status is 200 and the response is 1970 bytes, which is the only quantitative trace the attack leaves in this file.</p>
 <figure class="figure"><img src="assets/sql-injection/04-access-log-payload-in-uri.png" width="1603" height="425" loading="lazy" alt="Splunk showing one access-log row for the sqli module: GET, the URI carrying the encoded union payload, status 200 and 1970 bytes, with all nine fields filled."><figcaption>Figure 4. The same request in the file on the host: nine fields, one row, and the whole payload inside the <code>uri</code>. On this level the log quotes the attack, and the referer shows the clean request that came before it.</figcaption></figure>
 <p>On this level the log quotes the attack, and the referer shows the clean request that came before it. If the payload isn't in the <code>uri</code> on low, the request came from a form that posts, which means the module isn't the one I think it is. If the <code>uri</code> looks cut, look at the end of the line: a truncated field is a log-format problem and not a payload problem.</p>
-<h2 id="s6">At medium the value moves into the body</h2>
+<h2 id="s6">At medium the value moves into the body<button type="button" class="iw-chip" data-iw="iw-sql-injection-2" data-date="2026-09" aria-expanded="false">In the wild <span class="iw-chip-date">2026-09</span></button></h2>
 <p>I moved to medium and sent the same union again, then ran the search that had just worked. Medium is a filter, and the only way to describe a filter honestly is to say what it does to the value and what happens to the record of it. Both changed here, and only one of them is about security.</p>
+<aside class="iw-note" id="iw-sql-injection-2" data-iw="iw-sql-injection-2">
+<span class="iw-label">In the wild<span class="iw-sep">·</span><span class="iw-date">2026-09</span></span>
+<p class="iw-body">Roundcube's virtuser_query plugin built its lookup from the email field of a login request, and a backslash before the closing quote let an unauthenticated attacker read the whole credential table (CVE-2026-48842); Canada's cyber centre confirmed attacks on 21 September 2026, four months after the May fix. The value travels in the body here for the same reason it did there: the form posts.</p>
+<a class="iw-src" href="https://www.decryptiondigest.com/blog/roundcube-cve-2026-48842-pre-auth-sql-injection" target="_blank" rel="noopener">source</a>
+</aside>
 <pre dir="ltr"><code># Repeater, at medium: the form posts, so the value is in the body
 POST /DVWA/vulnerabilities/sqli/
 id=1+UNION+SELECT+user%2C+password+FROM+users&amp;Submit=Submit
@@ -318,7 +328,7 @@ sudo rm /etc/modsecurity/rules/99-sql-syntax-in-id.conf &amp;&amp; sudo systemct
             <span class="footer-text">Built with caffeine &amp; curiosity</span>
         </div>
     </footer>
-    <script src="main.js?v=16"></script>
+    <script src="main.js?v=19"></script>
     <script src="blog-toc.js?v=2"></script>
 </body>
 </html>

@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reflected XSS: The Payload That Shows Up in the URL &gt; Motaw3</title>
     <meta name="description" content="A value sent in the URL of DVWA's reflected XSS module and printed back in the same response: the access-log row that carries the payload, the audit entry that only has the request line, four shapes at four levels, and the encoding that closes it.">
-    <link rel="preload" href="style.css?v=31" as="style">
-    <link rel="stylesheet" href="style.css?v=31">
+    <link rel="preload" href="style.css?v=32" as="style">
+    <link rel="stylesheet" href="style.css?v=32">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -33,7 +33,7 @@
     <link rel="stylesheet" href="theme.css?v=3">
     <script src="theme.js?v=3"></script>
     <script src="goatcounter.js" async></script>
-<noscript><style>.ex-body[hidden]{display:inline}.ex-body[hidden]::before{content:" ("}.ex-body[hidden]::after{content:")"}</style></noscript>
+<noscript><style>.post-content .ex-body[hidden]{display:inline !important}.ex-body[hidden]::before{content:" ("}.ex-body[hidden]::after{content:")"}</style></noscript>
 </head>
 <body>
     <nav class="navbar">
@@ -105,7 +105,12 @@
 <li><a href="#s9">What I take from it</a></li>
 </ol></nav>
 <h2 id="s1">The payload that shows up in the URL</h2>
-<p>Stored XSS keeps the value in a database and serves it to whoever loads the page next. Reflected XSS doesn't store anything. The page reads a value out of the request that asked for it and prints it back in the same response, so the payload travels in the URL and comes back in the answer to the same request. Nothing is written anywhere, and the value stops existing when the response is finished.</p>
+<p>Stored XSS keeps the value in a database and serves it to whoever loads the page next. Reflected XSS doesn't store anything. The page reads a value out of the request that asked for it<button type="button" class="iw-chip" data-iw="iw-reflected-xss-1" data-date="2026-11" aria-expanded="false">In the wild <span class="iw-chip-date">2026-11</span></button> and prints it back in the same response, so the payload travels in the URL and comes back in the answer to the same request. Nothing is written anywhere, and the value stops existing when the response is finished.</p>
+<aside class="iw-note" id="iw-reflected-xss-1" data-iw="iw-reflected-xss-1">
+<span class="iw-label">In the wild<span class="iw-sep">·</span><span class="iw-date">2026-11</span></span>
+<p class="iw-body">Elementor up to 4.3.5 printed a request value back into the page without escaping (CVE-2026-109884), fixed in 4.3.6 on 4 November 2026 on a plugin with more than ten million installs, and exploitation attempts were reported within days. A value in a URL that comes back in the answer is the shape of this module.</p>
+<a class="iw-src" href="https://www.wordfence.com/threat-intel/vulnerabilities/wordpress-plugins/elementor/elementor-website-builder-more-than-just-a-page-builder-435-reflected-cross-site-scripting" target="_blank" rel="noopener">source</a>
+</aside>
 <p>That one difference decides which file has the evidence. In the stored lab I had to open the audit log to find the text, because the message went in a POST body and the access log doesn't keep bodies. Here the value is in the request line, and the request line is the first thing <code>access.log</code> writes. The row has the payload in it. That's the whole reason I ran this lab second: the same question, a value in a request, and a different file answering it.</p>
 <p>What the row doesn't have is any sign that a browser ran anything. Execution happens in the browser, after the response has left the server. The log's last word on the event is a status code and a byte count. So the claim these files support is that the payload reached the server and the page answered with it in its markup. The claim that a script ran needs a browser I was watching, and my captures are <span class="ex"><button type="button" class="ex-term" aria-expanded="false">source views</button><span class="ex-body" hidden>What the server sent, not what a browser did with it. Every frame in this post is a source view or a tool view for that reason: the page&rsquo;s markup is evidence, and the script running is a different claim.</span></span> and tool frames, not a browser window with an alert in it. I'll say which is which as I go, because it's the one thing in this post I could get wrong and still sound convincing.</p>
 <p>There's a second consequence, and it's the one that shaped the whole lab. Because the value is in the URL, it's also in the referer, in the browser's history, and in the field a defender already searches. The same property that makes it easy to find makes it easy to record. Recording it is not the same as stopping it, and finding it is not the same as proving what it did.</p>
@@ -142,7 +147,12 @@
 <figure class="figure"><img src="assets/reflected-xss/r05-06.png" width="712" height="684" loading="lazy" alt="Burp frame at the middle level with the same tag in uppercase: the response source prints the whole value inside the pre block."><figcaption>Figure 6. The same level, the same tag in uppercase: the whole value prints back inside the <code>pre</code> block. A change of case moved it past the filter.</figcaption></figure>
 <figure class="figure"><img src="assets/reflected-xss/r05-07.png" width="720" height="707" loading="lazy" alt="Burp frame at the middle level with the image shape: the response source prints the whole value inside the pre block."><figcaption>Figure 7. The middle level with the image shape: the value prints back whole. The filter removed the tag it was written to remove and nothing else.</figcaption></figure>
 <figure class="figure"><img src="assets/reflected-xss/r05-08.png" width="706" height="754" loading="lazy" alt="Burp frame at the middle level with a tag written inside a tag: the response source prints a working tag where the value was."><figcaption>Figure 8. The middle level with a tag written inside a tag: it comes back as a tag. The filter took out the piece it recognised and left the rest of the value joined together.</figcaption></figure>
-<p>Four shapes, one filter, and it caught one of them. The three that got through aren't three clever tricks; they're the same value in a spelling the filter didn't have in its list. That's the shape of every list-based filter I've read about, and it's why the last level in this lab does something different.</p>
+<p>Four shapes, one filter, and it caught one of them<button type="button" class="iw-chip" data-iw="iw-reflected-xss-2" data-date="2026-03" aria-expanded="false">In the wild <span class="iw-chip-date">2026-03</span></button>. The three that got through aren't three clever tricks; they're the same value in a spelling the filter didn't have in its list. That's the shape of every list-based filter I've read about, and it's why the last level in this lab does something different.</p>
+<aside class="iw-note" id="iw-reflected-xss-2" data-iw="iw-reflected-xss-2">
+<span class="iw-label">In the wild<span class="iw-sep">·</span><span class="iw-date">2026-03</span></span>
+<p class="iw-body">DOMPurify 3.1.3 to 3.3.1 sanitised a page correctly until the output was parsed again inside wrappers such as noscript or iframe, and the markup came back executable (CVE-2026-0540, fixed in 3.3.2). A filter that removes the shapes it knows is the middle level here, and three of my four values went past it.</p>
+<a class="iw-src" href="https://caverav.cl/posts/dompurify-mxss/" target="_blank" rel="noopener">source</a>
+</aside>
 <h3 id="s3f">The same four at the higher level</h3>
 <p>The higher level removed three of the four. The tag in lowercase comes back as a single <code>&gt;</code> (figure 9), the uppercase one the same (figure 10), and the tag inside a tag the same (figure 12). The image shape printed whole, inside the <code>pre</code> block, exactly as it did one level down (figure 11).</p>
 <figure class="figure"><img src="assets/reflected-xss/r05-09.png" width="719" height="821" loading="lazy" alt="Burp frame at the higher level with the tag in lowercase: the response source prints the greeting and a single closing angle bracket where the value was."><figcaption>Figure 9. The higher level, the tag in lowercase: the response prints the greeting and a single <code>&gt;</code> where the value was. The tag and the text inside it are both gone.</figcaption></figure>
@@ -294,7 +304,7 @@ echo '&lt;pre&gt;Hello ' . $name . '&lt;/pre&gt;';</code></pre>
             <span class="footer-text">Built with caffeine &amp; curiosity</span>
         </div>
     </footer>
-    <script src="main.js?v=16"></script>
+    <script src="main.js?v=19"></script>
     <script src="blog-toc.js?v=2"></script>
 </body>
 </html>

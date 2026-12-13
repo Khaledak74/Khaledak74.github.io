@@ -228,9 +228,10 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 })();
 
-/* explain-on-tap: one floating card, anchored to the term, above the content.
-   Nothing moves in the flow, so a paragraph never shifts when a card opens. */
-(function () {
+/* One floating card, shared by the term markers and the margin notes.
+   It is appended to the body, positioned in page coordinates, and holds the
+   real content node while it is open. */
+var FloatCard = (function () {
   var card = document.createElement('div');
   card.className = 'ex-card';
   card.id = 'ex-card';
@@ -242,25 +243,13 @@ document.addEventListener('DOMContentLoaded', function() {
   card.appendChild(slot);
   document.body.appendChild(card);
 
-  var openBtn = null, ticking = false, seq = 0;
-
-  function bodyOf(btn) {
-    if (btn.__exBody) return btn.__exBody;
-    var b = btn.parentNode.querySelector('.ex-body');
-    if (!b) return null;
-    btn.__exBody = b;
-    btn.__exHome = { parent: b.parentNode, next: b.nextSibling };
-    return b;
-  }
+  var state = null, ticking = false;
 
   function place() {
     ticking = false;
-    if (!openBtn) return;
-    var r = openBtn.getBoundingClientRect();
-    /* Anchor to the paragraph, not to the term's line: the card starts under
-       the block that carries the term, so it never covers the sentence the
-       reader is in. */
-    var host = openBtn.closest ? openBtn.closest('p, li, h2, h3, h4, h5, blockquote, figcaption, td') : null;
+    if (!state) return;
+    var r = state.anchor.getBoundingClientRect();
+    var host = state.host;
     var hr = host ? host.getBoundingClientRect() : r;
     var vw = window.innerWidth, vh = window.innerHeight, gap = 12;
     var cw = card.offsetWidth, ch = card.offsetHeight;
@@ -275,11 +264,71 @@ document.addEventListener('DOMContentLoaded', function() {
   }
   function queue() { if (!ticking) { ticking = true; window.requestAnimationFrame(place); } }
 
+  function show(anchor, host, headNodes, content, onHide) {
+    if (state) hide();
+    head.innerHTML = '';
+    for (var i = 0; i < headNodes.length; i++) head.appendChild(headNodes[i]);
+    if (content.parentNode !== slot) slot.appendChild(content);
+    content.hidden = false;
+    state = { anchor: anchor, host: host, content: content, onHide: onHide };
+    card.classList.add('is-visible');
+    place();
+    window.requestAnimationFrame(place);
+  }
+  function hide() {
+    if (!state) return;
+    var st = state;
+    state = null;
+    card.classList.remove('is-visible');
+    st.content.hidden = true;
+    if (st.onHide) st.onHide();
+  }
+  function isOpenFor(anchor) { return !!(state && state.anchor === anchor); }
+
+  var closeTimer = null;
+  function scheduleClose() {
+    if (closeTimer) clearTimeout(closeTimer);
+    closeTimer = setTimeout(function () { closeTimer = null; hide(); }, 200);
+  }
+  function cancelClose() {
+    if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+  }
+  card.addEventListener('mouseenter', cancelClose);
+  card.addEventListener('mouseleave', function () { if (state) scheduleClose(); });
+
+  document.addEventListener('click', function (e) {
+    if (!state) return;
+    var t = e.target;
+    if (card.contains(t)) return;
+    if (t.closest && (t.closest('.ex-term') || t.closest('.iw-chip'))) return;
+    hide();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || !state) return;
+    var a = state.anchor;
+    hide();
+    if (a && a.focus) a.focus();
+  });
+  window.addEventListener('scroll', queue, { passive: true });
+  window.addEventListener('resize', queue);
+
+  return { show: show, hide: hide, isOpenFor: isOpenFor, queue: queue, scheduleClose: scheduleClose, cancelClose: cancelClose };
+})();
+
+/* explain-on-tap: the term keeps its place, the card floats above the content */
+(function () {
+  function bodyOf(btn) {
+    if (btn.__exBody) return btn.__exBody;
+    var b = btn.parentNode.querySelector('.ex-body');
+    if (!b) return null;
+    btn.__exBody = b;
+    btn.__exHome = { parent: b.parentNode, next: b.nextSibling };
+    return b;
+  }
   function open(btn) {
     var body = bodyOf(btn);
     if (!body) return;
-    if (!body.id) body.id = 'ex-note-' + (++seq);
-    head.innerHTML = '';
+    if (!body.id) body.id = 'ex-note-' + Math.random().toString(36).slice(2, 7);
     var label = document.createElement('span');
     label.textContent = 'Note';
     var sep = document.createElement('span');
@@ -288,51 +337,121 @@ document.addEventListener('DOMContentLoaded', function() {
     var term = document.createElement('span');
     term.className = 'ex-card-term';
     term.textContent = btn.textContent.trim();
-    head.appendChild(label);
-    head.appendChild(sep);
-    head.appendChild(term);
-    if (body.parentNode !== slot) slot.appendChild(body);
-    body.hidden = false;
-    openBtn = btn;
     btn.setAttribute('aria-expanded', 'true');
     btn.setAttribute('aria-describedby', body.id);
-    card.classList.add('is-visible');
-    place();
-    window.requestAnimationFrame(place);
-  }
-
-  function close(btn) {
-    if (!btn) return;
-    var body = btn.__exBody;
-    btn.setAttribute('aria-expanded', 'false');
-    btn.removeAttribute('aria-describedby');
-    if (body) {
+    FloatCard.show(btn, btn.closest('p, li, h2, h3, h4, h5, blockquote, figcaption, td'), [label, sep, term], body, function () {
+      btn.setAttribute('aria-expanded', 'false');
+      btn.removeAttribute('aria-describedby');
       if (btn.__exHome && btn.__exHome.parent) {
         btn.__exHome.parent.insertBefore(body, btn.__exHome.next || null);
       }
       body.hidden = true;
-    }
-    if (openBtn === btn) { openBtn = null; card.classList.remove('is-visible'); }
+    });
   }
-
   document.addEventListener('click', function (e) {
     var term = e.target.closest ? e.target.closest('.ex-term') : null;
-    if (term) {
-      if (term === openBtn) { close(term); return; }
-      if (openBtn) close(openBtn);
+    if (!term) return;
+    if (FloatCard.isOpenFor(term)) { FloatCard.hide(); return; }
+    open(term);
+  });
+
+  /* Hover opens the card, but only after a short intent delay, and never from a
+     hover that happens while the page is scrolling under a still pointer. */
+  var hoverTimer = null, lastScroll = 0, lastTouch = 0;
+  window.addEventListener('scroll', function () { lastScroll = Date.now(); }, { passive: true });
+  document.addEventListener('touchstart', function () { lastTouch = Date.now(); }, { passive: true });
+  function mousePointer(e) {
+    if (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return false;
+    return Date.now() - lastTouch > 600;
+  }
+
+  document.addEventListener('mouseover', function (e) {
+    if (!mousePointer(e)) return;
+    var term = e.target.closest ? e.target.closest('.ex-term') : null;
+    if (!term) return;
+    if (e.relatedTarget && term.contains(e.relatedTarget)) return;
+    if (hoverTimer) clearTimeout(hoverTimer);
+    if (FloatCard.isOpenFor(term)) { FloatCard.cancelClose(); return; }
+    hoverTimer = setTimeout(function () {
+      hoverTimer = null;
+      if (Date.now() - lastScroll < 250) return;
+      if (FloatCard.isOpenFor(term)) return;
       open(term);
+    }, 120);
+  });
+  document.addEventListener('mouseout', function (e) {
+    if (!mousePointer(e)) return;
+    var term = e.target.closest ? e.target.closest('.ex-term') : null;
+    if (!term) return;
+    if (e.relatedTarget && term.contains(e.relatedTarget)) return;
+    if (hoverTimer) { clearTimeout(hoverTimer); hoverTimer = null; }
+    if (FloatCard.isOpenFor(term)) FloatCard.scheduleClose();
+  });
+})();
+
+/* Margin notes: in the right margin on wide screens, a chip and the shared card
+   when there is no margin. */
+(function () {
+  var notes = [].slice.call(document.querySelectorAll('.iw-note'));
+  if (!notes.length) return;
+  var pc = document.querySelector('.post-content');
+  if (!pc) return;
+  var GAP = 24, MIN = 200, STACK = 14;
+
+  notes.forEach(function (note) {
+    var chip = note.parentNode.querySelector('.iw-chip[data-iw="' + note.getAttribute('data-iw') + '"]');
+    note.__chip = chip;
+    if (chip) chip.__note = note;
+  });
+
+  function layout() {
+    var pcRect = pc.getBoundingClientRect();
+    var avail = window.innerWidth - pcRect.right - GAP - 12;
+    var collapsed = avail < MIN;
+    document.body.classList.toggle('iw-collapsed', collapsed);
+    if (collapsed) {
+      notes.forEach(function (n) { n.style.top = ''; n.style.width = ''; });
       return;
     }
-    if (openBtn && !card.contains(e.target)) close(openBtn);
+    var width = Math.min(260, avail), lastBottom = -100000;
+    notes.forEach(function (n) {
+      var host = n.previousElementSibling;
+      while (host && host.classList && host.classList.contains('iw-note')) host = host.previousElementSibling;
+      if (!host) return;
+      var hostTop = host.getBoundingClientRect().top - pcRect.top;
+      n.style.width = width + 'px';
+      var top = Math.max(hostTop, lastBottom + STACK);
+      n.style.top = Math.round(top) + 'px';
+      lastBottom = top + n.offsetHeight;
+    });
+  }
+  layout();
+  window.addEventListener('load', layout);
+  window.addEventListener('resize', layout);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+
+  document.addEventListener('click', function (e) {
+    var chip = e.target.closest ? e.target.closest('.iw-chip') : null;
+    if (!chip) return;
+    var note = chip.__note;
+    if (!note) return;
+    if (FloatCard.isOpenFor(chip)) { FloatCard.hide(); return; }
+    var label = document.createElement('span');
+    label.textContent = 'In the wild';
+    var sep = document.createElement('span');
+    sep.className = 'ex-card-sep';
+    sep.textContent = '\u00b7';
+    var date = document.createElement('span');
+    date.className = 'ex-card-term';
+    date.textContent = chip.getAttribute('data-date') || '';
+    var home = { parent: note.parentNode, next: note.nextSibling };
+    chip.setAttribute('aria-expanded', 'true');
+    FloatCard.show(chip, chip.closest('p'), [label, sep, date], note, function () {
+      chip.setAttribute('aria-expanded', 'false');
+      home.parent.insertBefore(note, home.next || null);
+      note.hidden = true;
+    });
   });
-  document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Escape' || !openBtn) return;
-    var b = openBtn;
-    close(b);
-    b.focus();
-  });
-  window.addEventListener('scroll', queue, { passive: true });
-  window.addEventListener('resize', queue);
 })();
 
 /* Timeline spine: one scroll listener, one custom property, no layout reads per frame */

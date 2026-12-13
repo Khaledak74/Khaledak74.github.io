@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The DVWA target on SIFT: address, login, and the access log &gt; Motaw3</title>
     <meta name="description" content="Standing up the DVWA target on SIFT at 192.168.1.11: the setup check, a real login at the low security level, the access log every later detection is written from, and the proof that nothing outside the lab can reach it.">
-    <link rel="preload" href="style.css?v=31" as="style">
-    <link rel="stylesheet" href="style.css?v=31">
+    <link rel="preload" href="style.css?v=32" as="style">
+    <link rel="stylesheet" href="style.css?v=32">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -117,7 +117,7 @@
     <script src="theme.js?v=3"></script>
     <!-- GoatCounter: private per-page visit counts. Site code lives in goatcounter.js. -->
     <script src="goatcounter.js" async></script>
-<noscript><style>.ex-body[hidden]{display:inline}.ex-body[hidden]::before{content:" ("}.ex-body[hidden]::after{content:")"}</style></noscript>
+<noscript><style>.post-content .ex-body[hidden]{display:inline !important}.ex-body[hidden]::before{content:" ("}.ex-body[hidden]::after{content:")"}</style></noscript>
 </head>
     <nav class="navbar">
         <div class="container">
@@ -201,7 +201,12 @@ curl -sI http://192.168.1.11/DVWA/login.php | head -n 1</code></pre>
 <h2 id="s5">Where the database actually listens</h2>
 <p>nmap sees the machine from one side. The <span class="ex"><button type="button" class="ex-term" aria-expanded="false">socket table</button><span class="ex-body" hidden>The kernel list of what is listening, read with <code>ss</code>. It answers a different question from a port scan: not whether the port is reachable, but which address the service bound to, which is what decides who can reach it.</span></span> shows which address each service is bound to, and that is the fact that decides whether the database is reachable from the network at all.</p>
 <pre dir="ltr"><code>sudo ss -ltnp | grep -E ':80|:3306'</code></pre>
-<p>MariaDB listens on 127.0.0.1:3306, loopback only, so nothing outside the machine reaches it. Apache listens on 192.168.1.11:80, the lab address, not on every interface. The 0.0.0.0:* in the column beside the process list is the peer address and not a second listener.</p>
+<p>MariaDB listens on 127.0.0.1:3306, loopback only<button type="button" class="iw-chip" data-iw="iw-dvwa-target-on-2" data-date="2026-11" aria-expanded="false">In the wild <span class="iw-chip-date">2026-11</span></button>, so nothing outside the machine reaches it. Apache listens on 192.168.1.11:80, the lab address, not on every interface. The 0.0.0.0:* in the column beside the process list is the peer address and not a second listener.</p>
+<aside class="iw-note" id="iw-dvwa-target-on-2" data-iw="iw-dvwa-target-on-2">
+<span class="iw-label">In the wild<span class="iw-sep">·</span><span class="iw-date">2026-11</span></span>
+<p class="iw-body">Comparitech put an unauthenticated MongoDB on the internet in September 2026 and a remote client deleted it 2 hours and 54 minutes later, with five more wipes during the 48-hour test. A database that answers from outside the box is found and emptied in hours, which is why the loopback bind below is the check I would make first on any machine.</p>
+<a class="iw-src" href="https://www.comparitech.com/news/we-exposed-an-unprotected-database-to-the-internet-it-was-wiped-in-2-hours-and-54-minutes/" target="_blank" rel="noopener">source</a>
+</aside>
 <div class="soc-note"><span class="note-label">SOC analyst note</span>
 <p>A closed port in nmap is not a service that is not running. 3306 came back closed from the scan and the socket table shows <code>mariadbd</code> on 127.0.0.1:3306 the whole time. When a scan says closed, the next question is which address the service is bound to, not whether it exists.</p></div>
 <figure class="figure"><img src="assets/web-day0/img08.webp" alt="ss -ltnp: mariadbd on 127.0.0.1:3306 and apache2 on 192.168.1.11:80." loading="lazy">
@@ -215,7 +220,12 @@ curl -sI http://192.168.1.11/DVWA/login.php | head -n 1</code></pre>
 <figure class="figure"><img src="assets/web-day0/img10.webp" alt="Zoom on the top of the setup page: git reference, reCAPTCHA missing, both folders Yes, SERVER_NAME 192.168.1.11, mod_rewrite enabled." loading="lazy">
 <figcaption>A zoom on the top of the same page: the git reference I quote, the red reCAPTCHA line, and both writable folders green.</figcaption></figure>
 <h2 id="s7">A session, at the low level</h2>
-<p>Then a real login with the default account, and the security level set to low. The level decides how much protection sits in front of each module, so it's the first thing to pin down before any session after this one.</p>
+<p>Then a real login with the default account<button type="button" class="iw-chip" data-iw="iw-dvwa-target-on-1" data-date="2026-06" aria-expanded="false">In the wild <span class="iw-chip-date">2026-06</span></button>, and the security level set to low. The level decides how much protection sits in front of each module, so it's the first thing to pin down before any session after this one.</p>
+<aside class="iw-note" id="iw-dvwa-target-on-1" data-iw="iw-dvwa-target-on-1">
+<span class="iw-label">In the wild<span class="iw-sep">·</span><span class="iw-date">2026-06</span></span>
+<p class="iw-body">In June 2026 the FortiBleed campaign broke into 86,644 internet-facing FortiGate firewalls, and SOCRadar counted generic admin accounts at 35% of the stolen logins and built-in Fortinet accounts at 28.3%, after mass-scanning for the login pages and spraying credentials that had never been renamed. The login on the next page is that same door left at its factory account, on one machine instead of 86,644.</p>
+<a class="iw-src" href="https://thehackernews.com/2026/06/cisa-warns-fortinet-customers-as.html" target="_blank" rel="noopener">source</a>
+</aside>
 <pre dir="ltr"><code>http://192.168.1.11/DVWA/login.php</code></pre>
 <p>The main page came back with the full left menu and a Logout link, which is what a working session looks like. The application is now an application and not a page that answers: it has a session, a database behind it, and every module in the menu.</p>
 <figure class="figure"><img src="assets/web-day0/img11.webp" alt="The DVWA main page after login with the full left menu and a Logout link." loading="lazy">
@@ -311,7 +321,7 @@ cat ~/lab-evidence/$(date +%F)-web/EVIDENCE.md</code></pre>
         </div>
     </footer>
 
-    <script src="main.js?v=16"></script>
+    <script src="main.js?v=19"></script>
     <script src="blog-toc.js?v=3" defer></script>
     <script>
       /* the rail's box is measured from the window on every scroll and resize rather

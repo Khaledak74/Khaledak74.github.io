@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Anatomy of the Request Line &gt; Motaw3</title>
     <meta name="description" content="What an Apache access log records about an HTTP request, and what it never records: the five parts of a request, the nine fields in a log line, where the body really lives, and the searches that prove it.">
-    <link rel="preload" href="style.css?v=31" as="style">
-    <link rel="stylesheet" href="style.css?v=31">
+    <link rel="preload" href="style.css?v=32" as="style">
+    <link rel="stylesheet" href="style.css?v=32">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -32,7 +32,7 @@
     <link rel="stylesheet" href="theme.css?v=3">
     <script src="theme.js?v=3"></script>
     <script src="goatcounter.js" async></script>
-<noscript><style>.ex-body[hidden]{display:inline}.ex-body[hidden]::before{content:" ("}.ex-body[hidden]::after{content:")"}</style></noscript>
+<noscript><style>.post-content .ex-body[hidden]{display:inline !important}.ex-body[hidden]::before{content:" ("}.ex-body[hidden]::after{content:")"}</style></noscript>
 </head>
 <body>
     <nav class="navbar">
@@ -136,7 +136,12 @@ username=admin&amp;password=...&amp;Login=Login   &lt;- body</code></pre>
 <p>I sent the POST to Repeater, changed the User-Agent to a string of my own, added <code>X-Forwarded-For: 203.0.113.9</code>, and sent it twice.</p>
 <figure class="figure"><img src="assets/request-line/repeater-headers.png" alt="Burp Repeater with the edited User-Agent and the added X-Forwarded-For header, and the 302 Found response underneath." loading="lazy"><figcaption>Figure 3. Repeater with the two edited headers, and the 302 Found coming back. I read the status line in the response window before going anywhere near the log: a request that never reached the server is not in the log at all.</figcaption></figure>
 <p>Two of the three things I changed deserve a sentence each, because they are not the same kind of lie.</p>
-<p>The User-Agent is whatever the client chooses to write there, and the log records it as a fact, because the log has no way to tell a browser from a script. The <span class="ex"><button type="button" class="ex-term" aria-expanded="false">X-Forwarded-For</button><span class="ex-body" hidden>A header a client or a proxy can write to claim where a request came from. The log ignores it unless the format is changed to name it, and after that the value is a claim rather than a fact.</span></span> is a lie about where the connection came from, and the log ignores it completely: the client address in the line is the address of the machine that opened the socket, read from the socket and not from any header.</p>
+<p>The User-Agent is whatever the client chooses to write there, and the log records it as a fact, because the log has no way to tell a browser from a script. The <span class="ex"><button type="button" class="ex-term" aria-expanded="false">X-Forwarded-For</button><span class="ex-body" hidden>A header a client or a proxy can write to claim where a request came from. The log ignores it unless the format is changed to name it, and after that the value is a claim rather than a fact.</span></span> is a lie about where the connection came from<button type="button" class="iw-chip" data-iw="iw-request-line-a-2" data-date="2026-09" aria-expanded="false">In the wild <span class="iw-chip-date">2026-09</span></button>, and the log ignores it completely: the client address in the line is the address of the machine that opened the socket, read from the socket and not from any header.</p>
+<aside class="iw-note" id="iw-request-line-a-2" data-iw="iw-request-line-a-2">
+<span class="iw-label">In the wild<span class="iw-sep">·</span><span class="iw-date">2026-09</span></span>
+<p class="iw-body">Echo's default rate limiter took its client identifier from a client-supplied X-Forwarded-For, so rotating the header gave every request a fresh bucket (GHSA-246p-cpwv-v3jq, September 2026). The header I added in Repeater is the same lie, and the access line stays honest here only because clientip is read from the socket.</p>
+<a class="iw-src" href="https://github.com/labstack/echo/security/advisories/GHSA-246p-cpwv-v3jq" target="_blank" rel="noopener">source</a>
+</aside>
 <p>That difference is why I trust a detection built on <span class="ex"><button type="button" class="ex-term" aria-expanded="false">clientip</button><span class="ex-body" hidden>The address of the machine that opened the connection, taken from the socket when the request arrives. It is not read from a header, so nothing the client sends can change it. A proxy in front of the server does change it, because the socket then belongs to the proxy.</span></span> more than one built on a header, and it is also why a proxy in front of the server changes what <code>clientip</code> means.</p>
 <div class="intel-note"><span class="note-label">Threat intel note</span>
 <p>An IP reputation feed is the cheapest thing to attach to this field and the easiest to be wrong with: the lab address is private and will never appear in one, and on a real box a shared NAT address carries hundreds of people. A hit on a feed is a reason to look, not a finding.</p></div>
@@ -177,7 +182,12 @@ username=admin&amp;password=...&amp;Login=Login   &lt;- body</code></pre>
 <p>Three differences are always there, and each one matters. The method changes, and with it the meaning of the row: a GET carries its values in the target and a POST carries them in the body. The bytes column changes for a reason that has nothing to do with the request, since it is the size of the response, so a POST with a large body still shows a small number when the answer is a redirect. And the body itself is absent in every POST row, however large it was.</p>
 <p>That last point is the one I carried into the rest of the series. Two POSTs to the same URI, one carrying a correct password and one carrying a SQL injection, produce two rows that differ in time and in response size and in nothing else. <span class="key">The log counted the requests and did not record their contents</span>, and no search afterwards returns a value the server never wrote.</p>
 <h3 id="sec8">Ten attempts, ten identical rows</h3>
-<p>Repetition is the first thing any detection sees without understanding anything, and ten requests are the cheapest way to look at what repetition looks like as rows. I sent the login POST from Intruder ten times with a different password each time.</p>
+<p>Repetition is the first thing any detection sees without understanding anything, and ten requests are the cheapest way to look at what repetition looks like as rows. I sent the login POST from Intruder ten times with a different password each time<button type="button" class="iw-chip" data-iw="iw-request-line-a-1" data-date="2026-06" aria-expanded="false">In the wild <span class="iw-chip-date">2026-06</span></button>.</p>
+<aside class="iw-note" id="iw-request-line-a-1" data-iw="iw-request-line-a-1">
+<span class="iw-label">In the wild<span class="iw-sep">·</span><span class="iw-date">2026-06</span></span>
+<p class="iw-body">Between 12 and 26 June 2026 Huntress recorded more than 81 million login attempts against customer Microsoft accounts from LSHIY LLC's address space, and 78 accounts were compromised. The ten Intruder rows are that campaign at lab scale: one endpoint, many attempts, and nothing in the status or the size that separates a wrong password from a right one.</p>
+<a class="iw-src" href="https://www.huntress.com/blog/lshiy-password-spray-attack" target="_blank" rel="noopener">source</a>
+</aside>
 <figure class="figure"><img src="assets/request-line/intruder-results.png" alt="Burp Intruder results table: ten payload rows, each answered 302 with the same length of 412." loading="lazy"><figcaption>Figure 6. Intruder after the attack: ten payloads, ten 302 responses, and the same length of 412 on every single one, including the row where the password was correct.</figcaption></figure>
 <figure class="figure"><img src="assets/request-line/repeater-success.png" alt="Burp Repeater sending the same login POST with the correct password, answered with a 302 redirect." loading="lazy"><figcaption>Figure 7. The same request with the correct password, sent by hand from Repeater: also 302, also a redirect. This is the surprise I did not plan for.</figcaption></figure>
 <p>Here is what I expected and what I got. I expected the status column to separate the two outcomes, a large response for a failure and a small one for a success. In my setup it did not. DVWA answers every login attempt with <span class="ex"><button type="button" class="ex-term" aria-expanded="false">a 302 and the same length</button><span class="ex-body" hidden>A redirect, and in DVWA the answer to every login attempt whether the password was right or not. Status and size are therefore the same on both outcomes, and the difference lives in a header the log does not keep.</span></span>, so the ten rows in the log are identical in every field except the timestamp.</p>
@@ -347,7 +357,7 @@ sudo rm /etc/modsecurity/rules/99-body-visibility.conf &amp;&amp; sudo systemctl
             <span class="footer-text">Built with caffeine &amp; curiosity</span>
         </div>
     </footer>
-    <script src="main.js?v=16"></script>
+    <script src="main.js?v=19"></script>
     <script src="blog-toc.js?v=2"></script>
 </body>
 </html>
