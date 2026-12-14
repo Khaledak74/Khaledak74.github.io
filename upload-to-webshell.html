@@ -28,9 +28,12 @@
 .toc ol{margin:.5rem 0 0;padding-left:1.5rem}
 .post-content .note{border-left:3px solid var(--accent-yellow);padding:.75rem 1rem;background:var(--bg-card);border-radius:var(--radius-sm)}
 .post-content .badge{display:inline-flex}
+.post-content .tbl table{display:table;width:100%;table-layout:fixed;font-size:.78rem}
+.post-content .tbl th,.post-content .tbl td{padding:.5rem .45rem;word-break:break-word;overflow-wrap:anywhere;white-space:normal;vertical-align:top}
+.post-content .tbl code{font-size:.72rem;word-break:break-all}
 @media (max-width:700px){
-.post-content .tbl table{display:table;width:100%;table-layout:fixed;font-size:.68rem}
-.post-content .tbl th,.post-content .tbl td{padding:.4rem .3rem;word-break:break-word;overflow-wrap:anywhere;white-space:normal}
+.post-content .tbl table{font-size:.7rem}
+.post-content .tbl th,.post-content .tbl td{padding:.4rem .3rem}
 }
 @media print{.figure,pre,.note{break-inside:avoid}tr,li{break-inside:avoid}h2,h3{break-after:avoid}.tbl{break-inside:auto}.post-content pre{overflow:visible!important}.post-content pre code{white-space:pre-wrap!important;word-break:break-all}.bt-toc,.bt-toggle{display:none!important}.bt-layout{display:block!important}.tbl{overflow:visible!important}.tbl table{width:100%!important;table-layout:fixed!important;font-size:.68rem!important}.tbl th,.tbl td{word-break:break-word!important;overflow-wrap:anywhere!important;white-space:normal!important}}
 </style>
@@ -198,6 +201,7 @@ index=web sourcetype=apache:access uri="*shell.php*" earliest=-15m
 <h3 id="s4h">Four levels in one table</h3>
 <p>Four rows, and the column that matters is the one that does not change.</p>
 <div class="tbl"><table class="tbl" dir="ltr">
+<colgroup><col style="width:16%"><col style="width:27%"><col style="width:28%"><col style="width:29%"></colgroup>
 <thead><tr><th>Level</th><th>What the code checks</th><th>What the log records</th><th>Does the file run?</th></tr></thead>
 <tbody>
 <tr><td>low</td><td>Nothing</td><td>The upload, and the request after it</td><td>Yes, by its own name</td></tr>
@@ -304,6 +308,7 @@ sudo systemctl reload apache2</code></pre>
 <p>The audit settings are the ones the second post in this series set up, and part C matters more here than anywhere else: without it the name of the file is in no log at all. The request body limit is the other setting that counts, because a body over it is not inspected and leaves no name behind.</p>
 <h2 id="s8">Hardening: five changes</h2>
 <div class="tbl"><table class="tbl" dir="ltr">
+<colgroup><col style="width:21%"><col style="width:25%"><col style="width:26%"><col style="width:28%"></colgroup>
 <thead><tr><th>Change</th><th>Where</th><th>How it is shown</th><th>Rollback</th></tr></thead>
 <tbody>
 <tr><td>Re-encode and rename the file</td><td>The module's PHP file</td><td>The stored file is an image under a random name</td><td>Restore the file from the DVWA copy</td></tr>
