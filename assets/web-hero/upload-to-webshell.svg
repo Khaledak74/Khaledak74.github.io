@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-label="How an upload becomes a shell: one multipart POST to DVWA's upload module with a file name and a type in the part headers and the file in the body, the file it leaves in the uploads folder under the site root, and the request to that file with a command in the query string, with what the access log and the audit log each keep of the two steps.">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a1120"/>
+      <stop offset="1" stop-color="#070c16"/>
+    </linearGradient>
+    <style>
+      .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+      .label{font-size:20px;letter-spacing:2px;fill:#7dd3fc}
+      .code{font-size:26px;fill:#cbd5e1}
+      .codesm{font-size:23px;fill:#cbd5e1}
+      .dim{font-size:23px;fill:#8b9bb4}
+      .warn{font-size:22px;fill:#fbbf24}
+      .hit{font-size:26px;fill:#f87171}
+      .hitsm{font-size:23px;fill:#f87171}
+      .title{font-size:34px;fill:#e6edf7}
+      .sub{font-size:22px;fill:#93a3ba}
+    </style>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#3b5b86"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <g stroke="#16233b" stroke-width="1">
+    <path d="M0 60H1600M0 180H1600M0 300H1600M0 420H1600M0 540H1600M0 660H1600M0 780H1600"/>
+    <path d="M100 0V900M260 0V900M420 0V900M580 0V900M740 0V900M900 0V900M1060 0V900M1220 0V900M1380 0V900M1540 0V900"/>
+  </g>
+
+  <!-- 1. the delivery -->
+  <rect x="60" y="80" width="470" height="380" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+  <text class="mono label" x="90" y="128">1 / THE DELIVERY</text>
+  <text class="mono code" x="90" y="186">POST /DVWA/</text>
+  <text class="mono code" x="90" y="218">&#160;vulnerabilities/upload/</text>
+  <path d="M90 250H500" stroke="#24344f" stroke-width="1"/>
+  <text class="mono codesm" x="90" y="292">filename="shell.php"</text>
+  <text class="mono codesm" x="90" y="324">Content-Type: application/x-php</text>
+  <text class="mono code" x="90" y="366">content: <tspan class="hit">&#8249;the file&#8250;</tspan></text>
+  <text class="mono dim" x="90" y="416">1790 bytes, answered 200</text>
+
+  <path d="M538 270H562" stroke="#3b5b86" stroke-width="3" marker-end="url(#ar)"/>
+
+  <!-- 2. the file it leaves -->
+  <rect x="570" y="80" width="400" height="380" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+  <text class="mono label" x="600" y="128">2 / THE FILE IT LEAVES</text>
+  <text class="mono code" x="600" y="186">../hackable/</text>
+  <text class="mono code" x="600" y="218">&#160;uploads/</text>
+  <text class="mono code" x="600" y="250">&#160;shell.php</text>
+  <path d="M600 274H940" stroke="#24344f" stroke-width="1"/>
+  <text class="mono dim" x="600" y="316">the folder Apache serves</text>
+  <text class="mono dim" x="600" y="344">from, under the site root</text>
+  <text class="mono hitsm" x="600" y="392">the extension decides</text>
+  <text class="mono hitsm" x="600" y="420">whether it runs</text>
+
+  <path d="M978 270H1002" stroke="#3b5b86" stroke-width="3" marker-end="url(#ar)"/>
+
+  <!-- 3. the request that runs it -->
+  <rect x="1010" y="80" width="530" height="380" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+  <text class="mono label" x="1040" y="128">3 / THE REQUEST THAT RUNS IT</text>
+  <text class="mono code" x="1040" y="186">GET /DVWA/</text>
+  <text class="mono code" x="1040" y="218">&#160;hackable/uploads/</text>
+  <text class="mono code" x="1040" y="250">&#160;shell.php?cmd=id</text>
+  <path d="M1040 274H1500" stroke="#24344f" stroke-width="1"/>
+  <text class="mono code" x="1040" y="316">200, 221 bytes</text>
+  <text class="mono hit" x="1040" y="356">uid=33(www-data)</text>
+  <text class="mono dim" x="1040" y="404">the file name and the command</text>
+  <text class="mono dim" x="1040" y="432">in one field</text>
+
+  <!-- what each file keeps -->
+  <rect x="60" y="500" width="740" height="200" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+  <rect x="840" y="500" width="700" height="200" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+  <text class="mono label" x="90" y="545">access.log / WHAT THE DELIVERY LEFT</text>
+  <text class="mono codesm" x="90" y="600">POST /DVWA/vulnerabilities/upload/ 200</text>
+  <text class="mono dim" x="90" y="650">eight fields: address, method, path, status, bytes.</text>
+  <text class="mono dim" x="90" y="678">the file name is in none of them.</text>
+  <text class="mono label" x="870" y="545">modsec_audit / WHAT THE BODY LEFT</text>
+  <text class="mono codesm" x="870" y="600">request.body: filename="shell.php"</text>
+  <text class="mono dim" x="870" y="650">the name, the type and the content,</text>
+  <text class="mono dim" x="870" y="678">and only while part C is on.</text>
+
+  <text class="mono warn" x="60" y="748">the row that proves the delivery cannot name the file: the row that names it is the one that runs it</text>
+  <text class="mono title" x="60" y="812">unrestricted file upload</text>
+  <text class="mono sub" x="60" y="852">the upload delivers a file, the request after it runs the file, and the log keeps the two apart</text>
+</svg>
