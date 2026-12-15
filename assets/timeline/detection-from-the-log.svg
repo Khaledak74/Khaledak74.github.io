@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 405" width="720" height="405" role="img" aria-label="A query panel on the left with four signal branches in it, an arrow to a result table on the right with four rows from one address, and a fifth row marked out in red with no label beside it, the upload that the rule watches in the wrong place.">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#070d18"/>
+      <stop offset="0.5" stop-color="#0b1728"/>
+      <stop offset="1" stop-color="#05090f"/>
+    </linearGradient>
+    <radialGradient id="floor" cx="0.5" cy="0" r="0.7">
+      <stop offset="0" stop-color="#1b3a5c" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#05090f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="panelFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0f1d33"/>
+      <stop offset="1" stop-color="#0a1524"/>
+    </linearGradient>
+    <filter id="glowC" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3.4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glowR" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+    <style>
+      .m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+      .cy{fill:#7dd3fc}
+      .dim{fill:#6b87ab}
+      .rd{fill:#f87171}
+      .wh{fill:#cbd5e1}
+    </style>
+  </defs>
+
+  <rect width="720" height="405" fill="url(#bg)"/>
+  <ellipse cx="360" cy="252" rx="400" ry="80" fill="url(#floor)"/>
+
+  <!-- ============ LEFT: the query ============ -->
+  <g filter="url(#glowC)">
+    <rect x="44" y="34" width="228" height="196" rx="10" fill="url(#panelFill)" stroke="#2f7ea8" stroke-width="2"/>
+  </g>
+  <rect x="44" y="34" width="228" height="196" rx="10" fill="none" stroke="#7dd3fc" stroke-width="1" opacity="0.45"/>
+  <circle cx="58" cy="48" r="2.6" fill="#f87171" opacity="0.9"/>
+  <circle cx="67" cy="48" r="2.6" fill="#fbbf24" opacity="0.8"/>
+  <circle cx="76" cy="48" r="2.6" fill="#4ad0d8" opacity="0.8"/>
+  <text class="m cy" x="56" y="72" font-size="9.5" letter-spacing="1.6">ONE QUERY</text>
+  <path d="M56 80H260" stroke="#1d3b58" stroke-width="1"/>
+  <g class="m" font-size="10.5">
+    <text class="wh" x="56" y="100">eval signal = case(</text>
+    <text class="wh" x="56" y="118">&#160;sqli, traversal,</text>
+    <text class="wh" x="56" y="136">&#160;uploads, brute,</text>
+    <text class="wh" x="56" y="154">&#160;else null)</text>
+  </g>
+  <path d="M56 166H260" stroke="#1d3b58" stroke-width="1"/>
+  <text class="m dim" x="56" y="186" font-size="9">four branches, five shapes sent,</text>
+  <text class="m dim" x="56" y="200" font-size="9">one label column: the missing</text>
+  <text class="m dim" x="56" y="214" font-size="9">row is the finding.</text>
+
+  <!-- ============ the arrow ============ -->
+  <path d="M286 130H342" fill="none" stroke="#7f2f38" stroke-width="2.4" stroke-dasharray="9 6" stroke-linecap="round" filter="url(#glowR)"/>
+  <path d="M336 122L350 130L336 138z" fill="#f87171" filter="url(#glowR)"/>
+
+  <!-- ============ RIGHT: the table ============ -->
+  <g filter="url(#glowC)">
+    <rect x="366" y="30" width="312" height="204" rx="10" fill="url(#panelFill)" stroke="#2f7ea8" stroke-width="2"/>
+  </g>
+  <rect x="366" y="30" width="312" height="204" rx="10" fill="none" stroke="#7dd3fc" stroke-width="1" opacity="0.45"/>
+  <circle cx="380" cy="44" r="2.6" fill="#f87171" opacity="0.9"/>
+  <circle cx="389" cy="44" r="2.6" fill="#fbbf24" opacity="0.8"/>
+  <circle cx="398" cy="44" r="2.6" fill="#4ad0d8" opacity="0.8"/>
+  <text class="m cy" x="378" y="68" font-size="9.5" letter-spacing="1.6">RESULT</text>
+  <path d="M378 76H666" stroke="#1d3b58" stroke-width="1"/>
+  <g class="m" font-size="9.5">
+    <text class="dim" x="378" y="92">signal<tspan x="476">clientip</tspan><tspan x="660" text-anchor="end">count</tspan></text>
+    <text class="wh" x="378" y="110">brute<tspan x="476">192.168.1.5</tspan><tspan x="660" text-anchor="end">3</tspan></text>
+    <text class="wh" x="378" y="126">sqli<tspan x="476">192.168.1.5</tspan><tspan x="660" text-anchor="end">2</tspan></text>
+    <text class="wh" x="378" y="142">traversal<tspan x="476">192.168.1.5</tspan><tspan x="660" text-anchor="end">2</tspan></text>
+    <text class="wh" x="378" y="158">uploads<tspan x="476">192.168.1.5</tspan><tspan x="660" text-anchor="end">2</tspan></text>
+  </g>
+  <rect x="372" y="166" width="300" height="20" rx="4" fill="#2a1119" stroke="#7f2f38"/>
+  <text class="m rd" x="378" y="180" font-size="9.5" filter="url(#glowR)">upload POST<tspan x="476">no label</tspan><tspan x="660" text-anchor="end">--</tspan></text>
+  <text class="m dim" x="378" y="204" font-size="9">the folder is watched, not the door</text>
+
+  <!-- floor + faint reflection -->
+  <path d="M0 246H720" stroke="#123049" stroke-width="1.2"/>
+  <g opacity="0.13" filter="url(#soft)" transform="translate(0,492) scale(1,-1)">
+    <rect x="44" y="34" width="228" height="196" rx="10" fill="none" stroke="#2f7ea8" stroke-width="2"/>
+    <rect x="366" y="30" width="312" height="204" rx="10" fill="none" stroke="#2f7ea8" stroke-width="2"/>
+  </g>
+
+  <!-- caption, kept inside the middle so the card crop never cuts it -->
+  <text class="m dim" x="360" y="300" font-size="13" text-anchor="middle">no attacker, no incident: five request shapes, one query</text>
+  <text class="m" x="360" y="332" font-size="13" text-anchor="middle"><tspan class="rd">four rows for five shapes</tspan><tspan class="dim"> is the finding</tspan></text>
+</svg>

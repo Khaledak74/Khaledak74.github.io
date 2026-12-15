@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-label="How five signals become one table: five request shapes taken from the earlier posts, a single query that labels each one with a case branch, and a result of four labelled rows from one address where the fifth shape is missing because the upload signal watches the folder a file lands in rather than the request that delivers it, with the false positive count left as a blank because no window in the log is empty.">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a1120"/>
+      <stop offset="1" stop-color="#070c16"/>
+    </linearGradient>
+    <style>
+      .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+      .label{font-size:20px;letter-spacing:2px;fill:#7dd3fc}
+      .code{font-size:26px;fill:#cbd5e1}
+      .codesm{font-size:23px;fill:#cbd5e1}
+      .dim{font-size:23px;fill:#8b9bb4}
+      .warn{font-size:22px;fill:#fbbf24}
+      .hit{font-size:23px;fill:#f87171}
+      .title{font-size:34px;fill:#e6edf7}
+      .sub{font-size:20px;fill:#93a3ba}
+    </style>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#3b5b86"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <g stroke="#16233b" stroke-width="1">
+    <path d="M0 60H1600M0 180H1600M0 300H1600M0 420H1600M0 540H1600M0 660H1600M0 780H1600"/>
+    <path d="M100 0V900M260 0V900M420 0V900M580 0V900M740 0V900M900 0V900M1060 0V900M1220 0V900M1380 0V900M1540 0V900"/>
+  </g>
+
+  <!-- 1. the five shapes -->
+  <rect x="60" y="80" width="470" height="380" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+  <text class="mono label" x="90" y="128">1 / FIVE SHAPES</text>
+  <text class="mono codesm" x="90" y="182">sqli</text>
+  <text class="mono codesm" x="90" y="214">traversal</text>
+  <text class="mono codesm" x="90" y="246">uploads (the folder)</text>
+  <text class="mono codesm" x="90" y="278">brute</text>
+  <text class="mono codesm" x="90" y="310">upload (the POST)</text>
+  <path d="M90 330H500" stroke="#24344f" stroke-width="1"/>
+  <text class="mono dim" x="90" y="366">one request each, two</text>
+  <text class="mono dim" x="90" y="394">seconds apart, from one</text>
+  <text class="mono dim" x="90" y="422">machine, in nine seconds</text>
+
+  <path d="M538 270H562" stroke="#3b5b86" stroke-width="3" marker-end="url(#ar)"/>
+
+  <!-- 2. the query -->
+  <rect x="570" y="80" width="400" height="380" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+  <text class="mono label" x="600" y="128">2 / ONE QUERY</text>
+  <text class="mono code" x="600" y="182">case(</text>
+  <text class="mono codesm" x="600" y="214">&#160;sqli, traversal,</text>
+  <text class="mono codesm" x="600" y="246">&#160;uploads, brute,</text>
+  <text class="mono codesm" x="600" y="278">&#160;else null)</text>
+  <path d="M600 300H940" stroke="#24344f" stroke-width="1"/>
+  <text class="mono dim" x="600" y="338">one label column, four</text>
+  <text class="mono dim" x="600" y="366">branches, five shapes sent,</text>
+  <text class="mono dim" x="600" y="394">so the missing row is</text>
+  <text class="mono hit" x="600" y="422">visible and not silence</text>
+
+  <path d="M978 270H1002" stroke="#3b5b86" stroke-width="3" marker-end="url(#ar)"/>
+
+  <!-- 3. the table -->
+  <rect x="1010" y="80" width="530" height="380" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+  <text class="mono label" x="1040" y="128">3 / ONE TABLE</text>
+  <text class="mono dim" x="1040" y="176">signal<tspan x="1210">clientip</tspan><tspan x="1500" text-anchor="end">count</tspan></text>
+  <path d="M1040 190H1500" stroke="#24344f" stroke-width="1"/>
+  <text class="mono codesm" x="1040" y="226">brute<tspan x="1210">192.168.1.5</tspan><tspan x="1500" text-anchor="end">3</tspan></text>
+  <text class="mono codesm" x="1040" y="258">sqli<tspan x="1210">192.168.1.5</tspan><tspan x="1500" text-anchor="end">2</tspan></text>
+  <text class="mono codesm" x="1040" y="290">traversal<tspan x="1210">192.168.1.5</tspan><tspan x="1500" text-anchor="end">2</tspan></text>
+  <text class="mono codesm" x="1040" y="322">uploads<tspan x="1210">192.168.1.5</tspan><tspan x="1500" text-anchor="end">2</tspan></text>
+  <path d="M1040 344H1500" stroke="#24344f" stroke-width="1"/>
+  <text class="mono hit" x="1040" y="384">four labels, five shapes</text>
+  <text class="mono dim" x="1040" y="416">the POST is in no row:</text>
+  <text class="mono dim" x="1040" y="444">the regex watches the folder</text>
+
+  <!-- the day -->
+  <rect x="60" y="500" width="740" height="200" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+  <rect x="840" y="500" width="700" height="200" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+  <text class="mono label" x="90" y="545">the day / NOTHING ELSE IN IT</text>
+  <text class="mono codesm" x="90" y="600">no attacker, no incident, no exploit</text>
+  <text class="mono dim" x="90" y="650">five requests are mine, sent at my own lab</text>
+  <text class="mono dim" x="90" y="678">to check the labels, and nothing left it.</text>
+  <text class="mono label" x="870" y="545">the measurement / WHAT SILENCE NEEDS</text>
+  <text class="mono codesm" x="870" y="600">a window with no shape in it</text>
+  <text class="mono dim" x="870" y="650">no window in this log is empty of my own</text>
+  <text class="mono dim" x="870" y="678">traffic, so the count is a blank.</text>
+
+  <text class="mono warn" x="60" y="748">a rule nobody measured fires on ordinary traffic until somebody mutes it, and the muting is never written down</text>
+  <text class="mono title" x="60" y="812">detection from the log alone</text>
+  <text class="mono sub" x="60" y="852">five signals, one query, four rows, and the false positive count I could not measure</text>
+</svg>
