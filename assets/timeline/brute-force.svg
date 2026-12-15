@@ -1,98 +1,222 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 405" width="720" height="405" role="img" aria-label="A login panel on the left with the account and a wrong password typed into it, a stream of red attempts crossing to a log window on the right whose rows print the account and the password as plain text, with the last row highlighted as the one that worked.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 405" width="720" height="405" role="img" aria-label="A hooded figure at a laptop firing repeated red strikes at a padlock standing in front of a login panel, the strikes landing on a glowing log surface that records every attempt.">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#070d18"/>
-      <stop offset="0.5" stop-color="#0b1728"/>
-      <stop offset="1" stop-color="#05090f"/>
+      <stop offset="0" stop-color="#04070e"/>
+      <stop offset="0.55" stop-color="#081120"/>
+      <stop offset="1" stop-color="#03060b"/>
     </linearGradient>
-    <radialGradient id="floor" cx="0.5" cy="0" r="0.7">
-      <stop offset="0" stop-color="#1b3a5c" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#05090f" stop-opacity="0"/>
+    <linearGradient id="floorG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#071320"/>
+      <stop offset="0.45" stop-color="#050d17"/>
+      <stop offset="1" stop-color="#02050a"/>
+    </linearGradient>
+    <radialGradient id="amb" cx="0.52" cy="0.36" r="0.62">
+      <stop offset="0" stop-color="#0f2540" stop-opacity="0.95"/>
+      <stop offset="0.6" stop-color="#08152a" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="panelFill" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#0f1d33"/>
-      <stop offset="1" stop-color="#0a1524"/>
+    <radialGradient id="floorRed" cx="0.5" cy="0" r="0.7">
+      <stop offset="0" stop-color="#ff2b3d" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#ff2b3d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="floorCyan" cx="0.5" cy="0" r="0.75">
+      <stop offset="0" stop-color="#35e0f0" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#35e0f0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="slabFace" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#16455f" stop-opacity="0.97"/>
+      <stop offset="1" stop-color="#061520" stop-opacity="0.97"/>
     </linearGradient>
-    <filter id="glowC" x="-40%" y="-40%" width="180%" height="180%">
-      <feGaussianBlur stdDeviation="3.4" result="b"/>
-      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    <radialGradient id="panelGlowC" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#35e0f0" stop-opacity="0.30"/>
+      <stop offset="0.6" stop-color="#2ba7c6" stop-opacity="0.13"/>
+      <stop offset="1" stop-color="#2ba7c6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="slabTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#17506e"/>
+      <stop offset="1" stop-color="#0a1a28"/>
+    </linearGradient>
+    <linearGradient id="slabSide" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0e2739"/>
+      <stop offset="1" stop-color="#040b13"/>
+    </linearGradient>
+    <linearGradient id="lockBody" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#16566d"/>
+      <stop offset="0.42" stop-color="#1f8ba6"/>
+      <stop offset="1" stop-color="#061520"/>
+    </linearGradient>
+    <linearGradient id="shackleG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0c2b3a"/>
+      <stop offset="0.3" stop-color="#a8f7ff"/>
+      <stop offset="0.65" stop-color="#38b6d4"/>
+      <stop offset="1" stop-color="#0c2b3a"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff2b3d" stop-opacity="0.12"/>
+      <stop offset="0.4" stop-color="#ff3b4d" stop-opacity="0.72"/>
+      <stop offset="0.85" stop-color="#ff8b96" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#fff2f3" stop-opacity="1"/>
+    </linearGradient>
+    <radialGradient id="impact" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff6f7" stop-opacity="1"/>
+      <stop offset="0.28" stop-color="#ff5566" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#ff2b3d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="hoodGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ff3b4d" stop-opacity="0.55"/>
+      <stop offset="0.38" stop-color="#ff2b3d" stop-opacity="0.38"/>
+      <stop offset="0.72" stop-color="#ff2b3d" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#ff2b3d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="headGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ff4b58" stop-opacity="0.85"/>
+      <stop offset="0.35" stop-color="#ff2b3d" stop-opacity="0.55"/>
+      <stop offset="0.7" stop-color="#ff2b3d" stop-opacity="0.20"/>
+      <stop offset="1" stop-color="#ff2b3d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="screenGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ff5566" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#ff2b3d" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glowC" x="-70%" y="-70%" width="240%" height="240%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
-    <filter id="glowR" x="-60%" y="-60%" width="220%" height="220%">
+    <filter id="glowR" x="-90%" y="-90%" width="280%" height="280%">
       <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glowTight" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="1.4" result="b"/>
       <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
-    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+    <filter id="reflBlur" x="-20%" y="-20%" width="140%" height="140%">
       <feGaussianBlur stdDeviation="3"/>
     </filter>
-    <style>
-      .m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
-      .cy{fill:#7dd3fc}
-      .dim{fill:#6b87ab}
-      .rd{fill:#f87171}
-      .wh{fill:#cbd5e1}
-    </style>
+    <clipPath id="floorClip"><rect x="0" y="298" width="720" height="107"/></clipPath>
   </defs>
 
   <rect width="720" height="405" fill="url(#bg)"/>
-  <ellipse cx="360" cy="252" rx="400" ry="80" fill="url(#floor)"/>
+  <rect width="720" height="405" fill="url(#amb)"/>
 
-  <!-- ============ LEFT: the login panel ============ -->
-  <g filter="url(#glowC)">
-    <rect x="104" y="40" width="176" height="146" rx="10" fill="url(#panelFill)" stroke="#2f7ea8" stroke-width="2"/>
-  </g>
-  <rect x="104" y="40" width="176" height="146" rx="10" fill="none" stroke="#7dd3fc" stroke-width="1" opacity="0.45"/>
-  <circle cx="118" cy="52" r="2.6" fill="#f87171" opacity="0.9"/>
-  <circle cx="127" cy="52" r="2.6" fill="#fbbf24" opacity="0.8"/>
-  <circle cx="136" cy="52" r="2.6" fill="#4ad0d8" opacity="0.8"/>
-  <text class="m cy" x="114" y="74" font-size="9.5" letter-spacing="1.6">LOGIN</text>
-  <rect x="116" y="84" width="152" height="20" rx="4" fill="#0a1220" stroke="#2b4a6b"/>
-  <text class="m wh" x="122" y="98" font-size="10">admin</text>
-  <rect x="116" y="110" width="152" height="20" rx="4" fill="#0a1220" stroke="#7f2f38"/>
-  <text class="m rd" x="122" y="124" font-size="10">wrong1</text>
-  <rect x="116" y="136" width="72" height="19" rx="4" fill="#12324a" stroke="#2f7ea8"/>
-  <text class="m cy" x="130" y="149" font-size="9.5">Login</text>
-  <g filter="url(#glowR)">
-    <rect x="254" y="136" width="19" height="15" rx="3" fill="none" stroke="#f87171" stroke-width="2"/>
-    <path d="M258.5 136v-4.5a5 5 0 0 1 10 0v4.5" fill="none" stroke="#f87171" stroke-width="2"/>
+  <g id="scene">
+
+    <!-- the login form, three quarter view -->
+    <ellipse cx="300" cy="176" rx="132" ry="132" fill="url(#panelGlowC)"/>
+    <g transform="translate(228,84)">
+      <polygon points="0,0 142,0 168,-22 26,-22" fill="url(#slabTop)" stroke="#2ba7c6" stroke-width="1.6"/>
+      <polygon points="142,0 142,170 168,148 168,-22" fill="url(#slabSide)" stroke="#2ba7c6" stroke-width="1.6"/>
+      <rect x="0" y="0" width="142" height="170" rx="8" fill="url(#slabFace)" stroke="#5ceaff" stroke-width="3" filter="url(#glowC)"/>
+      <path d="M8 3H134" stroke="#a9f6ff" stroke-width="1.6" opacity="0.55"/>
+      <circle cx="14" cy="15" r="2.8" fill="#ff5a6a" opacity="0.95"/>
+      <circle cx="25" cy="15" r="2.8" fill="#ffd166" opacity="0.8"/>
+      <circle cx="36" cy="15" r="2.8" fill="#4fe3f6" opacity="0.85"/>
+      <path d="M9 28H133" stroke="#1c5f78" stroke-width="1.5"/>
+      <rect x="16" y="42" width="110" height="19" rx="4" fill="#0a2233" stroke="#2c86a4" stroke-width="1.6"/>
+      <rect x="23" y="49" width="48" height="5" rx="2.5" fill="#5b8fa8" opacity="0.8"/>
+      <rect x="16" y="70" width="110" height="19" rx="4" fill="#2a0d15" stroke="#ff4b58" stroke-width="2"/>
+      <rect x="23" y="77" width="64" height="5" rx="2.5" fill="#ff4b58" filter="url(#glowR)"/>
+      <rect x="16" y="102" width="58" height="18" rx="4" fill="#0c2c3d" stroke="#4fe3f6" stroke-width="1.6"/>
+      <rect x="25" y="109" width="32" height="4" rx="2" fill="#4fe3f6" opacity="0.9"/>
+      <rect x="16" y="134" width="110" height="5" rx="2.5" fill="#1c5f78" opacity="0.55"/>
+      <rect x="16" y="148" width="80" height="5" rx="2.5" fill="#1c5f78" opacity="0.4"/>
+      <rect x="16" y="160" width="98" height="5" rx="2.5" fill="#1c5f78" opacity="0.3"/>
+    </g>
+
+    <!-- the padlock guarding it -->
+    <ellipse cx="424" cy="212" rx="96" ry="100" fill="url(#panelGlowC)"/>
+    <g transform="translate(372,174)">
+      <ellipse cx="52" cy="100" rx="74" ry="16" fill="#000" opacity="0.42" filter="url(#glowR)"/>
+      <path d="M26 0v-16a29 29 0 0 1 58 0v16" fill="none" stroke="#061c26" stroke-width="16" stroke-linecap="round"/>
+      <path d="M26 0v-16a29 29 0 0 1 58 0v16" fill="none" stroke="url(#shackleG)" stroke-width="10" stroke-linecap="round" filter="url(#glowC)"/>
+      <path d="M28 -14v-4a27 27 0 0 1 54 0v4" fill="none" stroke="#d8fbff" stroke-width="3" stroke-linecap="round" opacity="0.85" filter="url(#glowTight)"/>
+      <polygon points="0,0 104,0 122,-14 18,-14" fill="url(#slabTop)" stroke="#2ba7c6" stroke-width="1.6"/>
+      <polygon points="104,0 104,94 122,80 122,-14" fill="url(#slabSide)" stroke="#2ba7c6" stroke-width="1.6"/>
+      <rect x="0" y="0" width="104" height="94" rx="10" fill="url(#lockBody)" stroke="#8ff4ff" stroke-width="2.6" filter="url(#glowC)"/>
+      <circle cx="52" cy="34" r="10" fill="#04101a" stroke="#9ff6ff" stroke-width="1.7"/>
+      <polygon points="47,41 57,41 61,66 43,66" fill="#04101a" stroke="#9ff6ff" stroke-width="1.5"/>
+      <ellipse cx="0" cy="42" rx="18" ry="46" fill="#ff2b3d" opacity="0.34" filter="url(#glowR)"/>
+    </g>
+
+    <!-- repeated red strikes -->
+    <g>
+      <path d="M216 254Q300 250 370 226" stroke="url(#beam)" stroke-width="3.8" stroke-linecap="round" fill="none" filter="url(#glowR)"/>
+      <path d="M216 242Q302 240 370 214" stroke="url(#beam)" stroke-width="2.1" stroke-linecap="round" fill="none" opacity="0.8"/>
+      <path d="M216 264Q298 262 370 238" stroke="url(#beam)" stroke-width="1.7" stroke-linecap="round" fill="none" opacity="0.6"/>
+      <path d="M228 252Q300 246 364 224" stroke="#ffc7cd" stroke-width="1.1" stroke-dasharray="15 18" fill="none" opacity="0.75"/>
+      <circle cx="374" cy="224" r="34" fill="url(#impact)" opacity="0.95"/>
+      <circle cx="374" cy="224" r="7.5" fill="#fff6f7" filter="url(#glowR)"/>
+      <g stroke="#ff4b58" stroke-width="1.7" stroke-linecap="round" opacity="0.9">
+        <path d="M374 224 336 198"/><path d="M374 224 332 240"/><path d="M374 224 348 262"/>
+        <path d="M374 224 386 184"/><path d="M374 224 408 194"/>
+      </g>
+      <g fill="#ff6b78">
+        <circle cx="324" cy="208" r="2.1"/><circle cx="340" cy="256" r="1.8"/>
+        <circle cx="390" cy="176" r="1.9"/><circle cx="354" cy="174" r="1.5"/>
+        <circle cx="410" cy="250" r="1.6"/>
+      </g>
+    </g>
+
+    <!-- the log surface, lit where the strikes land -->
+    <ellipse cx="602" cy="180" rx="110" ry="120" fill="url(#panelGlowC)"/>
+    <g transform="translate(544,100) rotate(1.6)">
+      <polygon points="0,0 116,0 128,-10 12,-10" fill="url(#slabTop)" stroke="#2ba7c6" stroke-width="1.5"/>
+      <polygon points="116,0 116,152 128,142 128,-10" fill="url(#slabSide)" stroke="#2ba7c6" stroke-width="1.5"/>
+      <rect x="0" y="0" width="116" height="152" rx="8" fill="url(#slabFace)" stroke="#5ceaff" stroke-width="2.8" filter="url(#glowC)"/>
+      <path d="M8 3H108" stroke="#a9f6ff" stroke-width="1.5" opacity="0.5"/>
+      <circle cx="14" cy="15" r="2.6" fill="#ff5a6a" opacity="0.9"/>
+      <circle cx="25" cy="15" r="2.6" fill="#4fe3f6" opacity="0.85"/>
+      <path d="M9 28H107" stroke="#1c5f78" stroke-width="1.5"/>
+      <rect x="14" y="42" width="80" height="6" rx="3" fill="#3d7f96" opacity="0.85"/>
+      <rect x="14" y="56" width="92" height="6" rx="3" fill="#3d7f96" opacity="0.72"/>
+      <rect x="14" y="70" width="70" height="6" rx="3" fill="#3d7f96" opacity="0.6"/>
+      <rect x="9" y="88" width="100" height="17" rx="4" fill="#2a0d15" stroke="#ff4b58" stroke-width="1.8"/>
+      <rect x="16" y="94" width="80" height="5" rx="2.5" fill="#ff5566" filter="url(#glowR)"/>
+      <rect x="14" y="118" width="84" height="6" rx="3" fill="#3d7f96" opacity="0.55"/>
+      <rect x="14" y="132" width="56" height="6" rx="3" fill="#3d7f96" opacity="0.42"/>
+      <rect x="14" y="146" width="72" height="6" rx="3" fill="#3d7f96" opacity="0.3"/>
+    </g>
+
+    <!-- cyan conduits between the lock and the log -->
+    <g fill="none" stroke="#3ddcf0" stroke-width="1.7" opacity="0.85" filter="url(#glowTight)">
+      <path d="M494 196c14 8 14 30 -2 38" stroke-dasharray="3 7"/>
+      <path d="M494 224c12 12 10 32 -6 40" stroke-dasharray="3 7"/>
+    </g>
+    <g fill="#8ff2ff">
+      <circle cx="502" cy="200" r="2"/><circle cx="500" cy="226" r="2"/><circle cx="490" cy="250" r="2"/>
+    </g>
+
+    <!-- the figure at the laptop -->
+    <g>
+      <ellipse cx="96" cy="206" rx="120" ry="100" fill="url(#hoodGlow)"/>
+      <ellipse cx="104" cy="186" rx="82" ry="78" fill="url(#headGlow)"/>
+      <path d="M8 304C6 274 12 246 26 230C42 216 64 208 86 210L122 220C140 230 150 254 154 304Z" fill="#070d16"/>
+      <path d="M58 234C56 206 60 182 70 168L88 150L106 156C120 162 130 174 133 188C136 201 134 211 130 217C126 225 120 230 112 233Z" fill="#070d16"/>
+      <path d="M118 236C134 242 148 254 158 268L148 278C138 264 128 254 116 248Z" fill="#070d16"/>
+      <ellipse cx="126" cy="200" rx="10" ry="13" fill="#01030a"/>
+      <path d="M59 228C56 202 60 180 70 167L88 151L104 156C117 162 127 173 131 186" fill="none" stroke="#ff4453" stroke-width="4.4" opacity="1" filter="url(#glowR)"/>
+      <path d="M60 226C57 202 61 181 71 168L89 152L103 157C116 163 126 174 130 186" fill="none" stroke="#ffd0d5" stroke-width="1.5" opacity="0.85" filter="url(#glowTight)"/>
+      <path d="M132 206C130 216 126 223 120 228" fill="none" stroke="#ff4453" stroke-width="2.8" opacity="0.75" filter="url(#glowTight)"/>
+      <path d="M30 244c-6 16-10 34-10 52" fill="none" stroke="#ff3b4d" stroke-width="2.4" opacity="0.4" filter="url(#glowTight)"/>
+      <path d="M120 240C134 246 146 256 154 268" fill="none" stroke="#ff3b4d" stroke-width="1.8" opacity="0.35" filter="url(#glowTight)"/>
+      <ellipse cx="198" cy="262" rx="62" ry="26" fill="url(#screenGlow)"/>
+      <ellipse cx="196" cy="296" rx="54" ry="14" fill="#ff2b3d" opacity="0.18" filter="url(#glowR)"/>
+      <polygon points="150,296 214,290 228,300 142,304" fill="#0a1018" stroke="#8a1a26" stroke-width="1.5"/>
+      <polygon points="162,288 206,284 214,244 170,248" fill="#0a1018" stroke="#8a1a26" stroke-width="1.6"/>
+      <path d="M170 248 214 244" stroke="#ffd6da" stroke-width="2.8" opacity="1" filter="url(#glowR)"/>
+      <path d="M162 288 206 284" stroke="#ff5a6a" stroke-width="1.4" opacity="0.55" filter="url(#glowTight)"/>
+      <path d="M20 302h200" stroke="#8a1a26" stroke-width="1.6" opacity="0.3"/>
+    </g>
   </g>
 
-  <!-- ============ the stream of attempts ============ -->
-  <path d="M294 118C322 86 356 152 392 114" fill="none" stroke="#7f2f38" stroke-width="2.2" stroke-dasharray="1 8" stroke-linecap="round" filter="url(#glowR)"/>
-  <g fill="#f87171" filter="url(#glowR)">
-    <circle cx="310" cy="102" r="3"/>
-    <circle cx="336" cy="128" r="3.4"/>
-    <circle cx="360" cy="150" r="3"/>
-    <circle cx="380" cy="130" r="3.4"/>
+  <!-- floor and reflections -->
+  <rect x="0" y="298" width="720" height="107" fill="url(#floorG)"/>
+  <ellipse cx="380" cy="300" rx="240" ry="28" fill="url(#floorRed)"/>
+  <ellipse cx="600" cy="300" rx="150" ry="22" fill="url(#floorCyan)"/>
+  <g clip-path="url(#floorClip)">
+    <g transform="translate(0,600) scale(1,-1)" opacity="0.26" filter="url(#reflBlur)">
+      <use href="#scene"/>
+    </g>
   </g>
-
-  <!-- ============ RIGHT: the log window ============ -->
-  <g filter="url(#glowC)">
-    <rect x="396" y="30" width="224" height="180" rx="10" fill="url(#panelFill)" stroke="#2f7ea8" stroke-width="2"/>
-  </g>
-  <rect x="396" y="30" width="224" height="180" rx="10" fill="none" stroke="#7dd3fc" stroke-width="1" opacity="0.45"/>
-  <circle cx="410" cy="44" r="2.6" fill="#f87171" opacity="0.9"/>
-  <circle cx="419" cy="44" r="2.6" fill="#fbbf24" opacity="0.8"/>
-  <circle cx="428" cy="44" r="2.6" fill="#4ad0d8" opacity="0.8"/>
-  <text class="m cy" x="408" y="68" font-size="9.5" letter-spacing="1.6">ACCESS.LOG</text>
-  <path d="M408 76H608" stroke="#1d3b58" stroke-width="1"/>
-  <g class="m" font-size="9.5">
-    <text class="wh" x="408" y="94">admin wrong1    200  1760</text>
-    <text class="wh" x="408" y="110">admin wrong2    200  1760</text>
-    <text class="wh" x="408" y="126">admin wrong3    200  1760</text>
-    <text class="dim" x="408" y="142">... twenty rows ...</text>
-  </g>
-  <rect x="402" y="150" width="212" height="20" rx="4" fill="#2a1119" stroke="#7f2f38"/>
-  <text class="m rd" x="408" y="164" font-size="9.5" filter="url(#glowR)">admin password   200  1784</text>
-  <text class="m dim" x="408" y="192" font-size="9">the password is text in the uri</text>
-
-  <!-- floor + faint reflection -->
-  <path d="M0 226H720" stroke="#123049" stroke-width="1.2"/>
-  <g opacity="0.13" filter="url(#soft)" transform="translate(0,452) scale(1,-1)">
-    <rect x="104" y="40" width="176" height="146" rx="10" fill="none" stroke="#2f7ea8" stroke-width="2"/>
-    <rect x="396" y="30" width="224" height="180" rx="10" fill="none" stroke="#2f7ea8" stroke-width="2"/>
-  </g>
-
-  <!-- caption, kept inside the middle so the card crop never cuts it -->
-  <text class="m dim" x="360" y="296" font-size="13" text-anchor="middle">one address, one account, twenty different passwords</text>
-  <text class="m" x="360" y="330" font-size="13" text-anchor="middle"><tspan class="rd">1784 against 1760</tspan><tspan class="dim"> is the only field that says one worked</tspan></text>
+  <path d="M0 298H720" stroke="#12384f" stroke-width="1.1" opacity="0.65"/>
 </svg>
