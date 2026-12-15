@@ -1,95 +1,203 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 405" width="720" height="405" role="img" aria-label="A query panel on the left with four signal branches in it, an arrow to a result table on the right with four rows from one address, and a fifth row marked out in red with no label beside it, the upload that the rule watches in the wrong place.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 405" width="720" height="405" role="img" aria-label="A dark room with a hooded figure at a laptop on the left, a glass window holding a five branch query, a second window on the right holding a result table of four labelled rows and a fifth row outlined in red with no label, a red trail of sparks running from the laptop to that row, and the whole scene mirrored in the floor.">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#070d18"/>
-      <stop offset="0.5" stop-color="#0b1728"/>
-      <stop offset="1" stop-color="#05090f"/>
+      <stop offset="0" stop-color="#04070d"/>
+      <stop offset="0.42" stop-color="#0a1526"/>
+      <stop offset="1" stop-color="#04070c"/>
     </linearGradient>
-    <radialGradient id="floor" cx="0.5" cy="0" r="0.7">
-      <stop offset="0" stop-color="#1b3a5c" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#05090f" stop-opacity="0"/>
+    <radialGradient id="glowC" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#39d0d8" stop-opacity="0.26"/>
+      <stop offset="1" stop-color="#39d0d8" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="panelFill" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#0f1d33"/>
-      <stop offset="1" stop-color="#0a1524"/>
+    <radialGradient id="glowR" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#f87171" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#f87171" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vig" cx="0.5" cy="0.45" r="0.75">
+      <stop offset="0.45" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.72"/>
+    </radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0e1f36" stop-opacity="0.96"/>
+      <stop offset="1" stop-color="#08111f" stop-opacity="0.96"/>
     </linearGradient>
-    <filter id="glowC" x="-40%" y="-40%" width="180%" height="180%">
-      <feGaussianBlur stdDeviation="3.4" result="b"/>
-      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    <linearGradient id="glassR" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1a1220" stop-opacity="0.96"/>
+      <stop offset="1" stop-color="#120c16" stop-opacity="0.96"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#123049"/>
+      <stop offset="1" stop-color="#0a1626"/>
+    </linearGradient>
+    <linearGradient id="fadeOut" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="capFade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#04070c" stop-opacity="0"/>
+      <stop offset="0.35" stop-color="#04070c" stop-opacity="0.72"/>
+      <stop offset="1" stop-color="#04070c" stop-opacity="0.9"/>
+    </linearGradient>
+    <mask id="reflFade">
+      <rect x="0" y="270" width="720" height="135" fill="url(#fadeOut)"/>
+    </mask>
+    <filter id="neonC" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
-    <filter id="glowR" x="-60%" y="-60%" width="220%" height="220%">
+    <filter id="neonR" x="-80%" y="-80%" width="260%" height="260%">
       <feGaussianBlur stdDeviation="5" result="b"/>
-      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
-    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="3"/>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+    <filter id="soft2" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="2.4"/>
     </filter>
     <style>
       .m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
       .cy{fill:#7dd3fc}
-      .dim{fill:#6b87ab}
+      .dim{fill:#5f7c9e}
       .rd{fill:#f87171}
-      .wh{fill:#cbd5e1}
+      .wh{fill:#c7d5e6}
+      .cap{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:12px}
     </style>
   </defs>
 
+  <!-- ================= room ================= -->
   <rect width="720" height="405" fill="url(#bg)"/>
-  <ellipse cx="360" cy="252" rx="400" ry="80" fill="url(#floor)"/>
+  <ellipse cx="330" cy="150" rx="380" ry="210" fill="url(#glowC)"/>
+  <ellipse cx="590" cy="180" rx="230" ry="160" fill="url(#glowR)"/>
 
-  <!-- ============ LEFT: the query ============ -->
-  <g filter="url(#glowC)">
-    <rect x="44" y="34" width="228" height="196" rx="10" fill="url(#panelFill)" stroke="#2f7ea8" stroke-width="2"/>
+  <!-- floor: horizon, perspective lines, glossy streaks -->
+  <path d="M0 270H720" stroke="#14344f" stroke-width="1.4"/>
+  <g stroke="#0d2033" stroke-width="1">
+    <path d="M96 270L20 405M236 270L186 405M376 270L360 405M516 270L536 405M656 270L700 405"/>
   </g>
-  <rect x="44" y="34" width="228" height="196" rx="10" fill="none" stroke="#7dd3fc" stroke-width="1" opacity="0.45"/>
-  <circle cx="58" cy="48" r="2.6" fill="#f87171" opacity="0.9"/>
-  <circle cx="67" cy="48" r="2.6" fill="#fbbf24" opacity="0.8"/>
-  <circle cx="76" cy="48" r="2.6" fill="#4ad0d8" opacity="0.8"/>
-  <text class="m cy" x="56" y="72" font-size="9.5" letter-spacing="1.6">ONE QUERY</text>
-  <path d="M56 80H260" stroke="#1d3b58" stroke-width="1"/>
-  <g class="m" font-size="10.5">
-    <text class="wh" x="56" y="100">eval signal = case(</text>
-    <text class="wh" x="56" y="118">&#160;sqli, traversal,</text>
-    <text class="wh" x="56" y="136">&#160;uploads, brute,</text>
-    <text class="wh" x="56" y="154">&#160;else null)</text>
-  </g>
-  <path d="M56 166H260" stroke="#1d3b58" stroke-width="1"/>
-  <text class="m dim" x="56" y="186" font-size="9">four branches, five shapes sent,</text>
-  <text class="m dim" x="56" y="200" font-size="9">one label column: the missing</text>
-  <text class="m dim" x="56" y="214" font-size="9">row is the finding.</text>
-
-  <!-- ============ the arrow ============ -->
-  <path d="M286 130H342" fill="none" stroke="#7f2f38" stroke-width="2.4" stroke-dasharray="9 6" stroke-linecap="round" filter="url(#glowR)"/>
-  <path d="M336 122L350 130L336 138z" fill="#f87171" filter="url(#glowR)"/>
-
-  <!-- ============ RIGHT: the table ============ -->
-  <g filter="url(#glowC)">
-    <rect x="366" y="30" width="312" height="204" rx="10" fill="url(#panelFill)" stroke="#2f7ea8" stroke-width="2"/>
-  </g>
-  <rect x="366" y="30" width="312" height="204" rx="10" fill="none" stroke="#7dd3fc" stroke-width="1" opacity="0.45"/>
-  <circle cx="380" cy="44" r="2.6" fill="#f87171" opacity="0.9"/>
-  <circle cx="389" cy="44" r="2.6" fill="#fbbf24" opacity="0.8"/>
-  <circle cx="398" cy="44" r="2.6" fill="#4ad0d8" opacity="0.8"/>
-  <text class="m cy" x="378" y="68" font-size="9.5" letter-spacing="1.6">RESULT</text>
-  <path d="M378 76H666" stroke="#1d3b58" stroke-width="1"/>
-  <g class="m" font-size="9.5">
-    <text class="dim" x="378" y="92">signal<tspan x="476">clientip</tspan><tspan x="660" text-anchor="end">count</tspan></text>
-    <text class="wh" x="378" y="110">brute<tspan x="476">192.168.1.5</tspan><tspan x="660" text-anchor="end">3</tspan></text>
-    <text class="wh" x="378" y="126">sqli<tspan x="476">192.168.1.5</tspan><tspan x="660" text-anchor="end">2</tspan></text>
-    <text class="wh" x="378" y="142">traversal<tspan x="476">192.168.1.5</tspan><tspan x="660" text-anchor="end">2</tspan></text>
-    <text class="wh" x="378" y="158">uploads<tspan x="476">192.168.1.5</tspan><tspan x="660" text-anchor="end">2</tspan></text>
-  </g>
-  <rect x="372" y="166" width="300" height="20" rx="4" fill="#2a1119" stroke="#7f2f38"/>
-  <text class="m rd" x="378" y="180" font-size="9.5" filter="url(#glowR)">upload POST<tspan x="476">no label</tspan><tspan x="660" text-anchor="end">--</tspan></text>
-  <text class="m dim" x="378" y="204" font-size="9">the folder is watched, not the door</text>
-
-  <!-- floor + faint reflection -->
-  <path d="M0 246H720" stroke="#123049" stroke-width="1.2"/>
-  <g opacity="0.13" filter="url(#soft)" transform="translate(0,492) scale(1,-1)">
-    <rect x="44" y="34" width="228" height="196" rx="10" fill="none" stroke="#2f7ea8" stroke-width="2"/>
-    <rect x="366" y="30" width="312" height="204" rx="10" fill="none" stroke="#2f7ea8" stroke-width="2"/>
+  <g stroke="#173a58" stroke-width="1" opacity="0.5">
+    <path d="M0 296H720M0 330H720M0 372H720"/>
   </g>
 
-  <!-- caption, kept inside the middle so the card crop never cuts it -->
-  <text class="m dim" x="360" y="300" font-size="13" text-anchor="middle">no attacker, no incident: five request shapes, one query</text>
-  <text class="m" x="360" y="332" font-size="13" text-anchor="middle"><tspan class="rd">four rows for five shapes</tspan><tspan class="dim"> is the finding</tspan></text>
+  <!-- ================= the scene (mirrored into the floor below) ================= -->
+  <g id="scene">
+
+    <!-- left window: the query -->
+    <g filter="url(#neonC)">
+      <rect x="176" y="64" width="228" height="178" rx="13" fill="url(#glass)" stroke="#2f7ea8" stroke-width="2.2"/>
+    </g>
+    <rect x="176" y="64" width="228" height="178" rx="13" fill="none" stroke="#7dd3fc" stroke-width="1" opacity="0.45"/>
+    <circle cx="193" cy="82" r="3.2" fill="#f87171" opacity="0.9"/>
+    <circle cx="204" cy="82" r="3.2" fill="#fbbf24" opacity="0.85"/>
+    <circle cx="215" cy="82" r="3.2" fill="#39d0d8" opacity="0.85"/>
+    <text class="m cy" x="232" y="86" font-size="10" opacity="0.75" letter-spacing="1">ONE QUERY</text>
+    <path d="M192 100H388" stroke="#1c4462" stroke-width="1"/>
+    <g class="m" font-size="11.5">
+      <text class="wh" x="192" y="124">eval signal = case(</text>
+      <text class="cy" x="206" y="144">sql, traversal,</text>
+      <text class="cy" x="206" y="164">uploads, brute,</text>
+      <text class="dim" x="206" y="184">else null)</text>
+    </g>
+    <text class="m dim" x="192" y="216" font-size="9.5">five shapes, one label column</text>
+
+    <!-- link between the two windows -->
+    <path d="M406 152H422" stroke="#39d0d8" stroke-width="1.6" opacity="0.8" filter="url(#soft2)"/>
+    <circle cx="414" cy="152" r="2" fill="#7dd3fc"/>
+
+    <!-- right window: the result -->
+    <g filter="url(#neonC)">
+      <rect x="424" y="52" width="272" height="196" rx="13" fill="url(#glass)" stroke="#2f7ea8" stroke-width="2.2"/>
+    </g>
+    <rect x="424" y="52" width="272" height="196" rx="13" fill="none" stroke="#7dd3fc" stroke-width="1" opacity="0.45"/>
+    <circle cx="441" cy="70" r="3.2" fill="#f87171" opacity="0.9"/>
+    <circle cx="452" cy="70" r="3.2" fill="#fbbf24" opacity="0.85"/>
+    <circle cx="463" cy="70" r="3.2" fill="#39d0d8" opacity="0.85"/>
+    <text class="m cy" x="480" y="74" font-size="10" opacity="0.75" letter-spacing="1">RESULT</text>
+    <path d="M440 88H680" stroke="#1c4462" stroke-width="1"/>
+    <g class="m" font-size="9" opacity="0.8">
+      <text class="dim" x="442" y="104">signal</text>
+      <text class="dim" x="540" y="104">clientip</text>
+      <text class="dim" x="660" y="104">count</text>
+    </g>
+    <g class="m" font-size="10.5">
+      <text class="wh" x="442" y="126">brute</text>
+      <text class="dim" x="540" y="126">192.168.1.5</text>
+      <text class="wh" x="666" y="126">3</text>
+      <text class="wh" x="442" y="146">sql</text>
+      <text class="dim" x="540" y="146">192.168.1.5</text>
+      <text class="wh" x="666" y="146">2</text>
+      <text class="wh" x="442" y="166">traversal</text>
+      <text class="dim" x="540" y="166">192.168.1.5</text>
+      <text class="wh" x="666" y="166">2</text>
+      <text class="wh" x="442" y="186">uploads</text>
+      <text class="dim" x="540" y="186">192.168.1.5</text>
+      <text class="wh" x="666" y="186">2</text>
+    </g>
+    <!-- the row that has no label -->
+    <g filter="url(#neonR)">
+      <rect x="436" y="196" width="248" height="22" rx="5" fill="url(#glassR)" stroke="#f87171" stroke-width="1.6"/>
+    </g>
+    <g class="m" font-size="10.5">
+      <text class="rd" x="442" y="212">upload POST</text>
+      <text class="rd" x="540" y="212" opacity="0.95">no label</text>
+      <text class="rd" x="666" y="212" opacity="0.8">--</text>
+    </g>
+    <text class="m dim" x="440" y="238" font-size="9.5">the folder is watched, not the door</text>
+
+    <!-- ============ hooded figure at the laptop ============ -->
+    <g>
+      <!-- body -->
+      <path d="M8 300C12 252 30 218 64 202C86 192 106 200 118 218C128 234 132 262 134 300Z" fill="#050a12" stroke="#132a40" stroke-width="1.2"/>
+      <!-- hood -->
+      <path d="M56 210C56 180 72 162 94 162C114 162 128 178 128 204C122 190 108 180 92 182C74 184 62 194 56 210Z" fill="#070d16" stroke="#132a40" stroke-width="1.2"/>
+      <!-- face shadow -->
+      <ellipse cx="98" cy="196" rx="15" ry="13" fill="#02050a"/>
+      <!-- red rim light on the hood and shoulder -->
+      <path d="M128 204C133 218 133 232 134 246" fill="none" stroke="#ef4444" stroke-width="2.2" filter="url(#neonR)" opacity="0.9"/>
+      <path d="M120 220C128 238 132 264 133 292" fill="none" stroke="#ef4444" stroke-width="1.6" filter="url(#neonR)" opacity="0.55"/>
+      <!-- arm to the keyboard -->
+      <path d="M110 248C120 260 128 266 138 268" fill="none" stroke="#0a1220" stroke-width="9" stroke-linecap="round"/>
+      <path d="M110 248C120 260 128 266 138 268" fill="none" stroke="#ef4444" stroke-width="1.4" opacity="0.45" filter="url(#soft2)"/>
+    </g>
+
+    <!-- laptop -->
+    <g>
+      <ellipse cx="146" cy="284" rx="48" ry="8" fill="#39d0d8" opacity="0.14" filter="url(#soft)"/>
+      <polygon points="118,222 182,214 186,264 122,274" fill="url(#screen)" stroke="#2f7ea8" stroke-width="1.6"/>
+      <polygon points="118,222 182,214 186,264 122,274" fill="none" stroke="#7dd3fc" stroke-width="0.8" opacity="0.5"/>
+      <g class="m" font-size="6.5" fill="#7dd3fc" opacity="0.8">
+        <text x="126" y="234">index=web</text>
+        <text x="126" y="244">label=signal</text>
+      </g>
+      <path d="M116 276L190 266L198 280L122 292Z" fill="#0b1626" stroke="#1e4a6b" stroke-width="1.2"/>
+      <path d="M124 278L188 269" stroke="#39d0d8" stroke-width="1" opacity="0.5"/>
+      <path d="M118 222L122 274" stroke="#ef4444" stroke-width="1.6" opacity="0.55" filter="url(#soft2)"/>
+    </g>
+
+    <!-- the unlabelled request, drawn as sparks from the laptop to the red row -->
+    <path d="M226 226C300 176 360 168 424 200" fill="none" stroke="#ef4444" stroke-width="1.4" opacity="0.5" stroke-dasharray="1 7" stroke-linecap="round" filter="url(#neonR)"/>
+    <g fill="#f87171">
+      <circle cx="258" cy="212" r="2.1" opacity="0.85"/>
+      <circle cx="296" cy="196" r="1.7" opacity="0.7"/>
+      <circle cx="334" cy="185" r="2.4" opacity="0.9"/>
+      <circle cx="372" cy="183" r="1.6" opacity="0.6"/>
+      <circle cx="404" cy="190" r="2" opacity="0.8"/>
+    </g>
+
+    <!-- light pools on the floor -->
+    <ellipse cx="300" cy="272" rx="180" ry="10" fill="#39d0d8" opacity="0.14" filter="url(#soft)"/>
+    <ellipse cx="560" cy="272" rx="150" ry="9" fill="#f87171" opacity="0.12" filter="url(#soft)"/>
+  </g>
+
+  <!-- ================= reflection ================= -->
+  <g mask="url(#reflFade)" opacity="0.30" filter="url(#soft2)">
+    <use href="#scene" transform="translate(0,540) scale(1,-1)"/>
+  </g>
+
+  <!-- ================= captions ================= -->
+  <rect x="0" y="300" width="720" height="105" fill="url(#capFade)"/>
+  <text class="cap" x="360" y="352" text-anchor="middle" fill="#9fb3c8">no attacker, no incident: five request shapes, one query</text>
+  <text class="cap" x="360" y="380" text-anchor="middle" fill="#f87171">four rows for five shapes is the finding</text>
+
+  <rect width="720" height="405" fill="url(#vig)"/>
 </svg>
