@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-label="How a password guess reaches the log: one GET to DVWA's brute force module with the account and the password in the query string, a list of twenty values where one is the real password, and the same attempt written into the access log as text, with every attempt answered 200 and the byte count the only field that separates the one that worked from the nineteen that did not.">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a1120"/>
+      <stop offset="1" stop-color="#070c16"/>
+    </linearGradient>
+    <style>
+      .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+      .label{font-size:20px;letter-spacing:2px;fill:#7dd3fc}
+      .code{font-size:26px;fill:#cbd5e1}
+      .codesm{font-size:23px;fill:#cbd5e1}
+      .dim{font-size:23px;fill:#8b9bb4}
+      .warn{font-size:22px;fill:#fbbf24}
+      .hit{font-size:26px;fill:#f87171}
+      .hitsm{font-size:23px;fill:#f87171}
+      .title{font-size:34px;fill:#e6edf7}
+      .sub{font-size:20px;fill:#93a3ba}
+    </style>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#3b5b86"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <g stroke="#16233b" stroke-width="1">
+    <path d="M0 60H1600M0 180H1600M0 300H1600M0 420H1600M0 540H1600M0 660H1600M0 780H1600"/>
+    <path d="M100 0V900M260 0V900M420 0V900M580 0V900M740 0V900M900 0V900M1060 0V900M1220 0V900M1380 0V900M1540 0V900"/>
+  </g>
+
+  <!-- 1. the attempt -->
+  <rect x="60" y="80" width="470" height="380" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+  <text class="mono label" x="90" y="128">1 / THE ATTEMPT</text>
+  <text class="mono code" x="90" y="186">GET /DVWA/</text>
+  <text class="mono code" x="90" y="218">&#160;vulnerabilities/brute/</text>
+  <text class="mono codesm" x="90" y="250">&#160;?username=admin</text>
+  <text class="mono codesm" x="90" y="282">&#160;&amp;password=wrong1</text>
+  <path d="M90 306H500" stroke="#24344f" stroke-width="1"/>
+  <text class="mono code" x="90" y="344">200 OK, 4484 bytes</text>
+  <text class="mono hitsm" x="90" y="392">the page says incorrect</text>
+  <text class="mono dim" x="90" y="432">no error code, no redirect</text>
+
+  <path d="M538 270H562" stroke="#3b5b86" stroke-width="3" marker-end="url(#ar)"/>
+
+  <!-- 2. the list -->
+  <rect x="570" y="80" width="400" height="380" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+  <text class="mono label" x="600" y="128">2 / THE LIST</text>
+  <text class="mono code" x="600" y="186">wrong1 ... wrong14</text>
+  <text class="mono hit" x="600" y="218">password</text>
+  <text class="mono codesm" x="600" y="250">wrong16 ... wrong20</text>
+  <path d="M600 274H940" stroke="#24344f" stroke-width="1"/>
+  <text class="mono dim" x="600" y="316">twenty values, and one of</text>
+  <text class="mono dim" x="600" y="344">them is the real password</text>
+  <text class="mono hitsm" x="600" y="392">one address, one account,</text>
+  <text class="mono hitsm" x="600" y="420">seconds apart</text>
+
+  <path d="M978 270H1002" stroke="#3b5b86" stroke-width="3" marker-end="url(#ar)"/>
+
+  <!-- 3. the row it leaves -->
+  <rect x="1010" y="80" width="530" height="380" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+  <text class="mono label" x="1040" y="128">3 / THE ROW IT LEAVES</text>
+  <text class="mono code" x="1040" y="186">access.log, uri field:</text>
+  <text class="mono codesm" x="1040" y="218">username=admin&amp;password=wrong1</text>
+  <path d="M1040 242H1500" stroke="#24344f" stroke-width="1"/>
+  <text class="mono code" x="1040" y="282">status 200, every attempt</text>
+  <text class="mono hit" x="1040" y="322">1760 bytes, and 1784 once</text>
+  <text class="mono dim" x="1040" y="366">the account and the password</text>
+  <text class="mono dim" x="1040" y="394">as text, once per attempt</text>
+  <text class="mono dim" x="1040" y="432">the row cannot say if it worked</text>
+
+  <!-- what each side keeps -->
+  <rect x="60" y="500" width="740" height="200" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+  <rect x="840" y="500" width="700" height="200" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+  <text class="mono label" x="90" y="545">access.log / WHAT EACH ATTEMPT LEFT</text>
+  <text class="mono codesm" x="90" y="600">GET /brute/?username=admin&amp;password=wrong1 200</text>
+  <text class="mono dim" x="90" y="650">the password of every legitimate login is in this</text>
+  <text class="mono dim" x="90" y="678">file too, which is the part that is not about me.</text>
+  <text class="mono label" x="870" y="545">stats / WHAT SEPARATES THEM</text>
+  <text class="mono codesm" x="870" y="600">dc(pass)=20, attempts=21, one minute</text>
+  <text class="mono dim" x="870" y="650">the shape is the evidence: one address, one</text>
+  <text class="mono dim" x="870" y="678">account, twenty different values.</text>
+
+  <text class="mono warn" x="60" y="748">a count of attempts is not a verdict, and the status code cannot tell a wrong password from a right one here</text>
+  <text class="mono title" x="60" y="812">brute force</text>
+  <text class="mono sub" x="60" y="852">the password travels in the query string, so the log writes it down, and the size of the answer says which attempt worked</text>
+</svg>

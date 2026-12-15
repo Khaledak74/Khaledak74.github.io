@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 405" width="720" height="405" role="img" aria-label="A login panel on the left with the account and a wrong password typed into it, a stream of red attempts crossing to a log window on the right whose rows print the account and the password as plain text, with the last row highlighted as the one that worked.">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#070d18"/>
+      <stop offset="0.5" stop-color="#0b1728"/>
+      <stop offset="1" stop-color="#05090f"/>
+    </linearGradient>
+    <radialGradient id="floor" cx="0.5" cy="0" r="0.7">
+      <stop offset="0" stop-color="#1b3a5c" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#05090f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="panelFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0f1d33"/>
+      <stop offset="1" stop-color="#0a1524"/>
+    </linearGradient>
+    <filter id="glowC" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3.4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glowR" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+    <style>
+      .m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+      .cy{fill:#7dd3fc}
+      .dim{fill:#6b87ab}
+      .rd{fill:#f87171}
+      .wh{fill:#cbd5e1}
+    </style>
+  </defs>
+
+  <rect width="720" height="405" fill="url(#bg)"/>
+  <ellipse cx="360" cy="252" rx="400" ry="80" fill="url(#floor)"/>
+
+  <!-- ============ LEFT: the login panel ============ -->
+  <g filter="url(#glowC)">
+    <rect x="104" y="40" width="176" height="146" rx="10" fill="url(#panelFill)" stroke="#2f7ea8" stroke-width="2"/>
+  </g>
+  <rect x="104" y="40" width="176" height="146" rx="10" fill="none" stroke="#7dd3fc" stroke-width="1" opacity="0.45"/>
+  <circle cx="118" cy="52" r="2.6" fill="#f87171" opacity="0.9"/>
+  <circle cx="127" cy="52" r="2.6" fill="#fbbf24" opacity="0.8"/>
+  <circle cx="136" cy="52" r="2.6" fill="#4ad0d8" opacity="0.8"/>
+  <text class="m cy" x="114" y="74" font-size="9.5" letter-spacing="1.6">LOGIN</text>
+  <rect x="116" y="84" width="152" height="20" rx="4" fill="#0a1220" stroke="#2b4a6b"/>
+  <text class="m wh" x="122" y="98" font-size="10">admin</text>
+  <rect x="116" y="110" width="152" height="20" rx="4" fill="#0a1220" stroke="#7f2f38"/>
+  <text class="m rd" x="122" y="124" font-size="10">wrong1</text>
+  <rect x="116" y="136" width="72" height="19" rx="4" fill="#12324a" stroke="#2f7ea8"/>
+  <text class="m cy" x="130" y="149" font-size="9.5">Login</text>
+  <g filter="url(#glowR)">
+    <rect x="254" y="136" width="19" height="15" rx="3" fill="none" stroke="#f87171" stroke-width="2"/>
+    <path d="M258.5 136v-4.5a5 5 0 0 1 10 0v4.5" fill="none" stroke="#f87171" stroke-width="2"/>
+  </g>
+
+  <!-- ============ the stream of attempts ============ -->
+  <path d="M294 118C322 86 356 152 392 114" fill="none" stroke="#7f2f38" stroke-width="2.2" stroke-dasharray="1 8" stroke-linecap="round" filter="url(#glowR)"/>
+  <g fill="#f87171" filter="url(#glowR)">
+    <circle cx="310" cy="102" r="3"/>
+    <circle cx="336" cy="128" r="3.4"/>
+    <circle cx="360" cy="150" r="3"/>
+    <circle cx="380" cy="130" r="3.4"/>
+  </g>
+
+  <!-- ============ RIGHT: the log window ============ -->
+  <g filter="url(#glowC)">
+    <rect x="396" y="30" width="224" height="180" rx="10" fill="url(#panelFill)" stroke="#2f7ea8" stroke-width="2"/>
+  </g>
+  <rect x="396" y="30" width="224" height="180" rx="10" fill="none" stroke="#7dd3fc" stroke-width="1" opacity="0.45"/>
+  <circle cx="410" cy="44" r="2.6" fill="#f87171" opacity="0.9"/>
+  <circle cx="419" cy="44" r="2.6" fill="#fbbf24" opacity="0.8"/>
+  <circle cx="428" cy="44" r="2.6" fill="#4ad0d8" opacity="0.8"/>
+  <text class="m cy" x="408" y="68" font-size="9.5" letter-spacing="1.6">ACCESS.LOG</text>
+  <path d="M408 76H608" stroke="#1d3b58" stroke-width="1"/>
+  <g class="m" font-size="9.5">
+    <text class="wh" x="408" y="94">admin wrong1    200  1760</text>
+    <text class="wh" x="408" y="110">admin wrong2    200  1760</text>
+    <text class="wh" x="408" y="126">admin wrong3    200  1760</text>
+    <text class="dim" x="408" y="142">... twenty rows ...</text>
+  </g>
+  <rect x="402" y="150" width="212" height="20" rx="4" fill="#2a1119" stroke="#7f2f38"/>
+  <text class="m rd" x="408" y="164" font-size="9.5" filter="url(#glowR)">admin password   200  1784</text>
+  <text class="m dim" x="408" y="192" font-size="9">the password is text in the uri</text>
+
+  <!-- floor + faint reflection -->
+  <path d="M0 226H720" stroke="#123049" stroke-width="1.2"/>
+  <g opacity="0.13" filter="url(#soft)" transform="translate(0,452) scale(1,-1)">
+    <rect x="104" y="40" width="176" height="146" rx="10" fill="none" stroke="#2f7ea8" stroke-width="2"/>
+    <rect x="396" y="30" width="224" height="180" rx="10" fill="none" stroke="#2f7ea8" stroke-width="2"/>
+  </g>
+
+  <!-- caption, kept inside the middle so the card crop never cuts it -->
+  <text class="m dim" x="360" y="296" font-size="13" text-anchor="middle">one address, one account, twenty different passwords</text>
+  <text class="m" x="360" y="330" font-size="13" text-anchor="middle"><tspan class="rd">1784 against 1760</tspan><tspan class="dim"> is the only field that says one worked</tspan></text>
+</svg>
