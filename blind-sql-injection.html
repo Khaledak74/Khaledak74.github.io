@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blind SQL Injection: When the Answer Is Only Yes or No &gt; Motaw3</title>
+    <meta name="description" content="A page that prints one of two sentences and nothing else: the level that refused every condition, the five-second pause that answered instead, one saved request that read the whole users table with sqlmap, and the detection that has to count requests because the payload is not in the log.">
+    <link rel="preload" href="style.css?v=48" as="style">
+    <link rel="stylesheet" href="style.css?v=48">
+    <link rel="icon" href="assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <style>
+.post-content{max-width:820px;margin:0 auto}
+.post-content h3{font-family:var(--font-mono);color:var(--text-primary);margin:2rem 0 .75rem;font-size:1.15rem}
+.post-content h4{font-family:var(--font-mono);color:var(--text-primary);margin:1.5rem 0 .6rem;font-size:1rem}
+.post-content .figure{margin:1.5rem 0;text-align:center}
+.post-content .figure img{display:inline-block;max-width:100%;border:1px solid var(--border-color);border-radius:var(--radius-sm);box-shadow:0 2px 14px rgba(0,0,0,.4)}
+.post-content figcaption,.refline{font-size:.8rem;color:var(--text-muted);font-family:var(--font-mono)}
+.refline{margin:-.5rem 0 1.5rem;overflow-wrap:anywhere;text-align:left;direction:ltr}
+.post-content .tbl{overflow-x:auto}
+.post-content pre{padding-left:1.9rem;text-indent:-1.9rem}
+.post-content pre code{white-space:pre-wrap;overflow-wrap:normal;word-break:normal;font-size:.85rem}
+.post-content ol{padding-left:1.5rem;margin-bottom:1.5rem;color:var(--text-secondary)}
+.toc{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius);padding:1rem 1.5rem;margin:1.5rem 0}
+.toc ol{margin:.5rem 0 0;padding-left:1.5rem}
+.post-content .note{border-left:3px solid var(--accent-yellow);padding:.75rem 1rem;background:var(--bg-card);border-radius:var(--radius-sm)}
+.post-content .badge{display:inline-flex}
+.post-content .tbl table{display:table;width:100%;table-layout:fixed;font-size:.78rem}
+.post-content .tbl th,.post-content .tbl td{padding:.5rem .45rem;word-break:break-word;overflow-wrap:anywhere;white-space:normal;vertical-align:top}
+.post-content .tbl code{font-size:.72rem;word-break:break-all}
+@media (max-width:700px){
+.post-content .tbl table{font-size:.7rem}
+.post-content .tbl th,.post-content .tbl td{padding:.4rem .3rem}
+.post-content pre code{overflow-wrap:anywhere;word-break:break-word}
+}
+@media print{.figure,pre,.note{break-inside:avoid}tr,li{break-inside:avoid}h2,h3{break-after:avoid}.tbl{break-inside:auto}.post-content pre{overflow:visible!important}.post-content pre code{white-space:pre-wrap!important;word-break:break-all}.bt-toc,.bt-toggle{display:none!important}.bt-layout{display:block!important}.tbl{overflow:visible!important}.tbl table{width:100%!important;table-layout:fixed!important;font-size:.68rem!important}.tbl th,.tbl td{word-break:break-word!important;overflow-wrap:anywhere!important;white-space:normal!important}}
+</style>
+    <link rel="stylesheet" href="blog-toc.css?v=2">
+    <link rel="stylesheet" href="theme.css?v=4">
+    <script src="theme.js?v=3"></script>
+    <script src="goatcounter.js" async></script>
+<noscript><style>.post-content .ex-body[hidden]{display:inline !important}.ex-body[hidden]::before{content:" ("}.ex-body[hidden]::after{content:")"}</style></noscript>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="blue-team.html">Blue Team</a></li>
+                <li><a href="detections.html">Detections</a></li>
+                <li><a href="red-team.html">Red Team</a></li>
+                <li><a href="research.html">Research</a></li>
+                <li><a href="learning.html">Learning</a></li>
+                <li><a href="books.html">Books</a></li>
+                <li><a href="about.html">About</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main>
+        <article class="container">
+            <header class="post-header">
+                <h1 class="mono">Blind SQL Injection: When the Answer Is Only Yes or No</h1>
+                <p class="post-meta mono">2026-12-17 &middot; Motaw3 &middot; web / blind sql injection / dvwa / sqlmap / modsecurity / splunk / detection</p>
+            </header>
+            <div class="post-content">
+<figure class="figure"><img src="assets/web-hero/blind-sqli-scene.webp" width="1600" height="900" loading="eager" alt="A hooded figure at a laptop sends one request at a glass browser panel. Behind that panel the same panel repeats again and again into the dark, each copy fainter than the last. A fan of red beams leaves the nearest panel and strikes a second glass panel holding a table of rows, where a single cell lights cyan and every other cell stays dark."></figure>
+                <div class="note"><strong>TL;DR</strong><ul>
+                    <li>DVWA's blind module prints one of two sentences and nothing else: <code>User ID exists in the database.</code> or <code>User ID is MISSING from the database.</code> There is no row to read and no error to read, so the database can only be read one yes-or-no question at a time.</li>
+                    <li>The level was still on impossible, where the post before this one left it. There the page gave me both sentences for a number, and refused every condition I sent: a stale token came back 302 with no body, a false condition came back 404 with MISSING, and the substring question came back MISSING too. Same answer to a true condition and a false one means the condition never reached a query.</li>
+                    <li>At low the payload travels in the URI, at medium in the POST body, and at high in the <code>id</code> cookie. The access log keeps the first in full, and for the other two it keeps a path, a status and a size.</li>
+                    <li>One saved request carried the whole extraction: 46 requests to confirm the injection, then two databases, four tables in <code>dvwa</code>, ten columns in <code>users</code>, five rows, and four of the five password hashes cracked with sqlmap's own dictionary. Nothing on the page printed a value at any point.</li>
+                    <li>The only trace in the log is repetition: 5,358 requests to that one path from one address in one evening, 59% of them in two response sizes, and 100 to 160 a minute while the extraction ran. The detection is a rate on one path, not a match on a payload.</li>
+                </ul></div>
+                <p dir="ltr"><strong>Lab:</strong> Kali 192.168.1.5 (Burp Suite Community, sqlmap 1.10.12) &middot; SIFT 192.168.1.11 (Apache 2.4.58, DVWA, ModSecurity 2.9.7 with CRS) &middot; Splunk with <code>index=web</code>, <code>sourcetype=apache:access</code> and <code>sourcetype=modsec_audit</code></p>
+                <nav class="toc" dir="ltr"><strong>Contents</strong><ol>
+<li><a href="#s1">The answer that never prints</a></li>
+<li><a href="#s2">What I set up</a></li>
+<li><a href="#s3">Where it sits in the chain</a></li>
+<li><a href="#s4">What came back</a>
+<ol>
+<li><a href="#s4a">Two answers, and a level that refuses the question</a></li>
+<li><a href="#s4b">The five-second pause at low, medium and high</a></li>
+<li><a href="#s4c">Saving the request, and pointing sqlmap at the file</a></li>
+<li><a href="#s4d">The run that confirmed it: 46 requests</a></li>
+<li><a href="#s4e">Two databases, and four tables in one of them</a></li>
+<li><a href="#s4f">Ten columns, read one character at a time</a></li>
+<li><a href="#s4g">The dump, and the passwords behind the hashes</a></li>
+</ol>
+</li>
+<li><a href="#s5">The searches I ran</a>
+<ol>
+<li><a href="#s5a">One address, and how many times</a></li>
+<li><a href="#s5b">The two sizes the page answers with</a></li>
+<li><a href="#s5c">The payload the access log lost</a></li>
+<li><a href="#s5d">The baseline</a></li>
+</ol>
+</li>
+<li><a href="#s6">The detection I saved</a></li>
+<li><a href="#s7">The fix: a number, and a query that takes values</a></li>
+<li><a href="#s8">Hardening: five changes</a></li>
+<li><a href="#s9">What still gets through</a></li>
+<li><a href="#s10">What I take from it</a></li>
+</ol></nav>
+<h2 id="s1">The answer that never prints</h2>
+<p><span class="ex"><button type="button" class="ex-term" aria-expanded="false">Blind SQL injection</button><span class="ex-body" hidden>The same injection as the previous post, with the output taken away. The application returns no rows and no error message, only a difference it makes visible, so the database is read one yes-or-no question at a time instead of one query.</span></span> is the same mistake as the last post with the answer removed. The application still pastes what I type into a query, and the database still reads my text as syntax. What changed is the page: it returns no rows and no error. It returns one of two sentences, depending on whether the query found a row, and that sentence is the only channel left.</p>
+<p>That turns reading into asking. Instead of a union that returns five rows, the question becomes: is the first letter of the current database name a <code>d</code>? Is the second letter a <code>v</code>? Each answer costs one request and carries one <span class="ex"><button type="button" class="ex-term" aria-expanded="false">bit</button><span class="ex-body" hidden>One yes-or-no answer. A character needs several of them, which is why the same table that took one request in the last post takes hundreds here.</span></span> of information, so the same table that came back in one request last time now costs hundreds. The technique is patience and a loop, and it works for one reason: the page is honest about one thing, whether the row was there.</p>
+<p>The second half of the post is the part that matters to a defender, and it is a different question. In the last post the payload was in the URI on low and the access log quoted it in full. Here the payload is still the least interesting part of the evidence, because at medium and high it does not reach the log at all. <span class="key">What the log keeps is the shape: one path, one address, hundreds of requests, and barely two sizes of answer.</span> A person does not browse like that. A script does, and a blind extraction script does it hundreds of times.</p>
+<p>Three words recur in this post and they are worth fixing before the steps, because everything after them is easier to read.</p>
+<p>A <span class="ex"><button type="button" class="ex-term" aria-expanded="false">boolean condition</button><span class="ex-body" hidden>A question with two possible answers. The page reflects it: a true condition returns the row, a false one does not, and the two sentences are the two answers.</span></span> is the question itself: <code>1=1</code> is true, <code>1=2</code> is false, and both are sent in the same parameter that a number would travel in. <span class="ex"><button type="button" class="ex-term" aria-expanded="false">SUBSTRING()</button><span class="ex-body" hidden>A SQL function that takes a piece of a string by position. SUBSTRING(database(),1,1) is the first character of the current database name, which is how a name is read one character per question.</span></span> is how a value is turned into a question: <code>SUBSTRING(database(),1,1)='d'</code> asks about one character in one position. And a <span class="ex"><button type="button" class="ex-term" aria-expanded="false">comment marker</button><span class="ex-body" hidden>The characters that end the statement early, so the rest of the application's own query does not break mine. MySQL's -- needs a space after it, which is why it is written -- - and # does the same job.</span></span> is what keeps the rest of the application's query from breaking mine: <code>-- -</code> in MySQL needs the space, and <code>#</code> does the same job with fewer characters.</p>
+<p>The other technique in this post answers the same question with time instead of content: a <span class="ex"><button type="button" class="ex-term" aria-expanded="false">time-based question</button><span class="ex-body" hidden>A condition whose answer is the delay it causes. If the condition is true the database sleeps for five seconds before the page comes back; if it is false the page comes back at once. The answer is the pause, not the text.</span></span> is a condition that makes the database wait when it is true. The page then takes five seconds to answer instead of one, and the answer is the pause. It is slower than reading a sentence and it is the only one that works when the page's two answers can be confused with each other, which is exactly what happened at impossible.</p>
+<h2 id="s2">What I set up</h2>
+<p>The same range as the last four posts, with one tool added. Kali at 192.168.1.5 with Burp Suite Community in front of the browser and <span class="ex"><button type="button" class="ex-term" aria-expanded="false">sqlmap</button><span class="ex-body" hidden>An open-source tool that takes a request, tests which parameters are injectable, and then automates the extraction over whichever technique it confirms. It sends the requests itself, so it is the same attack at a volume a person cannot type.</span></span> 1.10.12 in a terminal, and SIFT at 192.168.1.11 running Apache 2.4.58, DVWA, and ModSecurity 2.9.7 with the CRS rules writing a JSON audit log. Splunk reads the Apache access log as <code>sourcetype=apache:access</code> and the audit log as <code>sourcetype=modsec_audit</code>, both in <code>index=web</code>.</p>
+<p>The target is DVWA's SQL Injection (Blind) page. It takes one value, looks up one user, and prints whether that user is in the table. That is the whole page: a form, one sentence, and a list of links. Nothing on it returns a row, which is why every step after this one is about behaviour rather than output.</p>
+<p>One thing about the level, because it explains the first five captures. The level was still on impossible, which is where the previous post left it. I did not set it back before the first two steps, and the captures show what that level does to the questions: the two sentences are still there for a number, and every condition I sent is refused before it reaches a query. That is worth reading before the working run, because it is the fix working, and because a page that answers the same thing to a true condition and a false one is not a channel.</p>
+<h2 id="s3">Where it sits in the chain</h2>
+<p>It comes directly after the SQL injection post, on the same module with the output removed. There the union printed five rows and the payload was quoted in the access log on low. Here nothing is printed and the payload is in the log only at low, so the post that follows the payload ends with a post that follows the shape.</p>
+<p>It feeds the next one in this track, on weak session identifiers, where the thing being guessed is a cookie rather than a character and the same repetition appears for the same reason: a script asking a question hundreds of times in a minute.</p>
+<p>The uncomfortable part of the position is how much of the evidence moves off the payload. In the last post I could point at a line and say the attack is in it. Here the line that matters is one of five thousand, and what makes it matter is the four thousand nine hundred beside it. <span class="key">The attack is no longer in a request. It is in the rate at which the requests arrive.</span></p>
+<h2 id="s4" data-toc-subs>What came back</h2>
+<p>Sixteen captures from the steps, in the order I took them, and eight from the searches after them. Every frame is the whole window as the tool gave it to me, and every one sits next to the sentence it supports. The first five are the level that refused the questions, and they are here because they are the reason the rest of the work is built on time rather than on text.</p>
+<h3 id="s4a">Two answers, and a level that refuses the question</h3>
+<p>The first step is the boring one, and everything after it depends on it: send two numbers and read what the page says about each. One user in the table, one user out of it, and two sentences that are not the same.</p>
+<pre dir="ltr"><code># Repeater, two requests at the level the previous post left behind
+GET /DVWA/vulnerabilities/sqli_blind/index.php?id=1&amp;Submit=Submit&amp;user_token=296dcee7a50eaddbfa107e04fac8159
+GET /DVWA/vulnerabilities/sqli_blind/index.php?id=99&amp;Submit=Submit&amp;user_token=2fd1f14bed10efb61307166137e63c0
+Host: 192.168.1.11
+Cookie: security=impossible; PHPSESSID=su3npm5agooceuuolhhlaiihf4</code></pre>
+<p>The parameter is <code>id</code>, the method is GET, and the token is in the URI because impossible puts it in the form. The two answers are the two states of the page, and I had them in front of me before sending a single condition.</p>
+<figure class="figure"><img src="assets/sql-injection-blind/01-two-answers-exists.png" width="944" height="839" loading="lazy" alt="Burp Repeater with a GET to the blind module for id 1 at security impossible: the request carries the user_token, the cookie says security=impossible, and the response prints User ID exists in the database."><figcaption>Figure 1. <code>id=1</code>: the page prints <code>User ID exists in the database.</code> and nothing else. No name, no surname, no row. This sentence is the only thing the page will ever tell me about a value.</figcaption></figure>
+<figure class="figure"><img src="assets/sql-injection-blind/02-two-answers-missing.png" width="970" height="875" loading="lazy" alt="Burp Repeater with the same request for id 99: the form is returned in the response and the page prints User ID is MISSING from the database."><figcaption>Figure 2. <code>id=99</code>: <code>User ID is MISSING from the database.</code> Two requests, two sentences, and the difference between them is the entire channel. Everything I extract in this post is one of these two answers.</figcaption></figure>
+<p>Then the three conditions. The first two are the control pair that proves the value is read as SQL and not as text, and the third is the first real question about something the page never prints.</p>
+<pre dir="ltr"><code># the three conditions, in the same parameter
+id=1 AND 1=1                       # true: the row is still there
+id=1 AND 1=2                       # false: the row is not
+id=1' AND SUBSTRING(database(),1,1)='d'-- -   # is the first letter of the database name d?
+
+# what each part is doing
+1'                 close the string the query opened, so what follows is syntax
+AND 1=1 / AND 1=2  a condition that is always true, then one that is always false
+SUBSTRING(database(),1,1)='d'   one character of the current database name, compared
+-- -               comment the rest of the query, including the quote it ends with</code></pre>
+<p>None of the three came back as an answer. The true condition and the false one both came back as <code>MISSING</code>, which is the same sentence for two opposite questions, and the third came back as a redirect with no page in it at all.</p>
+<figure class="figure"><img src="assets/sql-injection-blind/03-condition-true-redirected.png" width="901" height="234" loading="lazy" alt="Burp proxy view of the response to the true condition: HTTP 302 Found, Location index.php, Content-Length 0, and no body."><figcaption>Figure 3. The true condition, <code>id=1 AND 1=1</code>: <code>302 Found</code> with <code>Location: index.php</code> and a body of zero bytes. The page did not answer the question; it sent me back to the module's front page.</figcaption></figure>
+<figure class="figure"><img src="assets/sql-injection-blind/04-condition-false-404.png" width="936" height="422" loading="lazy" alt="Burp proxy view of the response to the false condition: HTTP 404 Not Found with a Content-Length of 4750 and the module's own page in the body."><figcaption>Figure 4. The false condition, <code>id=1 AND 1=2</code>: <code>404 Not Found</code> with the module's page in the body. A 404 from this page is one of its two answers, and it is the same answer it gives to a user who does not exist.</figcaption></figure>
+<figure class="figure"><img src="assets/sql-injection-blind/05-substring-condition-missing.png" width="946" height="667" loading="lazy" alt="Burp proxy view of the response to the substring condition: the module's page with User ID is MISSING from the database printed in the pre block."><figcaption>Figure 5. The substring condition: <code>MISSING</code> again, on a question about a value the page has never printed. The same sentence as figure 4, for a question that is true.</figcaption></figure>
+<p>Read the three frames together and the conclusion is unavoidable: at impossible the page answers <code>MISSING</code> to a true condition, to a false one, and to a question about the database name. A channel that gives the same answer to opposite questions carries no information, so nothing can be extracted from it. The 302 is the same story from a different angle: impossible checks the form's token first, DVWA issues a new token on every page load, and the one I reused from an earlier request was stale, so the page redirected before it ever read the <code>id</code>.</p>
+<p>The code behind that is three lines, and it is worth seeing once because it is the fix the last section of this post argues for:</p>
+<pre dir="ltr"><code>// DVWA, sqli_blind, impossible
+checkToken( $_REQUEST[ 'user_token' ], $_SESSION[ 'session_token' ], 'index.php' );
+$id = $_GET[ 'id' ];
+if(is_numeric( $id )) {
+    $id = intval( $id );
+    $data = $db-&gt;prepare( 'SELECT first_name, last_name FROM users WHERE user_id = (:id) LIMIT 1;' );
+    ...
+}
+// anything that is not a number never reaches the query,
+// and the page answers MISSING because no row was ever looked for</code></pre>
+<p><code>is_numeric</code> is false for <code>1 AND 1=1</code>, so the branch that talks to the database never runs, <code>$exists</code> keeps its starting value of false, and the page prints the sentence it prints for a user who is not there. The answer is not the database's answer. It is the level's answer, and it is the same for every condition I could invent. I could have taken figure 1 and figure 2, called the size difference a channel, and built a post on it. That would have been a post about a page that answers a constant.</p>
+<h3 id="s4b">The five-second pause at low, medium and high</h3>
+<p>So the question had to be asked in a form the level cannot flatten into a constant. A pause cannot be turned into MISSING: either the database waited five seconds or it did not, and the page's own text does not enter into it. I set the level to low and put the condition inside <code>SLEEP()</code>.</p>
+<pre dir="ltr"><code># low: the query is WHERE user_id = '$id';
+# the quote closes the string, the comment kills the quote at the end
+1' AND SLEEP(5)-- -
+
+# medium: the query is WHERE user_id = $id; with no quotes around the value,
+# so no quote is needed and # comments the rest of the statement
+1 and sleep(5)#
+
+# high: the value is read from a cookie called id, and the query wraps it in quotes
+# again, so the payload is the low one carried in the cookie
+1' AND SLEEP(5)#</code></pre>
+<p>The three payloads differ for one reason: the quote. Where the application wraps my value in quotes, a quote has to close the string first or my condition is inside it as text. Where the value goes in bare, the quote is not only unnecessary, it breaks the statement. That is why the low and medium payloads do not look alike, and why copying one to the other level produces a page that answers normally and proves nothing.</p>
+<figure class="figure"><img src="assets/sql-injection-blind/06-sleep-payload-low.png" width="946" height="674" loading="lazy" alt="The blind module at low in the browser: the User ID field holds 1' AND SLEEP(5)-- - and the page is still loading, with no answer printed yet."><figcaption>Figure 6. Low, with <code>1' AND SLEEP(5)-- -</code> in the field. The frame is the moment the browser is waiting: the page has not answered yet because the database is asleep.</figcaption></figure>
+<figure class="figure"><img src="assets/sql-injection-blind/07-sleep-payload-medium.png" width="1200" height="843" loading="lazy" alt="The blind module at medium: the form is a select, its option value has been changed in the browser inspector to 1 and sleep(5)#, and the page prints User ID exists in the database."><figcaption>Figure 7. Medium: the form is a dropdown of five numbers, so the value was put into the option in the browser's inspector before submitting. The page answered <code>exists</code>, and it took five seconds to say it.</figcaption></figure>
+<figure class="figure"><img src="assets/sql-injection-blind/08-sleep-payload-high.png" width="1044" height="500" loading="lazy" alt="The blind module at high: a select showing 3, the page printing User ID exists in the database, and the browser status bar reading Waiting for 192.168.1.11."><figcaption>Figure 8. High: the page sat on <code>Waiting for 192.168.1.11...</code> before it answered <code>exists</code>. At this level the id is read from a cookie, so the condition travelled in the cookie and the form only set it.</figcaption></figure>
+<p>What I saw at all three levels: the answer came back as a pause of about five seconds and then the sentence the page gives to a row that exists. That is a channel I can read, and it is the one I used for everything below. What I did not have was a way to ask it hundreds of times by hand, which is where the tool comes in.</p>
+<h3 id="s4c">Saving the request, and pointing sqlmap at the file</h3>
+<p>A tool that sends the attack has to send the same request the browser sends: same method, same path, same cookie, same body, same session. The cleanest way to give it that is to hand it the request itself, so I intercepted the medium POST in Burp and saved it to a file.</p>
+<figure class="figure"><img src="assets/sql-injection-blind/09-saving-the-request.png" width="867" height="813" loading="lazy" alt="Burp intercept holding the medium POST to the blind module with the body id=2&amp;Submit=Submit and the cookie carrying id=2, security=medium and the session, and the context menu open with Save item highlighted."><figcaption>Figure 9. The request that became the file: a <code>POST</code> to the module, the body <code>id=2&amp;Submit=Submit</code>, the cookie carrying <code>security=medium</code> and the session, and <code>Save item</code> in the context menu.</figcaption></figure>
+<pre dir="ltr"><code>POST /DVWA/vulnerabilities/sqli_blind/ HTTP/1.1
+Host: 192.168.1.11
+User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:162.0) Gecko/20100101 Firefox/162.0
+Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
+Accept-Language: en-US,en;q=0.9
+Accept-Encoding: gzip, deflate
+Content-Type: application/x-www-form-urlencoded
+Content-Length: 18
+Origin: http://192.168.1.11
+Connection: close
+Referer: http://192.168.1.11/DVWA/vulnerabilities/sqli_blind/
+Cookie: id=2; security=medium; PHPSESSID=su3npm5agooceuuolhhlaiihf4
+Upgrade-Insecure-Requests: 1
+Priority: u=0, i
+
+id=2&amp;Submit=Submit</code></pre>
+<p>That is the whole file, and the blank line matters: everything above it is headers and everything below it is the body, which is where the parameter now lives. This is why the file is better than a URL on the command line. A URL carries a path and a query string; this carries the session cookie, the security level, the content type and the body, so the tool sends the same request the browser did and the page answers the same way.</p>
+<h3 id="s4d">The run that confirmed it: 46 requests</h3>
+<p>With the file in the working directory, the first run only asks one question: is this parameter injectable at all, and by which technique. I told it where to look and which technique to use, and told it not to ask me anything.</p>
+<pre dir="ltr"><code>sqlmap -r sqli.req -p 'id' --level=2 --risk=2 --technique=T --batch
+
+# -r sqli.req     read the request from the file instead of building one from a URL
+# -p 'id'         test this parameter only, by name, and skip the others in the request
+# --level=2       how many test shapes to try per parameter (default 1); 2 adds time-based tests
+# --risk=2        how many of the heavier payloads to allow (default 1); 2 allows the delaying ones
+# --technique=T   only time-based: T is time, and it rules out boolean, error, union and stacked
+# --batch         never ask a question; take the default answer to all of them</code></pre>
+<p><code>--technique=T</code> is the important flag here and it is a decision, not a default. The page returns two sentences and a 404, and I had just watched a level turn both of them into the same constant. A boolean run would have to decide which sentence means true, and at the level I was on, both sentences were the same. The time-based test asks a question whose answer is a delay, which nothing in the page can flatten.</p>
+<figure class="figure"><img src="assets/sql-injection-blind/10-sqlmap-detection-run.png" width="928" height="832" loading="lazy" alt="The sqlmap terminal: the command, the request parsed from sqli.req, the heuristic warning, the time-based test, the confirmation that the id parameter is injectable with the payload line, and the back-end DBMS line reading MySQL 5.0.12 MariaDB fork."><figcaption>Figure 10. The confirmation: 46 requests, one injection point, <code>Type: time-based blind</code>, and the payload sqlmap built for it. The line at the bottom names the back end as <code>MySQL &gt;= 5.0.12 (MariaDB fork)</code>.</figcaption></figure>
+<p>What came back, in the order the tool printed it:</p>
+<ul>
+<li><code>heuristic (basic) test shows that POST parameter 'id' might not be SQL injectable</code>. That is a warning, not a verdict: the value looks like a number, so the cheap test expects a numeric parameter to behave. The run continues anyway.</li>
+<li><code>time-based comparison requires larger statistical model, please wait</code>. The tool repeats the delay several times before believing it, because one slow response is a network hiccup and five slow responses in a row are a condition that is true.</li>
+<li><code>POST parameter 'id' appears to be 'MySQL &gt;= 5.0.12 AND time-based blind (query SLEEP)' injectable</code>, then a false-positive check on the same point, then <code>46 HTTP(s) requests</code> for the whole confirmation.</li>
+<li>The payload it built: <code>id=2 AND (SELECT 7264 FROM (SELECT(SLEEP(5)))vdNj)&amp;Submit=Submit</code>. The <code>SLEEP(5)</code> is the question; the select around it exists because MySQL needs a subquery in that position to return something, and a derived table in MySQL needs an alias, which is what <code>vdNj</code> is; <code>7264</code> is a number the tool picked so the subquery has a value to return. Read it as: if the condition holds, this query takes five seconds.</li>
+<li><code>back-end DBMS: MySQL &gt;= 5.0.12 (MariaDB fork)</code>, with <code>web server operating system: Linux Ubuntu</code> and <code>web application technology: Apache 2.4.58</code>.</li>
+<li>It asked whether to try to optimize the delay (<code>--time-sec</code>) and I said yes. That is the line that later shows up as <code>adjusting time delay to 1 second due to good response times</code>: once the tool knows the page answers in a predictable time, it lowers its own wait from five seconds to one, and every request after that costs a second instead of five.</li>
+</ul>
+<p>That is the whole of the first run. It proved the parameter injectable, named the technique and the back end, and wrote its output under <code>/home/mo/.local/share/sqlmap/output/192.168.1.11</code>. Everything after this is the same command with one more flag telling it what to read.</p>
+<h3 id="s4e">Two databases, and four tables in one of them</h3>
+<p>The next run asks the database to name itself, and the one after it asks what is inside the database I care about.</p>
+<pre dir="ltr"><code>sqlmap -r sqli.req -p 'id' --dbs --batch
+
+# --dbs   enumerate the database names on the server, nothing else
+
+sqlmap -r sqli.req -p 'id' -D dvwa --tables --batch
+
+# -D dvwa     work inside this database for this run
+# --tables    list the tables in it</code></pre>
+<figure class="figure"><img src="assets/sql-injection-blind/11-sqlmap-databases.png" width="930" height="903" loading="lazy" alt="The sqlmap terminal after the databases run: available databases 2, dvwa and information_schema, with the injection point resumed from the stored session and the back-end DBMS line above."><figcaption>Figure 11. <code>--dbs</code>: two databases, <code>dvwa</code> and <code>information_schema</code>. The run took 95 seconds and did not re-test the parameter: it resumed the injection point from the session it had saved.</figcaption></figure>
+<p>Two names, and only one of them is the application's. <code>information_schema</code> is the database every MySQL server keeps its own metadata in, and it is the reason a tool can enumerate a server it has never seen: the table names, the column names and the types are all rows in there, readable with the same injection.</p>
+<figure class="figure"><img src="assets/sql-injection-blind/12-sqlmap-tables.png" width="924" height="886" loading="lazy" alt="The sqlmap terminal after the tables run: retrieved users, guestbook, security_log and access_log, then Database dvwa and a table listing of 4 tables."><figcaption>Figure 12. <code>--tables</code> inside <code>dvwa</code>: four tables. <code>users</code> is the one this post is about, and <code>access_log</code> is worth a second look: the application writes its own log into the database, which is a different record from the one Splunk reads.</figcaption></figure>
+<p>The run took two minutes and printed each name as it retrieved it, one character at a time: <code>users</code>, then <code>guestbook</code>, then <code>security_log</code>, then <code>access_log</code>. Those timestamps are the cost of the technique, not an artefact of the terminal.</p>
+<h3 id="s4f">Ten columns, read one character at a time</h3>
+<p>The column names in <code>users</code> are the last thing standing between the injection and the data, and the run that reads them is the clearest picture of what a blind extraction costs.</p>
+<pre dir="ltr"><code>sqlmap -r sqli.req -p 'id' -D dvwa -T users --columns --batch
+
+# -T users     the table to work on
+# --columns    list its columns and their types</code></pre>
+<figure class="figure"><img src="assets/sql-injection-blind/13-sqlmap-columns.png" width="925" height="852" loading="lazy" alt="The sqlmap terminal after the columns run: user_id int(6), first_name varchar(15), last_name varchar(15), user varchar(15), password varchar(32), avatar varchar(70), last_login timestamp, failed_login int(3), all retrieved one at a time with timestamps."><figcaption>Figure 13. <code>--columns</code>: eight names retrieved so far, each with its type, each on its own line with the time it arrived. <code>password varchar(32)</code> is the one the next run is for.</figcaption></figure>
+<figure class="figure"><img src="assets/sql-injection-blind/14-sqlmap-columns-table.png" width="834" height="570" loading="lazy" alt="The sqlmap terminal showing the completed column table for users: ten columns with their types, from role varchar(20) to user_id int(6)."><figcaption>Figure 14. The table it printed at the end: ten columns in <code>users</code>, with <code>password</code> at <code>varchar(32)</code>, which is the size of an MD5 hash. The last retrieval landed at 22:04:36, about eight minutes after the run started.</figcaption></figure>
+<p>Eight minutes for ten names and their types. The reason is in the timestamps: <code>21:56:48 user_id</code>, <code>21:57:10 int(6)</code>, <code>21:57:34 first_name</code>. Each name is a series of questions, each question is a delay, and the delay was one second because the tool had already lowered it. Nothing about that changes with the size of the table, which is why the column list is often the most expensive thing a blind extraction reads.</p>
+<h3 id="s4g">The dump, and the passwords behind the hashes</h3>
+<p>Two columns, five rows, and the run that turns the whole post into something with a consequence.</p>
+<pre dir="ltr"><code>sqlmap -r sqli.req -p 'id' -D dvwa -T users -C user,password --dump --batch
+
+# -C user,password   only these two columns, which keeps the run short
+# --dump             read the rows of the table and print them</code></pre>
+<figure class="figure"><img src="assets/sql-injection-blind/15-sqlmap-dump.png" width="938" height="832" loading="lazy" alt="The sqlmap terminal during the dump: the values 1337, admin, gordonb, pablo and smithy retrieved one at a time with timestamps between 22:07 and 22:17, then the line recognizing possible password hashes in column password."><figcaption>Figure 15. The dump in progress: five usernames and their hashes, retrieved one value at a time from 22:06:53 to 22:17:02. The tool then says what it noticed: <code>recognized possible password hashes in column 'password'</code>.</figcaption></figure>
+<p>The names came back in the order they sit in the table, and beside each one a 32-character hash. Two of them are the same hash, which is a finding in itself: <code>admin</code> and <code>smithy</code> share it, so whatever that password is, it is in use under two accounts. The last line is a question, and the answer to it is the next figure.</p>
+<figure class="figure"><img src="assets/sql-injection-blind/16-sqlmap-cracked.png" width="908" height="587" loading="lazy" alt="The sqlmap terminal after the dictionary attack: four hashes cracked, charley, abc123, password and letmein, and the users table printed with five rows and the plain text beside each hash."><figcaption>Figure 16. The dictionary attack and the result: four of the five hashes came back in plain text, and the fifth (<code>1337</code>'s) came back as <code>charley</code>. The table at the bottom is the whole users table as the tool printed it.</figcaption></figure>
+<pre dir="ltr"><code># what the dump printed, with the hashes resolved
+user      password (hash)                          plain
+1337      8d3533d75ae2c3966d7e0d4fcc69216b          charley
+admin     5f4dcc3b5aa765d61d8327deb882cf99          password
+gordonb   e99a18c428cb38d5f260853678922e03          abc123
+pablo     0d107d09f5bbe40cade3de5c71e9e9b7          letmein
+smithy    5f4dcc3b5aa765d61d8327deb882cf99          password</code></pre>
+<p>The cracking was a dictionary attack with the wordlist that ships with sqlmap, not a brute force, and it finished in about a minute: <code>starting dictionary-based cracking (md5_generic_passwd)</code>, two processes, and four hits. That is the honest weight of it. A hash is not a password, but a hash with a public dictionary behind it is a password for every account whose owner chose a word, and four of these five did. The run wrote the rows to <code>dump/dvwa/users.csv</code> under the tool's output folder, which means the file sitting on the attacker's disk at the end of the evening is a working credential list for the application.</p>
+<p>Two things about that table belong in the post rather than in a footnote. DVWA's passwords are public and deliberately weak, so the four hits say nothing about a real user's choices; what they show is the shape of the ending, a dump that arrives as plain text without a single query being printed back to me. And the two identical hashes are the cheapest possible finding: no cracking needed to know that two accounts open with one password.</p>
+<h2 id="s5" data-toc-subs>The searches I ran</h2>
+<p>Four searches over the same window, each answering a different question: who hit the module and how often, what sizes the page answered with, where the payload went when the access log lost it, and what the module's normal traffic looks like on a day when nothing happens.</p>
+<h3 id="s5a">One address, and how many times</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h uri="*sqli_blind*"
+| stats count as requests, dc(bytes) as sizes, avg(bytes) as avg_bytes by clientip
+| sort -requests</code></pre>
+<p>Every request to the blind module in twenty-four hours, grouped by the address that sent it, with the number of distinct response sizes beside it. The size count is there because a page with two answers should produce two sizes, and a number far above two says the requests are not all the same question.</p>
+<figure class="figure"><img src="assets/sql-injection-blind/19-search-1-requests-by-address.png" width="1630" height="326" loading="lazy" alt="Splunk statistics for the requests-by-address search: one row, 192.168.1.5, 5358 requests, 388 distinct sizes and an average of 1452 bytes."><figcaption>Figure 17. One row: <code>192.168.1.5</code>, 5,358 requests, 388 distinct response sizes, 1,452 bytes on average. One address, one evening, one module, and no second client in the window at all.</figcaption></figure>
+<p>That is the whole of the attack's visible footprint in this file: one row. There is no payload in it and no status code that says anything unusual, because every one of those 5,358 requests was a normal request to a normal page. The number 388 is the first interesting thing in the post: a page with two answers should not produce 388 different sizes, and the reason it does is that the answers are not the only thing that changes the response.</p>
+<h3 id="s5b">The two sizes the page answers with</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h uri="*sqli_blind*"
+| stats count by bytes
+| sort -count</code></pre>
+<p>The same 5,358 requests, counted by the size of the response instead of by the address. If the page has two answers, two numbers should carry most of the traffic.</p>
+<figure class="figure"><img src="assets/sql-injection-blind/20-search-2-sizes.png" width="1638" height="825" loading="lazy" alt="Splunk statistics for the sizes search: 388 rows, led by 1855 bytes with 2605 requests and 828 bytes with 537, then a long tail of sizes between 792 and 1856 with counts in the tens."><figcaption>Figure 18. The sizes, sorted by count: 1,855 bytes appears 2,605 times and 828 bytes appears 537 times, and the rest is a tail of 386 other sizes in the tens and single digits.</figcaption></figure>
+<p>Two sizes carry 3,142 of the 5,358 requests, which is 59% of everything in the window. Those two are the two sentences from the first figures: the page that says the user exists and the page that says the user is missing. The tail is the honest part. It exists because the page's size is not only its answer: the request itself changes the length of what comes back, and at 388 distinct sizes the tail is the extraction's own questions showing up as bytes.</p>
+<p>Which is the sentence this search supports, and it is smaller than it looks: <span class="key">the access log cannot tell me what the page said. It can tell me that the same page answered at one of two weights for the great majority of the requests, and that everything else was noise around them.</span> For a detection that is enough, because the count is the signal and the size is the confirmation.</p>
+<h3 id="s5c">The payload the access log lost</h3>
+<pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-24h
+| rex field=_raw "(?i)(?&lt;req_line&gt;GET|POST)\s+(?&lt;uri&gt;\S+sqli_blind\S*)"
+| where isnotnull(uri)
+| rex field=_raw "(?i)(?&lt;attacker_ip&gt;\d{1,3}(?:\.\d{1,3}){3})"
+| where match(uri, "(?i)(substring|sleep\(|and\s+1=1|and\s+1=2|or\s+1=1)")
+| table _time, attacker_ip, uri</code></pre>
+<p>The audit log is the file that records the whole transaction, headers and body included. The two <code>rex</code> lines pull the request line and the address out of the raw entry, and the last <code>where</code> keeps only the entries whose URI carries one of the shapes I was sending.</p>
+<figure class="figure"><img src="assets/sql-injection-blind/21-search-3-audit-payload.png" width="1626" height="381" loading="lazy" alt="Splunk result of the audit-log search: one event at 20:37:47 from 192.168.1.5, whose URI carries the encoded substring payload on the blind module."><figcaption>Figure 19. One event in twenty-four hours: 20:37:47, <code>192.168.1.5</code>, and the whole substring condition in the URI, encoded. This is the request in figure 5, and the only payload this search can find.</figcaption></figure>
+<p>One row, and it is the condition from the first section, sent while the level was still impossible. That is not the extraction. The extraction ran as a POST at medium, so its payload is in the body, and this search matches on the <code>uri</code>, which for a POST is a path with nothing in it. <span class="key">A search written for a payload in the URI cannot find a payload in the body, no matter how many parts the audit log records.</span> The earlier post in this track ran the same search over <code>request.body{}</code> and found the body that way; the search above is the one whose result is in figure 19, and I am not going to report what a body-matching version would return without running it.</p>
+<p>What figure 19 does prove is worth keeping: the payload that the access log lost at impossible is in the audit log, encoded exactly as it was sent, with the address beside it. The audit log is not blind here. The search was pointed at the wrong field.</p>
+<h3 id="s5d">The baseline</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-7d uri="*sqli_blind*"
+| timechart span=1h count</code></pre>
+<p>The module's traffic for a week, counted by the hour. A rate only means something against a normal, so this search is the one that decides whether ten requests in a minute is unusual or a Tuesday.</p>
+<figure class="figure"><img src="assets/sql-injection-blind/22-search-4-baseline.png" width="1608" height="475" loading="lazy" alt="Splunk timechart for a week on the blind module: 3260 requests in the 21:00 hour of 17 December, 2059 in the 22:00 hour, 39 in the 20:00 hour, two events on 12 December and zeros for every other hour in the window."><figcaption>Figure 20. Seven days, by hour: 3,260 requests in the 21:00 hour of 17 December, 2,059 in the hour after it, 39 in the one before, and two requests on 12 December with nothing in every other hour of the week.</figcaption></figure>
+<p>Two requests in the five days before, and 5,358 in one evening. That is the baseline, and it is the number every threshold in this post is measured against: ten requests in a minute on this module is not a threshold anyone has to tune, it is three orders of magnitude above the module's normal hour.</p>
+<h2 id="s6">The detection I saved</h2>
+<p>The source is <code>access.log</code>, and the reason is in the baseline: the payload is visible only on low, while the repetition is visible at every level. A detection that has to work on the day someone runs a tool cannot be a match on the payload, because the payload is in the body or the cookie on the levels that matter. It has to be a rate.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h uri="*sqli_blind*" method=POST
+| bin _time span=1m
+| stats count as requests avg(response_time) as avg_rt max(response_time) as max_rt dc(bytes) as sizes by _time clientip
+| where requests &gt; 10 OR max_rt &gt; 4
+| sort -requests</code></pre>
+<p>Before the POST version, the same count without the method filter, because the first burst of the evening was a GET run and a detection that filters on POST would have missed it entirely:</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h uri="*sqli_blind*"
+| bin time span=1m
+| stats count as requests, dc(bytes) as sizes, avg(bytes) as avg_bytes by time, clientip
+| where requests &gt; 10
+| sort -requests</code></pre>
+<figure class="figure"><img src="assets/sql-injection-blind/17-splunk-per-minute.png" width="1491" height="770" loading="lazy" alt="Splunk statistics for the per-minute search over all methods: 5358 events, rows from 20:07 down to 19:37, with the 19:37 minutes carrying between 74 and 151 requests each and between 2 and 89 distinct response sizes."><figcaption>Figure 21. The per-minute count without the method filter: the 19:37 minutes carry 74 to 151 requests each, and the size count in those minutes runs from 2 to 89. This is the burst the POST-only version would not have shown.</figcaption></figure>
+<p>Then the POST version over the same window, minute by minute through the extraction:</p>
+<figure class="figure"><img src="assets/sql-injection-blind/18-splunk-post-per-minute.png" width="1517" height="757" loading="lazy" alt="Splunk statistics for the POST-only per-minute search: 5318 events, rows from 22:18 back to 21:54 with 33 to 158 requests a minute and exactly four distinct sizes in every row; the avg_rt and max_rt columns are empty."><figcaption>Figure 22. The extraction minute by minute: 33 to 158 POSTs a minute from 21:54 to 22:18, and exactly four distinct response sizes in every one of those minutes. Four sizes, one question per request.</figcaption></figure>
+<p>And the same search sorted by count, which is how the busiest minute comes to the top:</p>
+<figure class="figure"><img src="assets/sql-injection-blind/23-detection-saved-search.png" width="1615" height="819" loading="lazy" alt="Splunk result of the same detection search sorted by requests: 5318 events in 33 rows, led by the 21:37 minute with 2097 requests and 346 sizes, then a run of minutes between 110 and 158 requests with 4 sizes each."><figcaption>Figure 23. Sorted by count: 21:37 with 2,097 requests and 346 different sizes, then the extraction minutes at 110 to 158 requests with four sizes each. Two different shapes inside one threshold.</figcaption></figure>
+<p>Three things in those results are worth more than the rows. The first is that <code>avg_rt</code> and <code>max_rt</code> are empty, on every row, because this access log has no <code>response_time</code> field: the <code>OR max_rt &gt; 4</code> clause is comparing nothing and never fires. The detection as it stands rests on the request count alone, and the timing half of it is a line I wrote and did not test. I would rather write that down than leave a clause in a saved search that looks like it is doing work.</p>
+<p>The second is the shapes. The 19:37 minutes and the 21:37 minute carry hundreds of requests with dozens or hundreds of different sizes: those are the bursts from earlier in the evening, before the tool. The extraction minutes carry a steady 110 to 158 requests with exactly four sizes each, because a blind extraction asks the same question with four possible answers. <span class="key">A rate threshold catches all three phases, and the size count is what tells an analyst which one they are looking at.</span></p>
+<p>The third is the 19:37 burst itself: 74 to 151 requests a minute on the module with sizes spread from 2 to 89. Read cold, that looks like noise. Read against figure 22 it is a different kind of traffic, and the difference is the number of distinct sizes, not the number of requests.</p>
+<p>I saved it as <code>web-blind-sqli-repetition</code>. It returns rows rather than an alert, and the name says what it counts: repetition on a blind endpoint, not a payload. The queue line reads: repetition on a blind endpoint, apache:access, one address. The first three pivots are the same rows grouped three ways: by <code>clientip</code> to see whether it is one person or several, by <code>_time</code> to see whether the burst is continuous or a sweep, and by <code>bytes</code> to see whether the answers really were two.</p>
+<p>The innocent explanation to rule out first is a monitoring check: an uptime probe or a health check pointed at the module on a schedule, which shows as a steady count with one size for days. Figure 20 is how that is ruled out here: the module had two requests in the five days before, so there is no scheduled traffic to confuse with this. On a system that does have such a probe, the comparison to make is the address against last week before calling it extraction.</p>
+<p>The ticket line is one sentence: many requests to the blind endpoint from this address between these times, two response sizes, no payload in the access log, and the body or the cookie in the audit log.</p>
+<p>The companion search is the audit log, and it is the one that has to answer the question the first search cannot: what was being asked.</p>
+<pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-24h
+| rex field=_raw "(?i)(?&lt;req_line&gt;GET|POST)\s+(?&lt;uri&gt;\S+sqli_blind\S*)"
+| where isnotnull(uri)
+| rex field=_raw "(?i)(?&lt;attacker_ip&gt;\d{1,3}(?:\.\d{1,3}){3})"
+| where match(uri, "(?i)(substring|sleep\(|and\s+1=1|and\s+1=2|or\s+1=1)")
+| table _time, attacker_ip, uri</code></pre>
+<figure class="figure"><img src="assets/sql-injection-blind/24-detection-audit-companion.png" width="1648" height="379" loading="lazy" alt="Splunk result of the companion audit search: the same single event at 20:37:47 from 192.168.1.5 with the encoded substring payload in the URI."><figcaption>Figure 24. The companion search: one event, the same one as figure 19. Paired with figure 23 it says what the two sources can say together: the access log gives the shape and the audit log gives the payload, and the payload here is the one request that carried it in the URI.</figcaption></figure>
+<p>The pair is the honest summary of this post. The first search gives the shape and cannot say what was asked. The second can say what was asked and, as written, only finds the question that travelled in the URI. Neither one alone is a detection; together they cover the run, and the gap between them is where the next section starts.</p>
+<h2 id="s7">The fix: a number, and a query that takes values</h2>
+<p>In plain words: make the parameter a number, and send it to the database as a value rather than as part of the statement. The first stops the questions, the second makes them harmless if someone asks one anyway. The two are not the same defence and the post needs both, because the numeric check is the one that refuses the payload and the prepared statement is the one that holds when the check has a hole.</p>
+<p>The application side is the impossible level's code from the first section, and it is short enough to copy: check that the value is a number, convert it, and bind it to a statement so the database parses the query before the value arrives. The check is what turns <code>1 AND 1=1</code> into <code>MISSING</code>; the statement is what makes the value a value even when the check is wrong.</p>
+<p>And the same check has to be applied where the value comes from a cookie, because that is where the payload went at high. A value the application set is still input when it comes back from the client, and the high level's code reads <code>$_COOKIE['id']</code> and pastes it into a quoted query exactly the way low reads <code>$_GET['id']</code>.</p>
+<pre dir="ltr"><code>// impossible level, in the module's PHP file
+if(is_numeric( $id )) {
+    $id = intval( $id );
+    $data = $db-&gt;prepare( 'SELECT first_name, last_name FROM users WHERE user_id = :id' );
+    $data-&gt;execute( array( ':id' =&gt; $id ) );
+}
+// the cookie path needs the same check: a value the
+// application trusts because it set it is still input.</code></pre>
+<p>On the edge, a ModSecurity rule: one file that refuses a non-numeric id on this module before the application sees it. It is the log's version of the numeric check, and like every rule in this series it is a net rather than a door.</p>
+<pre dir="ltr"><code># /etc/modsecurity/rules/99-webtrack-blind-sqli.conf
+SecRule REQUEST_URI "@beginsWith /DVWA/vulnerabilities/sqli_blind/" \
+  "id:1001301,\
+    phase:2,\
+    chain,\
+    deny,\
+    status:403,\
+    log,\
+    msg:'non-numeric id on a blind module',\
+    tag:'webtrack',\
+    severity:'Critical'"
+  SecRule ARGS:id "!@rx ^[0-9]{1,6}$" "t:none"
+
+# reload and test
+sudo apache2ctl -t &amp;&amp; sudo systemctl reload apache2
+# send the true condition again: expect 403
+sudo tail -n 20 /var/log/apache2/modsec_audit.log
+# rollback
+sudo rm /etc/modsecurity/rules/99-webtrack-blind-sqli.conf
+sudo systemctl reload apache2</code></pre>
+<p>Read it honestly. <code>ARGS:id</code> covers the parameter and not the cookie, so the high payload goes past it untouched; it will also refuse any future module that legitimately takes a name in a parameter called <code>id</code>. It is a net, not a door: the numeric check and the prepared statement are what close the class, and the rule buys time until the code is fixed.</p>
+<p>The audit settings it needs are the ones the ModSecurity post in this track set up, and specifically the header and cookie parts, because without them the high payload leaves no record in any file at all. That is a security decision about the audit engine, not a formatting preference, and it is the reason the second half of this post exists.</p>
+<h2 id="s8">Hardening: five changes</h2>
+<p>Five changes, each with the file it lives in, the evidence that it is in place, and the line that undoes it.</p>
+<div class="tbl"><table class="tbl" dir="ltr">
+<colgroup><col style="width:24%"><col style="width:24%"><col style="width:30%"><col style="width:22%"></colgroup>
+<thead><tr><th>Change</th><th>Where</th><th>How it is shown</th><th>Undo</th></tr></thead>
+<tbody>
+<tr><td>A numeric check on the id</td><td>The module's PHP file</td><td>An id carrying a quote is refused before the query</td><td>Restore the file from the DVWA copy</td></tr>
+<tr><td>A prepared statement for the query</td><td>The same file</td><td>A quote in the id is treated as data</td><td>Restore the file</td></tr>
+<tr><td>The same check on the cookie</td><td>The code that reads it</td><td>The high payload is refused</td><td>Restore the file</td></tr>
+<tr><td>The numeric rule above</td><td><code>/etc/modsecurity/rules/99-webtrack-blind-sqli.conf</code></td><td>The true condition returns 403</td><td>Delete the file and reload</td></tr>
+<tr><td>Headers and cookies in the audit log</td><td><code>/etc/modsecurity/modsecurity.conf</code></td><td><code>grep -n '^SecAuditLogParts'</code></td><td>Put the old value back and restart</td></tr>
+</tbody></table></div>
+<h2 id="s9">What still gets through</h2>
+<p>A time-based question on a parameter that is validated but not parameterised still works, because the delay is not in the value: <code>1 AND SLEEP(5)</code> passes a check that only asks whether the value looks like a number, and a query built by joining strings still runs it. The numeric check stops the questions that need a quote; the prepared statement is what stops the ones that do not.</p>
+<p>An application that has to accept free text, a search by name, cannot be protected by a numeric check at all. There the prepared statement is the only one of the five changes that applies, and the rule above would either refuse legitimate traffic or be switched off within a week.</p>
+<p>And the cookie path is the one most likely to be missed, because it does not look like input. The value arrives from the client on every request, the application treats it as its own, and the query wraps it in quotes exactly as it wraps a form field.</p>
+<h2 id="s10">What I take from it</h2>
+<p>At medium, from 192.168.1.5, one saved request read the whole <code>users</code> table out of a page that never printed a row: 46 requests to confirm the injection, then two databases, four tables, ten columns, five rows, and four passwords out of five hashes. The proof that it worked is the dump, not a line in the log.</p>
+<p>The evidence is three pairs. The two sentences at impossible, and the condition that came back as the same sentence whether it was true or false. The five-second pause at low, medium and high, and the payload that differs between them only by a quote. And the two sources at the end: 5,358 requests in one evening with 59% of them in two sizes, and one audit entry holding the payload that the access log could not.</p>
+<p>What the log proves is that the requests happened, how many, and how fast. What it does not prove is that the injection worked: the log never sees the answer, and at medium and high it does not see the payload either. That is not a defect of this lab, it is the shape of a blind extraction, and it is why the detection in this post is a rate.</p>
+<p>What would change my mind is a second address in the window doing the same thing, which would make it a scan rather than one person's extraction; or a size distribution with no dominant pair, which would mean the page's two answers are not distinguishable and the size count is not the confirmation I am treating it as.</p>
+<p>What I still do not know is what the log cannot tell me: whether the extraction was the only thing that read that table, and what the 2,097-request minute at 21:37 actually was, seven minutes before the first sqlmap run started. Both need a source I do not have here, and both would be the first questions on the ticket.</p>
+<h2 id="related">Related</h2>
+<ul>
+<li><a href="sql-injection.html">SQL Injection: The Payload That Leaves a Log Behind</a> - the same module with the output still attached, and the post this one takes its starting point from.</li>
+<li><a href="brute-force.html">Brute Force: The Password the Log Writes Down</a> - the other post in this track where the detection is a rate rather than a payload, on the login form instead of a module.</li>
+<li><a href="request-line-anatomy.html">Anatomy of the Request Line</a> - why a value in the body is in no access-log row, which is the reason the payload disappears above low.</li>
+<li><a href="modsecurity-crs-to-splunk.html">Getting the POST body into Splunk: ModSecurity, CRS and the audit log</a> - the file that carries the body and the cookie, and the settings that got it into Splunk.</li>
+<li><a href="detection-from-the-log.html">Detection From the Log Alone: Five Signals and a Quiet Day</a> - the earlier attempt at a rate-based detection, and the false positive count that could not be measured on a log with my own traffic in every window.</li>
+</ul>
+                <p class="refline">Previous: <a href="csrf-password-change.html">CSRF: The Request That Runs in Your Name</a></p>
+            </div>
+        </article>
+
+    </main>
+    <footer class="footer">
+        <div class="container footer-main">
+            <div class="footer-brand">
+                <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <p>Blue team work, documented end to end: labs, detections, research.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="blue-team.html">Blue Team</a>
+                <a href="detections.html">Detections</a>
+                <a href="red-team.html">Red Team</a>
+                <a href="research.html">Research</a>
+                <a href="learning.html">Learning</a>
+                <a href="books.html">Books</a>
+                <a href="about.html">About</a>
+            </nav>
+        </div>
+        <div class="container footer-base">
+            <span class="footer-text">&copy; 2026 Motaw3</span>
+            <a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a>
+            <div class="social-links">
+                <a href="mailto:motaweak226@gmail.com" aria-label="Email">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </a>
+                <a href="https://github.com/Khaledak74" target="_blank" rel="noopener" aria-label="GitHub">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                </a>
+                <a href="https://www.linkedin.com/in/khaled-motawea-0861b1265/" target="_blank" rel="noopener" aria-label="LinkedIn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                </a>
+                <a href="https://www.youtube.com/@Kmotawea" target="_blank" rel="noopener" aria-label="YouTube">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                </a>
+                <a href="https://medium.com/@motaweak226" target="_blank" rel="noopener" aria-label="Medium">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75s-1.19-2.58-1.19-5.75.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg>
+                </a>
+                <a href="https://www.instagram.com/kmotawea16" target="_blank" rel="noopener" aria-label="Instagram">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.17.054 1.805.249 2.227.412.56.216.96.474 1.38.894.42.42.678.82.894 1.38.163.422.358 1.057.412 2.227.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.054 1.17-.249 1.805-.412 2.227-.216.56-.474.96-.894 1.38-.42.42-.82.678-1.38.894-.422.163-1.057.358-2.227.412-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.17-.054-1.805-.249-2.227-.412-.56-.216-.96-.474-1.38-.894-.42-.42-.678-.82-.894-1.38-.163-.422-.358-1.057-.412-2.227-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.054-1.17.249-1.805.412-2.227.216-.56.474-.96.894-1.38.42-.42.82-.678 1.38-.894.422-.163 1.057-.358 2.227-.412 1.266-.058 1.646-.07 4.85-.07zM12 0C8.741 0 8.333.014 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.132 5.775.072 7.053.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126s1.384 1.078 2.126 1.384c.766.296 1.636.499 2.913.558C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.717 2.126-1.384s1.078-1.384 1.384-2.126c.296-.765.499-1.636.558-2.913.058-1.28.072-1.687.072-4.947s-.014-3.667-.072-4.947c-.06-1.277-.262-2.148-.558-2.913-.306-.788-.717-1.459-1.384-2.126s-1.384-1.078-2.126-1.384c-.765-.296-1.636-.499-2.913-.558C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
+            </div>
+            <span class="footer-text">Built with caffeine &amp; curiosity</span>
+        </div>
+    </footer>
+    <script src="main.js?v=21"></script>
+    <script src="blog-toc.js?v=2"></script>
+</body>
+</html>
