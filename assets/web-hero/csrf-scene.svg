@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-label="A hooded figure at a laptop in front of a glowing page the site served, and a red request leaving that page for the password-change endpoint on the right, with the log panel behind it.">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="62%" r="78%">
+      <stop offset="0" stop-color="#0d2036"/>
+      <stop offset="0.55" stop-color="#081120"/>
+      <stop offset="1" stop-color="#04070d"/>
+    </radialGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a1728" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#04070d" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#123049" stop-opacity="0.72"/>
+      <stop offset="1" stop-color="#08172a" stop-opacity="0.72"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff3b30" stop-opacity="0.15"/>
+      <stop offset="0.45" stop-color="#ff4a3d" stop-opacity="1"/>
+      <stop offset="1" stop-color="#ff8a5c" stop-opacity="0.35"/>
+    </linearGradient>
+    <linearGradient id="fiber" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1ec8e8" stop-opacity="0.05"/>
+      <stop offset="0.5" stop-color="#39d0d8" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#39d0d8" stop-opacity="0.15"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7fe9ff" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#2aa9c9" stop-opacity="0.35"/>
+    </linearGradient>
+
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="9" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glowBig" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="22"/>
+    </filter>
+    <filter id="glowSoft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+    <style>
+      .panel{fill:url(#glass);stroke:#2f7f9c;stroke-width:2}
+      .panelEdge{fill:none;stroke:#6fe3ff;stroke-width:2;opacity:.55}
+      .line{stroke:#5fd8ef;stroke-width:4;opacity:.5;stroke-linecap:round}
+      .lineDim{stroke:#2f6f86;stroke-width:4;opacity:.35;stroke-linecap:round}
+      .red{fill:#ff4a3d}
+      .cyan{fill:#39d0d8}
+    </style>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <rect y="600" width="1600" height="300" fill="url(#floor)"/>
+
+  <!-- haze -->
+  <ellipse cx="820" cy="640" rx="620" ry="150" fill="#0e3a55" opacity="0.35" filter="url(#glowBig)"/>
+  <ellipse cx="300" cy="560" rx="260" ry="150" fill="#4a1210" opacity="0.5" filter="url(#glowBig)"/>
+
+  <!-- floor reflection strips under the panels -->
+  <g opacity="0.22">
+    <rect x="560" y="612" width="440" height="150" fill="#39d0d8" filter="url(#glowBig)"/>
+    <rect x="1130" y="600" width="380" height="170" fill="#39d0d8" filter="url(#glowBig)"/>
+    <rect x="120" y="600" width="240" height="120" fill="#ff4a3d" filter="url(#glowBig)"/>
+  </g>
+
+  <!-- hooded figure at a laptop, left -->
+  <g>
+    <path d="M150 640c8-64 40-118 92-140 34-14 66-6 84 16 16 20 16 48 4 74-8 18-8 34-4 50z" fill="#0a0d14"/>
+    <path d="M242 500c26-14 52-8 66 10 10 14 10 32 2 46-26-18-46-32-68-56z" fill="#141a24"/>
+    <path d="M236 494c30-16 60-6 72 14" fill="none" stroke="#ff5a44" stroke-width="4" opacity="0.75" filter="url(#glowSoft)"/>
+    <path d="M300 560c26 10 44 26 52 48" fill="none" stroke="#ff5a44" stroke-width="3" opacity="0.45" filter="url(#glowSoft)"/>
+    <!-- laptop -->
+    <path d="M318 616l150-22 26 44-150 22z" fill="#0d1a28" stroke="#3f7f96" stroke-width="2"/>
+    <path d="M330 606l132-20 20 34-132 20z" fill="#0a2233" stroke="#5fd8ef" stroke-width="1.5" opacity="0.9"/>
+    <g class="lineDim" opacity="0.7">
+      <path d="M346 606h84"/><path d="M350 616h96"/><path d="M354 626h64"/>
+    </g>
+    <ellipse cx="392" cy="640" rx="150" ry="26" fill="#ff4a3d" opacity="0.12" filter="url(#glowBig)"/>
+  </g>
+
+  <!-- the page the site served, centre -->
+  <g>
+    <rect x="560" y="250" width="440" height="330" rx="16" class="panel"/>
+    <rect x="560" y="250" width="440" height="330" rx="16" class="panelEdge"/>
+    <rect x="560" y="250" width="440" height="42" rx="16" fill="#0f2c42" opacity="0.9"/>
+    <circle cx="586" cy="271" r="5" class="red" opacity="0.9"/>
+    <circle cx="604" cy="271" r="5" fill="#f0b429" opacity="0.75"/>
+    <circle cx="622" cy="271" r="5" class="cyan" opacity="0.8"/>
+    <g class="line">
+      <path d="M584 322h250"/><path d="M584 348h180"/>
+    </g>
+    <g class="lineDim">
+      <path d="M584 396h330"/><path d="M584 420h300"/><path d="M584 444h340"/><path d="M584 468h210"/>
+    </g>
+    <!-- the tag that was stored in the page -->
+    <g filter="url(#glow)">
+      <rect x="584" y="492" width="240" height="42" rx="8" fill="#3a0f10" stroke="#ff4a3d" stroke-width="2.5"/>
+      <path d="M604 513h96" stroke="#ff6a5a" stroke-width="5" stroke-linecap="round"/>
+      <path d="M712 513h84" stroke="#ff6a5a" stroke-width="5" stroke-linecap="round" opacity="0.5"/>
+    </g>
+    <circle cx="700" cy="513" r="46" fill="none" stroke="#ff4a3d" stroke-width="2" opacity="0.35" filter="url(#glowSoft)"/>
+    <circle cx="700" cy="513" r="70" fill="none" stroke="#ff4a3d" stroke-width="1.5" opacity="0.18"/>
+  </g>
+
+  <!-- the request that leaves it -->
+  <g filter="url(#glow)">
+    <path d="M824 513C980 470 1040 430 1150 404" fill="none" stroke="url(#beam)" stroke-width="7" stroke-linecap="round"/>
+    <path d="M1150 404l-26-2 12-16z" fill="#ff6a5a"/>
+    <circle cx="900" cy="492" r="6" class="red"/>
+    <circle cx="980" cy="466" r="4" class="red" opacity="0.8"/>
+    <circle cx="1060" cy="434" r="5" class="red" opacity="0.9"/>
+  </g>
+
+  <!-- the endpoint on the right -->
+  <g>
+    <rect x="1150" y="300" width="360" height="270" rx="16" class="panel"/>
+    <rect x="1150" y="300" width="360" height="270" rx="16" class="panelEdge"/>
+    <rect x="1150" y="300" width="360" height="40" rx="16" fill="#0f2c42" opacity="0.9"/>
+    <g class="line"><path d="M1174 366h200"/><path d="M1174 392h140"/></g>
+    <g class="lineDim"><path d="M1174 438h280"/><path d="M1174 462h240"/></g>
+    <!-- password field with the new value -->
+    <rect x="1174" y="486" width="240" height="40" rx="8" fill="#0a2334" stroke="#5fd8ef" stroke-width="2" opacity="0.95"/>
+    <g class="line"><path d="M1192 506h150"/></g>
+    <g filter="url(#glow)">
+      <path d="M1436 506h44" stroke="#ff6a5a" stroke-width="6" stroke-linecap="round"/>
+      <path d="M1458 494v24" stroke="#ff6a5a" stroke-width="6" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- cyan strands: the session that carries it -->
+  <g opacity="0.8">
+    <path d="M760 600c60 70 180 90 300 40" fill="none" stroke="url(#fiber)" stroke-width="4" filter="url(#glow)"/>
+    <path d="M790 606c70 96 220 110 340 44" fill="none" stroke="url(#fiber)" stroke-width="3" filter="url(#glow)"/>
+    <path d="M730 600c30 90 120 130 220 96" fill="none" stroke="url(#fiber)" stroke-width="3" opacity="0.6" filter="url(#glow)"/>
+  </g>
+
+  <!-- the log panel behind the endpoint -->
+  <g opacity="0.9">
+    <rect x="1230" y="196" width="280" height="76" rx="10" fill="#0a1a2b" stroke="#2f7f9c" stroke-width="1.5"/>
+    <g class="lineDim"><path d="M1250 220h150"/><path d="M1250 244h210"/></g>
+    <g filter="url(#glow)"><path d="M1250 244h60" stroke="#ff6a5a" stroke-width="5" stroke-linecap="round"/></g>
+  </g>
+
+  <!-- dust -->
+  <g fill="#bfe9ff" opacity="0.35">
+    <circle cx="480" cy="300" r="2.5"/><circle cx="520" cy="200" r="2"/><circle cx="1080" cy="250" r="2.5"/>
+    <circle cx="1120" cy="620" r="2"/><circle cx="640" cy="660" r="2"/><circle cx="980" cy="700" r="2.5"/>
+    <circle cx="1420" cy="620" r="2"/><circle cx="380" cy="420" r="2"/><circle cx="860" cy="180" r="1.8"/>
+  </g>
+</svg>
