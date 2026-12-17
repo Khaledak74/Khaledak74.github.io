@@ -167,3 +167,51 @@ html[data-theme="light"] .theme-toggle .tt-moon {
         transition: background-color 0.25s ease, color 0.25s ease;
     }
 }
+
+/* Explain-on-tap terms. The term is a button so it can be reached by keyboard and
+   read by a screen reader, but it has to sit inside the sentence: inline, same font
+   and colour as the text around it, marked only by a dotted underline. The note stays
+   out of the flow until its card opens. Without this the button falls back to browser
+   chrome and the note prints as a block in the middle of the paragraph. */
+.ex {
+    display: inline;
+}
+
+.ex-term {
+    display: inline;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+    text-align: inherit;
+    cursor: help;
+    -webkit-appearance: none;
+    appearance: none;
+    text-decoration: underline;
+    text-decoration-style: dotted;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+}
+
+.ex-term:hover,
+.ex-term:focus-visible {
+    color: var(--accent-cyan);
+    text-decoration-style: solid;
+}
+
+.ex-term:focus-visible {
+    outline: 2px solid var(--accent-cyan);
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
+.ex-body {
+    display: none;
+}
+
+.ex > .ex-body:not([hidden]) {
+    display: inline;
+}
