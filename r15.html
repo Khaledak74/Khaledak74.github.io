@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DOM XSS: The Payload That Never Reaches the Server &gt; Motaw3</title>
+    <meta name="description" content="The page's own script read my payload out of the address bar, so the response never contained it. Three of DVWA's four levels fired and all four returned a clean body: 41 requests, 22 of them carrying an encoded payload, against a baseline of zero.">
+    <link rel="preload" href="style.css?v=48" as="style">
+    <link rel="stylesheet" href="style.css?v=48">
+    <link rel="icon" href="assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <style>
+.post-content{max-width:820px;margin:0 auto}
+.post-content h3{font-family:var(--font-mono);color:var(--text-primary);margin:2rem 0 .75rem;font-size:1.15rem}
+.post-content h4{font-family:var(--font-mono);color:var(--text-primary);margin:1.5rem 0 .6rem;font-size:1rem}
+.post-content .figure{margin:1.5rem 0;text-align:center}
+.post-content .figure img{display:inline-block;max-width:100%;border:1px solid var(--border-color);border-radius:var(--radius-sm);box-shadow:0 2px 14px rgba(0,0,0,.4)}
+.post-content figcaption,.refline{font-size:.8rem;color:var(--text-muted);font-family:var(--font-mono)}
+.refline{margin:-.5rem 0 1.5rem;overflow-wrap:anywhere;text-align:left;direction:ltr}
+.post-content .tbl{overflow-x:auto}
+.post-content pre{padding-left:1.9rem;text-indent:-1.9rem}
+.post-content pre code{white-space:pre-wrap;overflow-wrap:normal;word-break:normal;font-size:.85rem}
+.post-content ol{padding-left:1.5rem;margin-bottom:1.5rem;color:var(--text-secondary)}
+.toc{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius);padding:1rem 1.5rem;margin:1.5rem 0}
+.toc ol{margin:.5rem 0 0;padding-left:1.5rem}
+.post-content .note{border-left:3px solid var(--accent-yellow);padding:.75rem 1rem;background:var(--bg-card);border-radius:var(--radius-sm)}
+.post-content .badge{display:inline-flex}
+.post-content .tbl table{display:table;width:100%;table-layout:fixed;font-size:.78rem}
+.post-content .tbl th,.post-content .tbl td{padding:.5rem .45rem;word-break:break-word;overflow-wrap:anywhere;white-space:normal;vertical-align:top}
+.post-content .tbl code{font-size:.72rem;word-break:break-all}
+@media (max-width:700px){
+.post-content .tbl table{font-size:.7rem}
+.post-content .tbl th,.post-content .tbl td{padding:.4rem .3rem}
+.post-content pre code{overflow-wrap:anywhere;word-break:break-word}
+}
+@media print{.figure,pre,.note{break-inside:avoid}tr,li{break-inside:avoid}h2,h3{break-after:avoid}.tbl{break-inside:auto}.post-content pre{overflow:visible!important}.post-content pre code{white-space:pre-wrap!important;word-break:break-all}.bt-toc,.bt-toggle{display:none!important}.bt-layout{display:block!important}.tbl{overflow:visible!important}.tbl table{width:100%!important;table-layout:fixed!important;font-size:.68rem!important}.tbl th,.tbl td{word-break:break-word!important;overflow-wrap:anywhere!important;white-space:normal!important}}
+</style>
+    <link rel="stylesheet" href="blog-toc.css?v=2">
+    <link rel="stylesheet" href="theme.css?v=4">
+    <script src="theme.js?v=3"></script>
+    <script src="goatcounter.js" async></script>
+<noscript><style>.post-content .ex-body[hidden]{display:inline !important}.ex-body[hidden]::before{content:" ("}.ex-body[hidden]::after{content:")"}</style></noscript>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="blue-team.html">Blue Team</a></li>
+                <li><a href="detections.html">Detections</a></li>
+                <li><a href="red-team.html">Red Team</a></li>
+                <li><a href="research.html">Research</a></li>
+                <li><a href="learning.html">Learning</a></li>
+                <li><a href="books.html">Books</a></li>
+                <li><a href="about.html">About</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main>
+        <article class="container">
+            <header class="post-header">
+                <h1 class="mono">DOM XSS: The Payload That Never Reaches the Server</h1>
+                <p class="post-meta mono">2026-12-19 &middot; Motaw3 &middot; web / dom xss / dvwa / burp suite / modsecurity / splunk / detection</p>
+            </header>
+            <div class="post-content">
+<figure class="figure"><img src="assets/web-hero/dom-xss-hero.webp" width="1600" height="900" loading="eager" alt="A hooded figure at a laptop in a dark room faces a large glass browser window. The window's address bar is a thin glowing strip with a bright cyan hash mark at its end, and a cluster of glowing shards is sealed inside the glass just past the hash. Far behind, a server rack stands dark with its lights off."></figure>
+                <div class="note"><strong>TL;DR</strong><ul>
+                    <li>DOM XSS runs in the browser and nowhere else. The page's own script reads the address bar and writes what it finds into the page, so the server sends the same clean response to everyone and never sees the payload.</li>
+                    <li>At low, <code>&lt;script&gt;alert(document.domain)&lt;/script&gt;</code> in the address bar fired in Firefox. The same request in Repeater came back with zero matches for <code>alert</code>: the response never contained the payload, only the code that reads it.</li>
+                    <li>The medium filter blocks the literal word <code>script</code>. <code>&lt;img src=x onerror=alert(document.domain)&gt;</code> contains no such word and fired anyway.</li>
+                    <li>High checks <code>default</code> against a list of languages. <code>?default=English&amp;x=&lt;img src=x onerror=alert(1)&gt;</code> passed the check on the value it examined, and the page read the whole string, extra parameter included.</li>
+                    <li>Impossible stops decoding, so the payload stays text and does not run. A payload after the <code>#</code> never leaves the browser at all, so the log gains no row for it: 41 requests to the module in the window, 17 of them carrying an encoded payload shape in the path.</li>
+                    <li>The fix is in the page, not the server: <code>textContent</code> instead of <code>document.write</code>, and a Content-Security-Policy for the case where a sink survives anyway.</li>
+                </ul></div>
+                <p dir="ltr"><strong>Lab:</strong> Kali 192.168.1.5 (Burp Suite Community, Firefox) &middot; SIFT 192.168.1.11 (Apache 2.4.58, DVWA, ModSecurity 2.9.7 with CRS) &middot; Splunk with <code>index=web</code>, <code>sourcetype=apache:access</code> and <code>sourcetype=modsec_audit</code></p>
+                <nav class="toc" dir="ltr"><strong>Contents</strong><ol>
+<li><a href="#s1">What runs in the browser and never in the log</a></li>
+<li><a href="#s2">What I set up</a></li>
+<li><a href="#s3">What came back</a>
+<ol>
+<li><a href="#s3a">The script that runs from the address bar</a></li>
+<li><a href="#s3b">The response that never had it</a></li>
+<li><a href="#s3c">The word filter at medium</a></li>
+<li><a href="#s3d">The list check at high</a></li>
+<li><a href="#s3e">Impossible, and the fragment</a></li>
+<li><a href="#s3f">The two lines the fix names</a></li>
+<li><a href="#s3g">The row the log keeps</a></li>
+<li><a href="#s3h">The four levels in one table</a></li>
+</ol>
+</li>
+<li><a href="#s4">The searches I ran</a>
+<ol>
+<li><a href="#s4a">Encoded payloads in the path</a></li>
+<li><a href="#s4b">Opens per address</a></li>
+<li><a href="#s4c">Payload or plain</a></li>
+<li><a href="#s4d">The baseline</a></li>
+</ol>
+</li>
+<li><a href="#s5">The detection I saved</a></li>
+<li><a href="#s6">The fix: write text, never markup</a></li>
+<li><a href="#s7">Hardening: five changes</a></li>
+<li><a href="#s8">What still gets through</a></li>
+<li><a href="#s9">What I take from it</a></li>
+</ol></nav>
+<h2 id="s1">What runs in the browser and never in the log</h2>
+<p>The <span class="ex"><button type="button" class="ex-term" aria-expanded="false">DOM</button><span class="ex-body" hidden>The tree of nodes the browser builds from a page. JavaScript can add, remove and rewrite those nodes after the response has arrived, so what a person sees can change with no new request to the server.</span></span> is the tree the browser builds out of the page. Every element is a node in it, and the page's own JavaScript can add nodes, rewrite them and remove them after the response has landed. Nothing in that work needs the server: the page arrived, the script runs, and the tree changes in the browser.</p>
+<p>That is where this class of bug lives. A script on the page reads something I control, usually the address bar, and writes it into the tree. The two halves have names: the <span class="ex"><button type="button" class="ex-term" aria-expanded="false">source</button><span class="ex-body" hidden>The place a value comes from: the address bar, a cookie, a form field, a stored record. In this post it is the address bar.</span></span> is where the value comes from, and the <span class="ex"><button type="button" class="ex-term" aria-expanded="false">sink</button><span class="ex-body" hidden>The place a value is written to and acted on. <code>document.write</code>, <code>innerHTML</code> and <code>eval</code> all treat what they are given as code or markup, so a value that reaches one of them runs.</span></span> is where it is written. <code>document.write</code>, <code>innerHTML</code> and <code>eval</code> are the three that matter, because each of them treats what it is handed as markup or as code rather than as text.</p>
+<p>So the payload never travels. The server sends the same page to everyone, and the script inside that page goes looking for a value in the address bar. <span class="key">The response has no payload in it, and the request that carries the payload is not a request at all: the browser made it before the page was ever served.</span> That is the whole difference from the <span class="ex"><button type="button" class="ex-term" aria-expanded="false">reflected</button><span class="ex-body" hidden>XSS where the payload goes to the server in the request and comes back inside the response. The server saw it, so the response and the log can both be searched for it.</span></span> kind, where the payload goes up in the request and comes back inside the response: there the server has seen it, and both the response and the log can be searched for it.</p>
+<p>There is a second place the value can sit, and it decides whether the log has anything at all. Everything after the <code>#</code> in a URL is the <span class="ex"><button type="button" class="ex-term" aria-expanded="false">fragment</button><span class="ex-body" hidden>The part of a URL after the hash. The browser keeps it and uses it inside the page; it is never part of the request line, so no web server and no proxy in front of it can log it.</span></span>, and the browser keeps it for itself: it is not part of the request line, so the server never receives it. A payload placed there runs in a page whose request line looks ordinary, and the source of the whole attack is a field no web server has.</p>
+<p>The fix follows from the same fact. Filtering the value on the way in does nothing for a value the server never receives, so the change belongs at the point where the page writes it: <code>textContent</code> instead of <code>document.write</code>, or a sanitizer that rewrites the markup so nothing in it can execute. What an attacker gets when that is missing is a script running in someone else's page, with that person's session and that person's browser, from a link and nothing else. There is no storage step and no second visit.</p>
+<h2 id="s2">What I set up</h2>
+<p>Two hosts on one subnet. Kali at 192.168.1.5 with Burp Suite Community in front of Firefox, and the browser itself used for the payloads, because a browser is the only thing that executes a fragment. SIFT at 192.168.1.11 running Apache 2.4.58, DVWA, and ModSecurity 2.9.7 with the CRS rules writing a JSON audit log. Splunk reads the Apache access log as <code>sourcetype=apache:access</code> and the audit log as <code>sourcetype=modsec_audit</code>, both in <code>index=web</code>.</p>
+<p>The target is DVWA's DOM Based Cross Site Scripting page, <code>/DVWA/vulnerabilities/xss_d/</code>. It draws a language picker, and the picker is filled by a short script rather than by the server: the script reads the <code>default</code> parameter out of the address bar and writes an option into the page for it. Four levels, and each one changes what happens to that value before the script gets it.</p>
+<p>One thing about the module, because it explains the last two captures. At impossible the module stops calling <code>decodeURI</code> on the value before writing it, so an encoded payload stays encoded and lands in the page as text. That is the level's whole defence, and it is one line of code: the sink is still there, still writing what it is given, and only the decoding was removed.</p>
+<h2 id="s3" data-toc-subs>What came back</h2>
+<h3 id="s3a">The script that runs from the address bar</h3>
+<p>Low first. I put the plain payload in the <code>default</code> parameter, loaded the module, and got the dialog.</p>
+<figure class="figure"><img src="assets/dom-xss/01-low-alert-domain.png" width="730" height="618" loading="lazy" alt="Firefox showing the DVWA DOM XSS page with a JavaScript alert dialog reading 192.168.1.11, above a language picker whose selected option is the payload text."><figcaption>The dialog says <code>192.168.1.11</code>, the address of the SIFT host. <code>document.domain</code> resolved to the page's own origin, which is what makes this a same-origin script and not a message from somewhere else.</figcaption></figure>
+<p>Firefox ran it. The picker underneath now has an option whose text is the payload, because the script wrote the value into the page as the option's label. Nothing was stored, nothing was submitted: the request that loaded the page was an ordinary one, and the script was already in it.</p>
+<p>Repeater, with the same payload URL-encoded, to see what the server had actually sent:</p>
+<figure class="figure"><img src="assets/dom-xss/02-low-request-and-source.png" width="957" height="836" loading="lazy" alt="Burp Repeater showing the encoded script payload in the request line and, in the response body, a script block that reads the default parameter out of location.href and writes it with document.write after decodeURI."><figcaption>The request line carries <code>default=%3Cscript%3Ealert(document.domain)%3C/script%3E</code>, and the response body answers with the code that reads it: <code>var lang = document.location.href.substring(...)</code> followed by <code>document.write("&lt;option value='" + lang + "'&gt;" + decodeURI(lang) + "&lt;/option&gt;")</code>. The value is read from the address bar at run time and written into the option element.</figcaption></figure>
+<p>That is the whole bug in two lines. <code>location.href</code> is the source, the string after <code>default=</code> is taken from it, and <code>decodeURI</code> turns the encoding back into markup. <code>document.write</code> is the sink, and it does not care that the string came from a URL: it parses it as HTML and adds the result to the page.</p>
+<h3 id="s3b">The response that never had it</h3>
+<p>Same level, this time asking the server a direct question: send me the payload unencoded and tell me whether it comes back.</p>
+<figure class="figure"><img src="assets/dom-xss/03-low-response-no-payload.png" width="948" height="817" loading="lazy" alt="Burp Repeater at security low with a plain script payload in the request and a response search for the string alert returning zero matches."><figcaption>Low, <code>default=&lt;script&gt;alert(1)&lt;/script&gt;</code> sent plain, and the response search for <code>alert</code> returns <strong>0 matches</strong>. The response body has no payload in it.</figcaption></figure>
+<p>Zero. The server never put the payload into the page, so the response is identical for everyone who asks for that URL, and a search of the response finds nothing to blame. The payload that fired in Firefox a moment earlier is not in the bytes that came back, because the browser read it from the address bar after the response had already arrived. <span class="key">That is the difference this post is about: there is no payload in the response to find, and the request is the only place it appears.</span></p>
+<h3 id="s3c">The word filter at medium</h3>
+<p>Medium adds a filter, and the filter is a word match. It looks for the string <code>script</code> and removes it. So I sent a payload that has no such word in it.</p>
+<figure class="figure"><img src="assets/dom-xss/04-medium-request-no-match.png" width="1909" height="536" loading="lazy" alt="Burp Repeater at security medium with an image onerror payload in the request and a response search for alert returning zero matches."><figcaption>Medium, <code>default=&lt;img src=x onerror=alert(document.domain)&gt;</code>, and the response search for <code>alert</code> returns <strong>0 matches</strong> again. The filter did not block the request and the server did not echo the payload either.</figcaption></figure>
+<p>The filter passes it, because the payload has no <code>&lt;script&gt;</code> in it and nothing else in the filter's list. What it does have is an <code>onerror</code> handler on an image whose source is a URL that will not load, so the browser raises an error and runs the handler. A handler is markup, not a script tag, and a filter that only looks for one tag has nothing to match.</p>
+<figure class="figure"><img src="assets/dom-xss/05-medium-alert-domain.png" width="1920" height="760" loading="lazy" alt="Firefox at security medium showing the same page with an alert dialog reading 192.168.1.11 after the image onerror payload."><figcaption>The same payload in Firefox at medium fires the same dialog, <code>192.168.1.11</code>. The filter did not stop it, because the filter was never the thing standing between the value and the page.</figcaption></figure>
+<h3 id="s3d">The list check at high</h3>
+<p>High changes the approach. Instead of removing words, it takes the <code>default</code> value and checks it against a list of the languages the page offers, and it does that before the page script reads anything. A payload in that parameter fails the check. So the payload goes in a second parameter the check does not examine.</p>
+<figure class="figure"><img src="assets/dom-xss/06-high-extra-param-alert.png" width="1920" height="730" loading="lazy" alt="Firefox at security high with the address default=English and an extra parameter x carrying an image onerror payload, showing an alert dialog reading 1 and a picker whose selected option reads English and x."><figcaption>High, <code>?default=English&amp;x=&lt;img src=x onerror=alert(1)&gt;</code>. <code>default</code> holds a real language, so the check passes; the picker's selected option reads <code>English&amp;x=</code>, which is the tell that the page took the string past the end of the parameter it meant to read.</figcaption></figure>
+<p>The dialog reads <code>1</code>, so the handler ran. The reason is in the option text: the page's script cuts the string after <code>default=</code> out of the whole address and does not stop at the <code>&amp;</code>, so it took <code>English&amp;x=&lt;img src=x onerror=alert(1)&gt;</code> as one value. The check looked at the first parameter and approved it; the sink received both.</p>
+<figure class="figure"><img src="assets/dom-xss/07-high-request-no-match.png" width="1920" height="528" loading="lazy" alt="Burp Repeater at security high with the extra parameter payload in the request, and an Inspector panel listing the x parameter carrying the decoded image onerror payload."><figcaption>The same request in Repeater, encoded: <code>default=English&amp;x=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E</code>. Burp's Inspector lists <code>x</code> as a parameter holding that payload. The response search for <code>alert</code> is 0 matches here too.</figcaption></figure>
+<h3 id="s3e">Impossible, and the fragment</h3>
+<p>Impossible is the level that stops it, and it does so by not decoding. The payload arrives encoded, the page writes the encoded string, and the browser has nothing to execute because there is no markup in what it was given.</p>
+<figure class="figure"><img src="assets/dom-xss/08-impossible-text-not-run.png" width="1920" height="750" loading="lazy" alt="Firefox at security impossible with the encoded script payload visible as text in the language picker and no alert dialog."><figcaption>Impossible, with <code>&lt;script&gt;alert(1)&lt;/script&gt;</code> in the parameter: the picker shows <code>%3Cscript%3Ealert(1)%3C/script%3E</code> and no dialog appears. The percent signs are the evidence. The value was written into the page as text because nothing turned it back into markup.</figcaption></figure>
+<figure class="figure"><img src="assets/dom-xss/09-impossible-response-no-payload.png" width="1920" height="531" loading="lazy" alt="Burp Repeater at security impossible with the encoded payload in the request and response searches for alert and for the hash character both returning zero matches."><figcaption>Repeater at impossible, the same encoded payload, and searches for both <code>alert</code> and <code>#</code> return <strong>0 matches</strong>. The second search matters for the attempt below.</figcaption></figure>
+<p>Then the attempt I expected to work and did not: put the payload after a <code>#</code>, on the theory that a fragment never reaches the server and would therefore never meet the filter.</p>
+<figure class="figure"><img src="assets/dom-xss/10-fragment-in-address-bar.png" width="1920" height="683" loading="lazy" alt="Firefox at security impossible with default=English followed by a hash and an image onerror payload, showing the encoded payload as text in the picker and no alert."><figcaption>Impossible, <code>default=English#&lt;img src=x onerror=alert(1)&gt;</code>. The picker reads <code>English#%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E</code>, still encoded, and no dialog appears.</figcaption></figure>
+<p>No dialog, and the option text explains why. The browser did keep the fragment out of the request, but the page's script reads the whole address bar, fragment included, and at this level it writes that string without decoding it. So the value arrived in the sink still encoded and stayed text. <span class="key">The fragment hides the payload from the server and from every proxy in front of it. It does not hide it from the page's own script, and at impossible the page was already writing what it read as text.</span></p>
+<figure class="figure"><img src="assets/dom-xss/11-fragment-request-plain.png" width="1919" height="489" loading="lazy" alt="Burp Repeater showing a plain request for the module with default=English and a 200 OK response with a Date header and a content length of 5127 bytes."><figcaption>The request that page loaded with, sent again from Repeater: <code>GET /DVWA/vulnerabilities/xss_d/?default=English</code> returns <code>200 OK</code>, dated <code>Sat, 19 Dec 2026 15:13:01 GMT</code>, <code>Content-Length: 5127</code>. Nothing after the <code>#</code> is in it, and nothing about it looks unusual.</figcaption></figure>
+<h3 id="s3f">The two lines the fix names</h3>
+<p>The response at impossible, read as source, is where the fix gets its target.</p>
+<figure class="figure"><img src="assets/dom-xss/12-source-without-decode.png" width="745" height="441" loading="lazy" alt="Source view of the module's script at security impossible, showing the language variable taken from location.href and written into an option element without a decodeURI call."><figcaption>The same two lines as at low, with one difference: <code>decodeURI</code> is gone. The value goes from <code>location.href</code> to <code>document.write</code> as it arrived.</figcaption></figure>
+<p>Which is worth being honest about. The level that stopped every payload here did it by removing one function call, and left the sink in place. The string from the address bar still reaches <code>document.write</code>, still gets parsed as HTML, and still becomes part of the page. It is safe only as long as the value happens to be encoded, and an encoding step is not a defence: any route that decodes it once more, in the browser or in a later version of the page, puts the payload straight back into the sink. The level is a demonstration, not a fix.</p>
+<h3 id="s3g">The row the log keeps</h3>
+<p>Now the log side, because this is where a DOM bug either shows up or does not. All 41 requests to the module in the last 24 hours:</p>
+<figure class="figure"><img src="assets/dom-xss/13-access-log-encoded.png" width="1642" height="948" loading="lazy" alt="Splunk table of 41 events with time, clientip, uri, status and bytes columns, showing encoded script and image payloads inside the request URIs, all from 192.168.1.5 with status 200."><figcaption><code>index=web sourcetype=apache:access earliest=-24h uri="*xss_d*" | table time, clientip, uri, status, bytes | sort time</code> returns 41 events, all from 192.168.1.5. The <code>uri</code> field holds the encoded payloads, and the status column reads 200 for those rows.</figcaption></figure>
+<figure class="figure"><img src="assets/dom-xss/14-access-log-rows.png" width="1628" height="342" loading="lazy" alt="The same Splunk table continued, showing later rows with percent-encoded payloads in the uri column and a few rows for a path under the module returning 404."><figcaption>The rest of the same 41 rows, 13:45 to 14:05. The payload URIs are there in full, percent signs and all.</figcaption></figure>
+<p>Two things in those rows are worth naming, because both mislead if they are read quickly. The <code>404</code> rows are requests to <code>/xss_d/x</code>, a path under the module that does not exist: stray requests my own tooling made, not payloads, and no payload in them. And a few rows carry an encoded payload with no <code>default=</code> parameter in front of it, because the payload was appended to the address in a form the parameter parser did not recognise. The page read it anyway, since the script searches the whole address bar for the string <code>default=</code> and then takes everything after it.</p>
+<p>What the log gives me is the request, and only the request. For the fragment attempt there is no row at all beyond the plain one above: the browser sent <code>?default=English</code> and kept the rest, so the payload that a person would have seen in the address bar exists in no log on the path. <span class="key">The 41 rows are a complete record of what reached the server and an incomplete record of what ran in the browser, and nothing in the file can tell the two apart on its own.</span></p>
+<h3 id="s3h">The four levels in one table</h3>
+<table dir="ltr">
+<thead><tr><th>Level</th><th>What the page does with the value</th><th>Payload that ran</th><th>What the response contained</th></tr></thead>
+<tbody>
+<tr><td>low</td><td>Decodes it and writes it into an option with <code>document.write</code>.</td><td><code>&lt;script&gt;alert(document.domain)&lt;/script&gt;</code></td><td>No match for <code>alert</code>.</td></tr>
+<tr><td>medium</td><td>Removes the word <code>script</code>, then decodes and writes.</td><td><code>&lt;img src=x onerror=alert(document.domain)&gt;</code></td><td>No match for <code>alert</code>.</td></tr>
+<tr><td>high</td><td>Checks <code>default</code> against a list of languages, then writes everything after <code>default=</code>.</td><td><code>?default=English&amp;x=&lt;img src=x onerror=alert(1)&gt;</code></td><td>No match for <code>alert</code>.</td></tr>
+<tr><td>impossible</td><td>Writes the value without decoding it.</td><td>None. The payload stayed text, with or without a <code>#</code>.</td><td>No match for <code>alert</code> or for <code>#</code>.</td></tr>
+</tbody>
+</table>
+<p>Three of the four levels fired, and in all four the response was clean. The level that held did it by removing a decode, not by fixing the sink, and the payload after the <code>#</code> never reached the server at any level.</p>
+<h2 id="s4" data-toc-subs>The searches I ran</h2>
+<p>Four searches, in the order I ran them. The first asks whether payloads reached the server at all, the second asks how much one address did, the third splits the traffic into payload and plain, and the fourth is the baseline that decides whether any of it is unusual.</p>
+<h3 id="s4a">Encoded payloads in the path</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h uri="*xss_d*"
+(uri="*%3Cscript*" OR uri="*%3Cimg*" OR uri="*onerror*")</code></pre>
+<figure class="figure"><img src="assets/dom-xss/15-search-payload-uris.png" width="1622" height="780" loading="lazy" alt="Splunk search returning 17 events, each a request URI carrying a percent-encoded script or image payload, all with status 200."><figcaption>17 events, every one of them a request whose URI carries an encoded <code>&lt;script</code> or <code>&lt;img</code> or <code>onerror</code>, and every one with status 200. None of them was blocked and none of them failed.</figcaption></figure>
+<p>Seventeen requests whose path contains a payload shape. The number is not the number of attacks: some are the same payload sent again while I was tuning the query, and each one is a request, not a person.</p>
+<h3 id="s4b">Opens per address</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h uri="*xss_d*"
+| stats count as opens, dc(uri) as distinct_uris by clientip</code></pre>
+<figure class="figure"><img src="assets/dom-xss/16-search-opens-per-address.png" width="1629" height="339" loading="lazy" alt="Splunk statistics table with one row: clientip 192.168.1.5, opens 41, distinct_uris 12."><figcaption>One row: <code>192.168.1.5</code> with 41 opens and 12 distinct URIs. One address did all of it, and it asked for the module in twelve different shapes.</figcaption></figure>
+<p>Which is the shape a single-address test has, and also the shape of a person probing by hand. 41 requests across twelve URLs in under an hour is not browsing.</p>
+<h3 id="s4c">Payload or plain</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h uri="*xss_d*"
+| eval carries = if(match(uri, "(?i)(%3C|onerror|alert)"), "payload", "plain")
+| stats count by carries</code></pre>
+<figure class="figure"><img src="assets/dom-xss/17-search-payload-vs-plain.png" width="1615" height="394" loading="lazy" alt="Splunk statistics table with two rows: carries payload, count 22; carries plain, count 19."><figcaption>22 payload and 19 plain, out of 41. More than half the traffic to the module in that window carried a payload shape in the URI.</figcaption></figure>
+<p>Half is the number to carry into a rule. A person testing a form sends a payload once or twice and reads the response; 22 out of 41 is someone working through a payload list.</p>
+<h3 id="s4d">The baseline</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-7d uri="*xss_d*"
+| timechart span=1h count</code></pre>
+<figure class="figure"><img src="assets/dom-xss/18-baseline-per-hour.png" width="1602" height="431" loading="lazy" alt="Splunk timechart over seven days with 169 hourly buckets, showing three non-zero hours on 19 December and zero everywhere else."><figcaption>Seven days, 169 hourly buckets, 42 events in total. On 19 December: 13 at 17:00, 22 at 16:00 and 6 at 15:00, and nothing in the hours before. The rest of the week is empty.</figcaption></figure>
+<p>So the module is not in normal use on this range. 41 of the 42 events fall in three hours of one afternoon, all of them mine, and the baseline for the six days before is zero. That makes the earlier numbers meaningful: a rule that fires on 22 payload requests from one address would fire on nothing else in this range. The 42nd event is one request outside the 24-hour window, which is why this count is one higher than the 41 above.</p>
+<h2 id="s5">The detection I saved</h2>
+<p>Two saved searches, one narrow and one wide, because each answers a question the other cannot.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access
+(uri="*%3Cscript*" OR uri="*%3Cimg*" OR uri="*onerror*" OR uri="*%3Csvg*")
+| stats count as hits, values(uri) as uris, dc(uri) as distinct_uris by clientip</code></pre>
+<figure class="figure"><img src="assets/dom-xss/19-detection-saved-search.png" width="1624" height="421" loading="lazy" alt="Splunk saved search result with one row for clientip 192.168.1.5, hits 17, and a uris column listing five distinct payload URIs."><figcaption>17 hits from <code>192.168.1.5</code> and five distinct payload URIs listed in the <code>uris</code> field. The <code>uris</code> column is the part an analyst reads first: it shows the payloads themselves, which is what turns a count into a story.</figcaption></figure>
+<pre dir="ltr"><code>index=web sourcetype=apache:access
+| stats count as opens, dc(uri) as distinct_uris by clientip
+| where distinct_uris &gt; 10</code></pre>
+<figure class="figure"><img src="assets/dom-xss/20-companion-threshold.png" width="1614" height="312" loading="lazy" alt="Splunk result with one row for clientip 192.168.1.5, opens 41, distinct_uris 12, after a where clause filtering for more than ten distinct URIs."><figcaption>The wide search with the threshold applied: <code>192.168.1.5</code>, 41 opens, 12 distinct URIs. This is the one that catches the requests whose payload shape my pattern list does not know about yet, because it does not look at the payload at all. It looks at how many different URLs one address asked for.</figcaption></figure>
+<p>The narrow search is the one I would page on: it names the payloads. The wide one is the safety net for the payload I have not seen, and the threshold is the only tuning it needs. On this range, ten distinct URLs from one address in a day would have fired on the attack and on nothing else.</p>
+<p>The ticket line that follows:</p>
+<blockquote><p><strong>Detection:</strong> multiple requests to the DOM XSS module from one address, more than half of them carrying an encoded payload shape in the URI, all returning 200. Response bodies contain no payload, so the request log is the only server-side record. Recommend reviewing the web server for a matching pattern across the estate and treating the client address as the origin of the testing.</p></blockquote>
+<p>And the part the ticket has to admit. <span class="key">The log proves the requests and nothing about execution. It cannot say whether any payload ran, in which browser, or against which session, because the payload never came back from the server.</span> For the fragment attempt it holds no row at all. Anyone reading this detection as a record of exploitation would be reading it wrong; it is a record of testing, and the confirmation came from the browser, not the file.</p>
+<h2 id="s6">The fix: write text, never markup</h2>
+<p>The page has one job for this value: show it as an option in a list. An option's label is text, so the code should set text and let the browser build the element.</p>
+<pre dir="ltr"><code>// what the module does
+var lang = document.location.href.substring(document.location.href.indexOf("default=") + 8);
+document.write("&lt;option value='" + lang + "'&gt;" + decodeURI(lang) + "&lt;/option&gt;");</code></pre>
+<pre dir="ltr"><code>// what it should do
+var raw = new URLSearchParams(location.search).get("default") || "English";
+var select = document.getElementById("lang");
+var opt = document.createElement("option");
+opt.value = raw;
+opt.textContent = raw;
+select.appendChild(opt);</code></pre>
+<p>Three changes, each of which closes one of the things the captures showed. <code>URLSearchParams</code> reads one named parameter and stops at the <code>&amp;</code>, so the extra-parameter trick at high has nothing to append to. <code>textContent</code> assigns a string to a text node, and a text node is never parsed as markup, so <code>&lt;img onerror=...&gt;</code> is displayed as those characters and nothing else. And <code>decodeURI</code> is gone, because decoding was the step that turned an encoded string back into working markup.</p>
+<p>The last piece is a header, for the case where a sink survives a code review nobody did:</p>
+<pre dir="ltr"><code>Content-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'</code></pre>
+<p>With <code>script-src 'self'</code> and no <code>'unsafe-inline'</code>, an inline handler like <code>onerror=alert(1)</code> is refused by the browser even if it reaches the tree. That is the difference between a bug and an incident: the sink can still be wrong, and the payload still will not run.</p>
+<h2 id="s7">Hardening: five changes</h2>
+<table dir="ltr">
+<thead><tr><th>Change</th><th>What it closes</th><th>What it does not close</th></tr></thead>
+<tbody>
+<tr><td>Write values with <code>textContent</code>, never <code>document.write</code> or <code>innerHTML</code>.</td><td>The sink the whole chain depends on. A string written as text cannot become an element.</td><td>A feature that genuinely needs markup. That case needs a sanitizer and a review, not a one-word swap.</td></tr>
+<tr><td>Read one named parameter with <code>URLSearchParams</code>, not the whole address bar.</td><td>The extra-parameter bypass at high, and any value that arrives outside the parameter the code meant to read.</td><td>A payload placed correctly inside the parameter it does read. That is still untrusted input.</td></tr>
+<tr><td>Treat <code>decodeURI</code> as an encoding step, not a filter.</td><td>The habit of decoding a value and then trusting it.</td><td>Anything that decodes the value somewhere else, including a second decode in the same page.</td></tr>
+<tr><td>Send <code>Content-Security-Policy</code> with <code>script-src 'self'</code> and no <code>'unsafe-inline'</code>.</td><td>Inline handlers and inline scripts, which is every payload in this post.</td><td>Markup that loads a script from the page's own origin, and a policy left in report-only mode.</td></tr>
+<tr><td>Keep a list of every sink in the codebase and review it on change.</td><td>The sink nobody remembered, in a template or a library, that no scanner reached.</td><td>Nothing on its own. It is the control that finds the next one.</td></tr>
+</tbody>
+</table>
+<h2 id="s8">What still gets through</h2>
+<p>Five things this exercise does not cover, in order of how likely I think they are to matter.</p>
+<p><strong>A policy that is not enforced.</strong> A CSP in report-only mode, or one with <code>'unsafe-inline'</code> added to make a widget work, blocks nothing. The header is only a control while it is the header the browser receives.</p>
+<p><strong>The fragment, again.</strong> A page that reads <code>location.hash</code> and decodes it has the same bug with a source no log can see. Fixing <code>default</code> does nothing for the fragment path, and the fragment path is the one that leaves no trace on the server.</p>
+<p><strong>A sink that has to accept markup.</strong> A rich-text editor or a preview pane cannot use <code>textContent</code>. That case needs a sanitizer, and every sanitizer has a history of bypasses, so it needs the version watched and the policy behind it.</p>
+<p><strong>Third-party script.</strong> A tag manager or an analytics snippet runs in the page with the page's own permissions and can write whatever markup it likes. The policy limits it only if the policy names its origin, and most of these are added by someone who is not thinking about sinks.</p>
+<p><strong>Extensions and bookmarklets.</strong> Both run with more privilege than the page and neither is covered by anything above. They are out of scope for a server-side review and worth naming so nobody thinks the list is complete.</p>
+<h2 id="s9">What I take from it</h2>
+<p>The response is not the page. What a person sees is the response, plus the address bar, plus whatever the page's script does with the address bar after the response has landed. A review that stops at the response has read one of the three.</p>
+<p>Input filtering cannot protect a value the server never receives. Every filter in this module sat between the request and the response, and the payload that mattered arrived in a field that skips both. <span class="key">The place to fix a DOM bug is where the value is written, and the only reliable rule there is that a value from the address bar is text, never markup.</span></p>
+<p>The level that held is worth keeping in mind as a lesson about fixes. It stopped four payloads by removing one function call and left the sink exactly where it was. That is a demonstration of a concept, not a repaired page, and a reviewer who accepted it as the fix would be accepting the bug with one door closed.</p>
+<p>And the log does what a log can do. It showed 41 requests, 22 of them carrying payloads, from one address, against a baseline of zero for the six days before. It could not show that anything ran. Both of those are true at once, and a detection that says so out loud is more useful than one that implies the second from the first.</p>
+<h2 id="related">Related</h2>
+<ul>
+<li><a href="reflected-xss.html">Reflected XSS: The Payload That Shows Up in the URL</a> - the payload goes up in the request and comes back in the response there, so the body and the log can both be searched for it. That difference is the whole reason this one is hard to see.</li>
+<li><a href="stored-xss.html">Stored XSS: The Payload That Lives in the Database</a> - the payload waits on the server between visits. Here it waits in a URL and nowhere else.</li>
+<li><a href="request-line-anatomy.html">Anatomy of the Request Line</a> - the request line is the only thing the access log keeps, and it is why a fragment leaves no row.</li>
+<li><a href="dvwa-target-on-sift.html">The DVWA target on SIFT: address, login, and the access log</a> - the target these captures came from, and the log pipeline behind the searches.</li>
+<li><a href="detection-from-the-log.html">Detection From the Log Alone: Five Signals and a Quiet Day</a> - the earlier attempt at a rate-based detection on this log, with its false positive count.</li>
+</ul>
+                <p class="refline">Previous: <a href="weak-session-ids.html">Weak Session IDs: The Cookie That Can Be Guessed</a></p>
+            </div>
+        </article>
+
+    </main>
+    <footer class="footer">
+        <div class="container footer-main">
+            <div class="footer-brand">
+                <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <p>Blue team work, documented end to end: labs, detections, research.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="blue-team.html">Blue Team</a>
+                <a href="detections.html">Detections</a>
+                <a href="red-team.html">Red Team</a>
+                <a href="research.html">Research</a>
+                <a href="learning.html">Learning</a>
+                <a href="books.html">Books</a>
+                <a href="about.html">About</a>
+            </nav>
+        </div>
+        <div class="container footer-base">
+            <span class="footer-text">&copy; 2026 Motaw3</span>
+            <a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a>
+            <div class="social-links">
+                <a href="mailto:motaweak226@gmail.com" aria-label="Email">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </a>
+                <a href="https://github.com/Khaledak74" target="_blank" rel="noopener" aria-label="GitHub">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                </a>
+                <a href="https://www.linkedin.com/in/khaled-motawea-0861b1265/" target="_blank" rel="noopener" aria-label="LinkedIn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                </a>
+                <a href="https://www.youtube.com/@Kmotawea" target="_blank" rel="noopener" aria-label="YouTube">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                </a>
+                <a href="https://medium.com/@motaweak226" target="_blank" rel="noopener" aria-label="Medium">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75s-1.19-2.58-1.19-5.75.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg>
+                </a>
+                <a href="https://www.instagram.com/kmotawea16" target="_blank" rel="noopener" aria-label="Instagram">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.17.054 1.805.249 2.227.412.56.216.96.474 1.38.894.42.42.678.82.894 1.38.163.422.358 1.057.412 2.227.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.054 1.17-.249 1.805-.412 2.227-.216.56-.474.96-.894 1.38-.42.42-.82.678-1.38.894-.422.163-1.057.358-2.227.412-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.17-.054-1.805-.249-2.227-.412-.56-.216-.96-.474-1.38-.894-.42-.42-.678-.82-.894-1.38-.163-.422-.358-1.057-.412-2.227-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.054-1.17.249-1.805.412-2.227.216-.56.474-.96.894-1.38.42-.42.82-.678 1.38-.894.422-.163 1.057-.358 2.227-.412 1.266-.058 1.646-.07 4.85-.07zM12 0C8.741 0 8.333.014 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.132 5.775.072 7.053.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126s1.384 1.078 2.126 1.384c.766.296 1.636.499 2.913.558C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.717 2.126-1.384s1.078-1.384 1.384-2.126c.296-.765.499-1.636.558-2.913.058-1.28.072-1.687.072-4.947s-.014-3.667-.072-4.947c-.06-1.277-.262-2.148-.558-2.913-.306-.788-.717-1.459-1.384-2.126s-1.384-1.078-2.126-1.384c-.765-.296-1.636-.499-2.913-.558C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
+            </div>
+            <span class="footer-text">Built with caffeine &amp; curiosity</span>
+        </div>
+    </footer>
+    <script src="main.js?v=21"></script>
+    <script src="blog-toc.js?v=2"></script>
+</body>
+</html>
