@@ -36,6 +36,10 @@
 .post-content .tbl th,.post-content .tbl td{padding:.4rem .3rem}
 }
 @media print{.figure,pre,.note{break-inside:avoid}tr,li{break-inside:avoid}h2,h3{break-after:avoid}.tbl{break-inside:auto}.post-content pre{overflow:visible!important}.post-content pre code{white-space:pre-wrap!important;word-break:break-all}.bt-toc,.bt-toggle{display:none!important}.bt-layout{display:block!important}.tbl{overflow:visible!important}.tbl table{width:100%!important;table-layout:fixed!important;font-size:.68rem!important}.tbl th,.tbl td{word-break:break-word!important;overflow-wrap:anywhere!important;white-space:normal!important}}
+
+/* long code wraps inside the column instead of scrolling sideways */
+.post-content pre{overflow-x:visible}
+.post-content pre code{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
 </style>
     <link rel="stylesheet" href="blog-toc.css?v=2">
     <link rel="stylesheet" href="theme.css?v=3">
@@ -83,7 +87,7 @@
                 <nav class="toc" dir="ltr"><strong>Contents</strong><ol>
 <li><a href="#s1">The two steps</a></li>
 <li><a href="#s2">What I set up</a></li>
-<li><a href="#s3">Where it sits in the chain</a></li>
+
 <li><a href="#s4">What came back</a>
 <ol>
 <li><a href="#s4a">The write, and the page that named the path</a></li>
@@ -124,9 +128,6 @@
 <a class="iw-src" href="https://thehackernews.com/2026/07/icagenda-and-balbooa-forms-joomla-flaws.html" target="_blank" rel="noopener">source</a>
 </aside>
 <p>The plan was the same as the posts before this one. Do the thing at all four levels, then read what the two files kept of it, from both sides: what I sent, and what a defender gets to see of it.</p>
-<h2 id="s3">Where it sits in the chain</h2>
-<p>The file inclusion post before this one was the easy case. The payload was a path in a parameter, the access log wrote the path whole, and the row on its own was the evidence.</p>
-<p>Here the log is split. It names the execution and it is blind to the delivery, so the evidence has to be built from two rows and one audit line, and the sentence that carries the report is the one that joins them. That is also why this module is worth the trouble: the two later posts in this series both lean on it. The one where the case is built from the first movement to the last needs a step the log keeps and a step it loses, and this is the clearest pair I have. The one where the detection has to work from the log alone needs a row that means something without the audit log, and the request on the uploads folder is that row.</p>
 <h2 id="s4" data-toc-subs>What came back</h2>
 <p>Twenty-four captures, in the order I took them. Each one is the whole frame as the tool gave it to me, and each one sits next to the sentence it supports.</p>
 <h3 id="s4a">The write, and the page that named the path</h3>
@@ -305,7 +306,7 @@ sudo grep -c 1000801 /var/log/apache2/modsec_audit.log
 sudo rm /etc/modsecurity/rules/99-webtrack-upload.conf
 sudo systemctl reload apache2</code></pre>
 <p>The id sits in the reserved range. One detail matters when reading the rule: <code>FILES_NAMES</code> is the list of uploaded file names, so the rule reads the name and not the content, which means a polyglot with an image extension goes straight through it, and the re-encode in the application is what stops that. It is also a blacklist of extensions, and the honest sentence about a blacklist is that it is shorter to maintain than a list of payloads and it is still a list.</p>
-<p>The audit settings are the ones the second post in this series set up, and part C matters more here than anywhere else: without it the name of the file is in no log at all. The request body limit is the other setting that counts, because a body over it is not inspected and leaves no name behind.</p>
+<p>The audit settings are the ones the second post set up, and part C matters more here than anywhere else: without it the name of the file is in no log at all. The request body limit is the other setting that counts, because a body over it is not inspected and leaves no name behind.</p>
 <h2 id="s8">Hardening: five changes</h2>
 <div class="tbl"><table class="tbl" dir="ltr">
 <colgroup><col style="width:21%"><col style="width:25%"><col style="width:26%"><col style="width:28%"></colgroup>

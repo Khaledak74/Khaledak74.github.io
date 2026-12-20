@@ -28,6 +28,10 @@
 .post-content .note{border-left:3px solid var(--accent-yellow);padding:.75rem 1rem;background:var(--bg-card);border-radius:var(--radius-sm)}
 .post-content .badge{display:inline-flex}
 @media print{.figure,pre,.note{break-inside:avoid}tr,li{break-inside:avoid}h2,h3{break-after:avoid}.tbl{break-inside:auto}.post-content pre{overflow:visible!important}.post-content pre code{white-space:pre-wrap!important;word-break:break-all}.bt-toc,.bt-toggle{display:none!important}.bt-layout{display:block!important}.tbl{overflow:visible!important}.tbl table{width:100%!important;table-layout:fixed!important;font-size:.68rem!important}.tbl th,.tbl td{word-break:break-word!important;overflow-wrap:anywhere!important;white-space:normal!important}}
+
+/* long code wraps inside the column instead of scrolling sideways */
+.post-content pre{overflow-x:visible}
+.post-content pre code{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
 </style>
     <link rel="stylesheet" href="blog-toc.css?v=2">
     <link rel="stylesheet" href="theme.css?v=3">

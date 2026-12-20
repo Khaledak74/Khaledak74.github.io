@@ -37,6 +37,10 @@
 .post-content pre code{overflow-wrap:anywhere;word-break:break-word}
 }
 @media print{.figure,pre,.note{break-inside:avoid}tr,li{break-inside:avoid}h2,h3{break-after:avoid}.tbl{break-inside:auto}.post-content pre{overflow:visible!important}.post-content pre code{white-space:pre-wrap!important;word-break:break-all}.bt-toc,.bt-toggle{display:none!important}.bt-layout{display:block!important}.tbl{overflow:visible!important}.tbl table{width:100%!important;table-layout:fixed!important;font-size:.68rem!important}.tbl th,.tbl td{word-break:break-word!important;overflow-wrap:anywhere!important;white-space:normal!important}}
+
+/* long code wraps inside the column instead of scrolling sideways */
+.post-content pre{overflow-x:visible}
+.post-content pre code{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
 </style>
     <link rel="stylesheet" href="blog-toc.css?v=2">
     <link rel="stylesheet" href="theme.css?v=3">
@@ -84,7 +88,7 @@
                 <nav class="toc" dir="ltr"><strong>Contents</strong><ol>
 <li><a href="#s1">The password in the request</a></li>
 <li><a href="#s2">What I set up</a></li>
-<li><a href="#s3">Where it sits in the chain</a></li>
+
 <li><a href="#s4">What came back</a>
 <ol>
 <li><a href="#s4a">The attempt, and the page that answered it</a></li>
@@ -128,10 +132,7 @@
 <p class="iw-body">A joint advisory from the FBI and the US Secret Service, published on 6 October 2026, describes a global campaign against internet-facing FortiGate firewalls and SSL VPN gateways in which automated scripts work through lists of credentials with credential stuffing and password spraying. Its table of observed addresses separates the ones conducting brute force from the ones that have already authenticated with a compromised account, which is this post's problem stated as an operational list: an address with attempts on it, and a separate question of whether any of them worked. The advisory counts more than 86,000 devices across 194 countries.</p>
 <a class="iw-src" href="https://www.ic3.gov/CSA/2026/261006.pdf" target="_blank" rel="noopener">source</a>
 </aside>
-<p>This is also the first module in the series with no body to read. The request is a GET with the login in the query string, so the access log is the file that matters, and the audit log I leaned on for the last three reports has nothing to add: the password is already in the request line before any body would be inspected.</p>
-<h2 id="s3">Where it sits in the chain</h2>
-<p>The post before this one ended with a file that runs and a log that names the execution. Here the log names the attempt and the password inside it, and the one thing it cannot say is whether the attempt worked. That is a different kind of gap from the ones before it: nothing is missing from the row, and the row still cannot answer the question.</p>
-<p>It feeds the two posts after this one. The next one builds a detection from the log alone, and this search is one of five signals in it, each with a false-positive count measured the same way. The one after that puts a successful login in the middle of a case rather than at the end, and it needs the attempts before that login to have a shape I can describe.</p>
+<p>This is also the first module with no body to read. The request is a GET with the login in the query string, so the access log is the file that matters, and the audit log I leaned on for the last three reports has nothing to add: the password is already in the request line before any body would be inspected.</p>
 <h2 id="s4" data-toc-subs>What came back</h2>
 <p>Sixteen captures, in the order I took them. Each one is the whole frame as the tool gave it to me, and each one sits next to the sentence it supports.</p>
 <h3 id="s4a">The attempt, and the page that answered it</h3>
@@ -269,7 +270,7 @@ GET /DVWA/vulnerabilities/brute/?username=admin&amp;password=wrong1
 <p>That distinction matters and the frame does not make it. A request can carry a token and still be refused, which is what the run at the token level did before I read the page and copied a fresh value. So the column separates tools that send the field from tools that do not. It does not separate a tool that got in from one that was thrown out.</p>
 <p>On a real host the same split is the cheapest way to notice a scanner, and the caveat travels with it: a scanner that reads the page looks exactly like a browser here, and the difference between them is the rate and the account, not the token.</p>
 <h2 id="s6">The rule I saved, and how far it reaches</h2>
-<p>The source is <code>access.log</code> and nothing else. There is no body in this attack and no second file to join: the attempt, the account, the password and the answer are all in one row, which makes this the first report in the series where one file is enough.</p>
+<p>The source is <code>access.log</code> and nothing else. There is no body in this attack and no second file to join: the attempt, the account, the password and the answer are all in one row, which makes this the first report where one file is enough.</p>
 <p>I saved and scheduled the pattern, because a login form is the place where a rule with no measurement does damage in both directions: it either misses the run or it wakes somebody every morning.</p>
 <pre dir="ltr"><code>index=web sourcetype=apache:access uri="*brute*" earliest=-24h latest=now
 | rex field=uri "username=(?&lt;user&gt;[^&amp;]+)&amp;password=(?&lt;pass&gt;[^&amp;]+)"
@@ -325,7 +326,7 @@ sudo grep -c '1000902' /var/log/apache2/modsec_audit.log
 sudo rm /etc/modsecurity/rules/99-webtrack-brute.conf
 sudo systemctl reload apache2</code></pre>
 <p>The ids are in the reserved range, the counter expires on its own, and that is what makes it a throttle and not a ban. What it costs is worth saying next to it: ten requests a minute is a lot for one person and tight for an office behind a single address, so the number has to be measured on real traffic before it goes anywhere. That is the same discipline as the count in the section above, and it is why I treat the rule as something to measure rather than something to install.</p>
-<p>The audit settings are the ones the second post in this series set up, and here they matter for a different reason. Part C is what would carry the credentials if this form sent them in a body. In the version that sends them in the URI, the password is in the request line and part C adds nothing to it. In both versions the file holding the credentials is a log, and that is the responsibility sentence this report has to end on.</p>
+<p>The audit settings are the ones the second post set up, and here they matter for a different reason. Part C is what would carry the credentials if this form sent them in a body. In the version that sends them in the URI, the password is in the request line and part C adds nothing to it. In both versions the file holding the credentials is a log, and that is the responsibility sentence this report has to end on.</p>
 <p>The change that matters most is the one that is not a control at all. The login goes in a body, the access log stops holding passwords, and the module stops being a file that has to be protected like a password store.</p>
 <h2 id="s8">Hardening: five changes</h2>
 <div class="tbl"><table class="tbl" dir="ltr">

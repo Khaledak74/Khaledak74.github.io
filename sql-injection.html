@@ -27,6 +27,10 @@
 .toc ol{margin:.5rem 0 0;padding-left:1.5rem}
 .post-content .note{border-left:3px solid var(--accent-yellow);padding:.75rem 1rem;background:var(--bg-card);border-radius:var(--radius-sm)}
 .post-content .badge{display:inline-flex}
+
+/* long code wraps inside the column instead of scrolling sideways */
+.post-content pre{overflow-x:visible}
+.post-content pre code{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
 </style>
     <link rel="stylesheet" href="blog-toc.css?v=2">
     <link rel="stylesheet" href="theme.css?v=3">
@@ -140,7 +144,7 @@ index=web sourcetype=apache:access uri="*UNION*" earliest=-15m</code></pre>
 | eval body=mvjoin('request.body{}',"")
 | where match(body, "(?i)(UNION|%27|information_schema)")
 | stats count by transaction.remote_address request.request_line request.body{}</code></pre>
-<p>What I saw: one transaction, from 192.168.1.5, request line <code>POST /DVWA/vulnerabilities/sqli/</code>, and the body holding the union payload encoded exactly as it was sent. Put the two captures side by side and the shape of the whole series is visible: the access row proves the POST happened and says nothing about the value, the audit entry proves what the value was, and neither of them is the whole story on its own.</p>
+<p>What I saw: one transaction, from 192.168.1.5, request line <code>POST /DVWA/vulnerabilities/sqli/</code>, and the body holding the union payload encoded exactly as it was sent. Put the two captures side by side and the shape of the problem is visible: the access row proves the POST happened and says nothing about the value, the audit entry proves what the value was, and neither of them is the whole story on its own.</p>
 <figure class="figure"><img src="assets/sql-injection/06-audit-log-body.png" width="1607" height="381" loading="lazy" alt="Splunk on the audit sourcetype: one transaction from 192.168.1.5 with the request line for the sqli module and the union payload in the body column."><figcaption>Figure 6. The payload that is not in the access log, in the file that has it: one transaction, the client address, the request line, and the union in the body. This row is the answer to the question figure 5 raised.</figcaption></figure>
 <p>No body field at all means part C is off, which is an audit setting and not a finding about the attack. No audit entry at all means the log isn't being forwarded or the index name is different. A body that stops at a fixed length means something cut it, and that limit has to be known before a missing body can be called missing.</p>
 <h2 id="s8">At high the request that runs the query never held it</h2>
@@ -252,7 +256,7 @@ sudo grep -c '1000401' /var/log/apache2/modsec_audit.log
 
 # rollback
 sudo rm /etc/modsecurity/rules/99-sql-syntax-in-id.conf &amp;&amp; sudo systemctl reload apache2</code></pre>
-<p>The id is inside the range reserved for this series, 1000000 to 1999999. The rule is a blacklist for SQL, and it will break on encodings it does not know, so it does not get presented as the fix: it is the thing that refuses the obvious payload and records the attempt. The prepared statement in the page is the fix, and the order matters when this is written up for someone else.</p>
+<p>The id is inside the range I reserved for these lab rules, 1000000 to 1999999. The rule is a blacklist for SQL, and it will break on encodings it does not know, so it does not get presented as the fix: it is the thing that refuses the obvious payload and records the attempt. The prepared statement in the page is the fix, and the order matters when this is written up for someone else.</p>
 <p>The audit settings it needs are the ones the ModSecurity post set up: the engine on, JSON format, and part C for the body. I check the file itself rather than trusting that sentence.</p>
 <h2 id="s14">Hardening: five changes</h2>
 <p>Five changes, each with its file, the command that proves it, and the line that takes it back.</p>
@@ -280,7 +284,7 @@ sudo rm /etc/modsecurity/rules/99-sql-syntax-in-id.conf &amp;&amp; sudo systemct
 <li><a href="modsecurity-crs-to-splunk.html">Getting the POST body into Splunk: ModSecurity, CRS and the audit log</a> - the file that carries the body, and the settings that got it into Splunk.</li>
 <li><a href="waf-json-and-access-fields.html">Reading the WAF: the JSON audit log, and the fields inside the access log</a> - the same two sources from the field side, and the field names the searches above use.</li>
 </ul>
-<p>Later in this series: the blind version of the same module, where the page stops returning rows and the answer has to come out of behaviour instead of output.</p>
+
                 <p class="refline">Previous: <a href="command-injection.html">Command Injection: The Attack the Log Never Sees</a></p>
             </div>
         </article>

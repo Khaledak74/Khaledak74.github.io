@@ -92,7 +92,11 @@
   .post-content pre code{font-size:.74rem}
   .post-content p,.post-content li{line-height:1.7}
 }
-    </style>
+    
+/* long code wraps inside the column instead of scrolling sideways */
+.post-content pre{overflow-x:visible}
+.post-content pre code{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+</style>
 <style>
       /* the contents rail stays pinned while the page moves, and its box is as tall as
          the window below the header, so the list gets the most room the screen can give
@@ -172,7 +176,7 @@ html.lb-open, html.lb-open body { overflow: hidden; }
 <li>Takeaway: in 2.9 the CRS rule details are not JSON fields. <code>audit_data.messages</code> is an array of plain strings, so <code>rex</code> is what turns a string into a <code>rule_id</code>, a <code>severity</code> and a <code>target</code>. The <code>actionset</code> path that my own first draft used does not exist in 2.9, and this post replaces it.</li>
 </ul></div>
 <h2 id="s1">Why the shape of the file matters</h2>
-<p>I started from what the two logs can do. The access log records the request line, the status and the size, and Apache writes it for every request, which makes it cheap and complete. What it can't do is show a payload, because the body isn't its business. That's why the last post in this series needed the WAF at all.</p>
+<p>I started from what the two logs can do. The access log records the request line, the status and the size, and Apache writes it for every request, which makes it cheap and complete. What it can't do is show a payload, because the body isn't its business. That's why the WAF was needed at all.</p>
 <p>The audit log is the other side of it. The engine reads the request before the application does, so it can record the body, the headers and the rules that matched. The problem was the shape of the file. In the native format a transaction is several blocks, the body sits inside part C as one URL-encoded line, and any search that reaches into it needs a regular expression that breaks the first time a request changes shape.<button type="button" class="iw-chip" data-iw="iw-waf-json-and-a-1" data-date="2026-01" aria-expanded="false">In the wild <span class="iw-chip-date">2026-01</span></button></p>
 <aside class="iw-note" id="iw-waf-json-and-a-1" data-iw="iw-waf-json-and-a-1">
 <span class="iw-label">In the wild<span class="iw-sep">·</span><span class="iw-date">2026-01</span></span>
@@ -268,7 +272,7 @@ sudo /opt/splunk/bin/splunk restart</code></pre>
 <p>Here <code>tee -a</code> is right and on the forwarder it was wrong, because this file already holds other stanzas and appending keeps them. Later in the post the same file is edited again, and that time the existing stanza is amended rather than a second one added, for the same reason.</p>
 <figure class="figure"><img src="assets/web-waf/waf-10.webp" alt="Splunk machine terminal: tee -a writes the modsec_audit stanza with <span class="ex"><button type="button" class="ex-term" aria-expanded="false">KV_MODE</button><span class="ex-body" hidden>Tells the search head to pull fields out of a JSON event as it reads it. It belongs on the machine answering the search and not on the forwarder, which is the placement mistake that produces empty fields with no error.</span></span> json, then splunk restart prints the port checks" loading="lazy"><figcaption>Figure 10. The new stanza on the search head, and the restart after it.</figcaption></figure>
 <p>The prompt reads <code>mo@mo-VirtualBox:~/Desktop</code>, which is the Splunk machine and not SIFT, and that's the detail worth reading off the frame. Under the restart the checks list <code>http port [8000]: open</code>, <code>mgmt port [8089]: open</code>, <code>appserver port [127.0.0.1:8065]: open</code> and <code>kvstore port [8191]: open</code>, so the interface and the API are both back.</p>
-<h3 id="s2f">Reading the fields without <span class="ex"><button type="button" class="ex-term" aria-expanded="false">spath</button><span class="ex-body" hidden>A search command that reads JSON out of an event at search time, whatever the index settings are. It is the control in this post: if <code>spath</code> returns fields and the plain search does not, the format is fine and the extraction is what is missing.</span></span></h3>
+<h3 id="s2f">Reading the fields without <span class="ex"><button type="button" class="ex-term" aria-expanded="false">spath</button><span class="ex-body" hidden>A search command that reads JSON out of an event at search time, whatever the index settings are. It is the control here: if <code>spath</code> returns fields and the plain search does not, the format is fine and the extraction is what is missing.</span></span></h3>
 <p>Two searches, and the difference between them is the whole test. The first uses <code>spath</code>, which reads the JSON at search time and works whatever the settings say. The second asks for the fields directly, so it only returns rows if <code>KV_MODE</code> actually reached this machine.</p>
 <pre dir="ltr"><code>index=web sourcetype=modsec_audit | head 1 | spath | table transaction.remote_address, request.request_line, response.status
 index=web sourcetype=modsec_audit earliest=-15m | table transaction.remote_address, request.request_line | head 5</code></pre>
@@ -334,7 +338,7 @@ TRUNCATE = 0</code></pre>
 <tr><td><code>audit_data.engine_mode</code></td><td><code>DETECTION_ONLY</code> or <code>ENABLED</code></td><td>Z</td></tr>
 <tr><td><code>audit_data.stopwatch.p1</code> ... <code>p5</code></td><td>time spent in each phase</td><td>Z</td></tr>
 <tr><td><code>audit_data.action.intercepted</code></td><td>set only when a request is blocked</td><td>H</td></tr>
-<tr><td>matched rules, fully qualified</td><td>every rule that matched, one per line, with inherited actions and default operators. Not a JSON field in 2.9 unless you add part K to <code>SecAuditLogParts</code></td><td>K</td></tr>
+<tr><td>matched rules, fully qualified</td><td>every rule that matched, one per line, with inherited actions and default operators. Not a JSON field in 2.9 unless part K is added to <code>SecAuditLogParts</code></td><td>K</td></tr>
 <tr><td><code>producer</code></td><td>the module and the CRS signatures</td><td>A</td></tr>
 </tbody></table></div>
 <p>The <code>actionset</code> and <code>operator</code> rows are gone on purpose. They describe a shape the 2.9 writer doesn't produce, and every search that asked for them came back empty. The row that replaces them is <code>audit_data.messages{}</code> plus four <code>rex</code> commands, which is what the frame above shows working.</p>
@@ -441,8 +445,8 @@ index=web sourcetype=apache:access | top limit=5 clientip</code></pre>
 <p>The second half turns the access log into the other half of the same story. With <code>clientip</code>, <code>uri</code> and <code>status</code> as fields, a request the WAF flagged can be matched to the line that says how it was answered: a <code>200</code> on <code>/DVWA/vulnerabilities/sqli_blind/</code> is a request that got through and was answered, and that's a different sentence from "the rule fired".</p>
 <p>The technique behind the attack side is public exploitation of a web application, <a href="https://attack.mitre.org/techniques/T1190/" target="_blank" rel="noopener">T1190</a> in MITRE ATT&amp;CK. Nothing here is a novel technique; the work is in the visibility and not in the exploit.</p>
 <h2 id="s6">What closes it, and what doesn't</h2>
-<p>Nothing in this post blocks an attack, and that's deliberate. <code>SecRuleEngine DetectionOnly</code> logs and passes, so every request in these frames reached DVWA.</p>
-<p>The blocking step is one line, <code>SecRuleEngine On</code>, and it's the last thing to do and not the first. Turned on before the noise is tuned, it blocks the lab's own traffic: the numeric Host header warning becomes a block and the site stops answering. The order that works is the one in this post. Log everything, read the rule table, tune the rules that fire on my own traffic, and only then switch to blocking.</p>
+<p>Nothing here blocks an attack, and that's deliberate. <code>SecRuleEngine DetectionOnly</code> logs and passes, so every request in these frames reached DVWA.</p>
+<p>The blocking step is one line, <code>SecRuleEngine On</code>, and it's the last thing to do and not the first. Turned on before the noise is tuned, it blocks the lab's own traffic: the numeric Host header warning becomes a block and the site stops answering. The order that works is the one I used. Log everything, read the rule table, tune the rules that fire on my own traffic, and only then switch to blocking.</p>
 <p>Two tunings belong with it. The anomaly score threshold decides how many points a request may collect before it's blocked, and the CRS paranoia level decides how many rules are in play at all. Both are decisions about false positives, and both are made from the rule table this post produces, because that table is the only honest source of what fires on this traffic.</p>
 <p>On the Splunk side, three things make the visibility survive. The <code>EXTRACT-</code> stanza is saved in the <code>search</code> app and not in a user's private context, so a second analyst sees the same fields. The <code>props.conf</code> entries for <code>modsec_audit</code> live in a file with other stanzas, so they get edited and never duplicated. And the audit log stays on: with <code>SecAuditEngine Off</code> the engine still protects the site and there's nothing left to investigate afterwards.</p>
 <h2 id="s7">What I take from it</h2>
@@ -454,7 +458,7 @@ index=web sourcetype=apache:access | top limit=5 clientip</code></pre>
 
 <h2>Related</h2>
 <ul>
-<li><a href="learning-web.html">The DVWA target on SIFT, and the log that sees the body</a>: the previous report in this series, which is where ModSecurity and CRS were installed and where the access log was shown to be blind to the body.</li>
+<li><a href="learning-web.html">The DVWA target on SIFT, and the log that sees the body</a>: the previous report, which is where ModSecurity and CRS were installed and where the access log was shown to be blind to the body.</li>
 <li><a href="splunk-registry-noise.html">Cutting registry noise in Splunk</a>: the same discipline on the Windows side, where one catch-all stanza fills the index and the fix is what to collect rather than how to search.</li>
 </ul>
 

@@ -28,6 +28,10 @@
 .post-content .note{border-left:3px solid var(--accent-yellow);padding:.75rem 1rem;background:var(--bg-card);border-radius:var(--radius-sm)}
 .post-content .badge{display:inline-flex}
 @media print{.figure,pre,.note{break-inside:avoid}tr,li{break-inside:avoid}h2,h3{break-after:avoid}.tbl{break-inside:auto}.post-content pre{overflow:visible!important}.post-content pre code{white-space:pre-wrap!important;word-break:break-all}.bt-toc,.bt-toggle{display:none!important}.bt-layout{display:block!important}.tbl{overflow:visible!important}.tbl table{width:100%!important;table-layout:fixed!important;font-size:.68rem!important}.tbl th,.tbl td{word-break:break-word!important;overflow-wrap:anywhere!important;white-space:normal!important}}
+
+/* long code wraps inside the column instead of scrolling sideways */
+.post-content pre{overflow-x:visible}
+.post-content pre code{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
 </style>
     <link rel="stylesheet" href="blog-toc.css?v=2">
     <link rel="stylesheet" href="theme.css?v=3">
@@ -75,7 +79,7 @@
                 <nav class="toc" dir="ltr"><strong>Contents</strong><ol>
 <li><a href="#s1">The parameter that names a file</a></li>
 <li><a href="#s2">What I set up</a></li>
-<li><a href="#s3">Where it sits in the chain</a></li>
+
 <li><a href="#s4">What came back</a>
 <ol>
 <li><a href="#s4a">Four levels, then five</a></li>
@@ -107,8 +111,8 @@
 <p>It happens because the page builds the include from a parameter. In PHP that's <code>include</code> or <code>require</code> with a value straight from the request, and the developer's assumption is that the value will be one of the pages the menu offers. Nothing enforces that assumption. A path with <code>../</code> in it is enough to leave the site's folder, and a <span class="ex"><button type="button" class="ex-term" aria-expanded="false">wrapper</button><span class="ex-body" hidden>A prefix such as <code>php://</code> that changes what the include does with the value: it can filter it, encode it, or read a stream instead of a file. It is a shape the code never planned for, and it carries no <code>../</code> at all.</span></span> changes what the include means altogether.</p>
 <p>What the server gets wrong is treating a filename from the user as trusted. A blocklist on <code>../</code> is a guess at the shapes; the fix is a list of names the application knows, everything else refused, and the files outside the site's folder out of reach of the web user.</p>
 <p>What an attacker gets is the contents of every file the web user can read: configurations holding database passwords and keys, and on a lot of hosts a shell, if a log or an uploaded file was designed in a way that lets it be included. On this lab the file is the system accounts file, which is the safe version of a much bigger problem.</p>
-<p>Of the reports in this series this is the clearest attack in the path. The payload is the URI itself: nothing hidden in a body, nothing encoded beyond the URL encoding Apache writes, and the row names the file that was asked for. Every other report here has a gap between the request and the evidence. This one doesn't, which is why it's the one I would read before building detection on any of the others.</p>
-<p>The levels change the code, not the log. On low the parameter is used as it arrives. On medium the code strips <code>../</code> and the <code>http</code> prefixes, which is a blacklist, and a blacklist answers only the shapes its author thought of: the wrapper shape has no <code>../</code> in it at all, so it goes through unchanged. On high the code stops looking for bad shapes and starts checking that the value is in a list of page names it knows. That's the same difference R03 ran into in command injection, where high was still a blacklist.</p>
+<p>Of the reports here this is the clearest attack in the path. The payload is the URI itself: nothing hidden in a body, nothing encoded beyond the URL encoding Apache writes, and the row names the file that was asked for. Every other report here has a gap between the request and the evidence. This one doesn't, which is why it's the one I would read before building detection on any of the others.</p>
+<p>The levels change the code, not the log. On low the parameter is used as it arrives. On medium the code strips <code>../</code> and the <code>http</code> prefixes, which is a blacklist, and a blacklist answers only the shapes its author thought of: the wrapper shape has no <code>../</code> in it at all, so it goes through unchanged. On high the code stops looking for bad shapes and starts checking that the value is in a list of page names it knows. That's the same difference the command injection lab ran into, where high was still a blacklist.</p>
 <p>What the log can't tell me is whether the file was read. The URI proves the path was requested. The status and the size are hints, and the content is the proof. A 200 with a body the size of a page could be <code>passwd</code> and it could be the module's own error text, which is why the response is a capture in the evidence folder and not a sentence in the report.</p>
 <p>One honest note on wrappers before the steps. With a wrapper the URI still names the resource, so the log isn't blind: a base64 wrapper resolves a known page, so the row says which file the attacker aimed at. What it doesn't say is whether the read worked and what was in the file, and a chain of filters can be built that names one file and reads another. I take the wrapper row as an attempt and the response as the result.</p>
 <h2 id="s2">What I set up</h2>
@@ -119,9 +123,6 @@
 <a class="iw-src" href="https://patchstack.com/articles/cve-2026-87902-attackers-started-probing-wordpress-sites-hours-after-the-patch/" target="_blank" rel="noopener">source</a>
 </aside>
 <p>The plan was the same as the reports before it. Send the thing, then look at what the log kept of it, and at what the module's own code did with the same value at each level.</p>
-<h2 id="s3">Where it sits in the chain</h2>
-<p>R06 finished with a payload living in a database and a log that could count readers and not name them. Here the payload is a path and the log records it whole, which makes this the report that needs the least reassembly of evidence.</p>
-<p>It feeds R08, where the upload is invisible in the log and execution is the only trace, and R10, where the case is built from the log alone. Both of those need me to know exactly what a row does and does not prove, and this is the report where the row proves the most.</p>
 <h2 id="s4" data-toc-subs>What came back</h2>
 <p>Twenty captures, in the order I took them. Each one is the whole frame as the tool gave it to me, and each one sits next to the sentence it supports.</p>
 <h3 id="s4a">Four levels, then five</h3>
@@ -173,7 +174,7 @@ page=php://filter/convert.base64-encode/resource=index.php   refused</code></pre
 <figure class="figure"><img src="assets/file-inclusion/08-high-name-accepted.png" width="953" height="787" loading="lazy" alt="Burp at high with page=file1.php: status 200, 4599 bytes, and the full module page in the response, starting with the doctype and the DVWA title."><figcaption>Figure 8. High, a name the module knows: 200, 4599 bytes, the module's own page.</figcaption></figure>
 <figure class="figure"><img src="assets/file-inclusion/09-high-traversal-refused.png" width="947" height="680" loading="lazy" alt="Burp at high with page=../../../../etc/passwd: status 200 and a 22-byte body reading ERROR: File not found!, which is the module's own text."><figcaption>Figure 9. High, the path: 200 and the module's own error sentence, 22 bytes. The refusal is a 200.</figcaption></figure>
 <figure class="figure"><img src="assets/file-inclusion/10-high-wrapper-refused.png" width="949" height="689" loading="lazy" alt="Burp at high with the php://filter wrapper in the page parameter: status 200 and the same 22-byte body reading ERROR: File not found!."><figcaption>Figure 10. High, the wrapper: the same 22 bytes. The blacklist's blind spot is gone because there's no shape being matched.</figcaption></figure>
-<p>Compare that with R03. There, high was still a blacklist of characters and a new shape walked past it. Here the same word, high, means a different decision, and a reader who learned what high means from one module will be wrong in the next. That's a fact about the word, not about the module, and the report has to say so or the next reader trusts the wrong thing.</p>
+<p>Compare that with command injection. There, high was still a blacklist of characters and a new shape walked past it. Here the same word, high, means a different decision, and a reader who learned what high means from one module will be wrong in the next. That's a fact about the word, not about the module, and the report has to say so or the next reader trusts the wrong thing.</p>
 <h3 id="s4f">Impossible: two different refusals</h3>
 <p>On impossible I sent the same three values again.</p>
 <pre dir="ltr"><code># Repeater at impossible, the same three values
@@ -258,7 +259,7 @@ page=&#167;../../../../&#167;etc/passwd
 | eval ratio = round(max_bytes / avg_bytes, 1)
 | where ratio &gt; 2</code></pre>
 <figure class="figure"><img src="assets/file-inclusion/20-companion-ratio.png" width="1614" height="326" loading="lazy" alt="The companion size search over 42 module requests: 192.168.1.5 with an average of 1115.38 bytes, a maximum of 2649 and a ratio of 2.4."><figcaption>Figure 20. The companion: one client, 42 requests, a ratio of 2.4.</figcaption></figure>
-<p>The field that carries the evidence is <code>uri</code>. It holds the path whole, in the shape the server received it, and it's the only field in the series where one value is enough to open a case.</p>
+<p>The field that carries the evidence is <code>uri</code>. It holds the path whole, in the shape the server received it, and it's the only field here where one value is enough to open a case.</p>
 <p>What the rule can't tell the analyst is whether the file was read and what was in it. The status and the size are hints, the content isn't kept, and a wrapper that read a file and a wrapper that failed produce the same kind of row. What the analyst sees when it fires is a short list of rows and a name that says what it covers: traversal attempts in a parameter, on <code>apache:access</code>, newest first. The first three pivots are the same rows grouped three ways: by <code>clientip</code> to see who is looking, by <code>uri</code> to see which file was aimed at, and by <code>status</code> to see whether anything was refused.</p>
 <p>The innocent explanation to rule out first is the team's own scanner: one address, many depths, the same headers on every request. That is exactly what the scan in Figure 14 looks like, so the scanner gets named before anyone gets called an attacker. The ticket line is one sentence: how many traversal or wrapper requests from these addresses in this window, which paths they carried, and the log proves the request and not the read.</p>
 <h2 id="s7">The fix: a list, not a filter</h2>
@@ -273,7 +274,7 @@ if( !in_array( $file, $configFileNames ) ) {
 <p>The difference between this and medium is the whole report. Medium removes <code>../</code> and the <code>http</code> prefixes, which is a list of shapes, and anything that isn't on that list goes through, which is how the wrapper went through. A whitelist is a list of permitted values, and anything that isn't on it fails, including shapes nobody thought of.<button type="button" class="iw-chip" data-iw="iw-fi-2" data-date="2026-03" aria-expanded="false">In the wild <span class="iw-chip-date">2026-03</span></button></p>
 <aside class="iw-note" id="iw-fi-2" data-iw="iw-fi-2">
 <span class="iw-label">In the wild<span class="iw-sep">&middot;</span><span class="iw-date">2026-03</span></span>
-<p class="iw-body">AVideo up to 26.0 built an include from a <code>language</code> parameter with no canonicalisation and no whitelist, so <code>../view/about</code> reached files outside the <code>locale</code> folder and any writable PHP file turned the read into execution. The advisory's own fix is the shape above: an allowlist of locale slugs, and a real path checked to stay inside the folder. No patched version exists, which is the other half of the lesson: a list in the application is a change you can make when the vendor hasn't.</p>
+<p class="iw-body">AVideo up to 26.0 built an include from a <code>language</code> parameter with no canonicalisation and no whitelist, so <code>../view/about</code> reached files outside the <code>locale</code> folder and any writable PHP file turned the read into execution. The advisory's own fix is the shape above: an allowlist of locale slugs, and a real path checked to stay inside the folder. No patched version exists, which is the other half of the lesson: a list in the application is a change I can make when the vendor hasn't.</p>
 <a class="iw-src" href="https://github.com/WWBN/AVideo/security/advisories/GHSA-8fw8-q79c-fp9m" target="_blank" rel="noopener">source</a>
 </aside>
 <p>There's also a rule, and it's a blacklist, which is worth saying out loud while recommending it. It refuses a parameter carrying a traversal or a wrapper, so it stops the request at the edge and gives an event that can be counted, and it is not what closes the class.</p>
@@ -293,7 +294,7 @@ sudo apache2ctl -t &amp;&amp; sudo systemctl reload apache2
 # replay the traversal from Repeater, expect 403, then:
 sudo grep 1000701 /var/log/apache2/modsec_audit.log</code></pre>
 <p>The id sits in the reserved range. One detail matters when reading the rule: ModSecurity decodes parameters before it matches them, so the rule is written on the decoded shape and the encoded shape is the same shape by the time it's tested. The rule also fires on a parameter that legitimately carries a path, like a chosen download, and that's the price of a blacklist: it either misses the next shape or refuses something legitimate, and the whitelist in the application is what takes that choice away.</p>
-<p>The audit settings are the ones R02 set up. Part C adds nothing to this attack, because the payload is in the request line and there's no body; what the audit line adds is a second copy of the request line and a response trailer carrying the size, which is a second witness to the comparison in Figure 4.</p>
+<p>The audit settings are the ones the second post set up. Part C adds nothing to this attack, because the payload is in the request line and there's no body; what the audit line adds is a second copy of the request line and a response trailer carrying the size, which is a second witness to the comparison in Figure 4.</p>
 <h2 id="s8">Hardening: five changes</h2>
 <div class="tbl"><table class="tbl" dir="ltr">
 <thead><tr><th>Change</th><th>Where</th><th>How it is shown</th><th>Rollback</th></tr></thead>
@@ -315,7 +316,7 @@ sudo grep 1000701 /var/log/apache2/modsec_audit.log</code></pre>
                 <h2 id="related">Related</h2>
                 <ul>
 <li><a href="stored-xss.html">Stored XSS: The Payload That Lives in the Database</a> - the post before this one: a payload that leaves the request entirely, and a log that can count readers without naming them.</li>
-<li><a href="command-injection.html">Command Injection: The Attack the Log Never Sees</a> - R03, where the same word, high, still meant a blacklist, which is the comparison this report keeps making.</li>
+<li><a href="command-injection.html">Command Injection: The Attack the Log Never Sees</a> - the post where the same word, high, still meant a blacklist, which is the comparison this report keeps making.</li>
 <li><a href="request-line-anatomy.html">Anatomy of the Request Line</a> - the field this whole report stands on: the <code>uri</code>, and why a payload carried there is written whole.</li>
 <li><a href="waf-json-and-access-fields.html">Reading the WAF: the JSON audit log, and the fields inside the access log</a> - the two sources read side by side, and the field names the searches use.</li>
 <li><a href="modsecurity-crs-to-splunk.html">Getting the POST body into Splunk: ModSecurity, CRS and the audit log</a> - why the audit log adds a second witness here and not a new fact.</li>
