@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brute Force: The Password the Log Writes Down &gt; Motaw3</title>
+    <meta name="description" content="Twenty password attempts on DVWA's login form from one address in five seconds: the query string that carries the password into the access log as plain text, the size of the answer that gives away the one attempt that worked, and a threshold measured against traffic that has no attack in it.">
+    <link rel="preload" href="/style.css?v=48" as="style">
+    <link rel="stylesheet" href="/style.css?v=48">
+    <link rel="icon" href="/assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="/assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+    <style>
+.post-content{max-width:820px;margin:0 auto}
+.post-content h3{font-family:var(--font-mono);color:var(--text-primary);margin:2rem 0 .75rem;font-size:1.15rem}
+.post-content h4{font-family:var(--font-mono);color:var(--text-primary);margin:1.5rem 0 .6rem;font-size:1rem}
+.post-content .figure{margin:1.5rem 0;text-align:center}
+.post-content .figure img{display:inline-block;max-width:100%;border:1px solid var(--border-color);border-radius:var(--radius-sm);box-shadow:0 2px 14px rgba(0,0,0,.4)}
+.post-content figcaption,.refline{font-size:.8rem;color:var(--text-muted);font-family:var(--font-mono)}
+.refline{margin:-.5rem 0 1.5rem;overflow-wrap:anywhere;text-align:left;direction:ltr}
+.post-content .tbl{overflow-x:auto}
+.post-content pre{padding-left:1.9rem;text-indent:-1.9rem}
+.post-content pre code{white-space:pre-wrap;overflow-wrap:normal;word-break:normal;font-size:.85rem}
+.post-content ol{padding-left:1.5rem;margin-bottom:1.5rem;color:var(--text-secondary)}
+.toc{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius);padding:1rem 1.5rem;margin:1.5rem 0}
+.toc ol{margin:.5rem 0 0;padding-left:1.5rem}
+.post-content .note{border-left:3px solid var(--accent-yellow);padding:.75rem 1rem;background:var(--bg-card);border-radius:var(--radius-sm)}
+.post-content .badge{display:inline-flex}
+.post-content .tbl table{display:table;width:100%;table-layout:fixed;font-size:.78rem}
+.post-content .tbl th,.post-content .tbl td{padding:.5rem .45rem;word-break:break-word;overflow-wrap:anywhere;white-space:normal;vertical-align:top}
+.post-content .tbl code{font-size:.72rem;word-break:break-all}
+@media (max-width:700px){
+.post-content .tbl table{font-size:.7rem}
+.post-content .tbl th,.post-content .tbl td{padding:.4rem .3rem}
+.post-content pre code{overflow-wrap:anywhere;word-break:break-word}
+}
+@media print{.figure,pre,.note{break-inside:avoid}tr,li{break-inside:avoid}h2,h3{break-after:avoid}.tbl{break-inside:auto}.post-content pre{overflow:visible!important}.post-content pre code{white-space:pre-wrap!important;word-break:break-all}.bt-toc,.bt-toggle{display:none!important}.bt-layout{display:block!important}.tbl{overflow:visible!important}.tbl table{width:100%!important;table-layout:fixed!important;font-size:.68rem!important}.tbl th,.tbl td{word-break:break-word!important;overflow-wrap:anywhere!important;white-space:normal!important}}
+
+/* long code wraps inside the column instead of scrolling sideways */
+.post-content pre{overflow-x:visible}
+.post-content pre code{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+</style>
+    <link rel="stylesheet" href="/blog-toc.css?v=2">
+    <link rel="stylesheet" href="/theme.css?v=3">
+    <script src="/theme.js?v=3"></script>
+    <script src="/goatcounter.js" async></script>
+<noscript><style>.post-content .ex-body[hidden]{display:inline !important}.ex-body[hidden]::before{content:" ("}.ex-body[hidden]::after{content:")"}</style></noscript>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="/index.html" class="logo" aria-label="Motaw3 - home"><img src="/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="/index.html">Home</a></li>
+                <li><a href="/blue-team.html">Blue Team</a></li>
+                <li><a href="/detections.html">Detections</a></li>
+                <li><a href="/red-team.html">Red Team</a></li>
+                <li><a href="/research.html">Research</a></li>
+                <li><a href="/learning.html">Learning</a></li>
+                <li><a href="/books.html">Books</a></li>
+                <li><a href="/about.html">About</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main>
+        <article class="container">
+            <header class="post-header">
+                <h1 class="mono">Brute Force: The Password the Log Writes Down</h1>
+                <p class="post-meta mono">2026-12-15 &middot; Motaw3 &middot; web / brute force / dvwa / modsecurity / splunk / detection</p>
+            </header>
+            <div class="post-content">
+                <figure class="figure"><img src="/assets/web-hero/brute-force.svg" width="1600" height="900" loading="eager" alt="How a password guess reaches the log: one GET to DVWA's brute force module with the account and the password in the query string, a list of twenty values where one is the real password, and the same attempt written into the access log as text, with every attempt answered 200 and the byte count the only field that separates the one that worked from the nineteen that did not."></figure>
+                <div class="note"><strong>TL;DR</strong><ul>
+                    <li>This module sends the login in the query string, so every attempt is written into the access log with the password in it as plain text. Twenty attempts, twenty passwords, in a file that is readable by anyone who can read the log.</li>
+                    <li>Every attempt came back 200, the nineteen wrong ones and the one that worked alike. What separates them is the size of the answer, not the status code, and the redirect I expected to be the success signal turned out to be the token check refusing the request before the module ever looked at it.</li>
+                    <li>The pattern is one address, one account and twenty different values inside five seconds. A count of attempts on its own cannot tell that from a person who mistyped twice.</li>
+                    <li>The four levels slow a blind tool, stop a blind tool, and lock the account. None of them keeps the password out of the log, because that is a decision about how the form sends the login, not about how it checks it.</li>
+                </ul></div>
+                <p dir="ltr"><strong>Lab:</strong> Kali 192.168.1.5 (Burp Suite Community) &middot; SIFT 192.168.1.11 (Apache 2.4.58, DVWA, ModSecurity 2.9.7 with CRS) &middot; Splunk with <code>index=web</code> and <code>sourcetype=apache:access</code></p>
+                <nav class="toc" dir="ltr"><strong>Contents</strong><ol>
+<li><a href="#s1">The password in the request</a></li>
+<li><a href="#s2">What I set up</a></li>
+
+<li><a href="#s4">What came back</a>
+<ol>
+<li><a href="#s4a">The attempt, and the page that answered it</a></li>
+<li><a href="#s4b">Twenty values, and the one that was real</a></li>
+<li><a href="#s4c">The same attempts with the passwords in them</a></li>
+<li><a href="#s4d">One minute, twenty different values</a></li>
+<li><a href="#s4e">The middle level: two seconds a failure</a></li>
+<li><a href="#s4f">The level above: the token, and a redirect that is a refusal</a></li>
+<li><a href="#s4g">The level I would keep, and what the lock costs</a></li>
+<li><a href="#s4h">The count on a normal day</a></li>
+<li><a href="#s4i">Four levels in one table</a></li>
+</ol>
+</li>
+<li><a href="#s5">Four searches I ran</a>
+<ol>
+<li><a href="#s5a">The pattern: attempts with different passwords</a></li>
+<li><a href="#s5b">The redirects, and what they actually are</a></li>
+<li><a href="#s5c">Volume on the module</a></li>
+<li><a href="#s5d">With and without a token</a></li>
+</ol>
+</li>
+<li><a href="#s6">The rule I saved, and how far it reaches</a></li>
+<li><a href="#s7">The fix: count by address, and keep the login out of the URL</a></li>
+<li><a href="#s8">Hardening: five changes</a></li>
+<li><a href="#s9">What still gets through</a></li>
+<li><a href="#s10">What I take from it</a></li>
+</ol></nav>
+<h2 id="s1">The password in the request</h2>
+<p>Guessing a password means trying many of them on one account until one works. The form is the page that takes a user name and a password, and this whole report is about one fact about it: in this module the password travels in the URI, so the log writes it down as text.</p>
+<p>No other module in the chain does that, and it changes what the log is for. Everywhere else the log is a witness. Here it is also a record of the secrets themselves, and that has a second face which is not about me at all: a log holding passwords holds them for every legitimate user too. It is the reason no real system should put credentials in a query string, and the reason an access log with query strings in it is handled as sensitive data rather than as traffic.</p>
+<p>It happens because the login form accepts as many attempts as anyone cares to send. There is no counter, no delay, no lock, and no token tying an attempt to a page the server issued, so the only cost to the attacker is the speed of the connection.</p>
+<p>What the server does wrong is narrow and worth saying in one sentence: it treats every attempt as the first one. Login is the one place where the cost of being wrong should go up with the number of times it has been wrong, and nothing in the code raises it.</p>
+<p>What the attacker gets is an account, the moment one password in the list matches. In this lab the list holds twenty values. On a real host it is a leak with millions in it, which is why how many attempts the server will tolerate is the whole question.</p>
+<p>The difference between an attack and a person who forgot their password is shape, not count. One address, one account, different passwords, seconds apart, is a tool. One address, one account, one password and then a pause is a person. The threshold sits in the middle of that, and it is worth nothing until I have measured what the search returns on a day with no attack in it. That measurement is a step in this report, not a footnote.</p>
+<p>The status code does not help, and it helped less than I expected it to. Every attempt in this lab came back 200, the failures and the success alike, so the column that looks like the answer says the same thing twenty times. What separates them is the size of the response and the text inside it. I had that written down wrong before the run, and the frames below are what corrected it.</p>
+<p>The levels answer the attack with three different ideas. The middle one sleeps on every failure, which slows a blind tool and does nothing to a patient one. The one above it asks for the form's token with every request, which stops a tool that replays the same request and does nothing to a tool that reads the page first. The one I would keep adds a lock on the account after three failures for fifteen minutes, which stops the guessing on one account and opens a small way to lock a real person out of theirs. None of the three is complete, and this report says which one I would keep and what it costs.</p>
+<h2 id="s2">What I set up</h2>
+<p>Kali at 192.168.1.5 with Burp Suite Community in front of the browser, and the SIFT box at 192.168.1.11 running Apache 2.4.58, DVWA, and ModSecurity 2.9.7 with the CRS rules writing a JSON audit log. Splunk reads the Apache access log as <code>sourcetype=apache:access</code> in <code>index=web</code>. The target is DVWA's Brute Force page, a module whose whole job is to check a password and nothing else.<button type="button" class="iw-chip" data-iw="iw-brute-1" data-date="2026-10" aria-expanded="false">In the wild <span class="iw-chip-date">2026-10</span></button></p>
+<aside class="iw-note" id="iw-brute-1" data-iw="iw-brute-1">
+<span class="iw-label">In the wild<span class="iw-sep">&middot;</span><span class="iw-date">2026-10</span></span>
+<p class="iw-body">A joint advisory from the FBI and the US Secret Service, published on 6 October 2026, describes a global campaign against internet-facing FortiGate firewalls and SSL VPN gateways in which automated scripts work through lists of credentials with credential stuffing and password spraying. Its table of observed addresses separates the ones conducting brute force from the ones that have already authenticated with a compromised account, which is this post's problem stated as an operational list: an address with attempts on it, and a separate question of whether any of them worked. The advisory counts more than 86,000 devices across 194 countries.</p>
+<a class="iw-src" href="https://www.ic3.gov/CSA/2026/261006.pdf" target="_blank" rel="noopener">source</a>
+</aside>
+<p>This is also the first module with no body to read. The request is a GET with the login in the query string, so the access log is the file that matters, and the audit log I leaned on for the last three reports has nothing to add: the password is already in the request line before any body would be inspected.</p>
+<h2 id="s4" data-toc-subs>What came back</h2>
+<p>Sixteen captures, in the order I took them. Each one is the whole frame as the tool gave it to me, and each one sits next to the sentence it supports.</p>
+<h3 id="s4a">The attempt, and the page that answered it</h3>
+<p>I caught one login in Burp, read it, and sent it again from Repeater with a wrong password.</p>
+<pre dir="ltr"><code>GET /DVWA/vulnerabilities/brute/?username=admin&amp;password=wrong1&amp;Login=Login HTTP/1.1
+Host: 192.168.1.11</code></pre>
+<p>The answer was 200 and 4484 bytes, and the page said the user name or the password was wrong. The parameters are named <code>username</code>, <code>password</code> and <code>Login</code>, and the whole login is in the query string. That is the fact the rest of the report stands on: nothing was in a body, so nothing here needs the audit log to be readable.</p>
+<figure class="figure"><img src="/assets/brute-force/01-request-in-repeater.png" width="954" height="811" loading="lazy" alt="Burp Repeater with the login request: the request line carrying the account and the wrong password in the query string, the security cookie set to low, and a 200 response whose body is the module's HTML."><figcaption>Figure 1. The login as Burp held it: the account and the wrong password in the query string, the security cookie set to low, and a 200 with the page's own HTML coming back.</figcaption></figure>
+<figure class="figure"><img src="/assets/brute-force/02-the-page-says-incorrect.png" width="626" height="203" loading="lazy" alt="The same response scrolled to the line that matters: the page prints that the user name or the password is incorrect, inside a pre block, under a form that asks for the same two fields again."><figcaption>Figure 2. The same response, at the line that matters: the failure is a sentence printed inside a pre block, under a form that asks for the same two fields again.</figcaption></figure>
+<p>Read the two frames together and the difficulty of this module is in them. A failed login is a 200 with an ordinary page. There is no error code to search for, and there is no redirect to pivot on, which is the first thing the run took away from me.</p>
+<h3 id="s4b">Twenty values, and the one that was real</h3>
+<p>Then I put the password position into Intruder and sent twenty values at it, one thread, with a delay between requests.</p>
+<pre dir="ltr"><code># Intruder, Sniper, one payload position
+GET /DVWA/vulnerabilities/brute/?username=admin&amp;password=§wrong1§&amp;Login=Login HTTP/1.1
+
+# Payloads: a simple list, wrong1 .. wrong14, then password, then wrong16 .. wrong20
+# Options: 1 thread, and a fixed delay between requests</code></pre>
+<p>Read the results by length and by the text in the response, not by the status column, because every row says 200. Nineteen rows came back at 4775 bytes. One came back at 4818.</p>
+<figure class="figure"><img src="/assets/brute-force/03-twenty-values-in-intruder.png" width="602" height="460" loading="lazy" alt="The Intruder results table at the low level: twenty one rows, every one of them status 200, and the only column that moves is Length, with the row for the value password at 4818 bytes and every other row at 4775."><figcaption>Figure 3. The table at the low level: twenty one rows, every one of them 200, and the only column that moves is Length. The row for the value password is 43 bytes longer than the rest.</figcaption></figure>
+<p>The list is worth reading as it actually was: wrong1 to wrong14, then password, then wrong16 to wrong20. Nineteen wrong values and one real one, and the real one is the only row that differs. That is what a brute force is, and it is worth saying plainly: a list with the answer somewhere inside it, and a server that answers every entry the same way until the right one arrives.</p>
+<p>The 43 bytes are the whole difference between a failed login and a successful one in this frame. In the access log the same difference shows up as 24, and the two tools do not count the same answer the same way. I have the frames and not the explanation, so the report uses the shape and not the number.</p>
+<h3 id="s4c">The same attempts with the passwords in them</h3>
+<p>Then I went looking for those attempts in the access log, and pulled the two parameters out of the URI by name.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*brute*" earliest=-15m
+| rex field=uri "username=(?&lt;user&gt;[^&amp;]+)&amp;password=(?&lt;pass&gt;[^&amp;]+)"
+| table time, clientip, user, pass, status, bytes</code></pre>
+<p>Twenty three events came back, every one of them 200, and the columns hold the account and the password I sent, in the order I sent them.</p>
+<figure class="figure"><img src="/assets/brute-force/04-the-passwords-in-the-access-log.png" width="1612" height="930" loading="lazy" alt="A Splunk table of the brute force requests: twenty three rows with the time, the client address, the account admin, the password tried, status 200 and the size, with nineteen rows at 1760 bytes and the row for password at 1784."><figcaption>Figure 4. The attempts as the access log keeps them: the account, the password, the status and the size, one row per attempt, with the row for password at 1784 bytes among nineteen at 1760.</figcaption></figure>
+<p>The uncomfortable sentence belongs here, and it is the one I would put in front of anyone who reads this as a lab curiosity. This file holds twenty passwords for one account. On a real system it holds real ones, for every user who has ever logged in, and it sits on a host where the web server can read it and often where more than one person can. The file itself is the sensitive thing, and the change that fixes it is that credentials belong in a body rather than in a query string.</p>
+<p>One row in the frame has no account and no password in it and 1738 bytes: that is the module page being loaded, not an attempt. A count of rows on this path is a count of requests, and the thing being counted in a report is attempts.</p>
+<h3 id="s4d">One minute, twenty different values</h3>
+<p>Then I turned the attempts into a pattern instead of a list: one address, one account, many different values, in a short window.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*brute*" earliest=-1h
+| rex field=uri "username=(?&lt;user&gt;[^&amp;]+)&amp;password=(?&lt;pass&gt;[^&amp;]+)"
+| bin _time span=1m
+| stats count as attempts dc(pass) as distinct_pw by _time clientip user
+| where attempts &gt; 5 AND distinct_pw &gt; 3</code></pre>
+<p>One row came back: one address, one account, 21 attempts and 20 different passwords inside the same minute.</p>
+<figure class="figure"><img src="/assets/brute-force/05-one-minute-of-attempts.png" width="1613" height="364" loading="lazy" alt="A Splunk statistics row: one minute, one client address, the account admin, 21 attempts and 20 distinct passwords."><figcaption>Figure 5. The pattern in one row: one address, one account, 21 attempts and 20 distinct passwords in the same minute. The count alone would not say attack; the second column is what does.</figcaption></figure>
+<p>The 21 against 20 is the first value being sent twice, once from Repeater and once as the first entry of the run. A <span class="ex"><button type="button" class="ex-term" aria-expanded="false">distinct count</button><span class="ex-body" hidden>How many different values appeared, not how many times they appeared. Twenty attempts with one value repeated is a person; twenty attempts with twenty values is a list being walked.</span></span> does not care how many times a value repeats, which is exactly why it belongs next to the count and not instead of it.</p>
+<pre dir="ltr"><code>| stats count as attempts dc(pass) as distinct_pw
+        values(pass) as passwords_tried by _time clientip user</code></pre>
+<p>The same row with the values kept in a cell is the version I would hand to anyone who asked what was tried.</p>
+<figure class="figure"><img src="/assets/brute-force/06-the-passwords-tried.png" width="1621" height="751" loading="lazy" alt="The same Splunk row with a passwords_tried column: the twenty values the account was tried with, listed in one cell, the value password first."><figcaption>Figure 6. The same row with the values listed: the twenty passwords the account was tried with, in one cell. Reading them is what turns a count into a list of what was guessed.</figcaption></figure>
+<p>The two thresholds read out loud: more than five attempts and more than three different values in a minute. A person who forgot does two or three attempts with one or two values. A tool produces both numbers at once, and the pair is what keeps the rule quiet on ordinary traffic without making it blind to a fast run.</p>
+<h3 id="s4e">The middle level: two seconds a failure</h3>
+<p>I ran the same twenty values again at the level above low, and timed the requests.</p>
+<pre dir="ltr"><code># medium: the same run, and time each request
+GET /DVWA/vulnerabilities/brute/?username=admin&amp;password=§wrong1§&amp;Login=Login HTTP/1.1</code></pre>
+<p>Every failure at that level costs about two seconds, so a run that took seconds at low took minutes. That is the whole control: it does not refuse anything, it makes the tool slow enough that the list stops being worth the time.</p>
+<figure class="figure"><img src="/assets/brute-force/07-medium-still-accepts.png" width="962" height="904" loading="lazy" alt="The Intruder table at the middle level: twenty one rows, every one 200, the same lengths as before, and the row for password still the only one that is longer at 4827 against 4784."><figcaption>Figure 7. The same twenty values at the middle level: the same rows, the same 200 on every one, and the same single row longer than the others. The delay does not show in a table; it shows in the clock.</figcaption></figure>
+<p>The important line is that the attack still worked. Slowing a run is not stopping it, and a list of twenty was still twenty. A list of ten thousand would take six hours instead of a minute, which is a real cost and still not a refusal.</p>
+<h3 id="s4f">The level above: the token, and a redirect that is a refusal</h3>
+<p>Then the same run at the level that asks for the form's token with every request.</p>
+<pre dir="ltr"><code># high: read the form first, and carry user_token
+GET /DVWA/vulnerabilities/brute/?username=admin&amp;password=wrong1
+&amp;Login=Login&amp;user_token=&lt;token from the page&gt; HTTP/1.1</code></pre>
+<p>Every row came back 302, and the frame that shows the response says why: <code>Location: index.php</code>, an empty body, 300 bytes. That is not the module answering. It is the check in front of the module throwing the request out and sending the browser back to the index.</p>
+<figure class="figure"><img src="/assets/brute-force/08-high-redirects-every-request.png" width="861" height="827" loading="lazy" alt="The Intruder table at the token level: twenty one rows, the base request at 200 and every payload row at 302 with a length of 300, and the response panel showing a 302 Found with a Location header pointing at index.php."><figcaption>Figure 8. The same run at the token level: twenty payload rows, every one of them 302 with an empty body, and the response panel showing the Location header. The row that carries the real password is in there and it was refused like the rest.</figcaption></figure>
+<p>This is where the sentence I had planned to write came apart. I had written that this form answers a failure with 200 and a success with a redirect, and that the redirect is the success marker to build the second search on. The frames say something else. At low, the success was a 200 with a longer body. The only redirects in the whole day came from this check, on requests that were refused before the password was ever compared. So in this module a 302 does not mean a login worked. It means the request never reached the password check at all.</p>
+<p>That also means the row carrying <code>password</code> in this frame proves nothing about that password. It is a request that was thrown out before the module looked at it, and a report that read the redirect as success would mark the right password as the compromise for the wrong reason.</p>
+<h3 id="s4g">The level I would keep, and what the lock costs</h3>
+<pre dir="ltr"><code># Repeater at impossible, with the token from the page
+GET /DVWA/vulnerabilities/brute/?username=admin&amp;password=wrong1
+&amp;Login=Login&amp;user_token=&lt;token&gt; HTTP/1.1
+
+# three failures, then the same request again:
+# the page reports the account is locked</code></pre>
+<p>With the token carried, the requests reach the module again, and after three failures the account locks for fifteen minutes. The last row of this run carries the real password, and it comes back with the same message as the failures.</p>
+<figure class="figure"><img src="/assets/brute-force/09-locked-out-on-the-real-password.png" width="948" height="904" loading="lazy" alt="The Intruder table at the recommended level with four rows all 200 and all the same length, and the response panel showing the module's form with its token and the sentences that the user name or password is incorrect and that the account has been locked, with a line to try again in 15 minutes."><figcaption>Figure 9. The recommended level: the form with its token, and the page's own sentence that the account has been locked because of too many failed logins, printed the same way for the row that carries the real password.</figcaption></figure>
+<p>Two things follow, and both belong in the report. The first is that guessing on one account has become expensive, which is the point of the control. The second is that anyone who knows a user name can lock that account with three requests, so the control I am recommending is also a way to lock a real person out of their own account. The answer to that is to count by address as well as by account, and to let the lock expire without needing a human to clear it.</p>
+<p>The frame settles one more thing I had written down wrong. At this level the correct password gets the lock message and not a login, and nothing in the log tells those two apart, which is the same gap as before in a new shape: the row holds the password and still cannot say what happened to it.</p>
+<h3 id="s4h">The count on a normal day</h3>
+<p>Then I ran the pattern over a day and counted what came back.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*brute*" earliest=-24h
+| rex field=uri "username=(?&lt;user&gt;[^&amp;]+)&amp;password=(?&lt;pass&gt;[^&amp;]+)"
+| bin _time span=1m
+| stats count as attempts dc(pass) as distinct_pw by _time clientip user
+| where attempts &gt; 5 AND distinct_pw &gt; 3
+| stats count as hits</code></pre>
+<p>The number I wanted was zero. What came back was 3.</p>
+<figure class="figure"><img src="/assets/brute-force/10-the-count-on-a-normal-day.png" width="604" height="390" loading="lazy" alt="A Splunk search returning one column with the number 3, over a window of 81 events in the last 24 hours."><figcaption>Figure 10. The count over the last 24 hours: three rows of the pattern. That is not a false-positive count, because the window holds my own runs.</figcaption></figure>
+<p>The reason is in the frame rather than in the search. The window is the last 24 hours, and the last 24 hours hold every run in this report. My own tests are not clean traffic. They are exactly the shape the rule looks for, so a number measured on this window measures me.</p>
+<p>What the frame does support is the shape of the measurement: one number, from one window, with the window named. The clean number needs a window with no runs in it, and I would take it from a day before the lab work started rather than from the same day. I am writing the three down instead of the zero I expected, because the zero would be a claim and this is what came back.</p>
+<h3 id="s4i">Four levels in one table</h3>
+<p>Four rows, and the column that matters is the one that does not change.</p>
+<div class="tbl"><table class="tbl" dir="ltr">
+<colgroup><col style="width:18%"><col style="width:26%"><col style="width:28%"><col style="width:28%"></colgroup>
+<thead><tr><th>Level</th><th>What the code does</th><th>What the log records</th><th>Does the guessing work?</th></tr></thead>
+<tbody>
+<tr><td>low</td><td>Checks the password, and nothing else</td><td>Every attempt, with the password</td><td>Yes, and the run takes seconds</td></tr>
+<tr><td>medium</td><td>Sleeps two seconds on every failure</td><td>Every attempt, with the password</td><td>Yes, and the run takes minutes</td></tr>
+<tr><td>high</td><td>Asks for the form token on every request</td><td>Every attempt that reaches the module, with the password</td><td>Only with a tool that reads the page first</td></tr>
+<tr><td>impossible</td><td>The token, and a lock on the account after three failures for fifteen minutes</td><td>Every attempt, with the password</td><td>No, and the account locks</td></tr>
+</tbody></table></div>
+<p>The log column is identical in all four rows, and that is the point of the table: the code decides what the application does, and the log records the same thing either way. The last column is the one that changes, and the row for the token level is the one I had to correct. The guessing does not fail there. The blind tool fails there, and a tool that reads the page first does not.</p>
+<div class="dfir-note"><span class="note-label">DFIR note</span>
+<p>What survives a guessing run is the password in the log, which is the opposite of the usual problem: the evidence of the attack is also the exposure. On a host where that log has already rotated, what is left is the application's own failure counter and the account's last login time, and neither of them holds what was tried. That is why the access log is the first thing I would collect here, before anything is cleaned up or restarted.</p></div>
+<h2 id="s5" data-toc-subs>Four searches I ran</h2>
+<p>Four searches over the same day, each answering a different question: the pattern, the redirects, the volume on the module, and whether the requests carried a token.</p>
+<h3 id="s5a">The pattern: attempts with different passwords</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*brute*" earliest=-1h
+| rex field=uri "username=(?&lt;user&gt;[^&amp;]+)&amp;password=(?&lt;pass&gt;[^&amp;]+)"
+| bin _time span=1m
+| stats count as attempts dc(pass) as distinct_pw by _time clientip user
+| where attempts &gt; 5 AND distinct_pw &gt; 3</code></pre>
+<p>Three rows came back: the same account, the same address, 21 attempts and 20 different values in each of three minutes. Those are the three runs in this report, and the search found all three without knowing anything about what I did.</p>
+<figure class="figure"><img src="/assets/brute-force/11-the-pattern-three-runs.png" width="1607" height="419" loading="lazy" alt="The pattern search over the last hour: three rows, one for each run, each with 21 attempts and 20 distinct passwords from the same address on the same account."><figcaption>Figure 11. The pattern over the last hour: three rows, one per run, each 21 attempts and 20 distinct passwords. The rule has no idea which of these was a lab and which would have been a real one.</figcaption></figure>
+<p>This is the search the post is built on, and its weakness is the same as its strength: it counts a shape. A tool that sends one value across many accounts never produces this row, which is why the volume search below exists and why the two belong in the same rule set rather than in competition.</p>
+<h3 id="s5b">The redirects, and what they actually are</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*brute*" status=302 earliest=-24h
+| rex field=uri "username=(?&lt;user&gt;[^&amp;]+)&amp;password=(?&lt;pass&gt;[^&amp;]+)"
+| table time, clientip, user, pass
+| sort - time</code></pre>
+<p>21 events, every one of them from the run at the token level, and the password column holds the values that were refused. Not one of them is a login.</p>
+<figure class="figure"><img src="/assets/brute-force/12-the-redirect-search.png" width="1594" height="893" loading="lazy" alt="The redirect search: twenty one rows from one address, each with the account and the password that was refused, all of them from the run at the token level."><figcaption>Figure 12. The redirect search: twenty rows from the run at the token level plus one more, each with the password that was refused. A report that reads this column as a list of successful logins has it exactly backwards.</figcaption></figure>
+<p>I built this search expecting it to be the success side of the case, because that is what I had written down before the run. What it returns is the refusal side: the requests the check in front of the module threw out. The useful sentence is not that the search is wrong. It is that a status code means whatever the application makes it mean, and in this module a 302 means the request never got as far as a password check.</p>
+<p>The success side of this case is a size and not a status. The row for the real password is the only one at 1784 bytes among nineteen at 1760, so finding it means reading the size column. I did not write that search. It is the first thing I would add to this report, and I am saying that rather than presenting a search I did not run.</p>
+<h3 id="s5c">Volume on the module</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*brute*" earliest=-24h
+| bin time span=1m
+| stats count as requests, dc(clientip) as clients by time
+| sort -requests</code></pre>
+<p>36 rows came back and the busiest one holds six requests. What I expected was one row per minute with a whole run inside it. What came back is one row per second, because the bin in this search landed on the log's own time string rather than on the event time, so it grouped by the value it already had instead of by the minute.</p>
+<figure class="figure"><img src="/assets/brute-force/13-volume-on-the-module.png" width="1597" height="901" loading="lazy" alt="The volume search: thirty six rows at one second each, the busiest holding six requests from a single address, all from the same client."><figcaption>Figure 13. The volume search: 36 rows at one second each, the busiest holding six requests from one address. The bin went to the log's own time field, so this is a per-second count and not the per-minute peak I was after.</figcaption></figure>
+<p>The search is still worth keeping, and the fix is one word: <code>bin _time</code> instead of <code>bin time</code>. I am leaving the frame as it came out because the mistake is the useful part. A bin on the wrong field returns something that looks like an answer and answers a different question, and I would have read that table as a slow, steady run if I had not looked at the timestamps.</p>
+<p>What this search is for is the case the pattern search cannot see: one password across many accounts, where no single account ever reaches the threshold and the module's total volume is the only thing that moves.</p>
+<h3 id="s5d">With and without a token</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*brute*" earliest=-24h
+| eval tok = if(match(uri, "user_token="), "with token", "without")
+| stats count by tok, clientip
+| sort -count</code></pre>
+<p>Two rows: 59 requests with no token field in the URI, and 22 with one.</p>
+<figure class="figure"><img src="/assets/brute-force/14-with-and-without-a-token.png" width="1605" height="411" loading="lazy" alt="A Splunk table with two rows: 59 requests without a token field in the URI and 22 with one, both from the same client address."><figcaption>Figure 14. The token split: 59 requests without the field and 22 with it, both from the same address. A token in the URI says the request carried the field, not that the value was accepted.</figcaption></figure>
+<p>That distinction matters and the frame does not make it. A request can carry a token and still be refused, which is what the run at the token level did before I read the page and copied a fresh value. So the column separates tools that send the field from tools that do not. It does not separate a tool that got in from one that was thrown out.</p>
+<p>On a real host the same split is the cheapest way to notice a scanner, and the caveat travels with it: a scanner that reads the page looks exactly like a browser here, and the difference between them is the rate and the account, not the token.</p>
+<h2 id="s6">The rule I saved, and how far it reaches</h2>
+<p>The source is <code>access.log</code> and nothing else. There is no body in this attack and no second file to join: the attempt, the account, the password and the answer are all in one row, which makes this the first report where one file is enough.</p>
+<p>I saved and scheduled the pattern, because a login form is the place where a rule with no measurement does damage in both directions: it either misses the run or it wakes somebody every morning.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*brute*" earliest=-24h latest=now
+| rex field=uri "username=(?&lt;user&gt;[^&amp;]+)&amp;password=(?&lt;pass&gt;[^&amp;]+)"
+| bin _time span=1m
+| stats count as attempts, dc(pass) as distinct_pw,
+        values(pass) as passwords_tried by _time, clientip, user
+| where attempts &gt; 5 AND distinct_pw &gt; 3</code></pre>
+<p>It returns rows and not an alert, and the name says what it covers: the pattern.</p>
+<figure class="figure"><img src="/assets/brute-force/15-the-saved-search.png" width="1607" height="899" loading="lazy" alt="The saved search returning three rows for the last hour, each with the attempt count, the distinct password count and the list of passwords tried in the last column."><figcaption>Figure 15. The search as it stands, returning the three rows of the last hour with the passwords listed in the last column. The eval line at the top of the frame is a leftover from a version that tried to read success from the status code; it changes no row and it is not part of what I saved.</figcaption></figure>
+<p>The three pivots I keep on it are the same rows grouped three ways: by <code>clientip</code> for who is guessing, by <code>user</code> for which accounts are being tried, and by time for whether the run was fast or patient.</p>
+<p>The innocent explanation to rule out is a person who mistyped, and it shows up as one value or two, not twenty. The second one is a password manager retrying a saved credential, which produces a small number of values in a burst, and it is worth naming in the ticket so the next analyst does not spend an hour on it.</p>
+<p>The ticket line is one sentence: this many attempts on this account from these addresses in this window, with this many different values, and the size of the answer on the row that differs from the rest.</p>
+<p>The companion search is the one I built for the success side and that returned the refusals instead. It is still the search I would open first when the pattern fires, because it is one line and it shows me the values that were sent.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*brute*" status=302 earliest=-24h
+| rex field=uri "username=(?&lt;user&gt;[^&amp;]+)&amp;password=(?&lt;pass&gt;[^&amp;]+)"
+| table time, clientip, user, pass</code></pre>
+<figure class="figure"><img src="/assets/brute-force/16-the-redirect-search-again.png" width="1489" height="893" loading="lazy" alt="The companion search returning the same twenty one redirect rows, with the time, the client address, the account and the password in each row."><figcaption>Figure 16. The companion search: the rows that came back as redirects, with the account and the value in each. It is the search I built expecting the success side, and every row in it is a refusal.</figcaption></figure>
+<p>How far the rule reaches is the part I would be careful about. It sees an address, an account and a count of different values. It does not see a run spread across several addresses, a run that keeps one value and walks a list of accounts, or a run slow enough to stay under five attempts a minute. A match is a signal that something arrived that the rule was written for. A miss is not evidence that nothing arrived.</p>
+<h2 id="s7">The fix: count by address, and keep the login out of the URL</h2>
+<p>In plain words: the server counts failed attempts, locks the account for a while, asks for the form's token, and never leaves a password to be tried with no limit. Each of those answers a different part of the attack and none of them answers all of it.</p>
+<p>At the application, that is what the level I recommend does.</p>
+<pre dir="ltr"><code>// DVWA impossible level, the shape of it
+$total_failed_login = 3;
+$lockout_time      = 15;
+if( $row['failed_login'] &gt;= $total_failed_login ) {
+    $timeout = strtotime( $row['last_login'] )
+             + ( $lockout_time * 60 );
+    if( time() &lt; $timeout ) { $account_locked = true; }
+}</code></pre>
+<p>Read that code for what it does not do. The counter is per account, so a tool that tries one password across a hundred accounts never reaches it, and a known account can be locked by anyone with three requests. Both belong in the report, and the second one is the reason the rule below counts by address rather than by account.</p>
+<p>At the edge there is a rule, and it is a throttle rather than a lock: it counts requests on the login module per address and refuses the eleventh inside the window.</p>
+<pre dir="ltr"><code># /etc/modsecurity/rules/99-webtrack-brute.conf
+SecAction "id:1000900,phase:1,nolog,pass,\
+  initcol:ip=%{REMOTE_ADDR}"
+SecRule REQUEST_URI "@contains /vulnerabilities/brute/" \
+  "id:1000901,phase:2,pass,nolog,\
+    setvar:ip.brute=+1,\
+    expirevar:ip.brute=60"
+SecRule IP:BRUTE "@gt 10" \
+  "id:1000902,phase:2,deny,\
+    status:429,\
+    log,\
+    msg:'login attempts above 10 per minute',\
+    tag:'webtrack',\
+    severity:'Warning'"
+
+# reload and test
+sudo apache2ctl -t &amp;&amp; sudo systemctl reload apache2
+# replay the Intruder run, expect 429 after the tenth, then:
+sudo grep -c '1000902' /var/log/apache2/modsec_audit.log
+
+# rollback
+sudo rm /etc/modsecurity/rules/99-webtrack-brute.conf
+sudo systemctl reload apache2</code></pre>
+<p>The ids are in the reserved range, the counter expires on its own, and that is what makes it a throttle and not a ban. What it costs is worth saying next to it: ten requests a minute is a lot for one person and tight for an office behind a single address, so the number has to be measured on real traffic before it goes anywhere. That is the same discipline as the count in the section above, and it is why I treat the rule as something to measure rather than something to install.</p>
+<p>The audit settings are the ones the second post set up, and here they matter for a different reason. Part C is what would carry the credentials if this form sent them in a body. In the version that sends them in the URI, the password is in the request line and part C adds nothing to it. In both versions the file holding the credentials is a log, and that is the responsibility sentence this report has to end on.</p>
+<p>The change that matters most is the one that is not a control at all. The login goes in a body, the access log stops holding passwords, and the module stops being a file that has to be protected like a password store.</p>
+<h2 id="s8">Hardening: five changes</h2>
+<div class="tbl"><table class="tbl" dir="ltr">
+<colgroup><col style="width:26%"><col style="width:22%"><col style="width:26%"><col style="width:26%"></colgroup>
+<thead><tr><th>Change</th><th>Where</th><th>How it is shown</th><th>Rollback</th></tr></thead>
+<tbody>
+<tr><td>Lock the account after three failures</td><td>The module's PHP file</td><td>The fourth attempt is refused, even with the right password</td><td>Restore the file from the DVWA copy</td></tr>
+<tr><td>Ask for the form token on every request</td><td>The module's PHP file</td><td>A request without the token is refused before the password is read</td><td>Restore the file</td></tr>
+<tr><td>A prepared statement for the query</td><td>The same file</td><td>An apostrophe in the password is treated as data</td><td>Restore the file</td></tr>
+<tr><td>A throttle rule per address</td><td><code>/etc/modsecurity/rules/99-webtrack-brute.conf</code></td><td>The replay returns 429 and the id is counted in the audit log</td><td>Delete the file and reload</td></tr>
+<tr><td>A JSON audit log with part C</td><td><code>/etc/modsecurity/modsecurity.conf</code></td><td><code>grep -n '^SecAuditLogFormat\|^SecAuditLogParts'</code></td><td>Put the old values back and restart</td></tr>
+</tbody></table></div>
+<p>The last row is the one I would argue about, and it stays in the table because dropping it would hide something. In this module it changes nothing, because the password never reaches a body. It is the change that puts the login into a body which makes it matter, and the two belong together in front of whoever is going to do the work.</p>
+<h2 id="s9">What still gets through</h2>
+<p>The lock is per account, so a spray across many accounts never reaches it, and it hands anyone the ability to lock a known user out. The token stops a blind tool and does nothing to a tool that reads the page first. The throttle counts addresses, so a run spread over addresses stays under it. And none of the four keeps the password out of the log, because that is a decision about how the form sends the login and not about how it checks it.</p>
+<div class="pentest-note"><span class="note-label">Pentester note</span>
+<p>The list is the attack. Nineteen wrong values and one real one is not a trick, it is the definition, and the only thing that decides whether it works is how many attempts the server will answer. When the count is the question, the level that answers it with a lock is the one to test first, and the test is three requests with a user name I already know.</p></div>
+<div class="intel-note"><span class="note-label">Threat intel note</span>
+<p>The technique maps to <a href="https://attack.mitre.org/techniques/T1110/001/" target="_blank" rel="noopener">password guessing (T1110.001)</a>, <a href="https://attack.mitre.org/techniques/T1110/003/" target="_blank" rel="noopener">password spraying (T1110.003)</a> and <a href="https://attack.mitre.org/techniques/T1110/004/" target="_blank" rel="noopener">credential stuffing (T1110.004)</a>, and the last two are the ones that show up in real traffic. What the mapping does not cover is the part this post is about: which row in the log is an attempt that worked, and that here the answer is a size rather than a status. An ATT&amp;CK entry names the technique and leaves the evidence work where it belongs, with whoever reads the log.</p></div>
+<h2 id="s10">What I take from it</h2>
+<p>At low, from 192.168.1.5, twenty values went at the admin account in five seconds and every one of them came back 200. Nineteen answers were 4775 bytes and one was 4818. The access log has all twenty rows with the password in the URI, nineteen at 1760 bytes and one at 1784, and the one that differs is the password that worked.</p>
+<p>What I need to tell that story is one file and one extra column. The row holds the account, the password and the answer. What it does not hold is a field that says success, so the report leans on the size of the answer and on the pattern around it.</p>
+<p>What the log shows is that this account was tried twenty times from one address inside a minute with twenty different values, and that one of those answers was bigger than the other nineteen. What it does not show is whether the session that followed was used, who the account belongs to, or what the person at that address did next. Those need the requests after the login, in the same session, and the application's own counter.</p>
+<p>What would change my mind: a redirect on the attempt that carries the real password at a level that does not check the token, or a body that differs in text and not only in size. Either one would mean the status code is a usable signal here after all, and I would rewrite the second search around it.</p>
+<p>What I still do not know is why the two tools count the same answer differently, 4818 against 1784. I have the two frames and not the explanation, so the report uses the shape and not the number.</p>
+<p>What I take from the module is the sentence I would put in front of a developer. A login form that answers every attempt the same way hands the attacker the list, and a login form that puts the credentials in the query string hands the defender a log file that has to be guarded like a password store.</p>
+<h2 id="related">Related</h2>
+<ul>
+<li><a href="/p/upload-to-webshell.html">Unrestricted File Upload: The File the Log Delivers but Cannot Name</a> - the post before this one, where the access log recorded a delivery without the file's name and the row that named it was the one that ran it.</li>
+<li><a href="/p/file-inclusion.html">File Inclusion: The Path in the Log</a> - the payload that is the URI itself, which is the other end of what this post is about: a request line that carries the whole attack.</li>
+<li><a href="/p/sql-injection.html">SQL Injection: The Payload That Leaves a Log Behind</a> - a payload in a parameter the log quotes whole on one level, and the level where the query ran without it in the row.</li>
+<li><a href="/p/command-injection.html">Command Injection: The Attack the Log Never Sees</a> - the opposite case: the request is in the row and the command is in no file at all.</li>
+<li><a href="/p/waf-json-and-access-fields.html">Reading the WAF: the JSON audit log, and the fields inside the access log</a> - the fields this post reads, and the reason the access log alone is enough here.</li>
+</ul>
+                <p class="refline">Previous: <a href="/p/upload-to-webshell.html">Unrestricted File Upload: The File the Log Delivers but Cannot Name</a></p>
+            </div>
+        </article>
+
+    </main>
+    <footer class="footer">
+        <div class="container footer-main">
+            <div class="footer-brand">
+                <a href="/index.html" class="logo" aria-label="Motaw3 - home"><img src="/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <p>Blue team work, documented end to end: labs, detections, research.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="/blue-team.html">Blue Team</a>
+                <a href="/detections.html">Detections</a>
+                <a href="/red-team.html">Red Team</a>
+                <a href="/research.html">Research</a>
+                <a href="/learning.html">Learning</a>
+                <a href="/books.html">Books</a>
+                <a href="/about.html">About</a>
+            </nav>
+        </div>
+        <div class="container footer-base">
+            <span class="footer-text">&copy; 2026 Motaw3</span>
+            <a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a>
+            <div class="social-links">
+                <a href="mailto:motaweak226@gmail.com" aria-label="Email">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </a>
+                <a href="https://github.com/Khaledak74" target="_blank" rel="noopener" aria-label="GitHub">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                </a>
+                <a href="https://www.linkedin.com/in/khaled-motawea-0861b1265/" target="_blank" rel="noopener" aria-label="LinkedIn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                </a>
+                <a href="https://www.youtube.com/@Kmotawea" target="_blank" rel="noopener" aria-label="YouTube">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                </a>
+                <a href="https://medium.com/@motaweak226" target="_blank" rel="noopener" aria-label="Medium">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75s-1.19-2.58-1.19-5.75.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg>
+                </a>
+                <a href="https://www.instagram.com/kmotawea16" target="_blank" rel="noopener" aria-label="Instagram">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.17.054 1.805.249 2.227.412.56.216.96.474 1.38.894.42.42.678.82.894 1.38.163.422.358 1.057.412 2.227.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.054 1.17-.249 1.805-.412 2.227-.216.56-.474.96-.894 1.38-.42.42-.82.678-1.38.894-.422.163-1.057.358-2.227.412-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.17-.054-1.805-.249-2.227-.412-.56-.216-.96-.474-1.38-.894-.42-.42-.678-.82-.894-1.38-.163-.422-.358-1.057-.412-2.227-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.054-1.17.249-1.805.412-2.227.216-.56.474-.96.894-1.38.42-.42.82-.678 1.38-.894.422-.163 1.057-.358 2.227-.412 1.266-.058 1.646-.07 4.85-.07zM12 0C8.741 0 8.333.014 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.132 5.775.072 7.053.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126s1.384 1.078 2.126 1.384c.766.296 1.636.499 2.913.558C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.717 2.126-1.384s1.078-1.384 1.384-2.126c.296-.765.499-1.636.558-2.913.058-1.28.072-1.687.072-4.947s-.014-3.667-.072-4.947c-.06-1.277-.262-2.148-.558-2.913-.306-.788-.717-1.459-1.384-2.126s-1.384-1.078-2.126-1.384c-.765-.296-1.636-.499-2.913-.558C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
+            </div>
+            <span class="footer-text">Built with caffeine &amp; curiosity</span>
+        </div>
+    </footer>
+    <script src="/main.js?v=21"></script>
+    <script src="/blog-toc.js?v=2"></script>
+</body>
+</html>

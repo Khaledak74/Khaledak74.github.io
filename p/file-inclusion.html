@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Inclusion: The Path in the Log &gt; Motaw3</title>
+    <meta name="description" content="A parameter that should take a page name taking a file path instead: the traversal that reached /etc/passwd, the wrapper that walked past the blacklist, and the access-log row that kept the whole path as the only proof of the read.">
+    <link rel="preload" href="/style.css?v=48" as="style">
+    <link rel="stylesheet" href="/style.css?v=48">
+    <link rel="icon" href="/assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="/assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+    <style>
+.post-content{max-width:820px;margin:0 auto}
+.post-content h3{font-family:var(--font-mono);color:var(--text-primary);margin:2rem 0 .75rem;font-size:1.15rem}
+.post-content h4{font-family:var(--font-mono);color:var(--text-primary);margin:1.5rem 0 .6rem;font-size:1rem}
+.post-content .figure{margin:1.5rem 0;text-align:center}
+.post-content .figure img{display:inline-block;max-width:100%;border:1px solid var(--border-color);border-radius:var(--radius-sm);box-shadow:0 2px 14px rgba(0,0,0,.4)}
+.post-content figcaption,.refline{font-size:.8rem;color:var(--text-muted);font-family:var(--font-mono)}
+.refline{margin:-.5rem 0 1.5rem;word-break:break-all;text-align:left;direction:ltr}
+.post-content .tbl{overflow-x:auto}
+.post-content pre code{white-space:pre;font-size:.85rem}
+.post-content ol{padding-left:1.5rem;margin-bottom:1.5rem;color:var(--text-secondary)}
+.toc{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius);padding:1rem 1.5rem;margin:1.5rem 0}
+.toc ol{margin:.5rem 0 0;padding-left:1.5rem}
+.post-content .note{border-left:3px solid var(--accent-yellow);padding:.75rem 1rem;background:var(--bg-card);border-radius:var(--radius-sm)}
+.post-content .badge{display:inline-flex}
+@media print{.figure,pre,.note{break-inside:avoid}tr,li{break-inside:avoid}h2,h3{break-after:avoid}.tbl{break-inside:auto}.post-content pre{overflow:visible!important}.post-content pre code{white-space:pre-wrap!important;word-break:break-all}.bt-toc,.bt-toggle{display:none!important}.bt-layout{display:block!important}.tbl{overflow:visible!important}.tbl table{width:100%!important;table-layout:fixed!important;font-size:.68rem!important}.tbl th,.tbl td{word-break:break-word!important;overflow-wrap:anywhere!important;white-space:normal!important}}
+
+/* long code wraps inside the column instead of scrolling sideways */
+.post-content pre{overflow-x:visible}
+.post-content pre code{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+</style>
+    <link rel="stylesheet" href="/blog-toc.css?v=2">
+    <link rel="stylesheet" href="/theme.css?v=3">
+    <script src="/theme.js?v=3"></script>
+    <script src="/goatcounter.js" async></script>
+<noscript><style>.post-content .ex-body[hidden]{display:inline !important}.ex-body[hidden]::before{content:" ("}.ex-body[hidden]::after{content:")"}</style></noscript>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="/index.html" class="logo" aria-label="Motaw3 - home"><img src="/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="/index.html">Home</a></li>
+                <li><a href="/blue-team.html">Blue Team</a></li>
+                <li><a href="/detections.html">Detections</a></li>
+                <li><a href="/red-team.html">Red Team</a></li>
+                <li><a href="/research.html">Research</a></li>
+                <li><a href="/learning.html">Learning</a></li>
+                <li><a href="/books.html">Books</a></li>
+                <li><a href="/about.html">About</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main>
+        <article class="container">
+            <header class="post-header">
+                <h1 class="mono">File Inclusion: The Path in the Log</h1>
+                <p class="post-meta mono">2026-12-14 &middot; Motaw3 &middot; web / file inclusion / dvwa / modsecurity / splunk / detection</p>
+            </header>
+            <div class="post-content">
+                <figure class="figure"><img src="/assets/web-hero/file-inclusion.svg" width="1600" height="900" loading="eager" alt="How the inclusion travels: a request to the module with a path in the page parameter, the PHP include that follows that path out of the site folder, the file's contents printed inside the module's own page, and what the access log keeps of it, which is the whole path and nothing about whether the read worked."></figure>
+                <div class="note"><strong>TL;DR</strong><ul>
+                    <li>DVWA's File Inclusion page includes whichever name its <code>page</code> parameter carries. A path where a page name belongs walks out of the site folder, and the page prints the file it found.</li>
+                    <li>The payload is the URI. There's nothing in a body and nothing encoded beyond what Apache writes, so the access-log row holds the whole attack in one field: <code>GET /DVWA/vulnerabilities/fi/?page=../../../../etc/passwd</code>, 200, 2649 bytes.</li>
+                    <li>The row proves the path was requested. Whether the file was read is a different claim, and the only proof of it is the response, which is a capture and not a log line.</li>
+                    <li>On medium the code strips <code>../</code> and a wrapper with no <code>../</code> in it walks straight past. On high and impossible the value is checked against a list of page names, which is the fix: a list, not a filter.</li>
+                </ul></div>
+                <p dir="ltr"><strong>Lab:</strong> Kali 192.168.1.5 (Burp Suite Community) &middot; SIFT 192.168.1.11 (Apache 2.4.58, DVWA, ModSecurity 2.9.7 with CRS) &middot; Splunk with <code>index=web</code>, <code>sourcetype=apache:access</code> and <code>sourcetype=modsec_audit</code></p>
+                <nav class="toc" dir="ltr"><strong>Contents</strong><ol>
+<li><a href="#s1">The parameter that names a file</a></li>
+<li><a href="#s2">What I set up</a></li>
+
+<li><a href="#s4">What came back</a>
+<ol>
+<li><a href="#s4a">Four levels, then five</a></li>
+<li><a href="#s4b">The same request in the access log</a></li>
+<li><a href="#s4c">The size, and what it argues</a></li>
+<li><a href="#s4d">Medium: the blacklist and the wrapper</a></li>
+<li><a href="#s4e">High: the value checked against names</a></li>
+<li><a href="#s4f">Impossible: two different refusals</a></li>
+<li><a href="#s4g">The scan, and what answered it</a></li>
+<li><a href="#s4h">Four levels in one table</a></li>
+</ol>
+</li>
+<li><a href="#s5">Four searches I ran</a>
+<ol>
+<li><a href="#s5a">Any read outside the site folder</a></li>
+<li><a href="#s5b">The wrappers</a></li>
+<li><a href="#s5c">Which requests came back bigger than a page</a></li>
+<li><a href="#s5d">How much of this traffic is ordinary</a></li>
+</ol>
+</li>
+<li><a href="#s6">The rule I saved, and how far it reaches</a></li>
+<li><a href="#s7">The fix: a list, not a filter</a></li>
+<li><a href="#s8">Hardening: five changes</a></li>
+<li><a href="#s9">What still gets through</a></li>
+<li><a href="#s10">What I take from it</a></li>
+</ol></nav>
+<h2 id="s1">The parameter that names a file</h2>
+<p>File inclusion is the one where the page lets me choose the file it loads and never checks that my choice is one of its own pages. I send a path where a page name was expected, the server includes whatever the path names, and hands me the content.</p>
+<p>It happens because the page builds the include from a parameter. In PHP that's <code>include</code> or <code>require</code> with a value straight from the request, and the developer's assumption is that the value will be one of the pages the menu offers. Nothing enforces that assumption. A path with <code>../</code> in it is enough to leave the site's folder, and a <span class="ex"><button type="button" class="ex-term" aria-expanded="false">wrapper</button><span class="ex-body" hidden>A prefix such as <code>php://</code> that changes what the include does with the value: it can filter it, encode it, or read a stream instead of a file. It is a shape the code never planned for, and it carries no <code>../</code> at all.</span></span> changes what the include means altogether.</p>
+<p>What the server gets wrong is treating a filename from the user as trusted. A blocklist on <code>../</code> is a guess at the shapes; the fix is a list of names the application knows, everything else refused, and the files outside the site's folder out of reach of the web user.</p>
+<p>What an attacker gets is the contents of every file the web user can read: configurations holding database passwords and keys, and on a lot of hosts a shell, if a log or an uploaded file was designed in a way that lets it be included. On this lab the file is the system accounts file, which is the safe version of a much bigger problem.</p>
+<p>Of the reports here this is the clearest attack in the path. The payload is the URI itself: nothing hidden in a body, nothing encoded beyond the URL encoding Apache writes, and the row names the file that was asked for. Every other report here has a gap between the request and the evidence. This one doesn't, which is why it's the one I would read before building detection on any of the others.</p>
+<p>The levels change the code, not the log. On low the parameter is used as it arrives. On medium the code strips <code>../</code> and the <code>http</code> prefixes, which is a blacklist, and a blacklist answers only the shapes its author thought of: the wrapper shape has no <code>../</code> in it at all, so it goes through unchanged. On high the code stops looking for bad shapes and starts checking that the value is in a list of page names it knows. That's the same difference the command injection lab ran into, where high was still a blacklist.</p>
+<p>What the log can't tell me is whether the file was read. The URI proves the path was requested. The status and the size are hints, and the content is the proof. A 200 with a body the size of a page could be <code>passwd</code> and it could be the module's own error text, which is why the response is a capture in the evidence folder and not a sentence in the report.</p>
+<p>One honest note on wrappers before the steps. With a wrapper the URI still names the resource, so the log isn't blind: a base64 wrapper resolves a known page, so the row says which file the attacker aimed at. What it doesn't say is whether the read worked and what was in the file, and a chain of filters can be built that names one file and reads another. I take the wrapper row as an attempt and the response as the result.</p>
+<h2 id="s2">What I set up</h2>
+<p>Kali at 192.168.1.5 with Burp Suite Community in front of the browser, and the SIFT box at 192.168.1.11 running Apache 2.4.58, DVWA, and ModSecurity 2.9.7 with the CRS rules writing a JSON audit log. Splunk reads the access log as <code>sourcetype=apache:access</code> and the audit log as <code>sourcetype=modsec_audit</code>, both in <code>index=web</code>. The target is DVWA's File Inclusion page, which includes whichever name its <code>page</code> parameter carries.<button type="button" class="iw-chip" data-iw="iw-fi-1" data-date="2026-09" aria-expanded="false">In the wild <span class="iw-chip-date">2026-09</span></button></p>
+<aside class="iw-note" id="iw-fi-1" data-iw="iw-fi-1">
+<span class="iw-label">In the wild<span class="iw-sep">&middot;</span><span class="iw-date">2026-09</span></span>
+<p class="iw-body">WordPress core 4.7.0 to 7.1.1 passed a page-template value into an include, and the fix shipped on 22 September 2026. Patchstack logged the first attempt at 11:49 UTC that same day, CrowdSec counted 30,813 addresses and 322,680 signals in the five days that followed, and CISA listed it on 25 September. Inside a day the traffic moved from reading harmless core files to including <code>pearcmd.php</code> and writing PHP to disk, which is the same step from a read to a write that the wrapper takes on this lab.</p>
+<a class="iw-src" href="https://patchstack.com/articles/cve-2026-87902-attackers-started-probing-wordpress-sites-hours-after-the-patch/" target="_blank" rel="noopener">source</a>
+</aside>
+<p>The plan was the same as the reports before it. Send the thing, then look at what the log kept of it, and at what the module's own code did with the same value at each level.</p>
+<h2 id="s4" data-toc-subs>What came back</h2>
+<p>Twenty captures, in the order I took them. Each one is the whole frame as the tool gave it to me, and each one sits next to the sentence it supports.</p>
+<h3 id="s4a">Four levels, then five</h3>
+<p>On low I opened the module, caught the page request in Burp, and sent a path where the page name goes. The ordinary request has to come first, so that the attack is one changed value and whatever differs in the response belongs to that change.</p>
+<p>The first attempt was four levels of <code>../</code>, and the response was neither the page nor an empty body. It was PHP's own warning: the include failed to open the path, and the warning named the file it tried and the module's own file, <code>/var/www/html/DVWA/vulnerabilities/fi/index.php</code>, on line 36. That path is the arithmetic I needed. The include resolves from the module's folder, so the number of levels is the number of folders between that folder and the root.</p>
+<figure class="figure"><img src="/assets/file-inclusion/01-four-levels-module-warning.png" width="948" height="823" loading="lazy" alt="Burp Repeater with a request line carrying page=../../../../etc/passwd, four levels, and a response that is PHP's warning: include failed to open stream, with the module's own path /var/www/html/DVWA/vulnerabilities/fi/index.php on line 36."><figcaption>Figure 1. Four levels. The response is PHP's warning, and the warning names the module's own path on line 36, which is the folder the path is counted from.</figcaption></figure>
+<p>Five levels was the answer. Status 200, and <code>/etc/passwd</code> printed inside the module's page, under the module's own header, with the file's first line reading <code>root:x:0:0:root:/root:/bin/bash</code>. The response header said 7024 bytes.</p>
+<figure class="figure"><img src="/assets/file-inclusion/02-five-levels-passwd.png" width="954" height="813" loading="lazy" alt="The same request with five levels of ../: status 200, Content-Length 7024, and the response body printing /etc/passwd inside the module's page, starting with root:x:0:0:root:/root:/bin/bash."><figcaption>Figure 2. Five levels. The page carries <code>/etc/passwd</code>, and the module's own markup is around it rather than replaced by it.</figcaption></figure>
+<p>An empty page at this point means the depth is wrong, not that the level refused me. That's worth saying because it's the first thing a reader will hit: the same payload with one level fewer looks like a defence and isn't. A file the web user can't read behaves differently again: <code>shadow</code> won't open as <code>www-data</code>, and that's permissions rather than a failed attack, so the honest thing is to name the file and the reason.</p>
+<h3 id="s4b">The same request in the access log</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*fi*" earliest=-15m
+| table time, clientip, method, uri, httpversion, status, bytes, referer, useragent</code></pre>
+<p>One row, at 17:50:10, from 192.168.1.5, a GET on <code>/DVWA/vulnerabilities/fi/?page=../../../../etc/passwd</code>, status 200, 2649 bytes, with the module's own page as the referer. The whole attack is in the <code>uri</code> field. There's no body to find and nothing to decode: the path I sent is the path in the row.</p>
+<figure class="figure"><img src="/assets/file-inclusion/03-access-row.png" width="1606" height="338" loading="lazy" alt="Splunk showing one access-log row: 13 Dec 2026 17:50:10, 192.168.1.5, GET, the module path with page=../../../../etc/passwd, HTTP/1.1, status 200, 2649 bytes, the module page as referer, and the Firefox client string."><figcaption>Figure 3. The read as the access log kept it: one row, the traversal in the <code>uri</code>, 200, 2649 bytes.</figcaption></figure>
+<p>The dots in that row are plain because I sent them plain. The row keeps the shape that arrived and doesn't normalise it: when the payload list in the scan carried <code>%2e%2e%2f</code>, the rows carried that instead. So reading a row means reading the exact bytes Apache received, and a search that matches one shape is blind to the other.</p>
+<p>Two numbers sit next to each other and don't agree: the header said 7024 and the row said 2649. The response carried <code>Vary: Accept-Encoding</code>, and the row counts the bytes that went out on the wire, so the two are measuring different things. I only compare rows with rows for that reason.</p>
+<div class="soc-note"><span class="note-label">SOC analyst note</span>
+<p>The row proves the path was requested. It says nothing about whether the file was read, and the bytes are the only quantitative hint in the file. 2649 against a module page of 2059 is a hint; the content in Figure 2 is the proof.</p>
+<div class="hunt-note"><span class="note-label">Threat hunter note</span>
+<p>The pattern worth hunting is one address sending the same parameter at many depths in a short window. That shape is a scan, and it leaves a row for every attempt, not just the one that worked, which is what makes it huntable at all.</p></div></div>
+<h3 id="s4c">The size, and what it argues</h3>
+<p>The second search widens the window to half an hour and drops the fields I don't need, so the ordinary loads and the attack sit in one table.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*fi*" earliest=-30m
+| table time, clientip, uri, status, bytes
+| sort - time</code></pre>
+<p>Six rows. The plain module load is 2059 bytes, <code>file1.php</code> twice at 1772, the four-level attempt at 1603, and the five-level read at 2649. Almost all of them are 200. The status is the same for the attack and the ordinary page, and the size is the only thing that separates them.</p>
+<figure class="figure"><img src="/assets/file-inclusion/04-two-rows-size.png" width="1615" height="451" loading="lazy" alt="Splunk with six rows of the module over half an hour: the five-level read at 2649 bytes, the four-level attempt at 1603, file1.php twice at 1772, and include.php at 2059, all status 200."><figcaption>Figure 4. Six rows, one window: the read at 2649, the failed attempt at 1603, and the ordinary module loads at 1772 and 2059.</figcaption></figure>
+<p>The comparison turns a hint into an argument, and it argues less than it looks. A body bigger than the page is consistent with a file being read, and equally consistent with an error page that happens to be longer than the module's. What it gives me is a short list to read by hand, not a verdict. If the two sizes had matched, the honest reading would be that the include failed and the module printed its error, and I would go back a step instead of writing a claim.</p>
+<h3 id="s4d">Medium: the blacklist and the wrapper</h3>
+<p>On medium I sent the same path again, and then a wrapper that has no <code>../</code> in it at all.</p>
+<pre dir="ltr"><code># Repeater at medium, the direct path first
+page=../../../../etc/passwd
+# then the wrapper, which has no ../ in it at all
+page=php://filter/convert.base64-encode/resource=index.php</code></pre>
+<p>The direct path stopped working. The code strips the dots and the slashes, so the include asked for <code>etc/passwd</code> instead of the file, and PHP warned about it inside a 4033-byte page. The wrapper worked: 200, 4992 bytes, and a body that is one long base64 string. Decoded, it's the source of <code>index.php</code>, the module's own code, including the switch on the security level.</p>
+<figure class="figure"><img src="/assets/file-inclusion/05-medium-direct-path-refused.png" width="943" height="778" loading="lazy" alt="Burp at medium with page=../../../../etc/passwd: status 200, 4033 bytes, and a PHP warning saying include(etc/passwd) failed to open stream, because the dots and slashes were stripped."><figcaption>Figure 5. Medium, the direct path: the value arrived at the include as <code>etc/passwd</code>, and PHP warned instead of printing the file.</figcaption></figure>
+<figure class="figure"><img src="/assets/file-inclusion/06-medium-wrapper-base64.png" width="948" height="741" loading="lazy" alt="Burp at medium with page=php://filter/convert.base64-encode/resource=index.php: status 200, 4992 bytes, and a body that is a single long base64 string ending in the doctype line."><figcaption>Figure 6. Medium, the wrapper: 200, 4992 bytes, and a body that is base64 rather than HTML.</figcaption></figure>
+<figure class="figure"><img src="/assets/file-inclusion/07-decoder-source.png" width="1920" height="921" loading="lazy" alt="Burp Decoder with the response body pasted as base64 input and the decoded output showing the PHP source of index.php, including the switch on the security level with its low, medium and high cases."><figcaption>Figure 7. The same body through Decoder: the module's own PHP source, and in it the switch that decides what each level does.</figcaption></figure>
+<p>That is the whole blacklist problem in one pair of captures. Medium removes the shapes its author thought of, and the wrapper isn't one of them. Nothing about the second request looks like the first to the code, and both requests look the same in the log: a <code>page</code> parameter with a value in it.</p>
+<div class="pentest-note"><span class="note-label">Pentester note</span>
+<p>The wrapper is where a filter stops being a defence. A blacklist that removes <code>../</code> answers a traversal and says nothing about a value that never needed one, and the same gap is what a filter chain looks for: a value that names one resource while the include reads another. On this box the trace is the same either way, a <code>page</code> parameter holding a prefix the module never expected, which is why the row is worth reading even when the read fails.</p></div>
+<h3 id="s4e">High: the value checked against names</h3>
+<p>On high I sent a page name the module knows, then the path, then the wrapper.</p>
+<pre dir="ltr"><code># Repeater at high
+page=file1.php                                        accepted
+page=../../../../etc/passwd                           refused
+page=php://filter/convert.base64-encode/resource=index.php   refused</code></pre>
+<p>The name worked: 200, 4599 bytes, the full page. The path came back 200 as well, and the body was the module's own sentence, <code>ERROR: File not found!</code>, 22 bytes. The wrapper got the same 22 bytes. Nothing was stripped here, and nothing was matched against a shape: the value was compared with a list of names the module knows, and both attacks are simply not on the list.</p>
+<figure class="figure"><img src="/assets/file-inclusion/08-high-name-accepted.png" width="953" height="787" loading="lazy" alt="Burp at high with page=file1.php: status 200, 4599 bytes, and the full module page in the response, starting with the doctype and the DVWA title."><figcaption>Figure 8. High, a name the module knows: 200, 4599 bytes, the module's own page.</figcaption></figure>
+<figure class="figure"><img src="/assets/file-inclusion/09-high-traversal-refused.png" width="947" height="680" loading="lazy" alt="Burp at high with page=../../../../etc/passwd: status 200 and a 22-byte body reading ERROR: File not found!, which is the module's own text."><figcaption>Figure 9. High, the path: 200 and the module's own error sentence, 22 bytes. The refusal is a 200.</figcaption></figure>
+<figure class="figure"><img src="/assets/file-inclusion/10-high-wrapper-refused.png" width="949" height="689" loading="lazy" alt="Burp at high with the php://filter wrapper in the page parameter: status 200 and the same 22-byte body reading ERROR: File not found!."><figcaption>Figure 10. High, the wrapper: the same 22 bytes. The blacklist's blind spot is gone because there's no shape being matched.</figcaption></figure>
+<p>Compare that with command injection. There, high was still a blacklist of characters and a new shape walked past it. Here the same word, high, means a different decision, and a reader who learned what high means from one module will be wrong in the next. That's a fact about the word, not about the module, and the report has to say so or the next reader trusts the wrong thing.</p>
+<h3 id="s4f">Impossible: two different refusals</h3>
+<p>On impossible I sent the same three values again.</p>
+<pre dir="ltr"><code># Repeater at impossible, the same three values
+page=file2.php
+page=../../../../etc/passwd
+page=php://filter/convert.base64-encode/resource=index.php</code></pre>
+<p>The name worked, 200 and 4655 bytes. The path came back the module's own sentence, 22 bytes, the same as high. The wrapper did not: it came back <code>400 Bad Request</code>, 301 bytes, and the body was Apache's error page rather than the module's sentence. That is not the module refusing. Something in front of it answered, and the module never printed anything.</p>
+<figure class="figure"><img src="/assets/file-inclusion/11-impossible-name-accepted.png" width="777" height="744" loading="lazy" alt="Burp at impossible with page=file2.php: status 200, 4655 bytes, and the full module page in the response."><figcaption>Figure 11. Impossible, a name the module knows: 200, 4655 bytes, the module's page.</figcaption></figure>
+<figure class="figure"><img src="/assets/file-inclusion/12-impossible-traversal-refused.png" width="690" height="624" loading="lazy" alt="Burp at impossible with page=../../../../etc/passwd: status 200 and the 22-byte body reading ERROR: File not found!."><figcaption>Figure 12. Impossible, the path: the module's own sentence again, 22 bytes, 200.</figcaption></figure>
+<figure class="figure"><img src="/assets/file-inclusion/13-impossible-wrapper-400.png" width="703" height="693" loading="lazy" alt="Burp at impossible with the php://filter wrapper: status 400 Bad Request, 301 bytes, and a body that is Apache's own error page with the DOCTYPE and the 400 Bad Request heading."><figcaption>Figure 13. Impossible, the wrapper: 400 and Apache's error page. The module's sentence isn't in this response, so the module didn't answer it.</figcaption></figure>
+<p>So the two levels are not the same result, even though they refuse the same two attacks. The module's list refuses the path with its own words, and the wrapper is refused before the module sees it, by whatever is sitting in front. That difference is the useful part of the capture: on this box there are two refusals, and only one of them is the code I was reading.</p>
+<h3 id="s4g">The scan, and what answered it</h3>
+<p>The last step was Intruder: one payload position at the depth, and a list of <code>../</code> lengths, so the number I can't guess comes back as a table instead of a guess.</p>
+<pre dir="ltr"><code># Intruder, Sniper, one payload position at the depth
+page=&#167;../../../../&#167;etc/passwd
+# payload list
+../  ../../  ../../../  ../../../../  ../../../../../  ../../../../../../</code></pre>
+<p>Eight rows came back, and every one of them was <code>400</code> with a body of 483 bytes. The module's page is 2059 bytes and the module's error is 22, so those 483 bytes are neither: something in front of the module answered all eight attempts and the module never saw them. The scan measured that thing, not the include depth, and I'm not going to read it as a depth result it doesn't contain. The depth that worked is the one I found by hand in step 1.</p>
+<figure class="figure"><img src="/assets/file-inclusion/14-intruder-depths.png" width="866" height="648" loading="lazy" alt="Burp Intruder results with eight rows, one per depth of ../, every row status 400 and length 483 bytes."><figcaption>Figure 14. The depth scan: eight attempts, eight identical answers, 400 and 483 bytes. Nothing here distinguishes a depth.</figcaption></figure>
+<p>What the scan is still worth is the trace. Every attempt is a row in the access log with its own depth in it, so a run like this leaves the shape a detection can be built on even when the answers tell me nothing. Later that night the plain traversal came back 400 and 483 as well, which is the same component answering a request it had let through an hour earlier.</p>
+<div class="intel-note"><span class="note-label">Threat intel note</span>
+<p>The technique is the public-facing application being exploited to read a file, which is T1190, and the reading of paths and names that follows is T1083. The mapping is thin exactly where this report is thick: it says an application was exploited, and it can't say whether a file was read, which file, or whether the read turned into a write. Campaign reporting does the same thing at scale, counting the addresses that tried rather than the hosts that were read.</p></div>
+<h3 id="s4h">Four levels in one table</h3>
+<p>Four rows, and the column that matters is the one that doesn't change. The code does something different at every level. The log records the same thing at every level, because the log doesn't care what the code decided.</p>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Level</th><th>What the code does</th><th>What the log records</th><th>What came back</th></tr></thead>
+<tbody>
+<tr><td>low</td><td>Uses the value as it arrived</td><td>The path, whole</td><td>The file, read</td></tr>
+<tr><td>medium</td><td>Strips <code>../</code> and the <code>http</code> prefixes</td><td>The path, whole</td><td>The path refused, the wrapper read</td></tr>
+<tr><td>high</td><td>Checks the value against a list of page names</td><td>Every attempt, whole</td><td>Both shapes refused</td></tr>
+<tr><td>impossible</td><td>The same list, applied to the module</td><td>Every attempt, whole</td><td>Both refused, by two different things</td></tr>
+</tbody></table></div>
+<p>If the log column had changed between the rows, I would be describing the response and not the request. It doesn't change, and that's the sentence I take to the next module: the row is the same row whatever the code decided about it.</p>
+<div class="dfir-note"><span class="note-label">DFIR note</span>
+<p>What survives here is the request and nothing else: the access-log row with the whole path in it, and a second copy of the same request line in the audit log with a response trailer carrying the size. The file that was read is unchanged on disk, the response body isn't kept, and the module's error sentence isn't written anywhere. An investigator who needs to know what was in the file has to go to the host, not to the log.</p></div>
+<h2 id="s5">Four searches I ran</h2>
+<p>Four searches, each answering a different question, and the order matters: the first two look for the attack by its shape, the last two look at the module's traffic as a whole.</p>
+<h3 id="s5a">Any read outside the site folder</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h
+| where match(uri, "(?i)(%2e%2e|etc/passwd|%00)")
+| table time, clientip, method, uri, status, bytes
+| sort - time</code></pre>
+<p>Twenty-three rows in a day. Each one carries an encoded pair of dots, a system file path, or a null byte, with the address, the method and the size next to it.</p>
+<figure class="figure"><img src="/assets/file-inclusion/15-search-traversal.png" width="1622" height="534" loading="lazy" alt="Splunk search over 24 hours returning 23 rows: repeated encoded dot-dot segments in the page parameter, from 192.168.1.5, all status 400 and 483 bytes, with one row showing the plain traversal at the bottom."><figcaption>Figure 15. The traversal search: 23 rows, the encoded dot-dot shape in the parameter, and the plain path at the bottom of the window.</figcaption></figure>
+<p>Matching any encoded slash instead would have drowned the search, because every encoded slash in a normal path looks the same to the regex. Real traversal carries encoded dots or a system path, and those two shapes are what keep this quiet on ordinary traffic. The old null-byte form still turns up in older tooling, so it stays in the search as well.</p>
+<h3 id="s5b">The wrappers</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h uri="*php://*"
+| stats count by clientip, uri
+| sort -count</code></pre>
+<p>One row, one address, four requests, all of them the same wrapper on the same module.</p>
+<figure class="figure"><img src="/assets/file-inclusion/16-search-wrappers.png" width="1621" height="324" loading="lazy" alt="Splunk search for php:// in the uri over 24 hours: one row, 192.168.1.5, the php://filter base64 wrapper on index.php, count 4."><figcaption>Figure 16. The wrapper search: one address, one URI, four requests. This is the search that catches the attack the traversal search passes.</figcaption></figure>
+<p>A wrapper is rare in ordinary traffic, so the list is short and the signal is strong. It's also the only search here that finds the attack that gets past the obvious one: a search looking for dots and slashes is blind to the shape that made it through medium, and that deserves saying in the report rather than leaving the reader to work it out.</p>
+<h3 id="s5c">Which requests came back bigger than a page</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*fi*" earliest=-24h
+| stats avg(bytes) as avg_bytes, max(bytes) as max_bytes, count as requests by clientip
+| eval ratio = round(max_bytes / avg_bytes, 1)
+| sort - ratio</code></pre>
+<p>Forty-two requests from one address, an average of 1115 bytes, a maximum of 2649, and a ratio of 2.4 between them.</p>
+<figure class="figure"><img src="/assets/file-inclusion/17-search-size-ratio.png" width="1626" height="365" loading="lazy" alt="Splunk search over 42 module requests from 192.168.1.5: average 1115.38 bytes, maximum 2649 bytes, ratio 2.4."><figcaption>Figure 17. The size search: 42 requests, 1115 average, 2649 maximum, a ratio of 2.4.</figcaption></figure>
+<p>This one searches by size, and size is a hint rather than a proof, so it sits beside the two searches that look at content and not instead of them. Its value is that it works on traffic I haven't thought about: a file read through a path with no signature I know still shows up as an outlier in size.</p>
+<h3 id="s5d">How much of this traffic is ordinary</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*fi*" earliest=-24h
+| eval trav = if(match(uri, "(?i)(%2e%2e|php://|etc/passwd)") , "traversal", "clean")
+| stats count by trav, clientip
+| sort -count</code></pre>
+<p>Twenty-seven traversal rows and fifteen clean ones, from the same address, in the same day.</p>
+<figure class="figure"><img src="/assets/file-inclusion/18-search-baseline.png" width="1616" height="378" loading="lazy" alt="Splunk search splitting 42 module requests into 27 traversal rows and 15 clean rows from 192.168.1.5."><figcaption>Figure 18. The baseline: 27 traversal rows against 15 clean ones from one address.</figcaption></figure>
+<p>This is a baseline and not a detection. It answers whether the module is used normally in my window at all, and without it every payload row could be a test I forgot about. The split is deliberately crude, and the clean column will contain any page name with a dot in it.</p>
+<div class="ai-note"><span class="note-label">Adversary AI note</span>
+<p>Automation changes the cost of the guess, not the evidence. A tool walks the depth range in seconds and leaves a row per attempt, which is more trace than a careful person leaves; what it doesn't do is tell me which depth worked when every answer is identical, and a count of attempts is never a count of reads. The WordPress case in the margin is what that looks like at scale: public tooling within a day, and tens of thousands of addresses running it against hosts nobody had chosen.</p></div>
+<h2 id="s6">The rule I saved, and how far it reaches</h2>
+<p>The source is the access log, because the traversal is the clearest attack in the path: the payload is the URI and the URI is written whole. The audit log adds little here, since there's no body to read; it records the same request line again and a response trailer carrying the size, which is a second witness to the size comparison and not a new fact.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h latest=now
+| where match(uri, "(?i)(%2e%2e|etc/passwd|php://|%00)")
+| table time, clientip, method, uri, status, bytes
+| sort - time</code></pre>
+<p>Saved as <code>web-07-traversal</code> and scheduled, because a path in a parameter deserves an alert on its own and doesn't need a second source to be worth one. In a day it returned 27 rows, all from the same address.</p>
+<figure class="figure"><img src="/assets/file-inclusion/19-saved-search-rows.png" width="1627" height="562" loading="lazy" alt="The saved search returning 27 rows over 24 hours: encoded dot-dot paths of every depth from 192.168.1.5, all status 400 and 483 bytes, with the plain traversal among them."><figcaption>Figure 19. <code>web-07-traversal</code> over a day: 27 rows, every depth in the list, all from one address.</figcaption></figure>
+<p>The companion search is the one that looks at size, and it's there to catch the read that has no signature I know: the same module, the same client, and a maximum more than twice its average.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*fi*" earliest=-24h
+| stats avg(bytes) as avg_bytes, max(bytes) as max_bytes by clientip
+| eval ratio = round(max_bytes / avg_bytes, 1)
+| where ratio &gt; 2</code></pre>
+<figure class="figure"><img src="/assets/file-inclusion/20-companion-ratio.png" width="1614" height="326" loading="lazy" alt="The companion size search over 42 module requests: 192.168.1.5 with an average of 1115.38 bytes, a maximum of 2649 and a ratio of 2.4."><figcaption>Figure 20. The companion: one client, 42 requests, a ratio of 2.4.</figcaption></figure>
+<p>The field that carries the evidence is <code>uri</code>. It holds the path whole, in the shape the server received it, and it's the only field here where one value is enough to open a case.</p>
+<p>What the rule can't tell the analyst is whether the file was read and what was in it. The status and the size are hints, the content isn't kept, and a wrapper that read a file and a wrapper that failed produce the same kind of row. What the analyst sees when it fires is a short list of rows and a name that says what it covers: traversal attempts in a parameter, on <code>apache:access</code>, newest first. The first three pivots are the same rows grouped three ways: by <code>clientip</code> to see who is looking, by <code>uri</code> to see which file was aimed at, and by <code>status</code> to see whether anything was refused.</p>
+<p>The innocent explanation to rule out first is the team's own scanner: one address, many depths, the same headers on every request. That is exactly what the scan in Figure 14 looks like, so the scanner gets named before anyone gets called an attacker. The ticket line is one sentence: how many traversal or wrapper requests from these addresses in this window, which paths they carried, and the log proves the request and not the read.</p>
+<h2 id="s7">The fix: a list, not a filter</h2>
+<p>In plain words: the server never fetches a file by the name the user sent. It chooses from a list of names it knows, and the value the user sent is used only to pick from that list.</p>
+<p>In code, that's what impossible does. It doesn't block <code>../</code> at all: it accepts a short list of page names and refuses anything else, which is the shape to copy, because it doesn't depend on knowing every attack shape in advance.</p>
+<pre dir="ltr"><code>// DVWA impossible level, the shape of it
+$configFileNames = [ 'include.php', 'file1.php', 'file2.php', 'file3.php' ];
+if( !in_array( $file, $configFileNames ) ) {
+    echo "ERROR: File not found!";
+    exit;
+}</code></pre>
+<p>The difference between this and medium is the whole report. Medium removes <code>../</code> and the <code>http</code> prefixes, which is a list of shapes, and anything that isn't on that list goes through, which is how the wrapper went through. A whitelist is a list of permitted values, and anything that isn't on it fails, including shapes nobody thought of.<button type="button" class="iw-chip" data-iw="iw-fi-2" data-date="2026-03" aria-expanded="false">In the wild <span class="iw-chip-date">2026-03</span></button></p>
+<aside class="iw-note" id="iw-fi-2" data-iw="iw-fi-2">
+<span class="iw-label">In the wild<span class="iw-sep">&middot;</span><span class="iw-date">2026-03</span></span>
+<p class="iw-body">AVideo up to 26.0 built an include from a <code>language</code> parameter with no canonicalisation and no whitelist, so <code>../view/about</code> reached files outside the <code>locale</code> folder and any writable PHP file turned the read into execution. The advisory's own fix is the shape above: an allowlist of locale slugs, and a real path checked to stay inside the folder. No patched version exists, which is the other half of the lesson: a list in the application is a change I can make when the vendor hasn't.</p>
+<a class="iw-src" href="https://github.com/WWBN/AVideo/security/advisories/GHSA-8fw8-q79c-fp9m" target="_blank" rel="noopener">source</a>
+</aside>
+<p>There's also a rule, and it's a blacklist, which is worth saying out loud while recommending it. It refuses a parameter carrying a traversal or a wrapper, so it stops the request at the edge and gives an event that can be counted, and it is not what closes the class.</p>
+<pre dir="ltr"><code># /etc/modsecurity/rules/99-webtrack-R07.conf
+SecRule ARGS "@rx (?i)(\.\./|php://|expect://|data://|phar://)" \
+  "id:1000701,\
+  phase:2,\
+  deny,\
+  status:403,\
+  log,\
+  msg:'web track R07: path traversal or wrapper in a parameter',\
+  tag:'webtrack',\
+  severity:'Critical'"
+
+# reload and test
+sudo apache2ctl -t &amp;&amp; sudo systemctl reload apache2
+# replay the traversal from Repeater, expect 403, then:
+sudo grep 1000701 /var/log/apache2/modsec_audit.log</code></pre>
+<p>The id sits in the reserved range. One detail matters when reading the rule: ModSecurity decodes parameters before it matches them, so the rule is written on the decoded shape and the encoded shape is the same shape by the time it's tested. The rule also fires on a parameter that legitimately carries a path, like a chosen download, and that's the price of a blacklist: it either misses the next shape or refuses something legitimate, and the whitelist in the application is what takes that choice away.</p>
+<p>The audit settings are the ones the second post set up. Part C adds nothing to this attack, because the payload is in the request line and there's no body; what the audit line adds is a second copy of the request line and a response trailer carrying the size, which is a second witness to the comparison in Figure 4.</p>
+<h2 id="s8">Hardening: five changes</h2>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Change</th><th>Where</th><th>How it is shown</th><th>Rollback</th></tr></thead>
+<tbody>
+<tr><td>A list of page names</td><td>The module's PHP file</td><td>A path returns the module's own error sentence</td><td>Restore the file from the DVWA copy</td></tr>
+<tr><td><code>allow_url_include</code> off</td><td><code>php.ini</code></td><td><code>php -i</code> shows the setting closed</td><td>Put the value back and reload Apache</td></tr>
+<tr><td><code>open_basedir</code> on the site folder</td><td>The Apache vhost</td><td>A read above the folder fails</td><td>Remove the line and reload</td></tr>
+<tr><td>The traversal rule</td><td><code>/etc/modsecurity/rules/99-webtrack-R07.conf</code></td><td>The replay returns 403 and the id is logged</td><td>Delete the file and reload</td></tr>
+<tr><td>The JSON audit log with part C</td><td><code>/etc/modsecurity/modsecurity.conf</code></td><td><code>grep -n '^SecAuditLogFormat\|^SecAuditLogParts'</code></td><td>Put the old values back and restart</td></tr>
+</tbody></table></div>
+<h2 id="s9">What still gets through</h2>
+<p>A fixed list is the right shape and it costs a code change for every new page, and anyone who edits that array removes the protection with one line. <code>open_basedir</code> bounds how far a read can go and doesn't stop a read inside the site's own folder, which is where the interesting files often are. And the rule I wrote won't see the next wrapper shape unless the application stops taking names at all, which is the reason the whitelist is the fix and the rule is only the bell.</p>
+<h2 id="s10">What I take from it</h2>
+<p>What happened: I read <code>/etc/passwd</code> on the low level from 192.168.1.5, through a path in the <code>page</code> parameter, and on medium I read a page's source through a wrapper after the direct path was stripped. On high and impossible both shapes were refused, and on impossible the wrapper was refused by something in front of the module rather than by the module.</p>
+<p>The evidence is two things and they do different jobs. The log row, with the path whole in the <code>uri</code>, proves the request. The response capture, with the file's contents inside the module's page, proves the read. Neither one alone makes the case.</p>
+<p>What the log proves is the path that was requested, in the shape the server received it. What it doesn't prove is anything about the content: not whether the file was read, and with a wrapper not even which file was actually read. That's the sentence I'd put in front of anyone who wants to close a case on a 200.</p>
+<p>Why I'm confident is that the path in the row is the path I typed and the response carries the file's own lines. What would change my mind is a response that matches the module's error page, or a size that matches the ordinary page: either of those turns a read into a request that went nowhere.</p>
+<p>What's still unknown is what leaked after that, and whether a file with secrets in it was read at all. That needs a comparison against the server's own files and the application's logs, and it isn't something this row can answer.</p>
+                <h2 id="related">Related</h2>
+                <ul>
+<li><a href="/p/stored-xss.html">Stored XSS: The Payload That Lives in the Database</a> - the post before this one: a payload that leaves the request entirely, and a log that can count readers without naming them.</li>
+<li><a href="/p/command-injection.html">Command Injection: The Attack the Log Never Sees</a> - the post where the same word, high, still meant a blacklist, which is the comparison this report keeps making.</li>
+<li><a href="/p/request-line-anatomy.html">Anatomy of the Request Line</a> - the field this whole report stands on: the <code>uri</code>, and why a payload carried there is written whole.</li>
+<li><a href="/p/waf-json-and-access-fields.html">Reading the WAF: the JSON audit log, and the fields inside the access log</a> - the two sources read side by side, and the field names the searches use.</li>
+<li><a href="/p/modsecurity-crs-to-splunk.html">Getting the POST body into Splunk: ModSecurity, CRS and the audit log</a> - why the audit log adds a second witness here and not a new fact.</li>
+</ul>
+                <p class="refline">Previous: <a href="/p/stored-xss.html">Stored XSS: The Payload That Lives in the Database</a></p>
+            </div>
+        </article>
+
+    </main>
+    <footer class="footer">
+        <div class="container footer-main">
+            <div class="footer-brand">
+                <a href="/index.html" class="logo" aria-label="Motaw3 - home"><img src="/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <p>Blue team work, documented end to end: labs, detections, research.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="/blue-team.html">Blue Team</a>
+                <a href="/detections.html">Detections</a>
+                <a href="/research.html">Research</a>
+                <a href="/learning.html">Learning</a>
+                <a href="/books.html">Books</a>
+                <a href="/about.html">About</a>
+            </nav>
+        </div>
+        <div class="container footer-base">
+            <span class="footer-text">&copy; 2026 Motaw3</span>
+            <a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a>
+            <div class="social-links">
+                <a href="mailto:motaweak226@gmail.com" aria-label="Email">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </a>
+                <a href="https://github.com/Khaledak74" target="_blank" rel="noopener" aria-label="GitHub">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                </a>
+                <a href="https://www.linkedin.com/in/khaled-motawea-0861b1265/" target="_blank" rel="noopener" aria-label="LinkedIn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                </a>
+                <a href="https://www.youtube.com/@Kmotawea" target="_blank" rel="noopener" aria-label="YouTube">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                </a>
+                <a href="https://medium.com/@motaweak226" target="_blank" rel="noopener" aria-label="Medium">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75s-1.19-2.58-1.19-5.75.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg>
+                </a>
+                <a href="https://www.instagram.com/kmotawea16" target="_blank" rel="noopener" aria-label="Instagram">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.17.054 1.805.249 2.227.412.56.216.96.474 1.38.894.42.42.678.82.894 1.38.163.422.358 1.057.412 2.227.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.054 1.17-.249 1.805-.412 2.227-.216.56-.474.96-.894 1.38-.42.42-.82.678-1.38.894-.422.163-1.057.358-2.227.412-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.17-.054-1.805-.249-2.227-.412-.56-.216-.96-.474-1.38-.894-.42-.42-.678-.82-.894-1.38-.163-.422-.358-1.057-.412-2.227-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.054-1.17.249-1.805.412-2.227.216-.56.474-.96.894-1.38.42-.42.82-.678 1.38-.894.422-.163 1.057-.358 2.227-.412 1.266-.058 1.646-.07 4.85-.07zM12 0C8.741 0 8.333.014 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.132 5.775.072 7.053.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126s1.384 1.078 2.126 1.384c.766.296 1.636.499 2.913.558C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.717 2.126-1.384s1.078-1.384 1.384-2.126c.296-.765.499-1.636.558-2.913.058-1.28.072-1.687.072-4.947s-.014-3.667-.072-4.947c-.06-1.277-.262-2.148-.558-2.913-.306-.788-.717-1.459-1.384-2.126s-1.384-1.078-2.126-1.384c-.765-.296-1.636-.499-2.913-.558C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
+            </div>
+            <span class="footer-text">Built with caffeine &amp; curiosity</span>
+        </div>
+    </footer>
+    <script src="/main.js?v=21"></script>
+    <script src="/blog-toc.js?v=2"></script>
+</body>
+</html>

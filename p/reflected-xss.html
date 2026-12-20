@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reflected XSS: The Payload That Shows Up in the URL &gt; Motaw3</title>
+    <meta name="description" content="A value sent in the URL of DVWA's reflected XSS module and printed back in the same response: the access-log row that carries the payload, the audit entry that only has the request line, four shapes at four levels, and the encoding that closes it.">
+    <link rel="preload" href="/style.css?v=48" as="style">
+    <link rel="stylesheet" href="/style.css?v=48">
+    <link rel="icon" href="/assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="/assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+    <style>
+.post-content{max-width:820px;margin:0 auto}
+.post-content h3{font-family:var(--font-mono);color:var(--text-primary);margin:2rem 0 .75rem;font-size:1.15rem}
+.post-content h4{font-family:var(--font-mono);color:var(--text-primary);margin:1.5rem 0 .6rem;font-size:1rem}
+.post-content .figure{margin:1.5rem 0;text-align:center}
+.post-content .figure img{display:inline-block;max-width:100%;border:1px solid var(--border-color);border-radius:var(--radius-sm);box-shadow:0 2px 14px rgba(0,0,0,.4)}
+.post-content figcaption,.refline{font-size:.8rem;color:var(--text-muted);font-family:var(--font-mono)}
+.refline{margin:-.5rem 0 1.5rem;word-break:break-all;text-align:left;direction:ltr}
+.post-content .tbl{overflow-x:auto}
+.post-content pre code{white-space:pre;font-size:.85rem}
+.post-content ol{padding-left:1.5rem;margin-bottom:1.5rem;color:var(--text-secondary)}
+.toc{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius);padding:1rem 1.5rem;margin:1.5rem 0}
+.toc ol{margin:.5rem 0 0;padding-left:1.5rem}
+.post-content .note{border-left:3px solid var(--accent-yellow);padding:.75rem 1rem;background:var(--bg-card);border-radius:var(--radius-sm)}
+.post-content .badge{display:inline-flex}
+@media print{.figure,pre,.note{break-inside:avoid}tr,li{break-inside:avoid}h2,h3{break-after:avoid}.tbl{break-inside:auto}.post-content pre{overflow:visible!important}.post-content pre code{white-space:pre-wrap!important;word-break:break-all}.bt-toc,.bt-toggle{display:none!important}.bt-layout{display:block!important}.tbl{overflow:visible!important}.tbl table{width:100%!important;table-layout:fixed!important;font-size:.68rem!important}.tbl th,.tbl td{word-break:break-word!important;overflow-wrap:anywhere!important;white-space:normal!important}}
+
+/* long code wraps inside the column instead of scrolling sideways */
+.post-content pre{overflow-x:visible}
+.post-content pre code{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+</style>
+    <link rel="stylesheet" href="/blog-toc.css?v=2">
+    <link rel="stylesheet" href="/theme.css?v=3">
+    <script src="/theme.js?v=3"></script>
+    <script src="/goatcounter.js" async></script>
+<noscript><style>.post-content .ex-body[hidden]{display:inline !important}.ex-body[hidden]::before{content:" ("}.ex-body[hidden]::after{content:")"}</style></noscript>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="/index.html" class="logo" aria-label="Motaw3 - home"><img src="/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="/index.html">Home</a></li>
+                <li><a href="/blue-team.html">Blue Team</a></li>
+                <li><a href="/detections.html">Detections</a></li>
+                <li><a href="/red-team.html">Red Team</a></li>
+                <li><a href="/research.html">Research</a></li>
+                <li><a href="/learning.html">Learning</a></li>
+                <li><a href="/books.html">Books</a></li>
+                <li><a href="/about.html">About</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main>
+        <article class="container">
+            <header class="post-header">
+                <h1 class="mono">Reflected XSS: The Payload That Shows Up in the URL</h1>
+                <p class="post-meta mono">2026-12-12 &middot; Motaw3 &middot; web / reflected xss / dvwa / modsecurity / splunk / detection</p>
+            </header>
+            <div class="post-content">
+                <figure class="figure"><img src="/assets/web-hero/reflected-xss.svg" width="1600" height="900" loading="eager" alt="Diagram of a reflected value: on the left the request with the payload in the URL and the page printing it back, on the right the two files that carry the same payload, an access-log row with it in the URI and an audit entry with it in the request line and an empty body."></figure>
+                <div class="note"><strong>TL;DR</strong><ul>
+                    <li>The value travels in the request that asks for the page, so it's in the URL, and the URL is the first thing <code>access.log</code> writes. This is the one of the two XSS labs where the log already has the payload in it.</li>
+                    <li>The log can show the payload reached the server. It can't show that a browser ran anything: execution happens after the response leaves, and no file on this box sees it.</li>
+                    <li>Four shapes at four levels. The low level prints the value where the page prints text. The middle level removed one shape of four. The higher level removed three of four and printed the image shape as markup. The level that encodes printed the one shape I sent it as text.</li>
+                    <li>The payload sits in the <code>uri</code> field in two forms, literal when I paste it and percent-encoded when a browser sends it, so the search I saved decodes the field before it matches. 46 requests in the window, 31 answered 200, and the payload rows are in the same field a defender already searches.</li>
+                </ul></div>
+                <p dir="ltr"><strong>Lab:</strong> Kali 192.168.1.5 (Burp Suite Community) &middot; SIFT 192.168.1.11 (Apache 2.4.58, DVWA, ModSecurity 2.9.7 with CRS) &middot; Splunk with <code>index=web</code>, <code>sourcetype=apache:access</code> and <code>sourcetype=modsec_audit</code></p>
+<div class="hunt-note"><span class="note-label">Threat hunter note</span>
+<p>The search that decodes first is the seed for a hunt across every module, not just this one: same decode, no path filter, and the count per path over a day. A single module with hits is a test; hits spread across modules from one address is somebody working through the site.</p></div>
+                <nav class="toc" dir="ltr"><strong>Contents</strong><ol>
+<li><a href="#s1">The payload that shows up in the URL</a></li>
+<li><a href="#s2">What I set up</a></li>
+<li><a href="#s3">What came back</a>
+<ol>
+<li><a href="#s3a">A plain name first</a></li>
+<li><a href="#s3b">The same request with a tag in it</a></li>
+<li><a href="#s3c">The row in the access log</a></li>
+<li><a href="#s3d">The audit log, and the body that isn't there</a></li>
+<li><a href="#s3e">Four shapes at the middle level</a></li>
+<li><a href="#s3f">The same four at the higher level</a></li>
+<li><a href="#s3g">The level that encodes</a></li>
+<li><a href="#s3h">Four shapes by four levels</a></li>
+</ol>
+</li>
+<li><a href="#s4">Five searches I ran</a>
+<ol>
+<li><a href="#s4a">The search that decodes first</a></li>
+<li><a href="#s4b">How many requests, and how many failed</a></li>
+<li><a href="#s4c">The encoded form on its own</a></li>
+<li><a href="#s4d">The decoded match</a></li>
+<li><a href="#s4e">The plain form and the bracket form, counted</a></li>
+</ol>
+</li>
+<li><a href="#s5">The rule I saved, and how far it reaches</a></li>
+<li><a href="#s6">The fix: encode where it is printed</a></li>
+<li><a href="#s7">Hardening: five changes</a></li>
+<li><a href="#s8">What still gets through</a></li>
+<li><a href="#s9">What I take from it</a></li>
+</ol></nav>
+<h2 id="s1">The payload that shows up in the URL</h2>
+<p>Stored XSS keeps the value in a database and serves it to whoever loads the page next. Reflected XSS doesn't store anything. The page reads a value out of the request that asked for it and prints it back in the same response, so the payload travels in the URL and comes back in the answer to the same request. Nothing is written anywhere, and the value stops existing when the response is finished.<button type="button" class="iw-chip" data-iw="iw-reflected-xss-1" data-date="2026-11" aria-expanded="false">In the wild <span class="iw-chip-date">2026-11</span></button></p>
+<aside class="iw-note" id="iw-reflected-xss-1" data-iw="iw-reflected-xss-1">
+<span class="iw-label">In the wild<span class="iw-sep">·</span><span class="iw-date">2026-11</span></span>
+<p class="iw-body">Elementor up to 4.3.5 printed a request value back into the page without escaping (CVE-2026-109884), fixed in 4.3.6 on 4 November 2026 on a plugin with more than ten million installs, and exploitation attempts were reported within days. A value in a URL that comes back in the answer is the shape of this module.</p>
+<a class="iw-src" href="https://www.wordfence.com/threat-intel/vulnerabilities/wordpress-plugins/elementor/elementor-website-builder-more-than-just-a-page-builder-435-reflected-cross-site-scripting" target="_blank" rel="noopener">source</a>
+</aside>
+<p>That one difference decides which file has the evidence. In the stored lab I had to open the audit log to find the text, because the message went in a POST body and the access log doesn't keep bodies. Here the value is in the request line, and the request line is the first thing <code>access.log</code> writes. The row has the payload in it. That's the whole reason I ran this lab second: the same question, a value in a request, and a different file answering it.</p>
+<p>What the row doesn't have is any sign that a browser ran anything. Execution happens in the browser, after the response has left the server. The log's last word on the event is a status code and a byte count. So the claim these files support is that the payload reached the server and the page answered with it in its markup. The claim that a script ran needs a browser I was watching, and my captures are <span class="ex"><button type="button" class="ex-term" aria-expanded="false">source views</button><span class="ex-body" hidden>What the server sent, not what a browser did with it. Every frame here is a source view or a tool view for that reason: the page&rsquo;s markup is evidence, and the script running is a different claim.</span></span> and tool frames, not a browser window with an alert in it. I'll say which is which as I go, because it's the one thing here I could get wrong and still sound convincing.</p>
+<p>There's a second consequence, and it's the one that shaped the whole lab. Because the value is in the URL, it's also in the referer, in the browser's history, and in the field a defender already searches. The same property that makes it easy to find makes it easy to record. Recording it is not the same as stopping it, and finding it is not the same as proving what it did.</p>
+<h2 id="s2">What I set up</h2>
+<p>Kali at 192.168.1.5 with Burp Suite Community in front of Firefox, and the SIFT box at 192.168.1.11 running Apache 2.4.58, DVWA, and ModSecurity 2.9.7 with the CRS rules writing a JSON audit log. Splunk reads the Apache access log as <code>sourcetype=apache:access</code> and the ModSecurity audit log as <code>sourcetype=modsec_audit</code>, both in <code>index=web</code>. The target is DVWA's XSS (reflected) module: one form, one field, and a page that prints the name back inside a <code>&lt;pre&gt;</code> block.</p>
+<p>The plan was the same as in the other posts. Do the thing, then look at what turned up in the log, from both sides: what I sent, and what a defender gets to see of it. Nineteen captures, in the order I took them, each in the frame the tool gave me.</p>
+<h2 id="s3" data-toc-subs>What came back</h2>
+<p>Nineteen captures. The first four are the setup and the two log files, the next eight are the same four shapes at the two levels in the middle, one capture for the level that encodes, and the last six are searches.</p>
+<h3 id="s3a">A plain name first</h3>
+<p>The first capture is the plain one, to see where the value lands before anything else is in the frame. The request line has <code>name=khaled</code> in it, and the response source prints <code>&lt;pre&gt;Hello khaled&lt;/pre&gt;</code> at line 88. Nothing surprising, and the position is the point: the value isn't next to the page's markup, it's inside the block the page builds for it. Everything after this is the same position with a different value in it.</p>
+<figure class="figure"><img src="/assets/reflected-xss/r05-01.png" width="729" height="729" loading="lazy" alt="Burp frame at the low level with a plain name: the request line carrying name=khaled in the URL and the response source printing Hello khaled inside the pre block."><figcaption>Figure 1. The module at the low level with a plain name: the value in the request line, and the response source printing it inside the <code>pre</code> block where the page prints the greeting.</figcaption></figure>
+<h3 id="s3b">The same request with a tag in it</h3>
+<p>Same request, one change: the value now has a meaning of its own in HTML. I'm not going to walk through how it's put together; the frame has it. The response source prints the value inside the <code>pre</code> block exactly as it arrived, so at this level the page hands the value to the markup unaltered.</p>
+<figure class="figure"><img src="/assets/reflected-xss/r05-02.png" width="715" height="696" loading="lazy" alt="Burp frame at the low level with a value that has a meaning of its own: the request line carrying it, and the response source printing it inside the pre block exactly as it arrived."><figcaption>Figure 2. The same request with a value that has a meaning of its own: the request line carries it, and the response source prints it in the <code>pre</code> block unaltered. A source view, so it shows what the page is made of and not a browser running anything.</figcaption></figure>
+<h3 id="s3c">The row in the access log</h3>
+<p>This is the capture the stored post couldn't produce. Same window, the access log, nine fields.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*xss_r*" earliest=-15m
+| table time, clientip, method, uri, httpversion, status, bytes, referer, useragent</code></pre>
+<p>Eighteen events between 5:23 and 5:38, all from 192.168.1.5, all Firefox, all <code>HTTP/1.1</code>. The rows at the top of the table are the module page itself at 5:37:28, the plain name at 5:37:33, and the payload at 5:38:00. The payload is in the <code>uri</code> column, in the form the request carried it, and the response to it was 200.</p>
+<figure class="figure"><img src="/assets/reflected-xss/r05-03.png" width="1610" height="564" loading="lazy" alt="Splunk access-log search for the reflected module in fifteen minutes: eighteen events from 192.168.1.5, the payload visible in the uri column at status 200, with the plain-name row and the module page above it."><figcaption>Figure 3. The same window in the access log: eighteen events, and the payload sitting in the <code>uri</code> column in the form the request carried it. This is the file that had nothing to say in the stored lab.</figcaption></figure>
+<p>Two things I take from it. The value is in a field that gets written whether or not anyone set up an audit log, so this detection needs no extra configuration on the web server. And the byte count on the payload row is a few bytes above the plain-name row, which is the length of the response and nothing else. A size difference is not evidence of anything on its own, and I'd rather say that here than let it look like a signal.</p>
+<div class="soc-note"><span class="note-label">SOC analyst note</span>
+<p>The payload sits in <code>uri</code> in the form it was sent: literal when I pasted it into Repeater, percent-encoded when a browser sent it. A search written for one form undercounts the other, which is why the saved search decodes the field before it matches.</p></div>
+<h3 id="s3d">The audit log, and the body that isn't there</h3>
+<p>The other file, over the same window.</p>
+<pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-15m
+| table transaction.remote_address request.request_line request.body</code></pre>
+<p>Twenty-one events. The payload is in the request line, because that's where a GET keeps everything it has to say. The body column is empty on every GET row, which is what a GET is, and it's the mirror image of the stored lab: there the audit log was the only file with the content, and here the access log already had it. The one row with a body in it is a POST to <code>/DVWA/login.php</code>, and it's mine: the login form, with the username, the password and the page token in the body. The search has no filter that excludes it, which is the reason a frame like this gets handled before it goes anywhere.</p>
+<figure class="figure"><img src="/assets/reflected-xss/r05-04.png" width="1603" height="751" loading="lazy" alt="Splunk audit-log search over the same window: the payload in the request line on the GET rows, an empty body column on every GET, and one POST row to the login page with a full body."><figcaption>Figure 4. The audit log: the payload in the request line where a GET carries it, an empty body on every GET row, and one POST with a full body. That POST is my own login to the lab, and it's the row to handle before this frame goes anywhere.</figcaption></figure>
+<p>So on this attack the audit log adds the request line and takes away the surprise. That's worth stating plainly, because the stored post argues the opposite and both are true: which file has the evidence depends on where the value travels, and the two labs are the two cases.</p>
+<h3 id="s3e">Four shapes at the middle level</h3>
+<p>The four shapes I tried, at the middle level. Figure 5 is the tag in lowercase: the opening tag is gone and the rest of the value prints as text, so the page shows <code>alert(1)</code> and a closing tag as words. Figure 6 is the same tag in uppercase: it prints intact. Figure 7 is the image shape: intact. Figure 8 is a tag written inside a tag: it comes back as a working tag, because the filter removed the piece it recognised and left the rest joined up.</p>
+<figure class="figure"><img src="/assets/reflected-xss/r05-05.png" width="714" height="679" loading="lazy" alt="Burp frame at the middle level with the tag in lowercase: the request line carries it, and the response source prints the greeting with the opening tag removed and the rest of the value as text."><figcaption>Figure 5. The middle level, the tag in lowercase: the opening tag is removed and what's left of the value prints as text. The filter matched the one spelling it was written for.</figcaption></figure>
+<figure class="figure"><img src="/assets/reflected-xss/r05-06.png" width="712" height="684" loading="lazy" alt="Burp frame at the middle level with the same tag in uppercase: the response source prints the whole value inside the pre block."><figcaption>Figure 6. The same level, the same tag in uppercase: the whole value prints back inside the <code>pre</code> block. A change of case moved it past the filter.</figcaption></figure>
+<figure class="figure"><img src="/assets/reflected-xss/r05-07.png" width="720" height="707" loading="lazy" alt="Burp frame at the middle level with the image shape: the response source prints the whole value inside the pre block."><figcaption>Figure 7. The middle level with the image shape: the value prints back whole. The filter removed the tag it was written to remove and nothing else.</figcaption></figure>
+<figure class="figure"><img src="/assets/reflected-xss/r05-08.png" width="706" height="754" loading="lazy" alt="Burp frame at the middle level with a tag written inside a tag: the response source prints a working tag where the value was."><figcaption>Figure 8. The middle level with a tag written inside a tag: it comes back as a tag. The filter took out the piece it recognised and left the rest of the value joined together.</figcaption></figure>
+<p>Four shapes, one filter, and it caught one of them. The three that got through aren't three clever tricks; they're the same value in a spelling the filter didn't have in its list. That's the shape of every list-based filter I've read about, and it's why the last level in this lab does something different.<button type="button" class="iw-chip" data-iw="iw-reflected-xss-2" data-date="2026-03" aria-expanded="false">In the wild <span class="iw-chip-date">2026-03</span></button></p>
+<aside class="iw-note" id="iw-reflected-xss-2" data-iw="iw-reflected-xss-2">
+<span class="iw-label">In the wild<span class="iw-sep">·</span><span class="iw-date">2026-03</span></span>
+<p class="iw-body">DOMPurify 3.1.3 to 3.3.1 sanitised a page correctly until the output was parsed again inside wrappers such as noscript or iframe, and the markup came back executable (CVE-2026-0540, fixed in 3.3.2). A filter that removes the shapes it knows is the middle level here, and three of my four values went past it.</p>
+<a class="iw-src" href="https://caverav.cl/posts/dompurify-mxss/" target="_blank" rel="noopener">source</a>
+</aside>
+<h3 id="s3f">The same four at the higher level</h3>
+<p>The higher level removed three of the four. The tag in lowercase comes back as a single <code>&gt;</code> (figure 9), the uppercase one the same (figure 10), and the tag inside a tag the same (figure 12). The image shape printed whole, inside the <code>pre</code> block, exactly as it did one level down (figure 11).</p>
+<figure class="figure"><img src="/assets/reflected-xss/r05-09.png" width="719" height="821" loading="lazy" alt="Burp frame at the higher level with the tag in lowercase: the response source prints the greeting and a single closing angle bracket where the value was."><figcaption>Figure 9. The higher level, the tag in lowercase: the response prints the greeting and a single <code>&gt;</code> where the value was. The tag and the text inside it are both gone.</figcaption></figure>
+<figure class="figure"><img src="/assets/reflected-xss/r05-10.png" width="722" height="809" loading="lazy" alt="Burp frame at the higher level with the tag in uppercase: the response source prints the greeting and a single closing angle bracket where the value was."><figcaption>Figure 10. The same level, the tag in uppercase: the same single character, so the case change that worked one level down doesn't work here.</figcaption></figure>
+<figure class="figure"><img src="/assets/reflected-xss/r05-11.png" width="710" height="749" loading="lazy" alt="Burp frame at the higher level with the image shape: the request line with the value percent-encoded, and the response source printing the whole value inside the pre block."><figcaption>Figure 11. The higher level with the image shape: the value prints back whole, inside the <code>pre</code> block, with its spaces and equals signs percent-encoded in the request line. This is the frame that says the higher level isn't the safe one.</figcaption></figure>
+<figure class="figure"><img src="/assets/reflected-xss/r05-12.png" width="715" height="743" loading="lazy" alt="Burp frame at the higher level with a tag written inside a tag: the response source prints the greeting and a single closing angle bracket where the value was."><figcaption>Figure 12. The higher level with a tag written inside a tag: the same single character. The shape that beat the middle level doesn't beat this one.</figcaption></figure>
+<p>So the honest reading of this level is a longer list, not a closed position. Three script shapes went, the image shape stayed, and the page still printed something I wrote into its markup. If the value had been encoded instead of filtered, all four would have printed as text, and that's the difference between the middle two levels and the last one.</p>
+<div class="soc-note"><span class="note-label">SOC analyst note</span>
+<p>High is a longer list, not a safe level: three script shapes went and the image shape printed as markup. A report that says high blocked it is describing the list, not the page.</p></div>
+<h3 id="s3g">The level that encodes</h3>
+<p>The last level sends the value through an encoder on the way in, and the response source shows the value as <span class="ex"><button type="button" class="ex-term" aria-expanded="false">entities</button><span class="ex-body" hidden>The characters printed as <code>&amp;lt;</code> and <code>&amp;gt;</code> instead of as brackets. A browser reading that page shows text, because the value never becomes markup.</span></span>: <code>&amp;lt;script&amp;gt;</code> where the level below showed a tag. Nothing on that page can start a tag from a value in that form. This frame also carries the page token, in the URL and in a hidden field in the form, which is what this level adds to the request.</p>
+<figure class="figure"><img src="/assets/reflected-xss/r05-13.png" width="744" height="738" loading="lazy" alt="Burp frame at the level that encodes: the request with the value and the page token in the URL, and the response source printing the value as entities."><figcaption>Figure 13. The level that encodes: the request with the page token, and the response source printing the value as entities. Text where the level below printed markup.</figcaption></figure>
+<p>This is the only capture I have of this level, and it's the tag in lowercase. The other three shapes aren't captured there. I'm not going to fill those cells in from the way the function works and call it a result: what the frame shows is that the one value I sent came back encoded, and the reason I expect the same for any shape is that the encoding is applied to the value rather than to a list of shapes. That's reasoning, and it's labelled as reasoning.</p>
+<div class="dfir-note"><span class="note-label">DFIR note</span>
+<p>Nothing the browser did with that response exists on this box: no file, no process, no log line. That is why a reflected XSS report is built from the request side only, and why a real incident needs the client: browser history, the proxy log, or the endpoint telemetry that recorded the script running.</p></div>
+<div class="pentest-note"><span class="note-label">Pentester note</span>
+<p>The encoding closes the position, so the next thing to try is not a shape of tag but a different sink: a page that builds its markup in the browser, or a field that never goes through the encoder. Neither would appear in this module log at all.</p></div>
+<h3 id="s3h">Four shapes by four levels</h3>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Value I sent</th><th>Low</th><th>Middle</th><th>Higher</th><th>Encodes</th></tr></thead>
+<tbody>
+<tr><td>Tag, lowercase</td><td>Prints as markup (fig. 2)</td><td>Opening tag removed, rest prints as text (fig. 5)</td><td>Reduced to one <code>&gt;</code> (fig. 9)</td><td>Printed as entities (fig. 13)</td></tr>
+<tr><td>Tag, uppercase</td><td>Not captured</td><td>Prints as markup (fig. 6)</td><td>Reduced to one <code>&gt;</code> (fig. 10)</td><td>Not captured</td></tr>
+<tr><td>Image with an event handler</td><td>Not captured</td><td>Prints as markup (fig. 7)</td><td>Prints as markup (fig. 11)</td><td>Not captured</td></tr>
+<tr><td>Tag inside a tag</td><td>Not captured</td><td>Comes back as a tag (fig. 8)</td><td>Reduced to one <code>&gt;</code> (fig. 12)</td><td>Not captured</td></tr>
+</tbody></table></div>
+<p>The empty cells are empty because I didn't take those captures, not because the result was boring. A table like this is the easiest place in a post to invent a result, and the reason I'm leaving the cells open is that a reader who repeats the lab on a level I skipped should be able to tell my result from my expectation.</p>
+<h2 id="s4" data-toc-subs>Five searches I ran</h2>
+<p>The first search is the one that decided how the rest are written, so it comes first in the document and in the table of contents.</p>
+<h3 id="s4a">The search that decodes first</h3>
+<p>The payload arrives in two forms. When I paste it into Repeater it goes in the request line literally, and that's what figures 2 and 5 to 12 show. When a browser sends it, the brackets and quotes go out <span class="ex"><button type="button" class="ex-term" aria-expanded="false">percent-encoded</button><span class="ex-body" hidden>The value written with %3C and %3E instead of the characters themselves, which is how a browser sends it. The log keeps whichever form arrived, so a search written for one form misses the other.</span></span>, which is what figure 11's request line shows. Both forms are in the same field. A search that matches the literal form misses the encoded one, and the other way round, and a report built on one of them undercounts the other.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*xss_r*" earliest=-24h
+| eval d=urldecode(uri)
+| where match(d, "(?i)(&lt;script|onerror|%3Cscript)")
+| stats count by d
+| sort -count</code></pre>
+<p>179 events in the window, 35 rows in the table, split between the rows that carry a payload and the rows that are just the module's own traffic: the security page, the login page, the index, and the SQL injection module at the same address. Decoding the field before matching is the whole trick, and it's the difference between a search that finds what I sent and one that finds what I sent in the spelling I happened to use.</p>
+<figure class="figure"><img src="/assets/reflected-xss/r05-14.png" width="1607" height="743" loading="lazy" alt="Splunk search that decodes the uri field and matches on the decoded value: 179 events in thirty-five rows, the payload rows at the top and the module's ordinary traffic below them."><figcaption>Figure 14. The search that decodes the field before matching: 179 events in thirty-five rows, the payload rows on top and the rest of the module's traffic underneath. Both spellings of the value land in the same bucket.</figcaption></figure>
+<h3 id="s4b">How many requests, and how many failed</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*xss_r*" earliest=-24h
+| stats count as requests, sum(bytes) as bytes by status
+| sort -requests</code></pre>
+<p>46 events in three rows: 31 answered 200 with 52,800 bytes, twelve answered 302 with 3,672, and three answered 400 with 1,449. The 200s are the page being served. The <span class="ex"><button type="button" class="ex-term" aria-expanded="false">302</button><span class="ex-body" hidden>A redirect rather than a page. The level that encodes sends the value and then redirects, so the row exists and the response carries no page at all, which is why the status split matters more than the total.</span></span>s are the level that sends the value and then redirects, and the 400s are requests that were refused before the module ran. This file says a request was refused and doesn't say why; the reason is in the audit log, and that's where I'd go next on a real ticket.</p>
+<figure class="figure"><img src="/assets/reflected-xss/r05-15.png" width="1593" height="390" loading="lazy" alt="Splunk statistics of requests to the reflected module by status: thirty-one at 200 totalling 52800 bytes, twelve at 302 totalling 3672 bytes, and three at 400 totalling 1449 bytes."><figcaption>Figure 15. Requests by status: thirty-one served, twelve redirected, three refused. A count that doesn't split by status reports forty-six requests where thirty-one pages were served.</figcaption></figure>
+<h3 id="s4c">The encoded form on its own</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*xss_r*" earliest=-24h
+| where match(uri, "%3C|%3E|%22")
+| table time, clientip, status, uri</code></pre>
+<p>Four events, every one of them a payload row, two answered 200 and two 302. That's the encoded spelling by itself, and it's the search someone writes when they think of the payload as a browser sends it. On its own it reports four requests where the decoded search found more, which is the undercount I described above, measured.</p>
+<figure class="figure"><img src="/assets/reflected-xss/r05-16.png" width="1589" height="473" loading="lazy" alt="Splunk search for percent-encoded brackets in the uri: four events, all of them payload rows, two at status 200 and two at 302."><figcaption>Figure 16. The encoded spelling on its own: four events, all payloads, two served and two redirected. Narrow, and accurate about what it covers.</figcaption></figure>
+<h3 id="s4d">The decoded match</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*xss_r*" earliest=-24h
+| eval d=urldecode(uri)
+| where match(d, "(?i)&lt;script")
+| table time, clientip, status, d</code></pre>
+<p>22 events, all from 192.168.1.5, mixed 200 and 302, and one of them is a request with the page token in the URL. That last row matters more than it looks: the level that encodes still puts the value in the request line, so the row exists at every level. Detection doesn't care which level answered the request, and it shouldn't, because the request is the same event either way.</p>
+<figure class="figure"><img src="/assets/reflected-xss/r05-17.png" width="1606" height="832" loading="lazy" alt="Splunk search decoding the uri and matching the tag: twenty-two events from one address with mixed 200 and 302 statuses, including a request carrying the page token."><figcaption>Figure 17. The decoded match: twenty-two events, one address, both statuses, and the token row among them. The request exists at the level that encodes; what changes there is what the page prints, not what the log records.</figcaption></figure>
+<h3 id="s4e">The plain form and the bracket form, counted</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*xss_r*" earliest=-24h
+| eval bracket=if(match(uri,"%3C"),"bracket","plain")
+| stats count by bracket</code></pre>
+<p>46 events in two rows: 42 plain and 4 with brackets. Both spellings in one number, side by side, which is the line I'd want in a report: of the requests to this module in the window, four carried the value encoded and forty-two carried it literally, and both are the same payload.</p>
+<figure class="figure"><img src="/assets/reflected-xss/r05-18.png" width="1631" height="357" loading="lazy" alt="Splunk statistics splitting requests to the reflected module by whether the uri carries a percent-encoded bracket: forty-two plain and four bracket."><figcaption>Figure 18. Both spellings counted together: forty-two plain, four with an encoded bracket. One search, and the undercount of either single-form search is visible in it.</figcaption></figure>
+<h2 id="s5">The rule I saved, and how far it reaches</h2>
+<p>I saved the decoded search as <code>web-05-xss-reflected-uri</code> and put it on a schedule. It returns rows, not an alert, and the name says what it reads: the URI, on this module.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access uri="*xss_r*" earliest=-24h latest=now
+| eval d=urldecode(uri)
+| where match(d, "(?i)(&lt;script|onerror)")
+| table time, clientip, status, d</code></pre>
+<p>22 events, the same rows as figure 17, saved with the same shape.</p>
+<figure class="figure"><img src="/assets/reflected-xss/r05-19.png" width="1598" height="853" loading="lazy" alt="Splunk saved search named web-05-xss-reflected-uri returning twenty-two events, the payload rows including the request that carries the page token."><figcaption>Figure 19. The saved search: twenty-two events, the payload rows including the token one, and the search name in the frame. Rows for an analyst to read, not an alert.</figcaption></figure>
+<p>How far it reaches, and this is the part I'd be careful about in a report. It reads one field, on one path, after one decoding step, and it matches the shapes I wrote into it. A value in a POST body is in a different file. A value split across two parameters is in the field but not in the shape. A value encoded twice decodes once and still doesn't match. And a miss is not evidence that nothing arrived: it's evidence that this search, written this way, didn't see it. The same caution as the stored post, and it doesn't move the fix, which is in the line that prints the value.</p>
+<p>The innocent explanation to rule out first on a real ticket is a scanner. A scan produces exactly this shape at volume: many requests, one address, the same payload family in the URL. The difference is the module and the status mix, and on my lab there's no scanner, so the rows are mine. On a production box I'd want the user agent and the request rate next to the rows before I wrote a sentence about a person.</p>
+<h2 id="s6">The fix: encode where it is printed</h2>
+<p>The value has to be printed as text wherever the page prints it, so it's always text and never markup. In the module's PHP file, the shape of it:</p>
+<pre dir="ltr"><code>// the shape of the fix: encode for the output context
+$name = htmlspecialchars( $_GET['name'], ENT_QUOTES, 'UTF-8' );
+echo '&lt;pre&gt;Hello ' . $name . '&lt;/pre&gt;';</code></pre>
+<p>The middle and higher levels in this lab are lists: one removed a spelling of the tag, the other removed three spellings, and the image shape printed as markup at both. A list closes the shapes that are on it. Encoding the value closes the position, which is why figure 13 is the only one of the four levels where nothing I sent could become markup. It also belongs at the render rather than at the input, for the same reason as the stored post: the value here is read once and printed once, and a page that encodes on output keeps printing text whichever shape arrives.</p>
+<p>I check it without putting anything live on the page: an inert marker, a value with no meaning of its own, and the check is the page source rather than the page. If the source shows the marker's characters as entities, the path encodes. Two smaller controls sit beside it and neither replaces it: a content security policy narrows what a page may load and run, and an edge rule on the decoded URI is a signal about what arrives.</p>
+<h2 id="s7">Hardening: five changes</h2>
+<p>Five changes, each with its file and the evidence that it's in place.</p>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th style="width:27%">Change</th><th style="width:36%">Where</th><th>How it is shown</th></tr></thead>
+<tbody>
+<tr><td>Encode at render time</td><td>The module's PHP file</td><td>The page source shows a sent value as entities</td></tr>
+<tr><td>Send a content security policy</td><td>The vhost file in Apache</td><td>The response headers carry the CSP header</td></tr>
+<tr><td>An edge rule on the decoded URI</td><td><code>/etc/modsecurity/rules/</code>, one file</td><td>The rule id appears in the audit log when it matches</td></tr>
+<tr><td>JSON audit log with part C</td><td><code>/etc/modsecurity/modsecurity.conf</code></td><td><code>grep -n '^SecAuditLogFormat\|^SecAuditLogParts'</code></td></tr>
+<tr><td>A saved search that decodes before matching</td><td>Splunk, <code>web-05-xss-reflected-uri</code></td><td>The row count next to a literal-only search</td></tr>
+</tbody></table></div>
+<h2 id="s8">What still gets through</h2>
+<p>The URL is not the only place a value comes back from, and a search over the access log covers the ones that travel there. A value printed by a page that builds its markup in the browser, or written into a field the page never encodes, is unaffected by any of it. An edge rule reads what the engine in front of the application is set up to inspect, and a value split across parameters or encoded twice goes past a rule written for one form. The saved search reduces the time to notice. The render reduces what anyone finds.</p>
+<h2 id="s9">What I take from it</h2>
+<p>At the low level, from 192.168.1.5, one GET to <code>/DVWA/vulnerabilities/xss_r/?name=</code> carried a value in the URL and the page printed it inside the <code>pre</code> block. Eighteen requests in fifteen minutes in the access log, forty-six in the wider window, thirty-one of them answered 200. The middle level removed one shape of four, the higher level removed three of four and printed the image shape as markup, and the level that encodes printed the one shape I sent it as text.</p>
+<p>What the log shows is that the payload reached the server, in the URL, in the form it was sent, and that the page answered with it. What it doesn't show is that a browser executed anything, because that happens after the response leaves, in a place no file on this box can see. What would change my mind about the page is a capture of the same value in a browser window rather than a source view. I don't have one, and the alert I'd need isn't in any frame here, so I'm not going to write the sentence that says it fired.</p>
+<p>What I still don't know is who else could have opened that URL. Every request in this window is mine, from one address, so nothing in these files names a person, and I'm not going to name one.</p>
+<h2 id="related">Related</h2>
+<ul>
+<li><a href="/p/stored-xss.html">Stored XSS: The Payload That Lives in the Database</a> - the other half of this post: the same value, but the request that carries it belongs to somebody else, and the file with the text is the audit log instead of the access log.</li>
+<li><a href="/p/request-line-anatomy.html">Anatomy of the Request Line</a> - why the URL is the field that survives: the five parts of a request and the nine fields Apache writes for it.</li>
+<li><a href="/p/waf-json-and-access-fields.html">Reading the WAF: the JSON audit log, and the fields inside the access log</a> - the two sources this post reads side by side, and the field names the searches use.</li>
+<li><a href="/p/sql-injection.html">SQL Injection: The Payload That Leaves a Log Behind</a> - the same module family and the same question about where a value travels: the URI, the body, or the session.</li>
+</ul>
+                <p class="refline">Previous: <a href="/p/sql-injection.html">SQL Injection: The Payload That Leaves a Log Behind</a></p>
+            </div>
+        </article>
+
+    </main>
+    <footer class="footer">
+        <div class="container footer-main">
+            <div class="footer-brand">
+                <a href="/index.html" class="logo" aria-label="Motaw3 - home"><img src="/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <p>Blue team work, documented end to end: labs, detections, research.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="/blue-team.html">Blue Team</a>
+                <a href="/detections.html">Detections</a>
+                <a href="/red-team.html">Red Team</a>
+                <a href="/research.html">Research</a>
+                <a href="/learning.html">Learning</a>
+                <a href="/books.html">Books</a>
+                <a href="/about.html">About</a>
+            </nav>
+        </div>
+        <div class="container footer-base">
+            <span class="footer-text">&copy; 2026 Motaw3</span>
+            <a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a>
+            <div class="social-links">
+                <a href="mailto:motaweak226@gmail.com" aria-label="Email">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </a>
+                <a href="https://github.com/Khaledak74" target="_blank" rel="noopener" aria-label="GitHub">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                </a>
+                <a href="https://www.linkedin.com/in/khaled-motawea-0861b1265/" target="_blank" rel="noopener" aria-label="LinkedIn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                </a>
+                <a href="https://www.youtube.com/@Kmotawea" target="_blank" rel="noopener" aria-label="YouTube">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                </a>
+                <a href="https://medium.com/@motaweak226" target="_blank" rel="noopener" aria-label="Medium">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75s-1.19-2.58-1.19-5.75.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg>
+                </a>
+                <a href="https://www.instagram.com/kmotawea16" target="_blank" rel="noopener" aria-label="Instagram">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.17.054 1.805.249 2.227.412.56.216.96.474 1.38.894.42.42.678.82.894 1.38.163.422.358 1.057.412 2.227.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.054 1.17-.249 1.805-.412 2.227-.216.56-.474.96-.894 1.38-.42.42-.82.678-1.38.894-.422.163-1.057.358-2.227.412-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.17-.054-1.805-.249-2.227-.412-.56-.216-.96-.474-1.38-.894-.42-.42-.678-.82-.894-1.38-.163-.422-.358-1.057-.412-2.227-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.054-1.17.249-1.805.412-2.227.216-.56.474-.96.894-1.38.42-.42.82-.678 1.38-.894.422-.163 1.057-.358 2.227-.412 1.266-.058 1.646-.07 4.85-.07zM12 0C8.741 0 8.333.014 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.132 5.775.072 7.053.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126s1.384 1.078 2.126 1.384c.766.296 1.636.499 2.913.558C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.717 2.126-1.384s1.078-1.384 1.384-2.126c.296-.765.499-1.636.558-2.913.058-1.28.072-1.687.072-4.947s-.014-3.667-.072-4.947c-.06-1.277-.262-2.148-.558-2.913-.306-.788-.717-1.459-1.384-2.126s-1.384-1.078-2.126-1.384c-.765-.296-1.636-.499-2.913-.558C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
+            </div>
+            <span class="footer-text">Built with caffeine &amp; curiosity</span>
+        </div>
+    </footer>
+    <script src="/main.js?v=21"></script>
+    <script src="/blog-toc.js?v=2"></script>
+</body>
+</html>

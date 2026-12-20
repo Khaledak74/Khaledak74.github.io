@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reading the WAF: the JSON audit log, and the fields inside the access log &gt; Motaw3</title>
+    <meta name="description" content="Two logs, one lab: ModSecurity 2.9 writing its audit log as JSON and the CRS rules read back out of it with rex, then the Apache access log given real fields so stats and table stop coming back empty.">
+    <link rel="preload" href="/style.css?v=48" as="style">
+    <link rel="stylesheet" href="/style.css?v=48">
+    <link rel="icon" href="/assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="/assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+    <style>
+.post-content{max-width:860px;margin:0 auto}
+.post-content h3{font-family:var(--font-mono);color:var(--text-primary);margin:2rem 0 .75rem;font-size:1.15rem}
+.post-content .figure{margin:1.5rem 0;text-align:center}
+.post-content .figure img{display:inline-block;max-width:100%;border:1px solid var(--border-color);border-radius:var(--radius-sm);box-shadow:0 2px 14px rgba(0,0,0,.4)}
+.post-content figcaption,.refline{font-size:.8rem;color:var(--text-muted);font-family:var(--font-mono)}
+.refline{margin:-.5rem 0 1.5rem;word-break:break-all;text-align:left;direction:ltr}
+.post-content .tbl{overflow-x:auto;margin:1.25rem 0}
+.post-content table{width:100%;border-collapse:collapse;font-size:.85rem}
+.post-content th,.post-content td{border:1px solid var(--border-color);padding:.45rem .6rem;text-align:left;vertical-align:top}
+.post-content th{background:var(--bg-secondary);font-family:var(--font-mono);font-size:.78rem;color:var(--text-primary)}
+.post-content td{color:var(--text-secondary)}
+.post-content pre{overflow-x:auto}
+.post-content pre code{white-space:pre;font-size:.85rem}
+.post-content ol{padding-left:1.5rem;margin-bottom:1.5rem;color:var(--text-secondary)}
+.toc{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius);padding:1rem 1.5rem;margin:1.5rem 0}
+.toc ol{margin:.5rem 0 0;padding-left:1.5rem}
+.post-content .note{border-left:3px solid var(--accent-yellow);padding:.75rem 1rem;background:var(--bg-card);border-radius:var(--radius-sm)}
+.post-content .badge{display:inline-flex}
+/* lab diagram */
+.labfig{margin:1.75rem 0;border:1px solid var(--border-color);border-radius:var(--radius);background:var(--bg-card);padding:1.1rem 1.1rem .6rem;font-family:var(--font-mono);text-align:left}
+.lab-row{display:flex;align-items:stretch;gap:.7rem;flex-wrap:wrap}
+.lab-node{flex:1 1 230px;min-width:0;border:1px solid var(--border-color);border-radius:var(--radius-sm);background:var(--bg-secondary);padding:.7rem .8rem}
+.lab-node.attack{border-color:rgba(248,81,73,.55)}
+.lab-node.siem{border-color:rgba(57,208,216,.5);margin-top:.7rem}
+.lab-row + .lab-row{margin-top:.7rem}
+.lab-row .lab-node.siem{margin-top:0}
+.lab-head{font-size:.78rem;font-weight:700;color:var(--text-primary);display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.lab-head .ip{color:var(--text-muted);font-weight:400}
+.lab-list{list-style:none;margin:.45rem 0 0;padding:0;font-size:.74rem;line-height:1.5;color:var(--text-secondary)}
+.lab-list li{display:flex;justify-content:space-between;gap:.5rem}
+.lab-list .p{color:var(--accent-cyan)}
+.lab-flow{align-self:center;text-align:center;font-size:.72rem;color:var(--accent-red);min-width:74px}
+.lab-flow span{display:block;color:var(--text-muted);font-size:.66rem;margin-top:.2rem}
+.lab-log{margin:.7rem 0 0;padding:.5rem .7rem;border:1px dashed rgba(57,208,216,.45);border-radius:var(--radius-sm);font-size:.72rem;color:var(--text-secondary);display:flex;flex-wrap:wrap;gap:.35rem .6rem;align-items:center}
+.lab-log b{color:var(--accent-cyan);font-weight:600}
+@media (max-width:720px){
+  .lab-row{flex-direction:column}
+  .lab-node{flex:0 0 auto}
+  .post-content pre code{font-size:.68rem}
+  .lab-head{font-size:.74rem}
+  .lab-flow{min-width:0;padding:.1rem 0}
+  .lab-flow i{display:inline-block;transform:rotate(90deg)}
+}
+/* screenshot slot */
+.shot{border:1px dashed var(--border-color);border-radius:var(--radius-sm);padding:1.6rem 1rem;color:var(--text-muted);font-family:var(--font-mono);font-size:.78rem;background:var(--bg-secondary)}
+    
+/* English article */
+.post-content{direction:ltr;text-align:left}
+.post-content h2,.post-content h3{text-align:left}
+.post-content h2{margin-top:2.4rem;padding-top:1.1rem;border-top:1px solid var(--border-color)}
+.post-content p,.post-content li{line-height:1.75}
+.post-content .part{font-family:var(--font-mono);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--accent-cyan);border-top:1px solid var(--border-color);padding-top:1.1rem;margin:2.6rem 0 .4rem}
+.post-content h1.post-title{font-size:1.65rem;margin:.2rem 0 .5rem;color:var(--text-primary)}
+.post-content .lead{font-size:1.02rem;color:var(--text-primary)}
+.post-content pre{direction:ltr;text-align:left;background:var(--bg-secondary);border:1px solid var(--border-color);
+  border-radius:var(--radius-sm);padding:.85rem 1rem;margin:1rem 0;overflow-x:auto}
+.post-content pre code{white-space:pre;font-size:.82rem;direction:ltr;text-align:left;display:block}
+.post-content figure.figure{margin:1.6rem 0 1rem;text-align:center}
+.post-content figure.figure img{display:block;margin:0 auto .6rem;max-width:100%;height:auto;border:1px solid var(--border-color);border-radius:var(--radius-sm)}
+.post-content figure.figure figcaption{text-align:center;margin-top:.5rem;font-size:.82rem;color:var(--text-muted)}
+.post-content .terms-wrap{overflow-x:auto;margin:1.6rem 0 2rem}
+.post-content .terms-table{width:100%;min-width:560px;border-collapse:collapse;font-family:inherit;font-size:1.05rem;margin:0}
+.post-content .terms-table th,.post-content .terms-table td{border:1px solid var(--border-color);padding:.75rem .9rem;text-align:left;vertical-align:top;line-height:1.65}
+.post-content .terms-table th{background:var(--bg-secondary);color:var(--text-secondary);font-family:var(--font-mono);font-size:.8rem;font-weight:500}
+.post-content .terms-table td{color:var(--text-secondary)}
+.post-content .terms-table td:first-child{width:1%;white-space:nowrap;font-family:var(--font-mono);font-size:.95rem;color:var(--text-primary)}
+
+.post-content .kv{margin:.45rem 0}
+.post-content .kv b{color:var(--text-primary)}
+.post-content .row{margin:.7rem 0;padding-left:.9rem;border-left:2px solid var(--border-color);color:var(--text-secondary)}
+.post-content ul.traps{padding-left:1.2rem;padding-right:0;margin:1rem 0;color:var(--text-secondary)}
+.post-content .fill{font-size:.85rem;color:var(--text-muted);font-family:var(--font-mono);margin:.9rem 0}
+.post-content .meta-line{font-family:var(--font-mono);font-size:.8rem;color:var(--text-muted);margin:.2rem 0 1.2rem}
+@media (max-width:640px){
+  .post-content h1.post-title{font-size:1.35rem}
+  .post-content pre code{font-size:.74rem}
+  .post-content p,.post-content li{line-height:1.7}
+}
+    
+/* long code wraps inside the column instead of scrolling sideways */
+.post-content pre{overflow-x:visible}
+.post-content pre code{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+</style>
+<style>
+      /* the contents rail stays pinned while the page moves, and its box is as tall as
+         the window below the header, so the list gets the most room the screen can give
+         it. It has a thin scrollbar of its own, drawn in the site's colours, and only
+         when the list is longer than that box. */
+      .bt-toc {
+        max-height: calc(100dvh - 84px - 12px);
+        overflow-y: auto;
+        scrollbar-width: auto;
+      }
+      .bt-toc::-webkit-scrollbar { width: 10px; }
+      .bt-toc::-webkit-scrollbar-track { background: transparent; }
+      .bt-toc::-webkit-scrollbar-thumb {
+        background: var(--border-color, #30363d);
+        border-radius: 10px;
+        border: 2px solid transparent;
+        background-clip: padding-box;
+      }
+      .bt-toc::-webkit-scrollbar-thumb:hover {
+        background: var(--text-muted, #8b97a8);
+        background-clip: padding-box;
+      }
+      @media (max-width: 1000px) {
+        .bt-toc { max-height: none; overflow: visible; }
+      }
+    </style>
+<style>
+/* --- Figure lightbox: one zoom level, eased, page dimmed, scroll locked --- */
+.lightbox { transition: opacity .28s ease; }
+.lightbox img { width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: contain; transform: scale(.94); opacity: 0; transition: transform .28s cubic-bezier(.2,.8,.2,1), opacity .28s ease; }
+.lightbox.open img { transform: scale(1); opacity: 1; }
+html.lb-open, html.lb-open body { overflow: hidden; }
+.lightbox-close { position: absolute; top: .9rem; right: 1rem; width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 1px solid rgba(255,255,255,.28); background: rgba(0,0,0,.6); color: #fff; font-size: 1.35rem; line-height: 1; cursor: pointer; }
+.lightbox-close:hover { border-color: #4ad0d8; color: #4ad0d8; }
+@media (prefers-reduced-motion: reduce) { .lightbox, .lightbox img { transition: none; } .lightbox img { transform: none; opacity: 1; } }
+</style>
+    <link rel="stylesheet" href="/blog-toc.css?v=2">
+    <link rel="stylesheet" href="/theme.css?v=3">
+    <script src="/theme.js?v=3"></script>
+    <script src="/goatcounter.js" async></script>
+<noscript><style>.post-content .ex-body[hidden]{display:inline !important}.ex-body[hidden]::before{content:" ("}.ex-body[hidden]::after{content:")"}</style></noscript>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="/index.html" class="logo" aria-label="Motaw3 - home"><img src="/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="/index.html">Home</a></li>
+                <li><a href="/blue-team.html">Blue Team</a></li>
+                <li><a href="/detections.html">Detections</a></li>
+                <li><a href="/red-team.html">Red Team</a></li>
+                <li><a href="/research.html">Research</a></li>
+                <li><a href="/learning.html">Learning</a></li>
+                <li><a href="/books.html">Books</a></li>
+                <li><a href="/about.html">About</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main>
+        <article class="container">
+<header class="post-header">
+                <h1 class="mono">Reading the WAF: the JSON audit log, and the fields inside the access log</h1>
+                <p class="post-meta mono">2026-12-11 &middot; Motaw3 &middot; web security / splunk / detection</p>
+            </header>
+            <div class="post-content">
+<p dir="ltr"><strong>Lab:</strong> SIFT 192.168.1.11 (DVWA behind Apache 2.4.58, ModSecurity 2.9.7-1build3 with CRS, Universal Forwarder) &middot; Splunk Enterprise on 192.168.1.3, index <code>web</code>, sourcetypes <code>modsec_audit</code> and <code>apache:access</code> &middot; Kali 192.168.1.5 sending the requests</p>
+<p class="lead">Two logs, one lab, and an evening that went wrong in the middle. The audit log can tell me what the access log can't, but only once it stops writing itself in its native shape. The access log answers nothing at all until someone defines what a field is on it. This post is both of those changes, with the searches that came back empty before them.</p>
+<div class="note"><strong>TL;DR</strong><ul>
+<li>What it covers: ModSecurity 2.9.7 writing its audit log as JSON, the two props changes that carry it to Splunk as one entry per transaction, <code>KV_MODE = json</code> on the Splunk machine, and the field extraction that gives the Apache access log a <code>clientip</code>, a <code>status</code> and a <code>useragent</code>.</li>
+<li>Proof: 25 screenshots from my own lab, each one after the command that produced it, plus the search that returned nothing before the fix and the one that returned rows after it. The rule table came back with 34 events, including 942100 CRITICAL for SQL injection via libinjection, 942160 for <code>ARGS:id</code>, and 949110 for the inbound anomaly score.</li>
+<li>Takeaway: in 2.9 the CRS rule details are not JSON fields. <code>audit_data.messages</code> is an array of plain strings, so <code>rex</code> is what turns a string into a <code>rule_id</code>, a <code>severity</code> and a <code>target</code>. The <code>actionset</code> path that my own first draft used does not exist in 2.9, and this post replaces it.</li>
+</ul></div>
+<h2 id="s1">Why the shape of the file matters</h2>
+<p>I started from what the two logs can do. The access log records the request line, the status and the size, and Apache writes it for every request, which makes it cheap and complete. What it can't do is show a payload, because the body isn't its business. That's why the WAF was needed at all.</p>
+<p>The audit log is the other side of it. The engine reads the request before the application does, so it can record the body, the headers and the rules that matched. The problem was the shape of the file. In the native format a transaction is several blocks, the body sits inside part C as one URL-encoded line, and any search that reaches into it needs a regular expression that breaks the first time a request changes shape.<button type="button" class="iw-chip" data-iw="iw-waf-json-and-a-1" data-date="2026-01" aria-expanded="false">In the wild <span class="iw-chip-date">2026-01</span></button></p>
+<aside class="iw-note" id="iw-waf-json-and-a-1" data-iw="iw-waf-json-and-a-1">
+<span class="iw-label">In the wild<span class="iw-sep">·</span><span class="iw-date">2026-01</span></span>
+<p class="iw-body">OWASP CRS rule 922110 validated only the last part's charset in a multipart body, so a UTF-7 payload in an earlier part reached the application: CVE-2026-21876, fixed in CRS 4.22.0 and 3.3.8 in January 2026. The engine reading the body is the only reason this lab has a record of the attack, and a rule that reads part of the body is a gap in that record.</p>
+<a class="iw-src" href="https://coreruleset.org/20260106/cve-2026-21876-critical-multipart-charset-bypass-fixed-in-crs-4.22.0-and-3.3.8/" target="_blank" rel="noopener">source</a>
+</aside>
+<p>JSON fixes the shape. One transaction becomes one line, every value has a name, and Splunk extracts the fields itself at search time. No regex, and no field map to keep up to date. That's the whole reason for the first change, and it's what the first half of this post does.</p>
+<p>Then the part that cost me the evening. The CRS rule details are not JSON fields in 2.9. <code>audit_data.messages</code> is an array of plain strings, one per matched rule, and the rule id, the severity, the message and the target all live inside that text. The field map I wrote first, with <code>actionset.id</code> and <code>operator.target</code>, describes a shape 2.9 never writes, and Splunk answers it with an empty table. What works is <code>mvexpand</code> on the array and four <code>rex</code> commands on the string.</p>
+<p>The second half is smaller and just as necessary. The Apache access log arrives as one line of text and nothing else. Ask Splunk for <code>clientip</code>, <code>status</code> or <code>useragent</code> and every row is null, so <code>table</code> returns an empty grid and <code>stats</code> counts nothing. Splunk's own field extractor writes those fields once, and after that every search over that sourcetype has them.</p>
+<h2 id="s2" class="part" data-toc-subs>Part 1: the audit log as JSON</h2>
+<h3 id="s2a">First, whether this build can write JSON</h3>
+<p>The JSON format isn't in every build. It arrived in 2.9.1, and it needs the module compiled with YAJL, so the first thing I did was confirm the version on SIFT and that Apache was running, before touching a file.</p>
+<pre dir="ltr"><code># on SIFT 192.168.1.11
+dpkg -l | grep -i security2
+apache2 -v | head -n 1
+systemctl is-active apache2</code></pre>
+<p>Back came <code>2.9.7-1build3</code>, <code>Server version: Apache/2.4.58 (Ubuntu)</code> and <code>active</code>.</p>
+<p>Anything below 2.9.1 ends the post here: the setting isn't read and the log stays native. The Apache version is what decides the package name, and <code>inactive</code> means the service gets fixed before any config does.</p>
+<figure class="figure"><img src="/assets/web-waf/waf-01.webp" alt="SIFT terminal: dpkg lists libapache2-mod-security2 2.9.7-1build3, apache2 -v prints Apache/2.4.58 (Ubuntu), systemctl is-active prints active" loading="lazy"><figcaption>Figure 1. The three commands and their output on SIFT: the package line, the Apache version, and active.</figcaption></figure>
+<p>That's the SIFT terminal itself, prompt <code>sansforensics@siftworkstation</code>. The package line reads <code>ii  libapache2-mod-security2  2.9.7-1build3  amd64  Tighten web applications security for Apache</code>, the server line reads <code>Server version: Apache/2.4.58 (Ubuntu)</code>, and the last command printed <code>active</code> with nothing under it. That's the version every step after this is built on, read off the machine and not off a package list on the internet.</p>
+<h3 id="s2b">What the file did before I touched it</h3>
+<p>Before changing anything I recorded the settings that decide where the log goes and what it contains. If there's no <code>SecAuditLogFormat</code> line at all, the default Native is what's in force, and that's worth knowing before editing.</p>
+<pre dir="ltr"><code># on SIFT
+sudo grep -n "^SecRuleEngine\|^SecAuditEngine\|^SecAuditLog \|^SecAuditLogParts\|^SecAuditLogType\|^SecAuditLogFormat" /etc/modsecurity/modsecurity.conf</code></pre>
+<p>Back came five lines: <code>7:SecRuleEngine DetectionOnly</code>, <code>195:SecAuditEngine On</code>, <code>199:SecAuditLogParts ABCFHZ</code>, <code>204:SecAuditLogType Serial</code> and <code>205:SecAuditLog /var/log/apache2/modsec_audit.log</code>.</p>
+<p>No <code>SecAuditLogFormat</code> line, so the log was native, which is the whole problem. Two of those lines matter more than they look. <code>SecAuditEngine On</code> is what writes every request to the log, and <code>SecRuleEngine DetectionOnly</code> is why the engine records attacks and blocks none of them. My own note for this step said to expect <code>On</code> for the engine, and that was sloppy: the word <code>On</code> belongs to the audit engine, and the rule engine is deliberately not On in this lab.</p>
+<figure class="figure"><img src="/assets/web-waf/waf-02.webp" alt="SIFT terminal: the grep prints line 7 SecRuleEngine DetectionOnly, 195 SecAuditEngine On, 199 SecAuditLogParts ABCFHZ, 204 SecAuditLogType Serial, 205 SecAuditLog path" loading="lazy"><figcaption>Figure 2. The whole grep over the audit settings, with every SecAudit line visible and no SecAuditLogFormat among them.</figcaption></figure>
+<p>The grep line wraps over two rows and the five matches sit under it. Line 199 is the one to keep in mind for the rest of the post: <code>ABCFHZ</code> carries A, B, C, F, H and Z, so the body was already being written. The thing missing was the format, not the part.</p>
+<h3 id="s2c">The format change, and the old log kept aside</h3>
+<p>I copied the current log aside first, so the native entries stay as they are and don't mix with the new ones in Splunk. Then the line is set, and the command handles both cases: it replaces the line if it exists and appends it if it doesn't, so I didn't have to know which state the file was in.</p>
+<pre dir="ltr"><code># on SIFT
+sudo cp -a /var/log/apache2/modsec_audit.log /var/log/apache2/modsec_audit.native.log
+sudo grep -q '^SecAuditLogFormat' /etc/modsecurity/modsecurity.conf &amp;&amp; sudo sed -i 's/^SecAuditLogFormat  .*/SecAuditLogFormat JSON/' /etc/modsecurity/modsecurity.conf || echo 'SecAuditLogFormat JSON' | sudo tee -a /etc/modsecurity/modsecurity.conf
+sudo grep -n '^SecAuditLogFormat' /etc/modsecurity/modsecurity.conf</code></pre>
+<p>The last command printed <code>247:SecAuditLogFormat JSON</code>, so the line is in the file at line 247 and it is the only one.</p>
+<p>If it had printed two lines, the sed would have missed the existing one, the append would have added a second, and ModSecurity takes the last. The copy is an archive only: nothing monitors <code>modsec_audit.native.log</code>, so those old entries never reach Splunk and can't be confused with the JSON ones.</p>
+<figure class="figure"><img src="/assets/web-waf/waf-03.webp" alt="SIFT terminal: the copy command, then the sed and tee line, then grep -n printing 247:SecAuditLogFormat JSON" loading="lazy"><figcaption>Figure 3. The copy, the format change, and SecAuditLogFormat JSON on the last line.</figcaption></figure>
+<p>On screen the copy runs with no output, the second command prints nothing because the file had no such line and the <code>tee</code> branch ran, and the third prints <code>247:SecAuditLogFormat JSON</code>. A line number near the end of the file is expected: the recommended config is long and the setting landed at the bottom of it.</p>
+<pre dir="ltr"><code># on SIFT
+sudo apachectl configtest
+sudo systemctl restart apache2
+systemctl is-active apache2</code></pre>
+<p>Back came the <code>AH00558</code> line about the server name, then <code>Syntax OK</code>, then <code>active</code>.</p>
+<p>The AH00558 message is a warning about a missing <code>ServerName</code> and not an error. Apache runs fine and every step after this works. A real syntax error prints a different line and <code>Syntax OK</code> is absent, and that absence is the only output that should stop me.</p>
+<figure class="figure"><img src="/assets/web-waf/waf-04.webp" alt="SIFT terminal: configtest prints the AH00558 ServerName warning and Syntax OK, restart returns, systemctl is-active prints active" loading="lazy"><figcaption>Figure 4. configtest: Syntax OK, with active underneath it.</figcaption></figure>
+<h3 id="s2d">A POST, and the line it produced</h3>
+<p>A GET would prove nothing here: the point is the body, and a GET has none. So the request comes from Kali and carries a login form, which is the smallest thing that puts a real body in part C.</p>
+<pre dir="ltr"><code># on Kali 192.168.1.5
+curl -s -o /dev/null -w '%{http_code}\n' -d "username=admin&amp;password=password&amp;Login=Login" http://192.168.1.11/DVWA/login.php</code></pre>
+<p>Back came <code>302</code>.</p>
+<p>A 302 is the login page answering a failed login with a redirect, which means the request reached Apache and was processed. A 404 is the wrong path, and a timeout puts the problem in the network and not in ModSecurity.</p>
+<figure class="figure"><img src="/assets/web-waf/waf-05.webp" alt="Kali terminal: the curl POST to the DVWA login page prints 302" loading="lazy"><figcaption>Figure 5. The POST from Kali with its status code: 302.</figcaption></figure>
+<pre dir="ltr"><code># on SIFT
+sudo tail -n 1 /var/log/apache2/modsec_audit.log | cut -c1-400
+sudo tail -n 1 /var/log/apache2/modsec_audit.log | python3 -m json.tool | head -n 40</code></pre>
+<p>Back came one line starting <code>{"transaction":{"time":"10/Dec/2026:19:34:00.058703 +0000"</code>, with <code>"transaction_id":"axr-qAqEnv8_7AfkTt-FQAAAI"</code>, <code>"remote_address":"192.168.1.5"</code> on port 57796, and <code>"request_line":"POST /DVWA/login.php HTTP/1.1"</code> inside it.</p>
+<p>If the line still started with <code>--id-A--</code> the format never changed, and there are two reasons: a setting Apache hasn't read, or a restart that never happened. If the line is JSON and the body is missing, the answer is part C and not the format.</p>
+<figure class="figure"><img src="/assets/web-waf/waf-06.webp" alt="SIFT terminal: tail and cut show the start of one JSON line with transaction, request_line and body, and the python json.tool output below shows the same entry indented" loading="lazy"><figcaption>Figure 6. The start of the JSON line, carrying request_line and, further in, the body.</figcaption></figure>
+<p>The top half of that frame is the raw entry, and it starts <code>{"transaction":{"time":"10/Dec/2026:19:34:00.058703 +0000","transaction_id":"axr-qAqEnv8_7AfkTt-FQAAAI","remote_address":"192.168.1.5","remote_port":57796,"local_address":"192.168.1.11","local_port":80},"request":{"request_line":"POST /DVWA/login.php HTTP/1.1",...</code>. The bottom half is the same event through <code>json.tool</code>, and there <code>request.body</code> is a list with one element, <code>"username=admin&amp;password=password&amp;Login=Login"</code>, the response is <code>302</code>, and the <code>PHPSESSID</code> cookie carries an expiry of 11 Dec 2026 19:34:00 GMT. That body string is the thing the access log never showed, and it took four steps to get it into a named field.</p>
+<div class="intel-note"><span class="note-label">Threat intel note</span>
+<p>A feed of malicious addresses would add nothing to this row, because the address is my own lab box and the payload is the finding. What a feed would add is context on the rule ids: 942100 and 942160 are stable across versions, which is why they travel into a report and a message string does not.</p></div>
+<div class="pentest-note"><span class="note-label">Pentester note</span>
+<p>The JSON format made the log easier for me to read and easier for anyone with access to read: the body is a named field now, so one search returns every credential that crossed a form. The change that makes detection cheap also makes a compromised index expensive.</p></div>
+<h3 id="s2e">Teaching the forwarder and the search head the new shape</h3>
+<p>The old breaker glued the native entry back together, because a native transaction is several lines. With one line per transaction the breaker becomes the newline, and the truncation limit stays high so a long body isn't cut in half.</p>
+<pre dir="ltr"><code># on SIFT, Universal Forwarder
+sudo tee /opt/splunkforwarder/etc/system/local/props.conf &gt; /dev/null &lt;&lt;'EOF'
+[modsec_audit]
+SHOULD_LINEMERGE = false
+LINE_BREAKER = ([\r\n]+)
+TRUNCATE = 1000000
+NO_BINARY_CHECK = true
+EOF</code></pre>
+<p>The file was written whole, so no old breaker line survives behind the new one.</p>
+<p>Writing the stanza whole is the part that matters. Appending a second <code>[modsec_audit]</code> block would leave the old <code>LINE_BREAKER</code> in the first one, and Splunk takes the first value it reads for a setting, so the old rule would win and the entries would still arrive split.</p>
+<figure class="figure"><img src="/assets/web-waf/waf-07.webp" alt="SIFT terminal: the tee heredoc writing props.conf with the modsec_audit stanza, SHOULD_LINEMERGE false, LINE_BREAKER newline, TRUNCATE 1000000, NO_BINARY_CHECK true" loading="lazy"><figcaption>Figure 7. The heredoc writing the forwarder stanza, with the new LINE_BREAKER in it.</figcaption></figure>
+<pre dir="ltr"><code># on SIFT
+sudo /opt/splunkforwarder/bin/splunk restart
+sudo /opt/splunkforwarder/bin/splunk list monitor</code></pre>
+<p>The restart ended with <code>All preliminary checks passed</code> and <code>Starting splunk server daemon (splunkd)</code>, and the monitor list ended with a <code>Monitored Files</code> block whose last line is <code>/var/log/apache2/modsec_audit.log</code>.</p>
+<p>If <code>modsec_audit.log</code> is absent from that list, the forwarder isn't reading the file at all and nothing after this can work. If the list command asks for a username, the session expired and it wants the forwarder's Splunk credentials, which is what happened to me here.</p>
+<figure class="figure"><img src="/assets/web-waf/waf-08.webp" alt="SIFT terminal: the forwarder restart output ending with All preliminary checks passed, then list monitor asking for a Splunk username and password" loading="lazy"><figcaption>Figure 8. The restart, and the login prompt the monitor list asked for.</figcaption></figure>
+<figure class="figure"><img src="/assets/web-waf/waf-09.webp" alt="SIFT terminal: the monitor list ending with a Monitored Files block whose last line is the modsec_audit.log path, highlighted" loading="lazy"><figcaption>Figure 9. The monitor list, with modsec_audit.log in it.</figcaption></figure>
+<p>After the login the list prints every log the forwarder watches, and the block that matters is the last one: <code>Monitored Files:</code> followed by <code>$SPLUNK_HOME/etc/splunk.version</code>, <code>/var/log/apache2/access.log</code> and <code>/var/log/apache2/modsec_audit.log</code>. Both Apache logs are watched by the same forwarder, which is why the second half of this post has data to work with.</p>
+<p><code>KV_MODE</code> is read at search time, so it belongs on the search head and not on the forwarder. That's the one line in this whole build that's easy to put on the wrong machine, and when it's on the wrong one the fields never appear and nothing says why.</p>
+<pre dir="ltr"><code># on Splunk 192.168.1.3
+sudo tee -a /opt/splunk/etc/system/local/props.conf &gt; /dev/null &lt;&lt;'EOF'
+[modsec_audit]
+KV_MODE = json
+EOF
+sudo /opt/splunk/bin/splunk restart</code></pre>
+<p>The stanza was added, Splunk restarted, and the web interface came back up with its ports open.</p>
+<p>Here <code>tee -a</code> is right and on the forwarder it was wrong, because this file already holds other stanzas and appending keeps them. Later in the post the same file is edited again, and that time the existing stanza is amended rather than a second one added, for the same reason.</p>
+<figure class="figure"><img src="/assets/web-waf/waf-10.webp" alt="Splunk machine terminal: tee -a writes the modsec_audit stanza with <span class="ex"><button type="button" class="ex-term" aria-expanded="false">KV_MODE</button><span class="ex-body" hidden>Tells the search head to pull fields out of a JSON event as it reads it. It belongs on the machine answering the search and not on the forwarder, which is the placement mistake that produces empty fields with no error.</span></span> json, then splunk restart prints the port checks" loading="lazy"><figcaption>Figure 10. The new stanza on the search head, and the restart after it.</figcaption></figure>
+<p>The prompt reads <code>mo@mo-VirtualBox:~/Desktop</code>, which is the Splunk machine and not SIFT, and that's the detail worth reading off the frame. Under the restart the checks list <code>http port [8000]: open</code>, <code>mgmt port [8089]: open</code>, <code>appserver port [127.0.0.1:8065]: open</code> and <code>kvstore port [8191]: open</code>, so the interface and the API are both back.</p>
+<h3 id="s2f">Reading the fields without <span class="ex"><button type="button" class="ex-term" aria-expanded="false">spath</button><span class="ex-body" hidden>A search command that reads JSON out of an event at search time, whatever the index settings are. It is the control here: if <code>spath</code> returns fields and the plain search does not, the format is fine and the extraction is what is missing.</span></span></h3>
+<p>Two searches, and the difference between them is the whole test. The first uses <code>spath</code>, which reads the JSON at search time and works whatever the settings say. The second asks for the fields directly, so it only returns rows if <code>KV_MODE</code> actually reached this machine.</p>
+<pre dir="ltr"><code>index=web sourcetype=modsec_audit | head 1 | spath | table transaction.remote_address, request.request_line, response.status
+index=web sourcetype=modsec_audit earliest=-15m | table transaction.remote_address, request.request_line | head 5</code></pre>
+<p>The first returned <code>192.168.1.5</code>, <code>POST /DVWA/login.php HTTP/1.1</code> and <code>302</code>. The second returned 337 events, and the rows carried the same address and the same request line.</p>
+<p>If the second search returns rows with every cell null, <code>KV_MODE</code> isn't on the box answering the search. If the first one also returns nothing, the problem is earlier and it isn't a field problem at all.</p>
+<figure class="figure"><img src="/assets/web-waf/waf-11.webp" alt="Splunk Web: the spath search returns a table with 192.168.1.5, POST /DVWA/login.php HTTP/1.1 and 302" loading="lazy"><figcaption>Figure 11. The spath result: address, request line and status on one row.</figcaption></figure>
+<p>The search bar reads <code>index=web sourcetype=modsec_audit | head 1 | spath | table transaction.remote_address, request.request_line, response.status</code> and the job summary says 2 events. Two rows came back rather than one, both identical, because there were two matching entries in the window and the table shows what the pipe produced. The values are the ones the POST created: Kali's address, the login request line, and the 302.</p>
+<figure class="figure"><img src="/assets/web-waf/waf-12.webp" alt="Splunk Web: the search without spath returns 337 events and a table with the remote address and the request line" loading="lazy"><figcaption>Figure 12. The same fields read without spath, which is what proves KV_MODE arrived.</figcaption></figure>
+<p>The second job reports 337 events and the table shows <code>transaction.remote_address</code> and <code>request.request_line</code> filled in, with <code>192.168.1.5</code> and <code>POST /DVWA/login.php HTTP/1.1</code> on the row. Nothing in that search mentions <code>spath</code>, so the extraction happened on the search head. That's the moment the JSON format starts paying for itself.</p>
+<h3 id="s2g">The body as a field, and the duplicate inside it</h3>
+<p>This is what used to need a regex against part C. In JSON the body is written as an array of chunks, so the chunks are joined first and the joined string is what gets searched.</p>
+<pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-15m | spath | eval reqbody = mvjoin('request.body{}', "") | search reqbody="*password*" | table transaction.time, request.request_line, reqbody
+index=web sourcetype=modsec_audit earliest=-15m | spath | eval reqbody = mvjoin('request.body{}', "") | search reqbody="*SLEEP*" | table transaction.time, request.request_line, reqbody</code></pre>
+<p>The first returned the login POST from step 5, with the body in the row. The second returned the blind SQL injection POST, with <code>id=1%20AND%20SLEEP%285%29&amp;Submit=Submit</code> in it.</p>
+<p>An empty result on the first search doesn't mean the body is missing. It means the field name isn't the one I expected, and the way to check is to drop the <code>search</code> and show <code>reqbody</code> on its own to see what Splunk called it.</p>
+<figure class="figure"><img src="/assets/web-waf/waf-13.webp" alt="Splunk Web: the mvjoin search for password returns one row with the login body in the reqbody column" loading="lazy"><figcaption>Figure 13. A row whose body column holds username=admin, twice.</figcaption></figure>
+<p>The row carries the transaction time <code>10/Dec/2026:19:34:00.058703 +0000</code>, the request line <code>POST /DVWA/login.php HTTP/1.1</code>, and a <code>reqbody</code> column holding <code>username=admin&amp;password=password&amp;Login=Login</code> twice in a row. That duplication is worth understanding before it's trusted: the JSON carries the body as an array, this entry's array holds the same chunk twice, and <code>mvjoin</code> glues both copies into one string. One request, one body, printed twice. Count rows, not characters.</p>
+<figure class="figure"><img src="/assets/web-waf/waf-14.webp" alt="Splunk Web event view: one event with audit_data, request body id=1 AND SLEEP(5), headers including the security=medium cookie, request line to sqli_blind" loading="lazy"><figcaption>Figure 14. The event behind the SLEEP search, expanded to its JSON.</figcaption></figure>
+<p>That one is the event view rather than the statistics table, and it shows what the JSON actually contains: <code>request.body</code> as <code>["id=1%20AND%20SLEEP%285%29&amp;Submit=Submit"]</code>, a <code>Cookie</code> header with <code>security=medium</code>, <code>Origin</code> and <code>Referer</code> pointing at the <code>sqli_blind</code> page, and the request line <code>POST /DVWA/vulnerabilities/sqli_blind/ HTTP/1.1</code> with a <code>200</code> response. The <code>audit_data</code> node is collapsed at the top of the event, and the next section is about opening it.</p>
+<figure class="figure"><img src="/assets/web-waf/waf-15.webp" alt="Splunk Web: the mvjoin search for SLEEP returns one row with the blind SQL injection body" loading="lazy"><figcaption>Figure 15. The SLEEP search as a table: one row, the body in it.</figcaption></figure>
+<p>The same duplication appears in the table: <code>id=1%20AND%20SLEEP%285%29&amp;Submit=Submit</code> twice in the cell. The event count is 1, the time matches the event view, and the request line is the blind injection page. So the body search works, and the caveat travels with it.</p>
+<h3 id="s2h">The rules, and the field map I had wrong</h3>
+<p>Here's where my first draft was wrong and where this post has to be exact. In ModSecurity 2.9 the CRS messages land in <span class="ex"><button type="button" class="ex-term" aria-expanded="false">audit_data.messages</button><span class="ex-body" hidden>The one part of the audit log that holds the rules a request matched. In 2.9 it is an array of plain strings, one string per rule, and the id, the severity, the message and the target are all inside that string rather than beside it as fields. That is why asking for <code>actionset.id</code> returns an empty table and <code>rex</code> on the string does not.</span></span> as an array of plain strings. Each string is the rule's own text, and the id, the severity, the message and the target are all inside it. There is no <code>actionset.id</code>, no <code>actionset.severity</code> and no <code>operator.target</code> to ask for. Splunk returns an empty table for those names, which is exactly what stopped the run the first time.</p>
+<p>Before the search, one edit on the Splunk machine. The stanza already there needs the line breaking and the truncation as well, so it's amended rather than duplicated:</p>
+<pre dir="ltr"><code>sudo nano /opt/splunk/etc/system/local/props.conf
+
+[modsec_audit]
+KV_MODE = json
+SHOULD_LINEMERGE = false
+TRUNCATE = 0</code></pre>
+<p>Then the search that reads the rules out of the strings:</p>
+<pre dir="ltr"><code>index=web sourcetype=modsec_audit
+| rename audit_data.messages{} as msg_raw
+| mvexpand msg_raw
+| rex field=msg_raw "\[id \"(?&lt;rule_id&gt;\d+)\"\]"
+| rex field=msg_raw "\[severity \"(?&lt;severity&gt;\w+)\"\]"
+| rex field=msg_raw "at (?&lt;target&gt;[A-Z_]+(?::[^\.\s]+)?)\."
+| rex field=msg_raw "\[msg \"(?&lt;rule_msg&gt;[^\"]+)\"\]"
+| where rule_id!="980170"
+| table _time transaction.remote_address rule_id severity target rule_msg</code></pre>
+<p>Back came 34 events. 942100 CRITICAL against SQL Injection via libinjection, 942160 CRITICAL against <code>ARGS:id</code>, 920350 WARNING against <code>REQUEST_HEADERS:Host</code>, 949110 on the inbound anomaly score, each with its rule message in the last column.</p>
+<p>An empty table with a search like this one usually means the field was renamed to something the <code>mvexpand</code> couldn't use, and the yellow <code>Field 'msg_raw' does not exist in the data</code> notice is the clue rather than the fault: the field exists only after the rename in the same search. If every <code>rule_id</code> is null, the messages aren't in the entry at all, and that's a CRS question and not a Splunk one.</p>
+<figure class="figure"><img src="/assets/web-waf/waf-16.webp" alt="Splunk machine terminal: cat of props.conf showing a WinRegistry stanza and the modsec_audit stanza with KV_MODE json, SHOULD_LINEMERGE false and TRUNCATE 0" loading="lazy"><figcaption>Figure 16. The stanza after the edit, inside the file that was already there.</figcaption></figure>
+<p>That's the file and not the editor: <code>sudo cat /opt/splunk/etc/system/local/props.conf</code> on the Splunk machine prints a <code>[WinRegistry]</code> stanza with a <code>TRANSFORMS-drop_regnoise</code> line, then the <code>[modsec_audit]</code> stanza with the three settings and nothing else. The WinRegistry block is the point of the frame: the file had content before this post, so appending a second <code>[modsec_audit]</code> block would have been the wrong move and editing this one was the right one.</p>
+<figure class="figure"><img src="/assets/web-waf/waf-17.webp" alt="Splunk Web: the rex search returns 34 events with rule_id, severity, target and rule_msg columns, including 942100, 942160, 920350 and 949110" loading="lazy"><figcaption>Figure 17. The rule table: rule ids, severity and target.</figcaption></figure>
+<p>The job reports 34 events and the table is filled from top to bottom. The visible rows are mostly <code>920350</code> <code>WARNING</code> <code>REQUEST_HEADERS:Host</code> with <em>Host header is a numeric IP address</em>, then <code>942100</code> <code>CRITICAL</code> with <em>SQL Injection Attack Detected via libinjection</em>, <code>942160</code> <code>CRITICAL</code> on <code>ARGS:id</code> with <em>Detects blind sqli tests using sleep() or benchmark()</em>, and <code>949110</code> <code>CRITICAL</code> on <code>TX:blocking_inbound_anomaly_score</code> with <em>Inbound Anomaly Score Exceeded (Total Score: 13)</em>.</p>
+<h3 id="s2i">The field map, corrected</h3>
+<p>This is the table that was wrong in the first draft, and this is what the run actually produced. The right-hand column says which native part each value came from, because that's what makes the mapping checkable against the file.</p>
+<div class="tbl"><table>
+<thead><tr><th>JSON field</th><th>What it holds</th><th>Native part</th></tr></thead>
+<tbody>
+<tr><td><code>transaction.time</code></td><td>when the request was handled</td><td>A</td></tr>
+<tr><td><code>transaction.transaction_id</code></td><td>the id of this transaction</td><td>A</td></tr>
+<tr><td><code>transaction.remote_address</code>, <code>.remote_port</code></td><td>client address and port</td><td>A</td></tr>
+<tr><td><code>transaction.local_address</code>, <code>.local_port</code></td><td>server address and port</td><td>A</td></tr>
+<tr><td><code>request.request_line</code></td><td>the request as one line</td><td>B</td></tr>
+<tr><td><code>request.headers.&lt;Header-Name&gt;</code></td><td>request headers, one key each</td><td>B</td></tr>
+<tr><td><code>request.body</code></td><td>the body, as an array of chunks</td><td>C</td></tr>
+<tr><td><code>response.status</code>, <code>.protocol</code></td><td>response code and protocol</td><td>F</td></tr>
+<tr><td><code>response.headers.&lt;Header-Name&gt;</code></td><td>response headers</td><td>F</td></tr>
+<tr><td><code>response.body</code></td><td>response body, when part E is on</td><td>E</td></tr>
+<tr><td><code>audit_data.messages{}</code></td><td>the matched rules, <strong>as plain strings</strong>: id, severity, msg and the target all inside the text</td><td>H</td></tr>
+<tr><td><code>audit_data.engine_mode</code></td><td><code>DETECTION_ONLY</code> or <code>ENABLED</code></td><td>Z</td></tr>
+<tr><td><code>audit_data.stopwatch.p1</code> ... <code>p5</code></td><td>time spent in each phase</td><td>Z</td></tr>
+<tr><td><code>audit_data.action.intercepted</code></td><td>set only when a request is blocked</td><td>H</td></tr>
+<tr><td>matched rules, fully qualified</td><td>every rule that matched, one per line, with inherited actions and default operators. Not a JSON field in 2.9 unless part K is added to <code>SecAuditLogParts</code></td><td>K</td></tr>
+<tr><td><code>producer</code></td><td>the module and the CRS signatures</td><td>A</td></tr>
+</tbody></table></div>
+<p>The <code>actionset</code> and <code>operator</code> rows are gone on purpose. They describe a shape the 2.9 writer doesn't produce, and every search that asked for them came back empty. The row that replaces them is <code>audit_data.messages{}</code> plus four <code>rex</code> commands, which is what the frame above shows working.</p>
+<div class="soc-note"><span class="note-label">SOC analyst note</span>
+<p>Two names in that map are the ones an analyst gets wrong first: the date field is <code>time</code> and not <code>date</code>, and the user agent has no underscore. A search written with the wrong names returns rows with empty columns, which reads exactly like a broken extraction.</p></div>
+<h2 id="s3" class="part part2" data-toc-subs>Part 2: the access log, field by field</h2>
+<p>The access log was already arriving. Both Apache logs come through the same forwarder, and <code>sourcetype=apache:access</code> had 35 events in the window. The problem was that each event is one line of text with no fields in it, so every search that assumes fields answers with nothing.</p>
+<p>Why that happens is the same rule in every Splunk deployment. Splunk reads the event as raw text. The address, the method, the status and the size that I can see with my eyes in the log are not fields inside Splunk just because the log arrived. A field exists only after someone defines it once for the sourcetype, and from then on Splunk extracts it from every new event on its own. <code>stats</code> and <code>table</code> don't invent fields either: they work on fields that are already there, and when the name doesn't exist the result stays empty.</p>
+<div class="dfir-note"><span class="note-label">DFIR note</span>
+<p>The extraction lives on the search head and the raw event stays as it arrived, so a field that is missing today can be rebuilt tomorrow from the same index. What cannot be rebuilt is the event that was never indexed, which makes retention on the index a decision made before the incident and not during it.</p></div>
+<div class="soc-note"><span class="note-label">SOC analyst note</span>
+<p>A field that exists on one sourcetype and not another is the quietest failure in Splunk. The events arrive, the count is healthy, and the table is empty. Thirty-five events next to zero rows is a sourcetype problem before it is anything else.</p></div>
+<h3 id="s3a">The search that came back empty</h3>
+<p>This is the state before anything is fixed, and it's worth a screenshot, because the empty grid is the evidence that the fields don't exist.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access | table clientip, date, method, uri, status, bytes, referer, user_agent</code></pre>
+<p>The job found 35 events, and the statistics tab said <code>No results found</code> with a count of 0.</p>
+<p>That combination is the signature of missing fields rather than missing data: the events are there and the columns are not. If the event count were zero as well, the search would be looking at the wrong index or the wrong sourcetype, and the field work would be pointless.</p>
+<figure class="figure"><img src="/assets/web-waf/waf-18.webp" alt="Splunk Web: the table search over apache:access finds 35 events and Statistics (0) with No results found" loading="lazy"><figcaption>Figure 18. Thirty-five events found, and not one row in the table.</figcaption></figure>
+<p>Two numbers sit in that frame: <code>35 events</code> next to the job, and <code>Statistics (0)</code> on the tab. The search bar holds <code>index=web sourcetype=apache:access | table clientip, date, method, uri, status, bytes, referer, user_agent</code> and the grid says <code>No results found.</code> Nothing is broken. Those seven names don't exist on this sourcetype yet.</p>
+<p>Two of the names in that search stay empty even at the end, and it's worth saying now rather than letting it look like a fault later. It asks for <code>date</code>, and the extraction names that field <code>time</code>. It asks for <code>user_agent</code>, and the extraction names that one <code>useragent</code>, with no underscore. The frames are as they happened and nothing in them was changed, but a search copied word for word from that bar leaves those two columns empty at the end. The closing search uses the names that exist.</p>
+<h3 id="s3b">One extraction, nine fields</h3>
+<p>The fix starts from a plain search with no pipe in it, because the extractor reads the sample event from the search on screen. With the events up, <code>Extract New Fields</code> sits under the field sidebar.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access</code></pre>
+<p>The same 35 events came back, this time as a list, and the link to the extractor was at the bottom left of the field panel.</p>
+<figure class="figure"><img src="/assets/web-waf/waf-19.webp" alt="Splunk Web: the plain search returns 35 events, and the Extract New Fields link is circled in red at the bottom of the field sidebar" loading="lazy"><figcaption>Figure 19. The plain search, with Extract New Fields under the sidebar.</figcaption></figure>
+<p>The list shows one line per request with the DVWA paths, the status codes and the sizes, and the sidebar on the left holds only the metadata fields Splunk made itself: <code>host</code>, <code>source</code>, <code>sourcetype</code>, the <code>date_*</code> family and <code>index</code>. There's no <code>clientip</code> and no <code>status</code> in it, which is the same fact as the empty table, seen from the other side.</p>
+<p>The wizard asks for one event to read the pattern from. One line is enough, because every line in this log has the same shape, and the preview checks the pattern against the rest.</p>
+<pre dir="ltr"><code>sourcetype: apache:access
+sample: 192.168.1.3 - - [10/Dec/2026:17:31:27 +0000] "GET /DVWA/favicon.ico HTTP/1.1" 200 1706 "http://192.168.1.11/DVWA/index.php" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"</code></pre>
+<p>The sample event was selected and the wizard moved to the method step.</p>
+<figure class="figure"><img src="/assets/web-waf/waf-20.webp" alt="Splunk Extract Fields wizard: Select Sample Event with sourcetype apache:access and one highlighted access log line" loading="lazy"><figcaption>Figure 20. The sample event the extractor reads the pattern from.</figcaption></figure>
+<p>The header shows the five steps as a progress line, <code>Select Sample</code>, <code>Select Method</code>, <code>Select Fields</code>, <code>Validate</code>, <code>Save</code>, and the sourcetype is already filled with <code>apache:access</code> because the search carried it. Under it the raw line is highlighted, and the events table below shows the same 35 events, so the sample is one of them and not a line pasted in from somewhere else.</p>
+<p>Two methods are offered, a regular expression or delimiters. This log isn't comma or tab separated and its values sit between quotes and brackets, so the regular expression is the only one that fits. Delimiters would have produced one field holding most of the line, which is worse than nothing because it looks like it worked.</p>
+<figure class="figure"><img src="/assets/web-waf/waf-21.webp" alt="Splunk Extract Fields wizard: Select Method with Regular Expression selected over Delimiters" loading="lazy"><figcaption>Figure 21. The method step, with Regular Expression selected.</figcaption></figure>
+<p>The two choices sit side by side with a sample of each: <code>(.*?)</code> for the regular expression and <code>x|y|z</code> for delimiters. The link <code>I prefer to write the regular expression myself</code> is on that page and I didn't use it: the point of this half is the wizard, not a hand-written regex.</p>
+<p>Then the step that decides everything. Each value in the sample is highlighted and given a name, and those names are what every later search will use. The preview under it fills a column per name across all 35 events, so a wrong highlight shows up immediately as an empty or shifted column.</p>
+<pre dir="ltr"><code>clientip  time  method  uri  httpversion  status  bytes  referer  useragent</code></pre>
+<p>All nine were named, and the preview filled every column on every row shown.</p>
+<figure class="figure"><img src="/assets/web-waf/waf-22.webp" alt="Splunk Extract Fields wizard: Select Fields with each value highlighted in a colour and the preview table filled for clientip, time, method, uri, httpversion, status, bytes, referer and useragent" loading="lazy"><figcaption>Figure 22. The sample with every value highlighted, and the preview filled.</figcaption></figure>
+<p>Each highlight has its own colour and the legend under the preview matches them: <code>clientip</code>, <code>time</code>, <code>method</code>, <code>uri</code>, <code>httpversion</code>, <code>status</code>, <code>bytes</code>, <code>referer</code>, <code>useragent</code>. The preview shows the first two events with all nine columns filled, so the pattern holds across events and not just on the sample.</p>
+<p>The extraction has to be saved somewhere, and that somewhere decides who sees it and whether it survives. Owner is the admin account, the app is <code>search</code>, and permissions were left on Owner.</p>
+<pre dir="ltr"><code>EXTRACT-clientip,time,method,uri,httpversion,status,bytes,referer,useragent
+owner: admin    app: search    permissions: Owner
+sourcetype: apache:access</code></pre>
+<p>The wizard wrote the regular expression itself, with one named group per field, and showed it under the sample event before saving.</p>
+<figure class="figure"><img src="/assets/web-waf/waf-23.webp" alt="Splunk Extract Fields wizard: the Save step with the extraction name, owner admin, app search, owner permissions, the sample event highlighted and the generated regular expression" loading="lazy"><figcaption>Figure 23. The save step: the name, the owner, and the expression the wizard wrote.</figcaption></figure>
+<p>The name box is narrow and truncates the name on screen, and the fields line under the sample spells the list out in full: <code>clientip,time,method,uri,httpversion,status,bytes,referer,useragent</code>. The expression uses a named group per field and matches <code>bytes</code> as a run of non-space characters, which is why a line where Apache writes <code>-</code> for the size still yields a value instead of dropping the field. The names here are the contract: a search that asks for <code>date</code> or <code>user_agent</code> gets nothing, because the fields are called <code>time</code> and <code>useragent</code>.</p>
+<h3 id="s3c">The expression, and why the user agent stays whole</h3>
+<p>The expression is worth reading once, because it explains why the user agent survives as one field although it has spaces inside it. It's one long line, written left to right like any regex, with a name on each group:</p>
+<div class="tbl"><table>
+<thead><tr><th>Group</th><th>What it takes</th><th>On the sample line</th></tr></thead>
+<tbody>
+<tr><td><code>clientip</code></td><td>four groups of digits separated by dots, at the start of the line</td><td><code>192.168.1.3</code></td></tr>
+<tr><td>the skip before it</td><td>anything up to the end of the line marker, which walks past the two dashes and the spaces before the date</td><td><code>- -</code></td></tr>
+<tr><td><code>time</code></td><td>what sits between the square brackets, up to the first space</td><td><code>10/Dec/2026:17:31:27</code>, without the <code>+0000</code> that follows it</td></tr>
+<tr><td><code>method</code></td><td>after the first quote, up to the first space</td><td><code>GET</code></td></tr>
+<tr><td><code>uri</code></td><td>the path, after that space</td><td><code>/DVWA/favicon.ico</code></td></tr>
+<tr><td><code>httpversion</code></td><td>what sits inside the same quotes, up to the closing one</td><td><code>HTTP/1.1</code></td></tr>
+<tr><td><code>status</code></td><td>the first token after the closing quote</td><td><code>200</code></td></tr>
+<tr><td><code>bytes</code></td><td>the token after it</td><td><code>1706</code></td></tr>
+<tr><td><code>referer</code></td><td>what sits between the next pair of quotes</td><td><code>http://192.168.1.11/DVWA/index.php</code></td></tr>
+<tr><td><code>useragent</code></td><td>what sits between the last pair of quotes, to the end of the line</td><td>the whole <code>Mozilla/5.0 ...</code> string</td></tr>
+</tbody></table></div>
+<p>The idea under the whole thing is two characters. <code>[^ ]+</code> takes anything up to the first space, and <code>[^"]+</code> takes anything up to the first quote. That second one is what makes the user agent one field even though it's full of spaces: the spaces are inside the quotes, so they're part of the value and not separators.</p>
+<h3 id="s3d">The fields are there</h3>
+<p>The last screen is a confirmation and one link that matters, <code>Explore the fields I just created in Search</code>. That link runs the search that shows the fields, which is faster than retyping it.</p>
+<figure class="figure"><img src="/assets/web-waf/waf-24.webp" alt="Splunk Extract Fields wizard: Success page for sourcetype apache:access with the Explore the fields I just created in Search link circled in red" loading="lazy"><figcaption>Figure 24. The success page and the link back to search.</figcaption></figure>
+<p>The line under the heading confirms the sourcetype by name: <em>You have extracted additional fields from your data (sourcetype=apache:access).</em> The two links under it are the useful next moves, and the second one, <code>Extract more fields</code>, is there because one pass rarely covers a whole log format.</p>
+<p>Back in search, the same sourcetype now carries the nine fields, and they show up in the interesting fields list without being asked for.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access
+| table clientip, time, method, uri, status, bytes, referer, useragent
+| stats count by status</code></pre>
+<p>The interesting fields list held <code>bytes</code>, <code>clientip</code>, <code>httpversion</code>, <code>method</code>, <code>referer</code>, <code>status</code>, <code>time</code>, <code>uri</code> and <code>useragent</code>, and the table filled.</p>
+<figure class="figure"><img src="/assets/web-waf/waf-25.webp" alt="Splunk Web: the search over apache:access with the expanded event showing clientip, method, status, bytes, referer, useragent and the other extracted fields, and the interesting fields list on the left" loading="lazy"><figcaption>Figure 25. The nine fields in the sidebar and on the event.</figcaption></figure>
+<p>The event is expanded to its field table and the values read <code>host: siftworkstation</code>, <code>status: 200</code>, <code>bytes: 1706</code>, <code>clientip: 192.168.1.3</code>, <code>httpversion: HTTP/1.1</code>, <code>method: GET</code>, <code>uri: /DVWA/favicon.ico</code>, <code>referer: http://192.168.1.11/DVWA/index.php</code>, <code>time: 10/Dec/2026:17:31:27</code> and <code>useragent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36</code>. The same nine names are in the list on the left, each with a count beside it.</p>
+<p>One detail in that event is easy to miss. <span class="ex"><button type="button" class="ex-term" aria-expanded="false">_time</button><span class="ex-body" hidden>The timestamp Splunk assigns to an event when it indexes it, and the field every timeline is ordered by. It is not something in the log: it is added on the way in, from the event time or from the time of reading. The <code>time</code> field extracted out of the access line is the log's own date string, a different value, and the one to filter on is <code>_time</code>.</span></span> on its own with the value <code>2026-12-10T19:31:27.000+02:00</code>, and it's the timestamp Splunk uses to place the event on a timeline. The <code>time</code> field I just extracted is a different thing: the date string as it appears inside the log, <code>10/Dec/2026:17:31:27</code>, with no timezone on it. Keeping both is normal, and the one to filter on is <code>_time</code>.</p>
+<h2 id="s4">The searches</h2>
+<p>Four searches carry the first half and three carry the second. These are the ones I keep, with what each is for.</p>
+<pre dir="ltr"><code># 1. what is in the entry at all, regardless of props
+index=web sourcetype=modsec_audit | head 1 | spath | table transaction.remote_address, request.request_line, response.status
+
+# 2. the same fields read without spath, which proves KV_MODE
+index=web sourcetype=modsec_audit | table transaction.remote_address, request.request_line | head 5
+
+# 3. the body as one string, searched
+index=web sourcetype=modsec_audit | spath | eval reqbody = mvjoin('request.body{}', "") | search reqbody="*password*" | table transaction.time, request.request_line, reqbody
+
+# 4. the rules, read out of the message strings
+index=web sourcetype=modsec_audit | rename audit_data.messages{} as msg_raw | mvexpand msg_raw | rex field=msg_raw "\[id \"(?&lt;rule_id&gt;\d+)\"\]" | rex field=msg_raw "\[severity \"(?&lt;severity&gt;\w+)\"\]" | rex field=msg_raw "at (?&lt;target&gt;[A-Z_]+(?::[^\.\s]+)?)\." | rex field=msg_raw "\[msg \"(?&lt;rule_msg&gt;[^\"]+)\"\]" | where rule_id!="980170" | table _time transaction.remote_address rule_id severity target rule_msg
+
+# 5. the access log, now that it has fields
+index=web sourcetype=apache:access | table clientip, time, method, uri, status, bytes, referer, useragent
+
+# 6. what the access log is for: who asked for what, and how it was answered
+index=web sourcetype=apache:access | stats count by status, uri | sort -count
+
+# 7. the busiest clients
+index=web sourcetype=apache:access | top limit=5 clientip</code></pre>
+<p>Searches 5 to 7 are the reason the second half exists. Before the extraction, all three returned nothing, and the third one is the shape every SOC dashboard uses.</p>
+<h2 id="s5">The rule I would save</h2>
+<p>The first half gives a rule id, a severity and a target on one row. That's a detection, and the search in part one is the detection logic.</p>
+<p>The part worth alerting on is the attack rules and not the score line: <code>942100</code> for libinjection, <code>942160</code> for the blind injection in <code>ARGS:id</code>, and the score rule <code>949110</code> as the aggregate that says the request crossed the threshold. A saved search on those ids, running every five minutes over the last five, with a trigger of more than zero results, is the alert. The rule id is the field to alert on, because the message text changes between CRS versions and the number doesn't.</p>
+<p>Two things have to be handled before that alert is usable. The first is <code>920350</code>, <em>Host header is a numeric IP address</em>: it fires on every single request in this lab, because the whole lab is addressed by IP and not by name. It's real, it's a warning, and in a lab it's pure noise, so the exclusion belongs in a local rule file and not in the alert. The second is <code>980170</code>, the score rule that repeats the total, which I filtered out of the table for the same reason.</p>
+<p>The second half turns the access log into the other half of the same story. With <code>clientip</code>, <code>uri</code> and <code>status</code> as fields, a request the WAF flagged can be matched to the line that says how it was answered: a <code>200</code> on <code>/DVWA/vulnerabilities/sqli_blind/</code> is a request that got through and was answered, and that's a different sentence from "the rule fired".</p>
+<p>The technique behind the attack side is public exploitation of a web application, <a href="https://attack.mitre.org/techniques/T1190/" target="_blank" rel="noopener">T1190</a> in MITRE ATT&amp;CK. Nothing here is a novel technique; the work is in the visibility and not in the exploit.</p>
+<h2 id="s6">What closes it, and what doesn't</h2>
+<p>Nothing here blocks an attack, and that's deliberate. <code>SecRuleEngine DetectionOnly</code> logs and passes, so every request in these frames reached DVWA.</p>
+<p>The blocking step is one line, <code>SecRuleEngine On</code>, and it's the last thing to do and not the first. Turned on before the noise is tuned, it blocks the lab's own traffic: the numeric Host header warning becomes a block and the site stops answering. The order that works is the one I used. Log everything, read the rule table, tune the rules that fire on my own traffic, and only then switch to blocking.</p>
+<p>Two tunings belong with it. The anomaly score threshold decides how many points a request may collect before it's blocked, and the CRS paranoia level decides how many rules are in play at all. Both are decisions about false positives, and both are made from the rule table this post produces, because that table is the only honest source of what fires on this traffic.</p>
+<p>On the Splunk side, three things make the visibility survive. The <code>EXTRACT-</code> stanza is saved in the <code>search</code> app and not in a user's private context, so a second analyst sees the same fields. The <code>props.conf</code> entries for <code>modsec_audit</code> live in a file with other stanzas, so they get edited and never duplicated. And the audit log stays on: with <code>SecAuditEngine Off</code> the engine still protects the site and there's nothing left to investigate afterwards.</p>
+<h2 id="s7">What I take from it</h2>
+<p>SIFT wrote its audit log as JSON, one line per transaction, with the body inside part C. The forwarder carried it to Splunk as one entry per line, the search head extracted the fields with <code>KV_MODE = json</code>, and the CRS rule details came back as a table of 34 rows once the messages were expanded and read with <code>rex</code>. In parallel, the Apache access log stopped being plain text and started carrying nine named fields.</p>
+<p>Five frames carry that: the JSON line with the body in it, the fields read without <code>spath</code> (the only proof <code>KV_MODE</code> reached the box), the rule table with 942100, 942160, 920350 and 949110 in it, the access-log search returning zero rows, and the same sourcetype later with the fields in the sidebar. Before and after, on the same machine, in the same session.</p>
+<p>What it proves is that the log carries the request and the rules, and that the fields are readable without a regex against the whole event. What it doesn't prove is that any attack succeeded: a recorded payload means the request arrived, and the <code>200</code> in the access log means the application answered it, which isn't the same as the attack working. It doesn't prove the rules are tuned either, since 34 events from a handful of requests, most of them the numeric Host header warning, is a small sample.</p>
+<p>What would change my mind: a CRS version whose messages carry their own structure would make the four <code>rex</code> commands unnecessary, and part K is already that structure if it's turned on. A build without YAJL would make the whole first half impossible on that box. And a second analyst account would show immediately that the Owner-only extraction doesn't travel.</p>
+<p>What's still unknown: part K wasn't tested here, so the claim that it holds the matched rules fully qualified comes from the reference manual and not from this lab. Blocking mode wasn't tested, so the false positive cost of <code>SecRuleEngine On</code> is untested here too. The duplicated body chunk is recorded as it appeared and not explained. And the whole run covers one host and one application, which is enough to prove the mechanics and not enough to size the noise.</p>
+
+<h2>Related</h2>
+<ul>
+<li><a href="/learning-web.html">The DVWA target on SIFT, and the log that sees the body</a>: the previous report, which is where ModSecurity and CRS were installed and where the access log was shown to be blind to the body.</li>
+<li><a href="/splunk-registry-noise.html">Cutting registry noise in Splunk</a>: the same discipline on the Windows side, where one catch-all stanza fills the index and the fix is what to collect rather than how to search.</li>
+</ul>
+
+<h2>References</h2>
+<ol class="reflist" dir="ltr">
+<li id="ref1">ModSecurity Reference Manual (v2.x), <code>SecAuditLogFormat</code> and <code>SecAuditLogParts</code>, including part K: <a href="https://github.com/owasp-modsecurity/ModSecurity/wiki/Reference-Manual-(v2.x)" target="_blank" rel="noopener">github.com/owasp-modsecurity/ModSecurity/wiki</a></li>
+<li id="ref2">OWASP Core Rule Set documentation: <a href="https://coreruleset.org/docs/" target="_blank" rel="noopener">coreruleset.org/docs</a></li>
+<li id="ref3">Splunk, props.conf specification, <code>KV_MODE</code>, <code>LINE_BREAKER</code> and <code>TRUNCATE</code>: <a href="https://docs.splunk.com/Documentation/Splunk/latest/Admin/Propsconf" target="_blank" rel="noopener">docs.splunk.com, Propsconf</a></li>
+<li id="ref4">Splunk, extract fields with the field extractor: <a href="https://docs.splunk.com/Documentation/Splunk/latest/Knowledge/ExtractfieldsinteractivelywithIFX" target="_blank" rel="noopener">docs.splunk.com, IFX</a></li>
+<li id="ref5">Splunk, <code>rex</code> and <code>mvexpand</code> search commands: <a href="https://docs.splunk.com/Documentation/Splunk/latest/SearchReference/Rex" target="_blank" rel="noopener">docs.splunk.com, Rex</a></li>
+<li id="ref6">MITRE ATT&amp;CK, T1190 Exploit Public-Facing Application: <a href="https://attack.mitre.org/techniques/T1190/" target="_blank" rel="noopener">attack.mitre.org/techniques/T1190</a></li>
+</ol>
+</section>
+
+            </div>
+        </article>
+
+    </main>
+<script>
+/* the contents list opens every step group on load, so the nesting is visible */
+document.addEventListener('DOMContentLoaded', function () {
+  setTimeout(function () {
+    document.querySelectorAll('#bt-nav .bt-chev[aria-expanded="false"]').forEach(function (b) { b.click(); });
+  }, 250);
+});
+</script>
+<footer class="footer">
+        <div class="container footer-main">
+            <div class="footer-brand">
+                <a href="/index.html" class="logo" aria-label="Motaw3 - home"><img src="/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <p>Blue team work, documented end to end: labs, detections, research.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="/blue-team.html">Blue Team</a>
+                <a href="/detections.html">Detections</a>
+                <a href="/red-team.html">Red Team</a>
+                <a href="/research.html">Research</a>
+                <a href="/learning.html">Learning</a>
+                <a href="/books.html">Books</a>
+                <a href="/about.html">About</a>
+            </nav>
+        </div>
+        <div class="container footer-base">
+            <span class="footer-text">&copy; 2026 Motaw3</span>
+            <a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a>
+            <div class="social-links">
+                <a href="mailto:motaweak226@gmail.com" aria-label="Email">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </a>
+                <a href="https://github.com/Khaledak74" target="_blank" rel="noopener" aria-label="GitHub">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                </a>
+                <a href="https://www.linkedin.com/in/khaled-motawea-0861b1265/" target="_blank" rel="noopener" aria-label="LinkedIn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                </a>
+                <a href="https://www.youtube.com/@Kmotawea" target="_blank" rel="noopener" aria-label="YouTube">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                </a>
+                <a href="https://medium.com/@motaweak226" target="_blank" rel="noopener" aria-label="Medium">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75s-1.19-2.58-1.19-5.75.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg>
+                </a>
+                <a href="https://www.instagram.com/kmotawea16" target="_blank" rel="noopener" aria-label="Instagram">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.17.054 1.805.249 2.227.412.56.216.96.474 1.38.894.42.42.678.82.894 1.38.163.422.358 1.057.412 2.227.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.054 1.17-.249 1.805-.412 2.227-.216.56-.474.96-.894 1.38-.42.42-.82.678-1.38.894-.422.163-1.057.358-2.227.412-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.17-.054-1.805-.249-2.227-.412-.56-.216-.96-.474-1.38-.894-.42-.42-.678-.82-.894-1.38-.163-.422-.358-1.057-.412-2.227-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.054-1.17.249-1.805.412-2.227.216-.56.474-.96.894-1.38.42-.42.82-.678 1.38-.894.422-.163 1.057-.358 2.227-.412 1.266-.058 1.646-.07 4.85-.07zM12 0C8.741 0 8.333.014 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.132 5.775.072 7.053.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126s1.384 1.078 2.126 1.384c.766.296 1.636.499 2.913.558C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.717 2.126-1.384s1.078-1.384 1.384-2.126c.296-.765.499-1.636.558-2.913.058-1.28.072-1.687.072-4.947s-.014-3.667-.072-4.947c-.06-1.277-.262-2.148-.558-2.913-.306-.788-.717-1.459-1.384-2.126s-1.384-1.078-2.126-1.384c-.765-.296-1.636-.499-2.913-.558C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
+            </div>
+            <span class="footer-text">Built with caffeine &amp; curiosity</span>
+        </div>
+    </footer>
+    <script src="/main.js?v=21"></script>
+    <script src="/blog-toc.js?v=2"></script>
+<script>
+      /* the rail's box is measured from the window on every scroll and resize rather
+         than fixed, so it is always as tall as the screen below the header, and it
+         never runs past the end of the article. On the narrow layout the rail is a
+         drawer and the stylesheet's own rule stands. */
+      (function () {
+        var last = '';
+        function fit() {
+          var rail = document.querySelector('.bt-toc');
+          if (!rail) return;
+          if (window.matchMedia('(max-width: 1000px)').matches) {
+            if (last !== '') { rail.style.maxHeight = ''; last = ''; }
+            return;
+          }
+          var top = parseFloat(getComputedStyle(rail).top) || 84;
+          var room = window.innerHeight - top - 12;
+          var parent = rail.parentElement;
+          if (parent) {
+            var ps = getComputedStyle(parent);
+            room = Math.min(room, parent.getBoundingClientRect().bottom -
+              (parseFloat(ps.paddingBottom) || 0) - top - 12);
+          }
+          var next = Math.max(96, Math.round(room)) + 'px';
+          if (next !== last) { rail.style.maxHeight = next; last = next; }
+        }
+        document.addEventListener('DOMContentLoaded', fit);
+        window.addEventListener('load', fit);
+        window.addEventListener('resize', fit);
+        window.addEventListener('scroll', fit, { passive: true });
+      })();
+    </script>
+</body>
+</html>
