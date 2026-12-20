@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 405" width="720" height="405" role="img" aria-label="A policy line with one host lit, feeding a script into a page.">
+  <defs>
+    <linearGradient id="b2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1018"/>
+      <stop offset="1" stop-color="#070a10"/>
+    </linearGradient>
+    <filter id="g2" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <pattern id="grid2" width="30" height="30" patternUnits="userSpaceOnUse">
+      <path d="M30 0H0V30" fill="none" stroke="#161b22" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="720" height="405" fill="url(#b2)"/>
+  <rect width="720" height="405" fill="url(#grid2)" opacity="0.5"/>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+    <text x="104" y="96" fill="#6e7681" font-size="15">Content-Security-Policy:</text>
+    <text x="104" y="130" fill="#8b949e" font-size="15">script-src 'self' unpkg.com</text>
+    <text x="104" y="168" fill="#39d0d8" font-size="15" filter="url(#g2)">https://cdn.jsdelivr.net</text>
+    <rect x="98" y="148" width="222" height="28" rx="4" fill="none" stroke="#39d0d8" stroke-width="1.4" opacity="0.7"/>
+    <path d="M330 162 C 372 162, 372 214, 402 226" fill="none" stroke="#39d0d8" stroke-width="1.6" opacity="0.6"/>
+    <rect x="336" y="176" width="112" height="30" rx="5" fill="#161b22" stroke="#30363d"/>
+    <text x="352" y="197" fill="#e6edf3" font-size="13">payload.js</text>
+    <rect x="402" y="206" width="214" height="136" rx="9" fill="#0d1117" stroke="#30363d" stroke-width="1.5"/>
+    <rect x="402" y="206" width="214" height="24" rx="9" fill="#161b22"/>
+    <circle cx="418" cy="218" r="3.5" fill="#f85149"/><circle cx="430" cy="218" r="3.5" fill="#d29922"/><circle cx="442" cy="218" r="3.5" fill="#3fb950"/>
+    <text x="418" y="288" fill="#f85149" font-size="17" font-weight="700">CSP BYPASSED</text>
+    <text x="418" y="312" fill="#6e7681" font-size="12">via cdn.jsdelivr.net</text>
+  </g>
+</svg>
