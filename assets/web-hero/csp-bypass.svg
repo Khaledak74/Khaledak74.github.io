@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-label="A Content-Security-Policy header line with one host lit up, feeding a script file into a page frame.">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1018"/>
+      <stop offset="1" stop-color="#070a10"/>
+    </linearGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#39d0d8" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#39d0d8" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#39d0d8" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="10" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#161b22" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <rect width="1600" height="900" fill="url(#grid)" opacity="0.55"/>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+    <text x="120" y="250" fill="#6e7681" font-size="30">Content-Security-Policy:</text>
+    <text x="120" y="305" fill="#8b949e" font-size="30">script-src <tspan fill="#e6edf3">'self'</tspan> https://pastebin.com unpkg.com</text>
+    <text x="120" y="355" fill="#39d0d8" font-size="30" filter="url(#glow)">https://cdn.jsdelivr.net</text>
+    <text x="588" y="355" fill="#8b949e" font-size="30">digi.ninja ;</text>
+    <rect x="108" y="322" width="456" height="44" rx="6" fill="none" stroke="#39d0d8" stroke-width="2" opacity="0.75"/>
+  </g>
+  <path d="M560 340 C 720 340, 760 470, 900 500" fill="none" stroke="url(#line)" stroke-width="3"/>
+  <circle cx="900" cy="500" r="6" fill="#39d0d8" filter="url(#glow)"/>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+    <rect x="700" y="392" width="228" height="56" rx="8" fill="#161b22" stroke="#30363d"/>
+    <text x="726" y="428" fill="#e6edf3" font-size="24">payload.js</text>
+  </g>
+  <g>
+    <rect x="880" y="470" width="600" height="330" rx="14" fill="#0d1117" stroke="#30363d" stroke-width="2"/>
+    <rect x="880" y="470" width="600" height="44" rx="14" fill="#161b22"/>
+    <circle cx="912" cy="492" r="6" fill="#30363d"/>
+    <circle cx="934" cy="492" r="6" fill="#30363d"/>
+    <circle cx="956" cy="492" r="6" fill="#30363d"/>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+      <text x="920" y="600" fill="#f85149" font-size="34" font-weight="700">CSP BYPASSED</text>
+      <text x="920" y="650" fill="#6e7681" font-size="22">via cdn.jsdelivr.net</text>
+    </g>
+    <path d="M920 690 H1440" stroke="#161b22" stroke-width="8"/>
+    <path d="M920 725 H1300" stroke="#161b22" stroke-width="8"/>
+  </g>
+</svg>
