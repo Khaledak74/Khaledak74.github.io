@@ -166,7 +166,14 @@
                     <div class="tags"><span class="tag">authorisation</span><span class="tag">DVWA</span><span class="tag">Burp Suite</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
                     
                     <a class="tl-thumb" href="authorisation-bypass.html" tabindex="-1" aria-hidden="true"><img src="assets/timeline/authorisation-bypass.svg" alt="" width="720" height="405" loading="lazy" decoding="async"></a></li>
-            </ol>
+            
+                            <li class="tl-item">
+                    <h3 class="tl-title"><a href="open-redirect.html">Open Redirect: The Link That Lands Somewhere Else</a></h3>
+                    <p class="tl-body">The destination that arrives in the query string and leaves in a header. DVWA's Open Redirect module answered 302 with a Location header at every level, and both text checks were satisfied without leaving the site: //info.php?id=1 walked past the protocol filter at medium and the file name condition at high. Four levels, one of which changes who picks the address, 29 requests to the module in the window, 18 of them answered 302, 24 on-site and 5 off-site, and the destination in the access log only while it travelled in the URL.</p>
+                    <div class="tags"><span class="tag">open redirect</span><span class="tag">DVWA</span><span class="tag">Burp Suite</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
+                    
+                    <a class="tl-thumb" href="open-redirect.html" tabindex="-1" aria-hidden="true"><img src="assets/timeline/open-redirect.svg" alt="" width="720" height="720" loading="lazy" decoding="async"></a></li>
+                </ol>
 
         </section>
     </main>
