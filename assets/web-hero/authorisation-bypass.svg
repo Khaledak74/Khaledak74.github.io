@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-label="Two panels. On the left a browser window answered with 403 Unauthorised for the page, labelled the view. On the right the same session calling the endpoint directly, answered 200 with a JSON list of five users, labelled what answers. A thin red arrow runs from the browser panel to the endpoint panel.">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a1120"/>
+      <stop offset="1" stop-color="#070c16"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#f87171"/>
+    </marker>
+    <style>
+      .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+      .label{font-size:19px;letter-spacing:3px;fill:#7dd3fc}
+      .code{font-size:21px;fill:#cbd5e1}
+      .dim{font-size:19px;fill:#8b9bb4}
+      .warn{font-size:21px;fill:#fbbf24}
+      .hit{font-size:21px;fill:#f87171}
+      .ok{font-size:21px;fill:#4ade80}
+      .title{font-size:30px;fill:#e6edf7}
+      .sub{font-size:21px;fill:#93a3ba}
+      .big{font-size:34px;fill:#f87171}
+      .bigok{font-size:34px;fill:#4ade80}
+    </style>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <g stroke="#16233b" stroke-width="1">
+    <path d="M0 60H1600M0 180H1600M0 300H1600M0 420H1600M0 540H1600M0 660H1600M0 780H1600"/>
+    <path d="M100 0V900M260 0V900M420 0V900M580 0V900M740 0V900M900 0V900M1060 0V900M1220 0V900M1380 0V900M1540 0V900"/>
+  </g>
+
+  <rect x="80" y="140" width="650" height="560" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+  <rect x="870" y="140" width="650" height="560" rx="18" fill="#0e1729" stroke="#24344f" stroke-width="2"/>
+
+  <text class="mono label" x="120" y="195">BROWSER / THE PAGE</text>
+  <text class="mono code" x="120" y="245">GET /DVWA/vulnerabilities/authbypass/</text>
+  <text class="mono code" x="120" y="277">Cookie: PHPSESSID=..., security=medium</text>
+  <text class="mono big" x="120" y="345">403 Forbidden</text>
+  <text class="mono hit" x="120" y="385">Unauthorised</text>
+  <text class="mono dim" x="120" y="440">no table, no fields, no button</text>
+  <text class="mono warn" x="120" y="505">the view can hide a button</text>
+  <text class="mono dim" x="120" y="540">and hiding is not refusing</text>
+  <text class="mono dim" x="120" y="600">signed in as gordonb,</text>
+  <text class="mono dim" x="120" y="632">a default non-admin</text>
+
+  <text class="mono label" x="910" y="195">BURP / THE ENDPOINT</text>
+  <text class="mono code" x="910" y="245">GET .../authbypass/get_user_data.php</text>
+  <text class="mono code" x="910" y="277">Cookie: PHPSESSID=..., security=medium</text>
+  <text class="mono bigok" x="910" y="345">200 OK</text>
+  <text class="mono ok" x="910" y="385">[{"user_id":"1","first_name":"admin", ...},</text>
+  <text class="mono ok" x="910" y="417"> {"user_id":"2","first_name":"Gordon", ...},</text>
+  <text class="mono ok" x="910" y="449"> ... five users ]</text>
+  <text class="mono dim" x="910" y="505">the same session, the same level</text>
+  <text class="mono hit" x="910" y="545">and the write endpoint took the change</text>
+  <text class="mono dim" x="910" y="600">200 {"result":"ok"} on a record</text>
+  <text class="mono dim" x="910" y="632">that was not mine</text>
+
+  <line x1="740" y1="420" x2="860" y2="420" stroke="#f87171" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <text class="mono title" x="80" y="780">authorisation bypass</text>
+  <text class="mono sub" x="80" y="822">the page said no, the two endpoints behind it said yes</text>
+</svg>

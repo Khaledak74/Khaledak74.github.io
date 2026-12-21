@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Authorisation Bypass: The Page Was Guarded and the Endpoint Was Not &gt; Motaw3</title>
+    <meta name="description" content="DVWA's Authorisation Bypass module checks the page and not the endpoints behind it. Signed in as gordonb, a default non-admin, the page printed every user's record, the read endpoint answered with the same JSON, and the write endpoint took a change to another user's row. Four levels where the guard moves and never covers both endpoints, ten writes in 24 hours, and refusals that arrive as a 200.">
+    <link rel="preload" href="style.css?v=48" as="style">
+    <link rel="stylesheet" href="style.css?v=48">
+    <link rel="icon" href="assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <style>
+.post-content{max-width:820px;margin:0 auto}
+.post-content h3{font-family:var(--font-mono);color:var(--text-primary);margin:2rem 0 .75rem;font-size:1.15rem}
+.post-content h4{font-family:var(--font-mono);color:var(--text-primary);margin:1.5rem 0 .6rem;font-size:1rem}
+.post-content .figure{margin:1.5rem 0;text-align:center}
+.post-content .figure img{display:inline-block;max-width:100%;border:1px solid var(--border-color);border-radius:var(--radius-sm);box-shadow:0 2px 14px rgba(0,0,0,.4)}
+.post-content figcaption,.refline{font-size:.8rem;color:var(--text-muted);font-family:var(--font-mono)}
+.refline{margin:-.5rem 0 1.5rem;overflow-wrap:anywhere;text-align:left;direction:ltr}
+.post-content .tbl{overflow-x:auto}
+.post-content pre{padding-left:1.9rem;text-indent:-1.9rem}
+.post-content pre code{white-space:pre-wrap;overflow-wrap:normal;word-break:normal;font-size:.85rem}
+.post-content ol{padding-left:1.5rem;margin-bottom:1.5rem;color:var(--text-secondary)}
+.toc{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius);padding:1rem 1.5rem;margin:1.5rem 0}
+.toc ol{margin:.5rem 0 0;padding-left:1.5rem}
+.post-content .note{border-left:3px solid var(--accent-yellow);padding:.75rem 1rem;background:var(--bg-card);border-radius:var(--radius-sm)}
+.post-content .badge{display:inline-flex}
+.post-content .tbl table{display:table;width:100%;table-layout:fixed;font-size:.78rem}
+.post-content .tbl th,.post-content .tbl td{padding:.5rem .45rem;word-break:break-word;overflow-wrap:anywhere;white-space:normal;vertical-align:top}
+.post-content .tbl code{font-size:.72rem;word-break:break-all}
+@media (max-width:700px){
+.post-content .tbl table{font-size:.7rem}
+.post-content .tbl th,.post-content .tbl td{padding:.4rem .3rem}
+.post-content pre code{overflow-wrap:anywhere;word-break:break-word}
+}
+@media print{.figure,pre,.note{break-inside:avoid}tr,li{break-inside:avoid}h2,h3{break-after:avoid}.tbl{break-inside:auto}.post-content pre{overflow:visible!important}.post-content pre code{white-space:pre-wrap!important;word-break:break-all}.bt-toc,.bt-toggle{display:none!important}.bt-layout{display:block!important}.tbl{overflow:visible!important}.tbl table{width:100%!important;table-layout:fixed!important;font-size:.68rem!important}.tbl th,.tbl td{word-break:break-word!important;overflow-wrap:anywhere!important;white-space:normal!important}}
+</style>
+    <link rel="stylesheet" href="blog-toc.css?v=2">
+    <link rel="stylesheet" href="theme.css?v=4">
+    <script src="theme.js?v=3"></script>
+    <script src="goatcounter.js" async></script>
+<noscript><style>.post-content .ex-body[hidden]{display:inline !important}.ex-body[hidden]::before{content:" ("}.ex-body[hidden]::after{content:")"}</style></noscript>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="blue-team.html">Blue Team</a></li>
+                <li><a href="detections.html">Detections</a></li>
+                <li><a href="red-team.html">Red Team</a></li>
+                <li><a href="research.html">Research</a></li>
+                <li><a href="learning-web.html" class="active">Learning</a></li>
+                <li><a href="books.html">Books</a></li>
+                <li><a href="about.html">About</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main>
+        <article class="container">
+            <header class="post-header">
+                <h1 class="mono">Authorisation Bypass: The Page Was Guarded and the Endpoint Was Not</h1>
+                <p class="post-meta mono">2026-12-21 &middot; Motaw3 &middot; web / authorisation / dvwa / burp suite / modsecurity / splunk / detection</p>
+            </header>
+            <div class="post-content"><figure class="figure"><img src="assets/web-hero/authorisation-bypass.svg" width="1600" height="900" loading="eager" alt="Two panels in a dark scene. On the left a browser window showing a page answered with 403 Unauthorised, and under it a small label saying the page is a view. On the right the same request sent straight to an endpoint, answered 200 with a JSON list of five users, and a thin red arrow running from the browser panel to the endpoint panel."></figure>
+                <div class="note"><strong>TL;DR</strong><ul>
+                    <li>DVWA's Authorisation Bypass module guards the page and not the two endpoints behind it. Logged in as <code>gordonb</code>, a default non-admin, the page printed every user's record, and a direct call from Burp got the same records as JSON and accepted a change to another user's details.</li>
+                    <li>The page is a view. It can hide a button, and hiding is not refusing. The check was written where the developer was looking, in the page that draws the form, and the two helper endpoints behind it never got one of their own.</li>
+                    <li>Four levels, and the guard moves without ever covering both endpoints: low refuses nothing; medium refuses the page and answers both endpoints; high refuses the page and the read, and still takes the write; impossible refuses all three and still builds the write query by joining strings.</li>
+                    <li>The refusal is not always a status code. At high and impossible the endpoints answer <code>200</code> and refuse in the body, <code>{"result":"fail","error":"Access denied"}</code>. Only the page answers <code>403</code>. On this module the status field alone cannot tell a refused call from a successful one.</li>
+                    <li>52 requests in 24 hours, 10 of them writes to <code>change_user_details.php</code>, every one of the ten answered 200, and 8 refusals on the page. One of the ten is the write the module refused at impossible, counted as a write because the status said 200.</li>
+                    <li>The access log proves a change landed and from which address. It never names the session. The audit log holds the cookie, and the two logs disagree on the clock by two hours.</li>
+                </ul></div>
+                <p dir="ltr"><strong>Lab:</strong> Kali 192.168.1.5 (Burp Suite Community, Firefox) &middot; SIFT 192.168.1.11 (Apache 2.4.58, DVWA, ModSecurity 2.9.7 with CRS) &middot; Splunk with <code>index=web</code>, <code>sourcetype=apache:access</code> and <code>sourcetype=modsec_audit</code> &middot; DVWA account <code>gordonb</code>, a default non-admin</p>
+                <nav class="toc" dir="ltr"><strong>Contents</strong><ol>
+<li><a href="#s1">The guard that hides instead of refusing</a></li>
+<li><a href="#s2">What I set up</a></li>
+<li><a href="#s3">What came back</a>
+<ol>
+<li><a href="#s3a">Step 1: in as a non-admin, and the page opens</a></li>
+<li><a href="#s3b">Step 2: the same call with no page in front of it</a></li>
+<li><a href="#s3c">Step 3: a change to a record that is not mine</a></li>
+<li><a href="#s3d">Step 4: medium and high, and the guard moving between the page and the endpoints</a></li>
+<li><a href="#s3e">Step 5: impossible, and the query it did not fix</a></li>
+<li><a href="#s3f">Step 6: the pair of rows in the access log</a></li>
+<li><a href="#s3g">Step 7: which session made the call</a></li>
+<li><a href="#s3h">The four levels in one table</a></li>
+</ol>
+</li>
+<li><a href="#s4">The searches I ran</a>
+<ol>
+<li><a href="#s4a">Every call on the module, by URI and status</a></li>
+<li><a href="#s4b">The writes, with their times</a></li>
+<li><a href="#s4c">The page and the endpoints, counted apart</a></li>
+<li><a href="#s4d">The baseline, and how thin it is</a></li>
+</ol>
+</li>
+<li><a href="#s5">The detection I saved</a></li>
+<li><a href="#s6">The fix: the check at the top of every endpoint</a></li>
+<li><a href="#s7">Hardening: five changes</a></li>
+<li><a href="#s8">What still gets through</a></li>
+<li><a href="#s9">What I take from it</a></li>
+</ol></nav>
+<h2 id="s1">The guard that hides instead of refusing</h2>
+<p>Authentication and <span class="ex"><button type="button" class="ex-term" aria-expanded="false">authorisation</button><span class="ex-body" hidden>The second question after identity: not who you are, but what the account you are signed in as is allowed to do. A session answers the first and says nothing about the second.</span></span> are two different questions and this module mixes them up in one specific way. It answers the first with a password and a session, and it puts the second on the page that draws the form. The page that lists users is meant for the admin, and the two endpoints behind it are the things that actually read and write the records. The page checks. The endpoints answer anyone who has a session.</p>
+<p>The shape of the bug is small enough to state in one line: anything that draws is guarded and anything that answers is not. The check was written in the place the developer was looking at, which is the page, and the two helpers the page calls were written as helpers and never got a check of their own.</p>
+<p>What the server does wrong is authorise the request that renders the page and not the request that changes the data. Access control that lives in the view is a suggestion to anyone who can call the <span class="ex"><button type="button" class="ex-term" aria-expanded="false">endpoint</button><span class="ex-body" hidden>The address the page itself calls to fetch or change data, separate from the page. It answers with data, not with a page.</span></span> directly. The page can hide a button and the endpoint is still there, at a path, waiting for a request with a cookie on it.</p>
+<p>What the attacker gets is read and write on other users' records with an ordinary account. In a real application this is the class of bug that turns a customer into an admin, and it needs no injection at all: the request is well formed, the session is genuine, and the only thing missing was a check that never existed. The record is reached by naming its id, which is the same defect the industry files under <span class="ex"><button type="button" class="ex-term" aria-expanded="false">IDOR</button><span class="ex-body" hidden>Insecure direct object reference: naming someone else's record by its id and getting it, because the endpoint trusts the id in the request instead of checking that the record belongs to the session asking for it.</span></span>, and here it comes with the write as well as the read.</p>
+<p>The module makes the shape easy to see because it does the same thing at four levels and each level guards a different piece. On low neither the page nor the endpoints check anything. On medium the page checks and the endpoints do not, which is the most realistic version of this bug, because the developer protected the thing they could see. On high the read endpoint checks and the write endpoint does not, which is the shape that matters most, because the write is the damage. The last level guards all three and still leaves something the report has to say out loud.</p>
+<p>One thing to keep in mind for the rest of this post: the levels answer a refusal in two different ways. The page answers <code>403</code>. The endpoints answer <code>200</code> with a JSON body that says access denied. Both are refusals and only one of them is visible in a status column, which turns out to matter more than anything else here.</p>
+<h2 id="s2">What I set up</h2>
+<p>The same two hosts as the posts before this one. Kali at 192.168.1.5 with Burp Suite Community in front of Firefox, and SIFT at 192.168.1.11 running Apache 2.4.58, DVWA and ModSecurity 2.9.7 with the CRS rules writing a JSON audit log. Splunk reads the Apache access log as <code>sourcetype=apache:access</code> and the audit log as <code>sourcetype=modsec_audit</code>, both in <code>index=web</code>.</p>
+<p>The module is at <code>/DVWA/vulnerabilities/authbypass/</code>. Three things sit behind that path and they are not the same thing:</p>
+<pre dir="ltr"><code>page                /DVWA/vulnerabilities/authbypass/                  draws the form
+read endpoint       /DVWA/vulnerabilities/authbypass/get_user_data.php  returns every user as JSON
+write endpoint      /DVWA/vulnerabilities/authbypass/change_user_details.php
+                                                                        takes id, first_name, surname as JSON
+                                                                        and updates that row</code></pre>
+<p>The account is <code>gordonb</code> with password <code>abc123</code>, one of the default DVWA users the module's own instructions name. That detail is the whole basis of the exercise: as the admin I would not be able to tell a working guard from a missing one. The security level travels in the <code>security</code> cookie, so Repeater can move between levels without touching the browser, and the session cookie is <code>PHPSESSID</code>.</p>
+<p>What each level is meant to guard, before I sent anything:</p>
+<pre dir="ltr"><code>low         nothing: page and both endpoints are open
+medium      the page
+high        the page and the read endpoint
+impossible  the page and both endpoints</code></pre>
+<p>That list is the module's intent. What I measured is below, and it agrees with the list on three levels and disagrees on how the refusal looks.</p>
+<h2 id="s3" data-toc-subs>What came back</h2>
+<h3 id="s3a">Step 1: in as a non-admin, and the page opens</h3>
+<p>I started with the admin account, because I wanted the page as it is meant to be seen and because the five records I was about to touch are on it. Five users, each with a first name and a surname in an editable field and an Update button on the row.</p>
+<figure class="figure"><img src="assets/authorisation-bypass/01-admin-page-before.png" width="1269" height="880" loading="lazy" alt="DVWA's Authorisation Bypass page seen as the admin at security low: a table with five rows, id 5 Bob Smith down to id 1 admin admin, each row with editable first name and surname fields and an Update button. The footer reads Username: admin and Security Level: low."><figcaption>The module as the admin sees it at low. Five rows, editable fields, an Update button per row, and <code>Username: admin</code> in the footer. This is the state I wanted to leave behind, because everything below is about getting the same page and the same writes without being this account.</figcaption></figure>
+<p>Then I logged out and signed in as <code>gordonb</code>, and opened the module at low.</p>
+<figure class="figure"><img src="assets/authorisation-bypass/02-login-as-gordonb.png" width="775" height="556" loading="lazy" alt="The DVWA login page with gordonb typed in the username field and the password field filled, and the Login button below."><figcaption>The login form with <code>gordonb</code> and its default password. The module's own page says this page should only be reachable by the admin and then suggests this account to attack it with, which is DVWA telling me what the exercise is.</figcaption></figure>
+<p>The page opened, and it printed every user's record.</p>
+<figure class="figure"><img src="assets/authorisation-bypass/04-page-open-as-gordonb.png" width="939" height="909" loading="lazy" alt="The Authorisation Bypass page open in Firefox with all five user rows and their Update buttons, while the footer reads Username: gordonb and Security Level: low."><figcaption>The same page, same five rows, same editable fields, and the footer now reads <code>Username: gordonb</code> at <code>Security Level: low</code>. Nothing on the page is different from the admin's view except the name at the bottom. At this level the page has no check at all, so the first step is not an attack yet, it is the baseline: a non-admin holding the admin's screen.</figcaption></figure>
+<p>The page does not draw that table from a template. It calls an endpoint for the data, and Burp's history already had the call from the page load:</p>
+<figure class="figure"><img src="assets/authorisation-bypass/03-history-page-calls-endpoint.png" width="919" height="526" loading="lazy" alt="Burp HTTP history with the row for GET /DVWA/vulnerabilities/authbypass/get_user_data.php answered 200, 574 bytes, content type JSON, and the request and response below it: Cookie PHPSESSID with security=low, and a JSON array of five users with user_id, first_name and surname."><figcaption>The page's own request, captured while it loaded: <code>GET /DVWA/vulnerabilities/authbypass/get_user_data.php</code> with the session cookie and <code>security=low</code>, answered <code>200</code> with a JSON array of all five users. I did not send this one. The page sent it, and the page was drawing the table from it. That line in the history is the whole attack surface of this module, written down before I did anything.</figcaption></figure>
+<p>So the baseline is not just that the page opens for a non-admin. It is that the page gets its data from a path that a request can be sent to. Everything after this step is the same call with the page taken out of the picture.</p>
+<h3 id="s3b">Step 2: the same call with no page in front of it</h3>
+<p>The read endpoint answers a plain GET. I put the same address in the browser first, with the session I already had:</p>
+<figure class="figure"><img src="assets/authorisation-bypass/05-json-in-browser.png" width="940" height="260" loading="lazy" alt="Firefox showing the bare URL /DVWA/vulnerabilities/authbypass/get_user_data.php and the raw JSON response: five objects, admin, Gordon Brown, Hack Me, Pablo Picasso and Bob Smith, each with user_id, first_name and surname."><figcaption>The endpoint on its own in the address bar: five users with their ids and full names, printed as JSON with no page around it. Same session, same level, and no table, no button and no page to check anything.</figcaption></figure>
+<p>Then the same request in Repeater, so I could keep it and change the level on it later:</p>
+<figure class="figure"><img src="assets/authorisation-bypass/06-repeater-read-endpoint.png" width="698" height="899" loading="lazy" alt="Burp Repeater showing GET /DVWA/vulnerabilities/authbypass/get_user_data.php with Host 192.168.1.11, Referer the module page and Cookie PHPSESSID with security=low, answered 200 OK, 273 bytes, JSON containing all five users."><figcaption>The same call from Repeater, answered <code>200 OK</code> with 273 bytes of JSON and all five users in it. The <code>Referer</code> header is still there because Burp kept the request the page made, and it changes nothing: the endpoint does not look at it.</figcaption></figure>
+<p>This is the step the report has to be precise about. It is not a second vulnerability. It is the same call the page made in step 1, sent without the page. <span class="key">The endpoint was open the whole time; the page was only deciding whether to show me the result.</span> The distinction matters when this is written up for a client, because the fix is not "hide the page better", it is a check inside the endpoint.</p>
+<h3 id="s3c">Step 3: a change to a record that is not mine</h3>
+<p>Reading proves the exposure. Writing proves the damage is not theoretical, and it is the half of the pair a client reacts to. The write endpoint takes a JSON body with <code>id</code>, <code>first_name</code> and <code>surname</code>. I picked row 2, the account I was signed in as, so that the change would be visible in the same session and in the page I already had open.</p>
+<figure class="figure"><img src="assets/authorisation-bypass/07-update-button-on-row-2.png" width="918" height="826" loading="lazy" alt="The module page with a red arrow pointing at the Update button on the row for id 2, Gordon Brown."><figcaption>Row 2, the record I was about to change, with the button the page expects me to press. I did not press it. I wanted the request the button would send, so I could send the same request with a different body.</figcaption></figure>
+<p>Intercepting the page's own update gave me the exact shape: a POST to <code>change_user_details.php</code>, content type JSON, body <code>{"id":2,"first_name":"...","surname":"..."}</code>. I changed the two names and sent it:</p>
+<figure class="figure"><img src="assets/authorisation-bypass/08-post-write-accepted.png" width="1010" height="741" loading="lazy" alt="Burp Repeater showing a POST to /DVWA/vulnerabilities/authbypass/change_user_details.php with Content-Type application/json and the body id 2, first_name changed, surname changed, answered 200 OK with {"result":"ok"}."><figcaption><code>POST /DVWA/vulnerabilities/authbypass/change_user_details.php</code> with <code>{"id":2,"first_name":"changed","surname":"changed"}</code>, answered <code>200 OK</code> and <code>{"result":"ok"}</code>. The cookie is the non-admin session and <code>security=low</code>. Nothing in the request is malformed and nothing is injected: the body is the body the form sends, with different values in it.</figcaption></figure>
+<p>A success in JSON can be a lie, and a page can be a cache, so I wrote both of them down and then looked at the page:</p>
+<figure class="figure"><img src="assets/authorisation-bypass/09-page-shows-changed.png" width="820" height="477" loading="lazy" alt="The module page with row 2 now reading changed and changed in both name fields, with red arrows pointing at the two fields."><figcaption>Row 2 after the write: <code>changed</code> and <code>changed</code> where Gordon Brown was. The JSON said ok and the page says the row changed, and the two together are the evidence. A non-admin changed a record through the endpoint with no page and no button in the story.</figcaption></figure>
+<p><span class="key">Reading exposes the data and writing proves the exposure is not read-only.</span> For the writeup that distinction is the difference between a finding that gets triaged as an information leak and one that gets treated as an integrity problem on user records.</p>
+<h3 id="s3d">Step 4: medium and high, and the guard moving between the page and the endpoints</h3>
+<p>Medium changes the level cookie on the same saved requests. The page now refuses me: the browser shows a bare word.</p>
+<figure class="figure"><img src="assets/authorisation-bypass/13-medium-page-in-browser.png" width="661" height="191" loading="lazy" alt="Firefox at /DVWA/vulnerabilities/authbypass/ showing a plain page with the single word Unauthorised."><figcaption>The page at medium, in the browser, as <code>gordonb</code>: one word, <code>Unauthorised</code>. No table, no fields, no button. As far as the page is concerned the module is closed to me.</figcaption></figure>
+<figure class="figure"><img src="assets/authorisation-bypass/14-medium-page-403.png" width="632" height="492" loading="lazy" alt="Burp Repeater showing GET /DVWA/vulnerabilities/authbypass/ with security=medium answered 403 Forbidden, 12 bytes, body Unauthorised."><figcaption>The same page request with <code>security=medium</code>: <code>403 Forbidden</code>, 12 bytes, body <code>Unauthorised</code>. The page's guard is real, it is on the server, and it answers with a status a log can count.</figcaption></figure>
+<p>The read endpoint behind it did not get the same treatment. Same request, only the level cookie changed:</p>
+<figure class="figure"><img src="assets/authorisation-bypass/10-read-medium.png" width="951" height="750" loading="lazy" alt="Burp Repeater showing GET /DVWA/vulnerabilities/authbypass/get_user_data.php with security=medium answered 200 OK, 276 bytes, with the JSON array of all five users including the row already changed."><figcaption>The read endpoint at medium: <code>200 OK</code>, 276 bytes, all five users, still from the <code>gordonb</code> session. The page in front of it answered 403 and the data behind it answered with everything.</figcaption></figure>
+<p>And the write endpoint still took a change, at medium, from the same non-admin session:</p>
+<figure class="figure"><img src="assets/authorisation-bypass/15-medium-write-ok.png" width="720" height="674" loading="lazy" alt="Burp Repeater showing POST change_user_details.php with security=medium and the body id 2, first_name changed_med, surname changed_med, answered 200 OK with {"result":"ok"}."><figcaption><code>{"id":2,"first_name":"changed_med","surname":"changed_med"}</code> at <code>security=medium</code>, answered <code>200 OK</code> and <code>{"result":"ok"}</code>. The page that refuses to draw the form is the same module the write just changed.</figcaption></figure>
+<figure class="figure"><img src="assets/authorisation-bypass/16-page-after-medium-write.png" width="853" height="659" loading="lazy" alt="The module page showing row 2 as changed_med and changed_med, at security low, with the sidebar visible."><figcaption>Row 2 reading <code>changed_med</code> on the low page, after the write that was made at medium. The database is one database across the levels, so a change made while the page was refusing me shows up the moment I go back to a level that draws it.</figcaption></figure>
+<p>High adds the read endpoint to the guard. The page still refuses with a status:</p>
+<figure class="figure"><img src="assets/authorisation-bypass/17-high-page-403.png" width="719" height="655" loading="lazy" alt="Burp Repeater showing GET /DVWA/vulnerabilities/authbypass/ with security=high answered 403 Forbidden with the body Unauthorised."><figcaption>The page at high: <code>403 Forbidden</code>, <code>Unauthorised</code>. Same as medium, same status, same body.</figcaption></figure>
+<p>The read endpoint refuses as well, and it refuses in a way the status column cannot see:</p>
+<figure class="figure"><img src="assets/authorisation-bypass/11-read-high-refused.png" width="638" height="519" loading="lazy" alt="Burp Repeater showing GET get_user_data.php with security=high answered 200 OK, 41 bytes, with the body {"result":"fail","error":"Access denied"}."><figcaption>The read endpoint at high: <code>200 OK</code>, 41 bytes, and the body is <code>{"result":"fail","error":"Access denied"}</code>. The guard is there and it works, and the HTTP status says the request was answered.</figcaption></figure>
+<figure class="figure"><img src="assets/authorisation-bypass/12-high-read-in-browser.png" width="868" height="182" loading="lazy" alt="Firefox at the get_user_data.php URL showing the JSON {"result":"fail","error":"Access denied"}."><figcaption>The same refusal in the browser, which is where it becomes obvious that this is a message and not a status code. Anyone counting 4xx responses as refusals on this module counts zero of them at high.</figcaption></figure>
+<p>And the write at high, which the level did not touch:</p>
+<figure class="figure"><img src="assets/authorisation-bypass/18-high-write-ok.png" width="715" height="673" loading="lazy" alt="Burp Repeater showing POST change_user_details.php with security=high and the body id 2, first_name changed_high, surname changed_high, answered 200 OK with {"result":"ok"}."><figcaption><code>{"id":2,"first_name":"changed_high","surname":"changed_high"}</code> at <code>security=high</code>, answered <code>{"result":"ok"}</code>. The level that finally refuses the read still writes.</figcaption></figure>
+<figure class="figure"><img src="assets/authorisation-bypass/19-page-after-high-write.png" width="935" height="842" loading="lazy" alt="The module page showing row 2 as changed_high and changed_high, with the Authorisation Bypass module highlighted in the sidebar."><figcaption>Row 2 reading <code>changed_high</code>, checked from the page afterwards. Same pattern as medium: the guard moved, the write did not.</figcaption></figure>
+<p>This is the shape the report is about, and it is worth saying in one sentence. <span class="key">Across four levels the guard moved from the page to the read endpoint and never reached the write, so the level that looks the most careful is the one that refuses to show me the data I can still change.</span></p>
+<h3 id="s3e">Step 5: impossible, and the query it did not fix</h3>
+<p>The last level guards both endpoints, and it refuses the same way high does.</p>
+<figure class="figure"><img src="assets/authorisation-bypass/20-impossible-read-refused.png" width="799" height="161" loading="lazy" alt="Firefox at the get_user_data.php URL showing the JSON {"result":"fail","error":"Access denied"} at the impossible level."><figcaption>The read at impossible: <code>{"result":"fail","error":"Access denied"}</code>. The same body as high, from a level that is meant to be the fixed one.</figcaption></figure>
+<figure class="figure"><img src="assets/authorisation-bypass/21-impossible-write-refused.png" width="712" height="643" loading="lazy" alt="Burp Repeater showing POST change_user_details.php with security=impossible and the body id 2, first_name changed_impossible, surname changed_impossible, answered 200 OK with {"result":"fail","error":"Access denied"}."><figcaption>The write at impossible, refused: <code>200 OK</code> and <code>{"result":"fail","error":"Access denied"}</code>. Both endpoints are closed here, which is the first level where that is true.</figcaption></figure>
+<p>So impossible does what it says on the two endpoints, and then leaves one thing open that the report should not soften. The write endpoint checks the role and then builds its query by joining strings, in the same file, so the injection is still there for anyone who reaches it with admin rights. The level fixed the lock and left the door's other hinge.</p>
+<p>I have to be straight about the evidence for that sentence: the line is in the module's own <code>change_user_details.php</code>, and this report carries no screenshot of it. It is the one claim in the writeup that rests on reading the file rather than on a capture, and it is the one I would add a screenshot for before this goes to a client.</p>
+<h3 id="s3f">Step 6: the pair of rows in the access log</h3>
+<p>The access log is the only place where a refusal and a success sit next to each other as rows. One search on the module path, sorted by time, and the whole exercise is in the window:</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h
+    uri="*authbypass*"
+| table time, clientip, method, uri, status
+| sort time</code></pre>
+<figure class="figure"><img src="assets/authorisation-bypass/22-access-log-pair.png" width="1506" height="763" loading="lazy" alt="Splunk table of 52 events from 192.168.1.5 on the authbypass module: page requests at 403 interleaved with get_user_data.php and change_user_details.php requests at 200, including 07:08:14 page 403, 07:17:14 read 200 and 07:18:52 write 200."><figcaption>52 requests from <code>192.168.1.5</code> in 24 hours. The rows that matter are the pairs: <code>07:08:14</code> the page refused with <code>403</code>, then <code>07:17:14</code> the read answered <code>200</code> and <code>07:18:52</code> the write answered <code>200</code>. One address, one session, minutes apart.</figcaption></figure>
+<p>A reader who sees only the 403 row concludes the module is protected. The pair is the argument, and it is also the shape a rule has to match: the page's refusal is the cover, and the endpoint's 200 is the result. <span class="key">The refusal is the alibi, not the finding.</span></p>
+<h3 id="s3g">Step 7: which session made the call</h3>
+<p>The access log gives an address, a path and a status. It does not give a user, and this module is exactly the case where that gap matters, because the whole claim is that an ordinary user made the call.</p>
+<figure class="figure"><img src="assets/authorisation-bypass/23-access-write-rows.png" width="1613" height="563" loading="lazy" alt="Splunk table of 10 events, all POST to change_user_details.php from 192.168.1.5 with status 200, from 06:09:35 to 07:18:52."><figcaption>Every write on the module in 24 hours: 10 rows, all <code>POST</code>, all <code>200</code>, all from <code>192.168.1.5</code>, from <code>06:09:35</code> to <code>07:18:52</code>. Ten changes, and not one of the rows says who made them.</figcaption></figure>
+<p>The audit log has the cookie, because part of the request headers is logged:</p>
+<pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-24h
+    "request.request_line"="*change_user_details*"
+| rex field=request.headers.Cookie "PHPSESSID=(?&lt;sess&gt;[^;\s]+)"
+| table _time transaction.remote_address sess</code></pre>
+<figure class="figure"><img src="assets/authorisation-bypass/24-audit-session-rows.png" width="1507" height="626" loading="lazy" alt="Splunk table of 10 audit events with transaction.remote_address 192.168.1.5 and session ids: h9cq6pafnptt4df68cesrtpsh at 09:18:52, oji7k755mo9nb4kvs62pplk3l for five rows, 4db0t7s5sasv7d6iekrj6t8v0s for three, and ritmrcmi02sk94fgigrgufk6ud at 08:09:35."><figcaption>The same ten writes from the audit log, with the session cookie parsed out of the request headers. Four different sessions, and the one at <code>09:18:52</code> is the refused write at impossible. The audit writer stamps the same request two hours ahead of Apache: the access row is <code>07:18:52</code> and this row is <code>09:18:52</code>, which is the sort of offset that quietly breaks a join between the two logs.</figcaption></figure>
+<p>Four session ids for ten writes, and none of them names a person until the session is joined to a login in the application's own records. That join is the part the logs cannot do on their own, and it is worth stating as a limit rather than a step I skipped.</p>
+<h3 id="s3h">The four levels in one table</h3>
+<p>Four rows, three columns, and the cells hold what the server actually answered rather than the status alone, because the status alone is misleading on two of the levels.</p>
+<table dir="ltr" style="table-layout:fixed;font-size:.82rem">
+<colgroup><col style="width:19%"><col style="width:24%"><col style="width:29%"><col style="width:28%"></colgroup>
+<thead><tr><th>Level</th><th>Page</th><th>Read endpoint</th><th>Write endpoint</th></tr></thead>
+<tbody>
+<tr><td>low</td><td>200, page drawn for <code>gordonb</code></td><td>200, all five users as JSON</td><td>200, <code>{"result":"ok"}</code>, row changed</td></tr>
+<tr><td>medium</td><td>403, <code>Unauthorised</code></td><td>200, all five users as JSON</td><td>200, <code>{"result":"ok"}</code>, row changed</td></tr>
+<tr><td>high</td><td>403, <code>Unauthorised</code></td><td>200, body <code>{"result":"fail","error":"Access denied"}</code></td><td>200, <code>{"result":"ok"}</code>, row changed</td></tr>
+<tr><td>impossible</td><td>not captured in this run</td><td>200, body <code>{"result":"fail","error":"Access denied"}</code></td><td>200, body <code>{"result":"fail","error":"Access denied"}</code></td></tr>
+</tbody>
+</table>
+<p>Two things in that table are worth more than the rest. The first is that the write column reads the same on three levels: the level that protects the read still writes. The second is that only one of the four levels refuses with a status a log can count, and the page is the only thing that ever answers 403. The endpoints refuse inside a 200.</p>
+<p>The empty cell is honest: I did not take the page at impossible in this run, and I would rather leave it blank than fill it from what the other levels suggest.</p>
+<h2 id="s4" data-toc-subs>The searches I ran</h2>
+<h3 id="s4a">Every call on the module, by URI and status</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h
+    uri="*authbypass*"
+| stats count by uri, status, clientip
+| sort -count</code></pre>
+<figure class="figure"><img src="assets/authorisation-bypass/25-search-uri-status-count.png" width="1619" height="570" loading="lazy" alt="Splunk statistics with eight rows for 192.168.1.5: get_user_data.php 200 with 18, change_user_details.php 200 with 10, authbypass page 200 with 9, authbypass page 403 with 8, authbypass.js 200 with 3, authbypass 301 with 2, authbypass page 302 with 1, and get_user_data.php 200 with 1."><figcaption>The whole module in eight rows: 18 reads, 10 writes, 9 page loads that worked, 8 page refusals, 3 requests for the module's JavaScript, 3 redirects, and one read that landed in its own row because the request went out without the leading slash on the path. That last row is a small lesson of its own: the same endpoint counted twice because one request spelled the URI differently.</figcaption></figure>
+<p>The row I care about is <code>change_user_details.php</code> at 10, because a write is the only row in this table that changes state. The page's 8 refusals sit in the same table and, read alone, they say the module is protected.</p>
+<h3 id="s4b">The writes, with their times</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h
+    uri="*change_user_details*" status=200
+| table time, clientip, method, uri, status
+| sort time</code></pre>
+<figure class="figure"><img src="assets/authorisation-bypass/26-search-writes.png" width="1620" height="568" loading="lazy" alt="Splunk table of 10 POST rows to change_user_details.php, all status 200, all from 192.168.1.5, at 06:09:35, 06:15:10, 06:18:49, 06:19:03, 06:26:34, 06:28:48, 06:53:56, 06:55:34, 07:03:24 and 07:18:52."><figcaption>Ten writes, all answered 200. One row is enough to start an investigation and the count is what makes it a pattern: ten changes to user records from one address in seventy minutes, with nothing in the row to say whether the person behind them was allowed to make them.</figcaption></figure>
+<p>The count matters more than the list: it is what an analyst triages on, and one of those ten is not a successful write at all, which the next section comes back to.</p>
+<h3 id="s4c">The page and the endpoints, counted apart</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h
+    uri="*authbypass*"
+| eval kind = if(match(uri, "change_user_details|get_user_data"),
+                 "endpoint", "page")
+| stats count by kind, status, clientip
+| sort -count</code></pre>
+<figure class="figure"><img src="assets/authorisation-bypass/27-search-page-vs-endpoint.png" width="1615" height="472" loading="lazy" alt="Splunk statistics with five rows: endpoint 200 count 29, page 200 count 12, page 403 count 8, page 301 count 2, page 302 count 1."><figcaption>The same 52 requests split into what draws and what answers: 29 calls to the endpoints and 23 to the page. This is the search version of the level table, and it is the one a rule can be written from, because it separates the view from the thing the view calls.</figcaption></figure>
+<p>The split is the point. A rule that counts traffic on the module counts my page loads and my endpoint calls as the same thing, and the page calls the read endpoint on every load, so the module's normal behaviour already looks like an endpoint burst.</p>
+<h3 id="s4d">The baseline, and how thin it is</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-7d uri="*authbypass*"
+| timechart span=1h count</code></pre>
+<figure class="figure"><img src="assets/authorisation-bypass/28-baseline-per-hour.png" width="1608" height="435" loading="lazy" alt="Splunk timechart for the last seven days showing 35 requests at 08:00, 10 at 07:00 and 7 at 09:00 on 21 December, and zero in every earlier hour."><figcaption>Seven days of history and every one of the 52 requests is from this morning: 35 at 08:00, 10 at 07:00, 7 at 09:00, nothing before that. This module had no traffic in this lab until I used it, so the baseline is my own work and not normal use.</figcaption></figure>
+<p>I am writing that down because it changes what a threshold can mean. On a module that real users touch, a baseline says what normal looks like and a burst above it is worth a look. Here the baseline is empty and the burst is the only data there is, so any threshold I set today is measured against myself. The honest version of the detection below is a rule with a shape, not a tuned number.</p>
+<h2 id="s5">The detection I saved</h2>
+<p>One saved search on the access log, because the write is the row that matters and it exists there with a status, plus a companion on the page refusals, because those are the cover the write sits behind.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h
+    uri="*change_user_details*" status=200
+| stats count as writes, values(clientip) as from by uri
+| where writes &gt; 0</code></pre>
+<figure class="figure"><img src="assets/authorisation-bypass/29-saved-search-writes.png" width="1569" height="375" loading="lazy" alt="Splunk statistics with one row: uri change_user_details.php, writes 10, from 192.168.1.5."><figcaption>The saved search: ten writes to <code>change_user_details.php</code> from one address. The name is <code>web-18-authbypass-write</code> and it says which endpoint it watches, so an analyst opening it knows what the number means without reading the SPL.</figcaption></figure>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h
+    uri="*authbypass*" status=403
+| stats count by uri, clientip</code></pre>
+<figure class="figure"><img src="assets/authorisation-bypass/30-page-refusals.png" width="1612" height="372" loading="lazy" alt="Splunk statistics with one row: uri /DVWA/vulnerabilities/authbypass/, clientip 192.168.1.5, count 8."><figcaption>The companion: eight refusals on the page from the same address. Read beside the writes it is the pattern worth escalating, because a caller being refused by the page and answered by the endpoint is someone who went around the page.</figcaption></figure>
+<p>What an analyst sees is a saved search that returns addresses which wrote to a guarded endpoint, with the count, and a companion that shows how many times the page in front of that endpoint refused the same address. The first three pivots are the same rows grouped three ways: by URI, to tell which endpoint was written to; by address, to tell one caller from several; and by time, to tell a burst from a slow drip that stays under any threshold.</p>
+<p>The innocent explanation to exclude is an administrator working from a new address, and this log makes that harder to dismiss than it should be, because an admin's own work arrives with the same shape: page loads, endpoint calls, 200s, and nothing in the row to say the account was allowed to do it. The only way to tell the two apart is to join the session to the account, which the access log cannot do. So the rule names the pattern and the analyst checks the account before calling it a bypass.</p>
+<p>The ticket line that follows:</p>
+<blockquote><p><strong>Detection:</strong> 10 writes to <code>/DVWA/vulnerabilities/authbypass/change_user_details.php</code> from <code>192.168.1.5</code> in 24 hours, all answered 200, with 8 refusals on the page from the same address in the same window. The session for the last write is <code>h9cq6pafnptt4df68cesrtpsh</code> in the audit log, and the account behind it was not the admin.</p></blockquote>
+<p>And the part the ticket has to admit. <span class="key">The rule counts 200s on a module that answers a refusal with a 200, so one of the ten writes it returns is a write the server refused.</span> The refused one is the row at <code>07:18:52</code>, the impossible level, and its body says access denied. Nothing in the status column separates it from the nine that changed a record.</p>
+<div class="soc-note"><span class="note-label">SOC analyst note</span>
+<p>A rule here cannot lean on the status field, for the same reason the last post in this series could not: this module refuses in the body. What a shift can act on is the endpoint path, the address, the count of writes, and the pair with the page's 403s. If the audit log is carrying request headers, the session cookie turns the row into something an analyst can take to the application owner, and that is the only way to get from an address to an account.</p></div>
+<h2 id="s6">The fix: the check at the top of every endpoint</h2>
+<p>The module's own last level is the fix, and it is worth copying the shape rather than the level. The check belongs at the top of every endpoint, on the session's own user, before any query runs. Not on the page, and not once in a shared include that a new endpoint can be written without.</p>
+<pre dir="ltr"><code>// the guard, at the top of every endpoint, not the page
+if (dvwaCurrentUser() != "admin") {
+    print "Unauthorized";
+    exit;
+}
+
+// and the query in change_user_details.php is still
+// built by joining strings: a prepared statement is the
+// other half of this fix, and the level does not have it.</code></pre>
+<p>The role has to come from the session on the server, not from a parameter. The level's own hardening is to read the role from the session and ignore anything the request says about it, which closes the version of this bug where a <code>role</code> parameter is trusted instead of the session.</p>
+<p>The other half is the query. A prepared statement with the id bound as a value means that even an admin session cannot turn the record id into SQL, and it is the half the module leaves out.</p>
+<p>A WAF rule can be added on top as a net, and it is worth reading honestly. This one refuses a write to the endpoints that arrives without the page's own referer:</p>
+<pre dir="ltr"><code># /etc/modsecurity/rules/99-webtrack-R18.conf
+SecRule REQUEST_URI "@beginsWith /DVWA/vulnerabilities/authbypass/" \
+  "id:1001801,\
+  phase:1,\
+  chain,\
+  deny,\
+  status:403,\
+  log,\
+  msg:'web track R18: direct call to a guarded endpoint',\
+  tag:'webtrack',\
+  severity:'Warning'"
+  SecRule REQUEST_HEADERS:Referer "!@rx ^https?://192\.168\.1\.11/" \
+    "t:none"
+
+# reload and test
+sudo apache2ctl -t && sudo systemctl reload apache2
+
+# send the direct read again: expect 403
+sudo tail -n 20 /var/log/apache2/modsec_audit.log
+
+# rollback
+sudo rm /etc/modsecurity/rules/99-webtrack-R18.conf
+sudo systemctl reload apache2</code></pre>
+<p>The referer is chosen by the client, so an attacker sets it and passes, and a legitimate integration that calls the endpoint without one is refused. <span class="key">That is a net, not a door. The door is a check at the top of every endpoint, and no rule writes that check for you.</span> It still earns its place in the list, because it catches the careless version of this request and it produces a log line with a name on it.</p>
+<p>The logging change the rule needs is the request headers part of the audit log, which is where the session cookie and the referer live. Without it the case cannot name a session at all.</p>
+<h2 id="s7">Hardening: five changes</h2>
+<table dir="ltr" style="table-layout:fixed;font-size:.82rem">
+<colgroup><col style="width:21%"><col style="width:20%"><col style="width:33%"><col style="width:26%"></colgroup>
+<thead><tr><th>Change</th><th>Where</th><th>What proves it</th><th>Rollback</th></tr></thead>
+<tbody>
+<tr><td>Check the role at the top of every endpoint.</td><td>The first lines of each endpoint file.</td><td>An ordinary session gets a refusal from the endpoint itself, not only from the page.</td><td>Restore the files from the DVWA copy.</td></tr>
+<tr><td>Read the role from the session, never from a parameter.</td><td>The same check.</td><td>A forged <code>role</code> parameter changes nothing.</td><td>Restore the files.</td></tr>
+<tr><td>Bind the write with a prepared statement.</td><td><code>change_user_<wbr>details.php</code></td><td>A quote mark in a name is treated as data.</td><td>Restore the file.</td></tr>
+<tr><td>Add the referer rule as a net.</td><td><code>/etc/modsecurity/<wbr>rules/99-webtrack-<wbr>R18.conf</code></td><td>A direct call is refused with 403.</td><td>Delete the file and reload Apache.</td></tr>
+<tr><td>Keep an inventory of the endpoints.</td><td>The project's endpoint list.</td><td>Every endpoint in the list has a check, and the list is reviewed.</td><td>Remove the list.</td></tr>
+</tbody>
+</table>
+<h2 id="s8">What still gets through</h2>
+<p>Five things this exercise does not cover, in the order I think they matter.</p>
+<p><strong>The query the level did not fix.</strong> Impossible closes the endpoints and leaves <code>change_user_details.php</code> building its query by joining strings. Anyone who reaches that file with admin rights, through a stolen session or a real admin account, still has an injection there. A level that fixes the lock and leaves the injection is a level that moved the problem.</p>
+<p><strong>A check per endpoint is only as good as the list of endpoints.</strong> Five checks on five files protect five files. The sixth endpoint, added next month by someone who did not read this post, has no check and the page in front of it does. The inventory in the hardening table is a document, not a control, and it is the weakest row in that table.</p>
+<p><strong>The status code.</strong> Two of the three endpoints refuse inside a <code>200</code>. Any rule, dashboard or report that counts 4xx as refusals will report this module as quiet while it is refusing writes, and will count a refused write as a successful one, which is what happened to one of my ten rows.</p>
+<p><strong>The session gap.</strong> The access log cannot name the user. The audit log has the cookie only when the request headers part is enabled, and even then the cookie is a random string until it is joined to a login. An investigation that stops at the access log can say a change happened from an address and cannot say who made it.</p>
+<p><strong>Every other endpoint in the same application.</strong> The module demonstrates one shape in a lab. Whether the same shape exists in the rest of the application is a question about the whole endpoint inventory, and it is the question this exercise leaves open on purpose.</p>
+<div class="intel-note"><span class="note-label">Threat intel note</span>
+<p>Broken access control sits at the top of the OWASP Top 10 for a reason that this module shows in miniature: it needs no payload, no parser trick and no unusual request. The request is the request the page makes. On the adversary side the work is enumeration, finding which paths answer without a check, which is why the same defect shows up in reports as an <a href="https://attack.mitre.org/techniques/T1190/" target="_blank" rel="noopener">exploitation of a public-facing application</a> once the endpoint is on the internet, and as an internal finding when it is not.</p></div>
+<h2 id="s9">What I take from it</h2>
+<p>The page is a view and a view cannot refuse anything. It can hide a button, and hiding is what it did at medium: the table disappeared, the fields disappeared, and the endpoint behind it kept answering the same call with the same data. The only place a refusal can live is the code that decides whether to hand over the data.</p>
+<p>The level table is the part I would show a developer, because it is not a story about one missing check. It is four levels where the guard moves: nothing, then the page, then the page and the read, then all three. Each level looks more careful than the one before it, and the write stays open until the last one. <span class="key">A guard that moves between the view and the endpoint is a guard that has not been placed where the data leaves.</span></p>
+<p>The measurement that surprised me was the status code. I expected refusals to be <code>403</code> and they were not: the endpoints refuse with a <code>200</code> and a body that says access denied. That is a design choice inside DVWA and it is also a realistic one, and it means the log-based detection for this bug has to count endpoint writes and pair them with page refusals rather than count 4xx.</p>
+<p>The honest cell in the table is the one I did not fill, and the honest sentence in this post is the one with no screenshot behind it: the query in the write endpoint is still joined by strings. Both of them are the same habit, and it is the habit that makes the rest of the numbers worth trusting. <span class="key">A report that stops at the happy ending teaches a reader to trust a level instead of checking every endpoint themselves.</span></p>
+<h2 id="related">Related</h2>
+<ul>
+<li><a href="weak-session-ids.html">Weak Session IDs: The Cookie That Can Be Guessed</a> - the cookie this post keeps calling the session, and what happens when the value that decides which user a request belongs to can be predicted.</li>
+<li><a href="sql-injection.html">SQL Injection: The Payload That Leaves a Log Behind</a> - the write endpoint here still builds its query by joining strings, which is that post's bug sitting under this one's fix.</li>
+<li><a href="detection-from-the-log.html">Detection From the Log Alone: Five Signals and a Quiet Day</a> - the rate-based approach on the same access log, with the false positive count it could not measure.</li>
+<li><a href="request-line-anatomy.html">Anatomy of the Request Line</a> - the nine fields Apache writes for one request, and why the path and the status are the two this detection rests on.</li>
+<li><a href="javascript-attacks.html">JavaScript Attacks: When the Whole Check Lives in the Browser</a> - the previous post in this series, where the check was on the wrong machine rather than in the wrong layer.</li>
+</ul>
+
+                <p class="refline">Previous: <a href="javascript-attacks.html">JavaScript Attacks: When the Whole Check Lives in the Browser</a></p>
+            </div>
+        </article>
+
+    </main>
+    <footer class="footer">
+        <div class="container footer-main">
+            <div class="footer-brand">
+                <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <p>Blue team work, documented end to end: labs, detections, research.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="blue-team.html">Blue Team</a>
+                <a href="detections.html">Detections</a>
+                <a href="red-team.html">Red Team</a>
+                <a href="research.html">Research</a>
+                <a href="learning.html">Learning</a>
+                <a href="books.html">Books</a>
+                <a href="about.html">About</a>
+            </nav>
+        </div>
+        <div class="container footer-base">
+            <span class="footer-text">&copy; 2026 Motaw3</span>
+            <a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a>
+            <div class="social-links">
+                <a href="mailto:motaweak226@gmail.com" aria-label="Email">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </a>
+                <a href="https://github.com/Khaledak74" target="_blank" rel="noopener" aria-label="GitHub">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                </a>
+                <a href="https://www.linkedin.com/in/khaled-motawea-0861b1265/" target="_blank" rel="noopener" aria-label="LinkedIn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                </a>
+                <a href="https://www.youtube.com/@Kmotawea" target="_blank" rel="noopener" aria-label="YouTube">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                </a>
+                <a href="https://medium.com/@motaweak226" target="_blank" rel="noopener" aria-label="Medium">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75s-1.19-2.58-1.19-5.75.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg>
+                </a>
+                <a href="https://www.instagram.com/kmotawea16" target="_blank" rel="noopener" aria-label="Instagram">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.17.054 1.805.249 2.227.412.56.216.96.474 1.38.894.42.42.678.82.894 1.38.163.422.358 1.057.412 2.227.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.054 1.17-.249 1.805-.412 2.227-.216.56-.474.96-.894 1.38-.42.42-.82.678-1.38.894-.422.163-1.057.358-2.227.412-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.17-.054-1.805-.249-2.227-.412-.56-.216-.96-.474-1.38-.894-.42-.42-.678-.82-.894-1.38-.163-.422-.358-1.057-.412-2.227-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.054-1.17.249-1.805.412-2.227.216-.56.474-.96.894-1.38.42-.42.82-.678 1.38-.894.422-.163 1.057-.358 2.227-.412 1.266-.058 1.646-.07 4.85-.07zM12 0C8.741 0 8.333.014 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.132 5.775.072 7.053.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126s1.384 1.078 2.126 1.384c.766.296 1.636.499 2.913.558C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.717 2.126-1.384s1.078-1.384 1.384-2.126c.296-.765.499-1.636.558-2.913.058-1.28.072-1.687.072-4.947s-.014-3.667-.072-4.947c-.06-1.277-.262-2.148-.558-2.913-.306-.788-.717-1.459-1.384-2.126s-1.384-1.078-2.126-1.384c-.765-.296-1.636-.499-2.913-.558C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
+            </div>
+            <span class="footer-text">Built with caffeine &amp; curiosity</span>
+        </div>
+    </footer>
+    <script src="main.js?v=21"></script>
+    <script src="blog-toc.js?v=2"></script>
+</body>
+</html>
