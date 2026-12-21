@@ -69,8 +69,8 @@
     <main>
         <article class="container">
             <header class="post-header">
-                <h1 class="mono">JavaScript Attacks: When the Whole Check Lives in the Browser</h1>
-                <p class="post-meta mono">2026-12-20 &middot; Motaw3 &middot; web / javascript / dvwa / burp suite / modsecurity / splunk / detection</p>
+                <h1 class="mono">Authorisation Bypass: The Page Was Guarded and the Endpoint Was Not</h1>
+                <p class="post-meta mono">2026-12-21 &middot; Motaw3 &middot; web / authorisation / dvwa / burp suite / modsecurity / splunk / detection</p>
             </header>
             <div class="post-content"><figure class="figure"><img src="assets/web-hero/authorisation-bypass.svg" width="1600" height="900" loading="eager" alt="Two panels in a dark scene. On the left a browser window showing a page answered with 403 Unauthorised, and under it a small label saying the page is a view. On the right the same request sent straight to an endpoint, answered 200 with a JSON list of five users, and a thin red arrow running from the browser panel to the endpoint panel."></figure>
                 <div class="note"><strong>TL;DR</strong><ul>
@@ -202,7 +202,8 @@ impossible  the page and both endpoints</code></pre>
 <p>Four session ids for ten writes, and none of them names a person until the session is joined to a login in the application's own records. That join is the part the logs cannot do on their own, and it is worth stating as a limit rather than a step I skipped.</p>
 <h3 id="s3h">The four levels in one table</h3>
 <p>Four rows, three columns, and the cells hold what the server actually answered rather than the status alone, because the status alone is misleading on two of the levels.</p>
-<table dir="ltr">
+<table dir="ltr" style="table-layout:fixed;font-size:.82rem">
+<colgroup><col style="width:19%"><col style="width:24%"><col style="width:29%"><col style="width:28%"></colgroup>
 <thead><tr><th>Level</th><th>Page</th><th>Read endpoint</th><th>Write endpoint</th></tr></thead>
 <tbody>
 <tr><td>low</td><td>200, page drawn for <code>gordonb</code></td><td>200, all five users as JSON</td><td>200, <code>{"result":"ok"}</code>, row changed</td></tr>
@@ -227,7 +228,7 @@ impossible  the page and both endpoints</code></pre>
 | table time, clientip, method, uri, status
 | sort time</code></pre>
 <figure class="figure"><img src="assets/authorisation-bypass/26-search-writes.png" width="1620" height="568" loading="lazy" alt="Splunk table of 10 POST rows to change_user_details.php, all status 200, all from 192.168.1.5, at 06:09:35, 06:15:10, 06:18:49, 06:19:03, 06:26:34, 06:28:48, 06:53:56, 06:55:34, 07:03:24 and 07:18:52."><figcaption>Ten writes, all answered 200. One row is enough to start an investigation and the count is what makes it a pattern: ten changes to user records from one address in seventy minutes, with nothing in the row to say whether the person behind them was allowed to make them.</figcaption></figure>
-<p>Ten, not six. The number matters because the count is what an analyst triages on, and because one of those ten is not a successful write at all, which the next section comes back to.</p>
+<p>The count matters more than the list: it is what an analyst triages on, and one of those ten is not a successful write at all, which the next section comes back to.</p>
 <h3 id="s4c">The page and the endpoints, counted apart</h3>
 <pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h
     uri="*authbypass*"
@@ -300,14 +301,15 @@ sudo systemctl reload apache2</code></pre>
 <p>The referer is chosen by the client, so an attacker sets it and passes, and a legitimate integration that calls the endpoint without one is refused. <span class="key">That is a net, not a door. The door is a check at the top of every endpoint, and no rule writes that check for you.</span> It still earns its place in the list, because it catches the careless version of this request and it produces a log line with a name on it.</p>
 <p>The logging change the rule needs is the request headers part of the audit log, which is where the session cookie and the referer live. Without it the case cannot name a session at all.</p>
 <h2 id="s7">Hardening: five changes</h2>
-<table dir="ltr">
+<table dir="ltr" style="table-layout:fixed;font-size:.82rem">
+<colgroup><col style="width:21%"><col style="width:20%"><col style="width:33%"><col style="width:26%"></colgroup>
 <thead><tr><th>Change</th><th>Where</th><th>What proves it</th><th>Rollback</th></tr></thead>
 <tbody>
 <tr><td>Check the role at the top of every endpoint.</td><td>The first lines of each endpoint file.</td><td>An ordinary session gets a refusal from the endpoint itself, not only from the page.</td><td>Restore the files from the DVWA copy.</td></tr>
 <tr><td>Read the role from the session, never from a parameter.</td><td>The same check.</td><td>A forged <code>role</code> parameter changes nothing.</td><td>Restore the files.</td></tr>
-<tr><td>Bind the write with a prepared statement.</td><td><code>change_user_details.php</code>.</td><td>A quote mark in a name is treated as data.</td><td>Restore the file.</td></tr>
-<tr><td>Add the referer rule as a net.</td><td><code>/etc/modsecurity/rules/99-webtrack-R18.conf</code>.</td><td>A direct call is refused with 403.</td><td>Delete the file and reload Apache.</td></tr>
-<tr><td>Keep an inventory of the endpoints.</td><td>The project's documentation.</td><td>Every endpoint in the list has a check, and the list is reviewed.</td><td>Remove the list.</td></tr>
+<tr><td>Bind the write with a prepared statement.</td><td><code>change_user_<wbr>details.php</code></td><td>A quote mark in a name is treated as data.</td><td>Restore the file.</td></tr>
+<tr><td>Add the referer rule as a net.</td><td><code>/etc/modsecurity/<wbr>rules/99-webtrack-<wbr>R18.conf</code></td><td>A direct call is refused with 403.</td><td>Delete the file and reload Apache.</td></tr>
+<tr><td>Keep an inventory of the endpoints.</td><td>The project's endpoint list.</td><td>Every endpoint in the list has a check, and the list is reviewed.</td><td>Remove the list.</td></tr>
 </tbody>
 </table>
 <h2 id="s8">What still gets through</h2>
