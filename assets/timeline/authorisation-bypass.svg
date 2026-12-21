@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="Two cards on a dark grid: the page on the left answers 403 Unauthorised, the endpoint on the right answers 200 with a list of users, and a red arrow runs between them.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="A hooded intruder at a laptop sends a red line at a wall. The closed door in the wall holds a lit lock and refuses the line; the line slides sideways and passes through a second doorway that stands open, into the cyan-lit records behind it.">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#070d18"/>
@@ -15,45 +15,211 @@
     <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
       <path d="M40 0H0V40" fill="none" stroke="#12243b" stroke-width="1"/>
     </pattern>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#2ad3d8" stop-opacity="0.26"/>
+      <stop offset="1" stop-color="#2ad3d8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="redhalo" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ff4d4d" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#ff4d4d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vign" cx="50%" cy="44%" r="64%">
+      <stop offset="0.40" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.50"/>
+    </radialGradient>
+    <linearGradient id="wall" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#0f2237"/>
+      <stop offset="1" stop-color="#08151f"/>
+    </linearGradient>
+    <linearGradient id="floorg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1526" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#03060b"/>
+    </linearGradient>
+    <linearGradient id="spill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2ad3d8" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#2ad3d8" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="opening"><rect x="760" y="250" width="112" height="270"/></clipPath>
+    <clipPath id="floorclip"><rect x="0" y="556" width="1280" height="164"/></clipPath>
+    <filter id="blur2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
+    <filter id="blur6" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6"/></filter>
   </defs>
+
   <rect width="1280" height="720" fill="url(#bg)"/>
-  <rect width="1280" height="720" fill="url(#grid)" opacity="0.55"/>
+  <rect width="1280" height="720" fill="url(#grid)" opacity="0.6"/>
+  <ellipse cx="866" cy="330" rx="420" ry="330" fill="url(#halo)" opacity="0.95"/>
+  <g transform="translate(700,415) scale(1.42) translate(-700,-430)">
 
-  <g transform="translate(640,360) scale(0.66) translate(-640,-360)">
-  <!-- left card: the page -->
-  <rect x="214" y="150" width="382" height="420" rx="18" fill="#0d1a2b" stroke="#2a3f57"/>
-  <rect x="214" y="150" width="382" height="52" rx="18" fill="#132338"/>
-  <rect x="214" y="184" width="382" height="18" fill="#132338"/>
-  <circle cx="226" cy="176" r="7" fill="#ff5f57"/>
-  <circle cx="250" cy="176" r="7" fill="#febc2e"/>
-  <circle cx="274" cy="176" r="7" fill="#28c840"/>
-  <text x="405" y="288" font-family="ui-monospace, Menlo, monospace" font-size="108" font-weight="700" fill="url(#red)" text-anchor="middle">403</text>
-  <text x="405" y="352" font-family="ui-monospace, Menlo, monospace" font-size="34" fill="#ffb3a7" text-anchor="middle">Unauthorised</text>
-  <rect x="248" y="392" width="300" height="10" rx="5" fill="#1d3049"/>
-  <rect x="248" y="392" width="300" height="10" rx="5" fill="#1d3049"/>
-  <rect x="248" y="420" width="220" height="10" rx="5" fill="#1d3049"/>
-  <rect x="248" y="448" width="260" height="10" rx="5" fill="#1d3049"/>
-  <text x="405" y="530" font-family="ui-monospace, Menlo, monospace" font-size="26" fill="#7d93ab" text-anchor="middle">the page</text>
-
-
-  <!-- right card: the endpoint -->
-  <rect x="716" y="150" width="382" height="420" rx="18" fill="#0d1a2b" stroke="#2a3f57"/>
-  <rect x="716" y="150" width="382" height="52" rx="18" fill="#132338"/>
-  <rect x="716" y="184" width="382" height="18" fill="#132338"/>
-  <text x="754" y="186" font-family="ui-monospace, Menlo, monospace" font-size="24" fill="#7d93ab">get_user_data.php</text>
-  <text x="907" y="288" font-family="ui-monospace, Menlo, monospace" font-size="108" font-weight="700" fill="url(#cyan)" text-anchor="middle">200</text>
-  <text x="907" y="352" font-family="ui-monospace, Menlo, monospace" font-size="34" fill="#8ff0e2" text-anchor="middle">five users</text>
-  <g fill="#1f4b52">
-    <rect x="764" y="392" width="286" height="10" rx="5"/>
-    <rect x="764" y="420" width="232" height="10" rx="5"/>
-    <rect x="764" y="448" width="266" height="10" rx="5"/>
-    <rect x="764" y="476" width="196" height="10" rx="5"/>
+  <!-- floor -->
+  <rect x="0" y="556" width="1280" height="164" fill="url(#floorg)"/>
+  <g stroke="#162f47" stroke-width="1" opacity="0.65">
+    <path d="M0 596h1280M0 646h1280M0 706h1280"/>
+    <path d="M120 556l-140 164M320 556l-90 164M520 556l-40 164M720 556l10 164M920 556l60 164M1120 556l110 164"/>
   </g>
-  <text x="907" y="530" font-family="ui-monospace, Menlo, monospace" font-size="26" fill="#7d93ab" text-anchor="middle">the endpoint</text>
+  <path d="M0 556h1280" stroke="#1b3348" stroke-width="1.4" opacity="0.9"/>
+  <g opacity="0.22" filter="url(#blur6)">
+    <rect x="560" y="558" width="360" height="120" fill="#2ad3d8" opacity="0.25"/>
+    <rect x="360" y="558" width="200" height="90" fill="#ff4d4d" opacity="0.18"/>
+  </g>
+
+  <!-- racks in the dark behind the wall -->
+  <g opacity="0.6">
+    <ellipse cx="980" cy="556" rx="110" ry="12" fill="#000000" opacity="0.5" filter="url(#blur6)"/>
+    <polygon points="936,300 1022,300 1034,288 948,288" fill="#081120" stroke="#16293d" stroke-width="1"/>
+    <rect x="936" y="300" width="86" height="256" fill="#060d16" stroke="#16293d" stroke-width="1"/>
+    <polygon points="1030,330 1116,330 1128,318 1042,318" fill="#070f1b" stroke="#122234" stroke-width="1"/>
+    <rect x="1030" y="330" width="86" height="226" fill="#050b13" stroke="#122234" stroke-width="1"/>
+    <g fill="#2ad3d8">
+      <g opacity="0.5">
+        <rect x="946" y="316" width="66" height="5" rx="2.5"/><rect x="946" y="332" width="52" height="5" rx="2.5"/>
+        <rect x="946" y="348" width="60" height="5" rx="2.5"/><rect x="946" y="364" width="44" height="5" rx="2.5"/>
+        <rect x="946" y="380" width="62" height="5" rx="2.5"/><rect x="946" y="396" width="50" height="5" rx="2.5"/>
+      </g>
+      <g opacity="0.24">
+        <rect x="946" y="420" width="58" height="5" rx="2.5"/><rect x="946" y="436" width="46" height="5" rx="2.5"/>
+        <rect x="1040" y="346" width="64" height="5" rx="2.5"/><rect x="1040" y="362" width="50" height="5" rx="2.5"/>
+        <rect x="1040" y="378" width="58" height="5" rx="2.5"/><rect x="1040" y="394" width="42" height="5" rx="2.5"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- the wall -->
   <g>
-    <path d="M604 360h96" stroke="url(#red)" stroke-width="8" stroke-linecap="round"/>
-    <path d="M688 342l26 18-26 18" fill="none" stroke="#ff6a5c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <ellipse cx="756" cy="558" rx="210" ry="14" fill="#000000" opacity="0.5" filter="url(#blur6)"/>
+    <polygon points="560,190 920,190 952,160 592,160" fill="#0c1a2c" stroke="#1b3348" stroke-width="1"/>
+    <polygon points="920,190 952,160 952,526 920,556" fill="#08141f" stroke="#1b3348" stroke-width="1"/>
+    <rect x="560" y="190" width="360" height="366" fill="url(#wall)" stroke="#1b3348" stroke-width="1"/>
+    <path d="M560 190v366" stroke="url(#cyan)" stroke-width="1.8" opacity="0.5"/>
+    <path d="M560 190h360" stroke="url(#cyan)" stroke-width="1.6" opacity="0.4"/>
+    <g stroke="#152a40" stroke-width="1" opacity="0.45">
+      <path d="M560 226h360M560 262h360"/>
+    </g>
+
+    <!-- the page: a closed door with a lit lock -->
+    <g>
+      <rect x="600" y="250" width="112" height="270" rx="3" fill="#081624" stroke="#2a4a66" stroke-width="1.2"/>
+      <rect x="606" y="256" width="100" height="258" rx="2" fill="#0a1a2b" stroke="url(#cyan)" stroke-width="1.3" opacity="0.9"/>
+      <g stroke="#17314a" stroke-width="1.2" opacity="0.9">
+        <path d="M630 262v246M656 262v246M682 262v246"/>
+      </g>
+      <rect x="606" y="416" width="100" height="7" fill="#2ad3d8" opacity="0.3"/>
+      <rect x="606" y="416" width="100" height="7" fill="url(#cyan)" opacity="0.22" filter="url(#blur2)"/>
+      <g>
+        <circle cx="656" cy="378" r="34" fill="#2ad3d8" opacity="0.13" filter="url(#blur6)"/>
+        <rect x="638" y="364" width="36" height="30" rx="6" fill="#050e17" stroke="url(#cyan)" stroke-width="2"/>
+        <path d="M645 364v-10a11 11 0 0 1 22 0v10" fill="none" stroke="url(#cyan)" stroke-width="2.8"/>
+        <circle cx="656" cy="376" r="3.8" fill="#5ce1c4"/>
+        <path d="M656 380v8" stroke="#5ce1c4" stroke-width="2.8" stroke-linecap="round"/>
+      </g>
+    </g>
+
+    <!-- the endpoint: the same wall, a doorway standing open -->
+    <g>
+      <rect x="760" y="250" width="112" height="270" rx="3" fill="none" stroke="#2ad3d8" stroke-width="1.6" opacity="0.85"/>
+      <path d="M760 250v270" stroke="url(#cyan)" stroke-width="2.4" opacity="0.9"/>
+      <path d="M872 250v270" stroke="url(#cyan)" stroke-width="1.8" opacity="0.5"/>
+      <path d="M760 250h112" stroke="url(#cyan)" stroke-width="1.4" opacity="0.45"/>
+    </g>
   </g>
 
+  <!-- the interior: records lit cyan, seen through the open doorway -->
+  <g>
+    <ellipse cx="816" cy="380" rx="190" ry="215" fill="url(#halo)" opacity="1.4"/>
+    <g clip-path="url(#opening)">
+      <rect x="760" y="250" width="112" height="270" fill="#03080f"/>
+      <rect x="770" y="268" width="94" height="252" fill="#06121c"/>
+      <g fill="#2ad3d8">
+        <g opacity="0.8">
+          <rect x="778" y="292" width="66" height="7" rx="3.5"/>
+          <rect x="778" y="310" width="52" height="7" rx="3.5"/>
+          <rect x="778" y="328" width="62" height="7" rx="3.5"/>
+          <rect x="778" y="346" width="44" height="7" rx="3.5"/>
+        </g>
+        <g opacity="0.45">
+          <rect x="778" y="386" width="58" height="7" rx="3.5"/>
+          <rect x="778" y="404" width="66" height="7" rx="3.5"/>
+          <rect x="778" y="422" width="46" height="7" rx="3.5"/>
+          <rect x="778" y="440" width="60" height="7" rx="3.5"/>
+          <rect x="778" y="458" width="40" height="7" rx="3.5"/>
+        </g>
+        <g opacity="0.22">
+          <rect x="778" y="476" width="64" height="7" rx="3.5"/>
+          <rect x="778" y="494" width="50" height="7" rx="3.5"/>
+        </g>
+      </g>
+      <rect x="770" y="268" width="94" height="252" fill="none" stroke="#2ad3d8" stroke-width="1" opacity="0.18"/>
+    </g>
+    <path d="M760 520l-70 156h250l-64-156z" fill="url(#spill)" opacity="0.95"/>
+    <rect x="760" y="250" width="112" height="270" fill="#2ad3d8" opacity="0.1"/>
   </g>
+
+  <!-- the intruder -->
+  <g>
+    <ellipse cx="452" cy="498" rx="150" ry="100" fill="url(#redhalo)" opacity="0.7"/>
+    <ellipse cx="470" cy="548" rx="120" ry="16" fill="#000000" opacity="0.55" filter="url(#blur6)"/>
+    <path d="M366 556c0-56 12-86 32-104 10-24 22-48 46-50 24-2 38 18 36 38-1 12-9 18-17 20 24 6 40 24 48 52l4 44z" fill="#05090f"/>
+    <path d="M366 556c0-56 12-86 32-104 10-24 22-48 46-50" fill="none" stroke="#ff4d4d" stroke-width="2.4" opacity="0.65" filter="url(#blur2)"/>
+    <path d="M462 462c24 6 40 24 48 52l4 42" fill="none" stroke="#ff4d4d" stroke-width="1.8" opacity="0.4" filter="url(#blur2)"/>
+    <path d="M444 402c24-2 38 18 36 38-1 12-9 18-17 20" fill="none" stroke="#ff7a5c" stroke-width="1.6" opacity="0.55" filter="url(#blur2)"/>
+    <path d="M492 496c14 10 22 18 26 26" fill="none" stroke="#05090f" stroke-width="14" stroke-linecap="round"/>
+    <path d="M492 496c14 10 22 18 26 26" fill="none" stroke="#ff4d4d" stroke-width="1.6" opacity="0.3" filter="url(#blur2)"/>
+    <rect x="352" y="540" width="232" height="9" rx="2" fill="#0b1a2a" stroke="#1b3348" stroke-width="1"/>
+    <rect x="372" y="549" width="6" height="34" fill="#0a1622"/>
+    <rect x="560" y="549" width="6" height="34" fill="#0a1622"/>
+    <g>
+      <path d="M470 534l62-7-6-56-56 6z" fill="#07121d" stroke="#2a4a66" stroke-width="1.3"/>
+      <path d="M477 528l48-5-5-43-45 4z" fill="#ff4d4d" opacity="0.34"/>
+      <path d="M477 528l48-5-5-43-45 4z" fill="url(#redhalo)" opacity="0.4"/>
+      <path d="M462 534l68-8 14 6-70 9z" fill="#0a1622" stroke="#1b3348" stroke-width="1"/>
+    </g>
+  </g>
+
+  <!-- the attack line: refused at the guarded door -->
+  <g>
+    <path d="M534 506C578 494 606 452 632 404" fill="none" stroke="#ff4d4d" stroke-width="17" opacity="0.32" filter="url(#blur6)"/>
+    <path d="M534 506C578 494 606 452 632 404" fill="none" stroke="url(#red)" stroke-width="4.2" stroke-linecap="round"/>
+    <g fill="#ffb3a0" opacity="0.8">
+      <circle cx="556" cy="489" r="2.2"/><circle cx="582" cy="470" r="2"/><circle cx="606" cy="443" r="1.8"/>
+    </g>
+    <circle cx="644" cy="386" r="24" fill="url(#redhalo)" opacity="0.6"/>
+    <g stroke="#ff7a5c" stroke-width="2.2" stroke-linecap="round" opacity="0.95">
+      <path d="M650 362l11-13M634 360l-9-14M658 376l16-4M628 380l-15 5M650 392l7 13M632 392l-8 12"/>
+    </g>
+    <circle cx="644" cy="382" r="4.4" fill="#ffd0c4"/>
+  </g>
+
+  <!-- the bypass: it slides sideways and goes through the open doorway -->
+  <g>
+    <path d="M660 400C700 400 726 378 760 362" fill="none" stroke="#ff4d4d" stroke-width="17" opacity="0.3" filter="url(#blur6)"/>
+    <path d="M660 400C700 400 726 378 760 362" fill="none" stroke="url(#red)" stroke-width="4.2" stroke-linecap="round"/>
+    <path d="M760 362h74" fill="none" stroke="#ff4d4d" stroke-width="17" opacity="0.34" filter="url(#blur6)"/>
+    <path d="M760 362h74" fill="none" stroke="url(#red)" stroke-width="4.2" stroke-linecap="round"/>
+    <circle cx="840" cy="362" r="28" fill="url(#redhalo)" opacity="0.7"/>
+    <circle cx="840" cy="362" r="5" fill="#ffd0c4"/>
+    <rect x="778" y="358" width="60" height="7" rx="3.5" fill="#ff6a5c" opacity="0.9"/>
+  </g>
+
+
+  <!-- reflections on the wet floor -->
+  <g clip-path="url(#floorclip)" opacity="0.26" filter="url(#blur2)">
+    <g transform="translate(0,1112) scale(1,-1)">
+      <rect x="760" y="250" width="112" height="270" fill="#2ad3d8" opacity="0.45"/>
+      <rect x="600" y="250" width="112" height="270" fill="#2ad3d8" opacity="0.18"/>
+      <g fill="#2ad3d8" opacity="0.4">
+        <rect x="778" y="292" width="66" height="7" rx="3.5"/><rect x="778" y="328" width="62" height="7" rx="3.5"/>
+        <rect x="778" y="404" width="66" height="7" rx="3.5"/>
+      </g>
+      <path d="M534 506C578 494 606 452 632 404" fill="none" stroke="#ff4d4d" stroke-width="6" opacity="0.5"/>
+      <path d="M660 400C700 400 726 378 760 362h74" fill="none" stroke="#ff4d4d" stroke-width="6" opacity="0.5"/>
+    </g>
+  </g>
+  </g>
+
+  <!-- dust -->
+  <g fill="#7fb6c9" opacity="0.35">
+    <circle cx="330" cy="300" r="1.6"/><circle cx="298" cy="368" r="1.2"/><circle cx="392" cy="252" r="1.4"/>
+    <circle cx="1010" cy="322" r="1.5"/><circle cx="1052" cy="410" r="1.2"/><circle cx="980" cy="470" r="1.3"/>
+    <circle cx="700" cy="196" r="1.2"/><circle cx="240" cy="470" r="1.1"/>
+  </g>
+  <rect width="1280" height="720" fill="url(#vign)"/>
 </svg>
