@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cryptography: The Token That Opens Without a Key &gt; Motaw3</title>
+    <meta name="description" content="DVWA's Cryptography module encrypts a token that carries the user, the expiry and the level, and hands it back to the browser. Four levels build it four ways: XOR with the key in the file, aes-128-ecb with the key in the file, a chained mode with no tag, and authenticated encryption that still keeps its key in its source. A token forged with the medium level's key was answered as an admin, and so was a token spliced together from three other users' blocks without the key at all. The token travels in the POST body, so the access log has the request and the status and never the token, and every refusal in the window came back 200.">
+    <link rel="preload" href="style.css?v=48" as="style">
+    <link rel="stylesheet" href="style.css?v=48">
+    <link rel="icon" href="assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <style>
+.post-content{max-width:820px;margin:0 auto}
+.post-content h3{font-family:var(--font-mono);color:var(--text-primary);margin:2rem 0 .75rem;font-size:1.15rem}
+.post-content h4{font-family:var(--font-mono);color:var(--text-primary);margin:1.5rem 0 .6rem;font-size:1rem}
+.post-content .figure{margin:1.5rem 0;text-align:center}
+.post-content .figure img{display:inline-block;max-width:100%;border:1px solid var(--border-color);border-radius:var(--radius-sm);box-shadow:0 2px 14px rgba(0,0,0,.4)}
+.post-content figcaption,.refline{font-size:.8rem;color:var(--text-muted);font-family:var(--font-mono)}
+.refline{margin:-.5rem 0 1.5rem;overflow-wrap:anywhere;text-align:left;direction:ltr}
+.post-content .tbl{overflow-x:auto}
+.post-content pre{padding-left:1.9rem;text-indent:-1.9rem}
+.post-content pre code{white-space:pre-wrap;overflow-wrap:normal;word-break:normal;font-size:.85rem}
+.post-content ol{padding-left:1.5rem;margin-bottom:1.5rem;color:var(--text-secondary)}
+.toc{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius);padding:1rem 1.5rem;margin:1.5rem 0}
+.toc ol{margin:.5rem 0 0;padding-left:1.5rem}
+.post-content .note{border-left:3px solid var(--accent-yellow);padding:.75rem 1rem;background:var(--bg-card);border-radius:var(--radius-sm)}
+.post-content .badge{display:inline-flex}
+.post-content .tbl table{display:table;width:100%;table-layout:fixed;font-size:.78rem}
+.post-content .tbl th,.post-content .tbl td{padding:.5rem .45rem;word-break:break-word;overflow-wrap:anywhere;white-space:normal;vertical-align:top}
+.post-content .tbl code{font-size:.72rem;word-break:break-all}
+@media (max-width:700px){
+.post-content .tbl table{font-size:.7rem}
+.post-content .tbl th,.post-content .tbl td{padding:.4rem .3rem}
+.post-content pre code{overflow-wrap:anywhere;word-break:break-word}
+}
+@media print{.figure,pre,.note{break-inside:avoid}tr,li{break-inside:avoid}h2,h3{break-after:avoid}.tbl{break-inside:auto}.post-content pre{overflow:visible!important}.post-content pre code{white-space:pre-wrap!important;word-break:break-all}.bt-toc,.bt-toggle{display:none!important}.bt-layout{display:block!important}.tbl{overflow:visible!important}.tbl table{width:100%!important;table-layout:fixed!important;font-size:.68rem!important}.tbl th,.tbl td{word-break:break-word!important;overflow-wrap:anywhere!important;white-space:normal!important}}
+</style>
+    <link rel="stylesheet" href="blog-toc.css?v=2">
+    <link rel="stylesheet" href="theme.css?v=4">
+    <script src="theme.js?v=3"></script>
+    <script src="goatcounter.js" async></script>
+<noscript><style>.post-content .ex-body[hidden]{display:inline !important}.ex-body[hidden]::before{content:" ("}.ex-body[hidden]::after{content:")"}</style></noscript>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="blue-team.html">Blue Team</a></li>
+                <li><a href="detections.html">Detections</a></li>
+                <li><a href="red-team.html">Red Team</a></li>
+                <li><a href="research.html">Research</a></li>
+                <li><a href="learning-web.html" class="active">Learning</a></li>
+                <li><a href="books.html">Books</a></li>
+                <li><a href="about.html">About</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main>
+        <article class="container">
+            <header class="post-header">
+                <h1 class="mono">Cryptography: The Token That Opens Without a Key</h1>
+                <p class="post-meta mono">2026-12-22 &middot; Motaw3 &middot; web / cryptography / dvwa / burp suite / modsecurity / splunk / detection</p>
+            </header>
+            <div class="post-content">
+<figure class="figure"><img src="assets/web-hero/cryptography.svg" width="1600" height="900" loading="eager" alt="A dark concrete room at night, the wet floor throwing long reflections of every light. On the left a hooded figure sits at a metal table typing on a laptop, a red rim light on his hood and shoulder. In the middle a tall glass case stands with its door open, lit pale cyan from inside, a single steel key hanging on a wire in the centre. Behind it a row of steel lockers, one forced open with torn strips of paper spilling onto the floor. On the right a doorway outlined in hot red neon opens onto a bright office corridor in daylight. A thin red line runs across the floor from the laptop, past the open case, and through the red doorway."></figure>
+                <div class="note"><strong>TL;DR</strong><ul>
+                    <li>DVWA's Cryptography module builds a token that carries the user, the expiry and the level, encrypts it, and hands it back. The question is not whether the token looks unreadable. It is whether changing it changes anything the server notices.</li>
+                    <li>On low the token is printed into the page before anything is sent, and the key is a word in the source. Six lines of XOR open it, and the text inside is the password the page was going to give me anyway.</li>
+                    <li>On medium the mode is <code>aes-128-ecb</code> and the key is a phrase in the file that PHP cuts to sixteen bytes. A token I encrypted myself with that key was answered with <strong>Welcome administrator Sweep</strong>.</li>
+                    <li>The same level gives up without the key at all. ECB encrypts every block on its own, so blocks move between three accounts' tokens, and a token assembled out of three users decrypted to admin.</li>
+                    <li>I did not run the high level, the last level, or the attempts step. My cryptography is not good enough for two of them yet, so I wrote what those levels do from their code instead of inventing a result. The table at the end says which rows I measured and which I did not.</li>
+                    <li>Detection: the token travels in the POST body, so the access log has the request and the status and never the token. The audit log has it, and only while request bodies are being recorded. Eight POSTs to the module in the window, every one of them answered <code>200</code>, refusals included.</li>
+                </ul></div>
+                <p dir="ltr"><strong>Lab:</strong> Kali 192.168.1.5 (Burp Suite Community, Firefox) &middot; SIFT 192.168.1.11 (Apache 2.4.58, DVWA, ModSecurity 2.9.7 with CRS) &middot; Splunk with <code>index=web</code></p>
+                <nav class="toc" dir="ltr"><strong>Contents</strong><ol>
+<li><a href="#s1">The token that opens without a key</a></li>
+<li><a href="#s2">What I set up</a></li>
+<li><a href="#s3">What came back</a>
+<ol>
+<li><a href="#s3a">Step 1: the token was already in the page</a></li>
+<li><a href="#s3b">Step 2: medium, the key in the file, and a token I built</a></li>
+<li><a href="#s3c">Step 3: the same level, without the key at all</a></li>
+<li><a href="#s3d">Step 4: high, and the part I did not run</a></li>
+<li><a href="#s3e">Step 5: impossible, and the part I did not run</a></li>
+<li><a href="#s3f">Step 6: the attempts I did not send</a></li>
+<li><a href="#s3g">Step 7: the token in the logs</a></li>
+<li><a href="#s3h">The four levels in one table</a></li>
+</ol>
+</li>
+<li><a href="#s4">The searches I ran</a>
+<ol>
+<li><a href="#s4a">Every token check, by address and answer</a></li>
+<li><a href="#s4b">The token as it was sent</a></li>
+<li><a href="#s4c">The baseline, and how thin it is</a></li>
+</ol>
+</li>
+<li><a href="#s5">The detection I saved</a></li>
+<li><a href="#s6">The fix: authenticated encryption, and a key that is not in the file</a></li>
+<li><a href="#s7">Hardening: five changes</a></li>
+<li><a href="#s8">What still gets through</a></li>
+<li><a href="#s9">What I take from it</a></li>
+</ol></nav>
+<h2 id="s1">The token that opens without a key</h2>
+<p>A token is the value an application hands out so that it does not have to ask who you are on every request. DVWA's Cryptography module builds one that carries the user, the expiry and the level, encrypts it, and gives it back to the browser. <span class="key">The question is not whether the token looks unreadable. It is whether changing it changes anything the server notices.</span></p>
+<p>It happens because a token has to be impossible to forge, and that means the server has to be able to tell its own token from one an attacker edited. That takes either a key the attacker does not have, or an integrity check over the whole token. When the key is written into the code, or the mode cannot detect an edit, the edit passes and the token becomes a suggestion.</p>
+<p>What the server does wrong here is three things, and each one is enough on its own. It keeps the key in the file that builds the token, so anyone who reads the file has the key. It uses a mode that either encrypts each block on its own or chains blocks without a <span class="ex"><button type="button" class="ex-term" aria-expanded="false">tag</button><span class="ex-body" hidden>A value computed over the ciphertext and stored with it, so any change to the data fails a check before the application reads it. Without one, a changed byte decrypts to garbage and the application carries on with the garbage.</span></span>. And one level prints its own key into a debug answer, which turns reading the source into reading a page.</p>
+<p>What the attacker gets is a token with the contents he wants, which means any identity and any privilege the application trusts the token for. No password and no injection, just arithmetic on a value the application handed out and then believed.</p>
+<p>The module makes the shape easy to see because it builds the same token four ways. On low it is XOR with a repeating key. On medium it is <code>aes-128-ecb</code>, where every sixteen-byte block is encrypted on its own. On high it is a chained mode without a tag. On impossible it is authenticated encryption. <span class="key">Two of the four are hiding and one of them is protection, and the level that gets the mode right still keeps its key in the same file.</span> That last sentence is the whole post, and the rest of it is the evidence.</p>
+<p>One thing to carry into the steps: the token is not a secret in this module. It is printed into the page before anything is sent, it sits in a form field, and the same folder that builds it also holds an attack script that breaks it. The interesting part is not getting the token. It is what the server does when the token comes back changed.</p>
+<h2 id="s2">What I set up</h2>
+<p>The same two hosts as the posts before this one. Kali at 192.168.1.5 with Burp Suite Community in front of Firefox, and SIFT at 192.168.1.11 running Apache 2.4.58, DVWA and ModSecurity 2.9.7 with the CRS rules writing to the audit log. Splunk reads both logs into <code>index=web</code>: <code>sourcetype=apache:access</code> and <code>sourcetype=modsec_audit</code>.</p>
+<p>The module is at <code>/DVWA/vulnerabilities/cryptography/</code>, and each level has its own source file behind that path. The token is the same object at every level: a JSON payload with the user, the expiry as a unix timestamp, the level and a bio, encrypted and encoded, then posted back in a field called <code>token</code>.</p>
+<pre dir="ltr"><code>low          XOR, repeating key          source/low.php
+medium       aes-128-ecb                 source/medium.php
+high         CBC, no tag                 source/high.php
+impossible   aes-256-gcm                 source/impossible.php
+
+payload      {"user":"...","ex":&lt;unix time&gt;,"level":"...","bio":"..."}
+sent as      token=&lt;hex or base64&gt;, in the body of a POST to index.php
+refused as   200 with a message in the body, not a 403</code></pre>
+<p>Every one of those source files can be read through the module next door. The File Inclusion page takes a path in its <code>page</code> parameter, and <code>php://filter/convert.base64-encode</code> in front of a path returns the file encoded instead of executed. That is how I read the source at each level: no guessing about the algorithm, the key or the check, because all three are in the file the server is running.</p>
+<p>What each level is meant to do, before I sent anything:</p>
+<pre dir="ltr"><code>low          XOR the payload with a repeating key
+medium       AES-128-ECB with a key written in the file
+high         AES in a chained mode, key printed by the debug source
+impossible   AES-256-GCM with a random IV and a tag</code></pre>
+<p>That list is the module's intent. What I measured is below, and it covers two of the four levels and none of the last two. The parts I did not run are marked as not run in the table and explained in their own steps, because a row filled from expectation is worth less than an empty one.</p>
+<h2 id="s3" data-toc-subs>What came back</h2>
+<h3 id="s3a">Step 1: the token was already in the page</h3>
+<p>I started this step expecting to intercept a request and lift the token out of the body in Burp. That is not what happens on low, and it is worth saying plainly because the step in my notes describes the interception and the module does something else. The token is printed into the page in a readonly field before anything is sent, and the key that built it is a literal in the file that serves the page. So the step became: read the file, decode it, and take the token and the key out of the source.</p>
+<figure class="figure"><img src="assets/cryptography/01-lfi-read-low-source.png" width="1920" height="578" loading="lazy" alt="A browser on the DVWA File Inclusion page whose URL carries page=php://filter/convert.base64-encode/resource=/var/www/html/DVWA/vulnerabilities/cryptography/source/low.php, with a long base64 blob across the top of the page and three PHP warnings about headers already sent."><figcaption>The File Inclusion page asked for <code>low.php</code> and answered with the file base64-encoded, three PHP warnings above it because the file was never meant to run this way. The blob at the top of the page is the whole source of the low level.</figcaption></figure>
+<figure class="figure"><img src="assets/cryptography/02-low-source-token.png" width="949" height="745" loading="lazy" alt="Terminal output of the decoded low.php source: a readonly textarea with id encoded holding the token Lg4WGlQZChhSFBYSEB8bBQtPGxdNQSwEHREOAQY=, a line saying the reader has intercepted a message to decode and log in below, and the login form."><figcaption>The decoded file, far enough down to matter: a readonly textarea holding the token, and the line telling the reader that the message has been intercepted and should be decoded and logged in below. <span class="key">The token is in the page before anything is posted, so there is nothing to intercept.</span></figcaption></figure>
+<figure class="figure"><img src="assets/cryptography/03-low-source-key.png" width="751" height="501" loading="lazy" alt="Terminal showing the decoded low.php filtered to the key lines: the xor_this function looping over the plaintext and XORing each byte with the next byte of the key, and the line $key = &quot;wachtwoord&quot;."><figcaption>The same file a few lines up: <code>xor_this</code> walks the plaintext and XORs each byte with the next byte of the key, repeating the key when it runs out, and the key is written on the line below as <code>$key = "wachtwoord"</code>. A repeating-key XOR with the key in the file is not a lock. It is a shape.</figcaption></figure>
+<p>The token from the page is <code>Lg4WGlQZChhSFBYSEB8bBQtPGxdNQSwEHREOAQY=</code>. Base64 decodes it to bytes, and the loop XORs each byte with the key, so the whole opening is six lines and no guessing.</p>
+<figure class="figure"><img src="assets/cryptography/04-xor-decoded-password.png" width="661" height="354" loading="lazy" alt="A Python heredoc in the Kali terminal: base64 decoding the token, XORing each byte with the key wachtwoord, and printing the line Your new password is: 0lifant."><figcaption>The token from the page decoded in Python: base64 to bytes, then each byte XORed with the next byte of <code>wachtwoord</code>. The result is one line, <strong>Your new password is: 0lifant</strong>. <span class="key">The token was not protecting the password. It was carrying it.</span></figcaption></figure>
+<figure class="figure"><img src="assets/cryptography/05-cyberchef-confirm.png" width="1689" height="678" loading="lazy" alt="CyberChef with the token as input, a recipe of From Base64 followed by XOR with the key wachtwoord, and the output Your new password is: 0lifant."><figcaption>The same two operations in CyberChef, From Base64 and then XOR with the key, giving the same line. Two tools and one answer is the only reason I trust a decode this short: a wrong key would have produced bytes, not a sentence.</figcaption></figure>
+<p>The lesson on this level is not that XOR is weak, although a repeating key with a fourteen-character plaintext is barely an obstacle. It is that the key and the token were both readable by the same person at the same moment. <span class="key">Reading the source needed the file inclusion module next door, and without it I would have had the token in the page and the key somewhere in the code, which is a longer walk to the same place.</span></p>
+<h3 id="s3b">Step 2: medium, the key in the file, and a token I built</h3>
+<p>Medium keeps the key in the file and changes the algorithm to AES. I read the source the same way, and the two lines that decide everything are the algorithm and the key.</p>
+<figure class="figure"><img src="assets/cryptography/06-lfi-read-medium-source.png" width="1920" height="597" loading="lazy" alt="The File Inclusion page asked for medium.php through php://filter/convert.base64-encode, the base64 blob across the top of the page and the same PHP warnings above the DVWA frame."><figcaption><code>medium.php</code> through the same page inclusion, base64 again. The file is one request away and the request is one parameter long.</figcaption></figure>
+<figure class="figure"><img src="assets/cryptography/07-medium-source-ecb-key.png" width="711" height="420" loading="lazy" alt="Terminal showing the decoded medium.php filtered to the key lines: function decrypt($ciphertext, $key) calling openssl_decrypt with aes-128-ecb and OPENSSL_PKCS1_PADDING, and $key = &quot;ik ben een aardbei&quot;."><figcaption>The decoded medium source: <code>decrypt()</code> calls <code>openssl_decrypt</code> with <code>aes-128-ecb</code> and PKCS1 padding, and the key is written on the next line as <code>$key = "ik ben een aardbei"</code>. The phrase is eighteen characters. AES-128 takes sixteen, so PHP cuts it to <code>ik ben een aardb</code> and carries on.</figcaption></figure>
+<figure class="figure"><img src="assets/cryptography/08-medium-source-admin-check.png" width="1898" height="906" loading="lazy" alt="The decoded medium.php POST handler: the token must be a multiple of 32 hex characters or the page says the token is in the wrong format, then json_decode, then the success line Welcome administrator Sweep printed only when user is sweep, ex is greater than time(), and level is admin."><figcaption>The handler the same file runs on a POST. The token has to be a multiple of 32 hex characters, it is <code>json_decode</code>'d, and the success line is printed only when the user is <code>sweep</code>, the expiry is in the future, and the level is <code>admin</code>. <span class="key">Three conditions on fields I can write, and one check on the shape of the string. Nothing in the file asks who made it.</span></figcaption></figure>
+<p><span class="ex"><button type="button" class="ex-term" aria-expanded="false">ECB</button><span class="ex-body" hidden>A mode that encrypts every sixteen-byte block on its own with the same key and no IV, so the same block of plaintext always produces the same block of ciphertext and identical blocks stay identical in the output.</span></span> is the part worth stopping on. Every block is encrypted on its own, there is no IV, and there is no tag, so the same input gives the same output every time and the pattern of the plaintext survives the encryption. With the key in the file, that also means I can encrypt anything I like and the server will read it as its own.</p>
+<p>The payload the server wants is a JSON object with those four fields, so I wrote the one I wanted and encrypted it with the key the file gave me.</p>
+<pre dir="ltr"><code>from Crypto.Cipher import AES
+from Crypto.Util.Padding import pad
+import json
+
+key = b"ik ben een aardb"          # the 18-byte literal, cut to 16
+
+payload = {"user": "sweep", "ex": 9999999999,
+           "level": "admin", "bio": "pwned"}
+plaintext = json.dumps(payload, separators=(",", ":")).encode()
+cipher = AES.new(key, AES.MODE_ECB)
+print(cipher.encrypt(pad(plaintext, AES.block_size)).hex())</code></pre>
+<figure class="figure"><img src="assets/cryptography/09-install-pycryptodome.png" width="877" height="196" loading="lazy" alt="Terminal: pip install pycryptodome --break-system-packages, installing pycryptodome 4.8.0 successfully."><figcaption><code>pycryptodome</code> installed in the Kali box, which is the only thing the forging needed beyond the key. AES is not a thing to write by hand, and the library is the same one any application would use.</figcaption></figure>
+<figure class="figure"><img src="assets/cryptography/10-forged-token.png" width="937" height="157" loading="lazy" alt="Terminal: python3 forge_token.py prints a forged token of 128 hex characters and reports the token length as 128."><figcaption>The forged token: 128 hex characters, four AES blocks, printed by the script above. The expiry is <code>9999999999</code>, which is a date in 2286, and the level is <code>admin</code> because that is what the check reads.</figcaption></figure>
+<figure class="figure"><img src="assets/cryptography/11-repeater-forged-accepted.png" width="944" height="877" loading="lazy" alt="Burp Repeater showing a POST to /DVWA/vulnerabilities/cryptography/index.php with security=medium in the cookie and the forged token in the body, and the response body containing the div class success with the text Welcome administrator Sweep."><figcaption>The token in Repeater, posted to <code>index.php</code> with <code>security=medium</code> in the cookie. The response body has <code>&lt;div class='success'&gt;Welcome administrator Sweep&lt;/div&gt;</code> in it. <span class="key">The server never issued this token and answered it as an admin's.</span></figcaption></figure>
+<figure class="figure"><img src="assets/cryptography/12-welcome-admin-sweep.png" width="695" height="389" loading="lazy" alt="The DVWA cryptography page showing a green success box with Welcome administrator Sweep, above a line saying to manipulate the session tokens captured to log in as Sweep with admin privileges, and a note that the application uses aes-128-ecb throughout."><figcaption>The same answer as a page: <strong>Welcome administrator Sweep</strong> in the success box, above the token field. The line above it says the application uses <code>aes-128-ecb</code> throughout, which the module offers as a reassurance. <span class="key">The mode is the problem, not the reassurance.</span></figcaption></figure>
+<p>Nothing about AES was broken here. The key was in the file, the mode had no IV and no tag, and the check was three comparisons on fields I control. Writing the token took one library and four lines, and the only skill involved was reading a PHP file far enough to find the key.</p>
+<h3 id="s3c">Step 3: the same level, without the key at all</h3>
+<p>The forging above needed the key, and the key needed the source. The same level gives up with neither, and the tool for it ships inside the module: <code>ecb_attack.php</code> sits in the same <code>source</code> folder as the four levels, so it can be read the same way.</p>
+<figure class="figure"><img src="assets/cryptography/13-lfi-attack-script.png" width="1915" height="468" loading="lazy" alt="The File Inclusion page reading /DVWA/vulnerabilities/cryptography/source/ecb_attack.php through php://filter/convert.base64-encode, with the base64 blob at the top of the page."><figcaption>The attack script read through the same page inclusion as the levels themselves. A file that breaks the module is sitting in the module's own folder, one parameter away from the browser.</figcaption></figure>
+<figure class="figure"><img src="assets/cryptography/14-run-attack-script.png" width="936" height="562" loading="lazy" alt="Terminal: the decoded ecb_attack.php piped through base64 -d and saved, then run with php ecb_attack.php."><figcaption>The decoded script saved to a file and run. It logs in as three of the module's users, takes each token, and does the work locally before anything is sent.</figcaption></figure>
+<figure class="figure"><img src="assets/cryptography/15-spliced-blocks-admin.png" width="943" height="857" loading="lazy" alt="Terminal output of ecb_attack.php: plaintext and ciphertext for Sooty, Sweep and Soo, then the tokens broken into blocks, a new token assembled from blocks of the three, the decrypted JSON showing user sweep with level admin, and the line Welcome administrator Sweep."><figcaption>The script's output: three accounts' tokens, each cut into sixteen-byte blocks, and one token reassembled out of blocks taken from different users. It decrypts to <code>{"user":"sweep","ex":1823620672,"level":"admin","bio":"Squeeeeeek"}</code>, and the last line is the script's own check saying what the server will say. <span class="key">No key was used to build it.</span></figcaption></figure>
+<figure class="figure"><img src="assets/cryptography/16-repeater-spliced-accepted.png" width="704" height="883" loading="lazy" alt="Burp Repeater posting the spliced token to /DVWA/vulnerabilities/cryptography/index.php with security=medium, the response body carrying the div class success with Welcome administrator Sweep."><figcaption>The spliced token in Repeater, posted to the same endpoint. The server answered <strong>Welcome administrator Sweep</strong> again, to a token made of pieces of three other tokens.</figcaption></figure>
+<p>This is the sentence the level deserves: <span class="key">with ECB, a token is not a sealed value. It is a bag of blocks, and blocks can be swapped between tokens because the same plaintext block always produces the same ciphertext block.</span> The leak is not the content. The leak is which blocks are equal, and equality is enough to find the block that matters, because the admin's level block is the same in every token that carries it.</p>
+<p>I did not derive the splice myself. The script is the module's, and my part was reading it, running it, and confirming that the server took the result. Writing that down honestly matters, because the interesting claim in this step is not that I can assemble blocks. It is that the module ships the demonstration and the server accepts its output.</p>
+<h3 id="s3d">Step 4: high, and the part I did not run</h3>
+<p>High changes the mode to a chained one and stops keeping the key to itself: the level's debug source prints the key into an answer. A chained mode without a tag hides repetition and still cannot tell whether a byte changed, so the expected result is that an edited token is accepted, and the key printed in a response makes the edit trivial.</p>
+<p>I did not run this step. My cryptography is not strong enough yet to work through this level with confidence, and I would rather leave it than write a result I did not see. The access log has two POSTs to the high level's checker in the window, and I am not turning those rows into a finding: they are not a result I recorded, and a status of <code>200</code> on that file says nothing on its own.</p>
+<p>The row stays out of the table below for the same reason. Filling it from expectation would make the table look complete and make the one column that matters worthless.</p>
+<h3 id="s3e">Step 5: impossible, and the part I did not run</h3>
+<p>The last level is the one that closes the class: authenticated encryption with a random IV per token and a tag, so a changed byte fails a check before the application reads the data. The expected answer is a refusal that arrives before the payload is looked at, which is the difference between hiding a value and protecting it.</p>
+<p>I did not run this either. The same reason, and the same refusal to write it up from the code alone. What I can say from the source is the shape: the mode is the right one and the key is still a literal in the same file that builds the token, so the level fixes the edit and not the key. <span class="key">A token that cannot be edited, built with a key anyone who reads the file can copy, is a better lock on a door with the key taped to it.</span></p>
+<h3 id="s3f">Step 6: the attempts I did not send</h3>
+<p>The step was to point Intruder at the token with one byte changed per attempt and count the answers, to measure how many tries the server takes before anything reacts. I did not run it.</p>
+<p>It is still the step that decides where the rest of this post goes, because nothing in the module slows a guesser down: no lockout, no delay, no block on the endpoint, and every attempt answered the same way. That absence is the reason the detection below is built on the log and not on the application. A number measured here would set the threshold. Without it, the threshold is a guess, and I say so where the baseline belongs.</p>
+<h3 id="s3g">Step 7: the token in the logs</h3>
+<p>The investigation question is whether anyone can tell afterwards which token was sent. The first place to look is the access log, filtered to the POSTs the module takes.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h
+    uri="*/cryptography/*" method=POST
+| table time, clientip, uri, status, bytes</code></pre>
+<figure class="figure"><img src="assets/cryptography/17-access-log-token-checks.png" width="1627" height="522" loading="lazy" alt="Splunk table of eight access rows for the module: time, clientip 192.168.1.5, uri showing index.php six times and source/check_token_high.php twice, status 200 for every row, and byte counts of 212 to 2958."><figcaption>Eight POSTs to the module in the window, six to <code>index.php</code> and two to the high level's checker, every one of them answered <code>200</code>. <span class="key">There is no token in the table, because the token travelled in the body and the access log keeps the request line and the status.</span> The two refusals among these rows look exactly like the successes.</figcaption></figure>
+<p>The audit log is the other place, and it is the only one that holds a request body when it is told to.</p>
+<pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-24h
+    "request.request_line"="*cryptography*"
+| eval body=mvjoin('request.body{}',"")
+| rex field=body "token=(?&lt;tok&gt;[0-9a-fA-F]{16,})"
+| table _time transaction.remote_address response.status tok</code></pre>
+<figure class="figure"><img src="assets/cryptography/18-audit-log-token.png" width="1599" height="766" loading="lazy" alt="Splunk table of 22 modsec_audit rows for the module with time, transaction.remote_address, response.status and a tok column carrying the hex tokens in full for six of the visible rows."><figcaption>Twenty-two audit entries for the module in the same window, and the rows that carry a token carry it whole: the forged one from step 2, the spliced one from step 3, and a base64 value from a later attempt. <span class="key">The one field the investigation needs is the one field the access log cannot hold.</span></figcaption></figure>
+<p>There is a second sentence in that picture and it belongs in a report rather than in a footnote. A log configured to keep request bodies keeps the tokens in them, so the setting that makes this case provable is the setting that turns the log into a target. Anyone who can read the audit log can lift a live token out of it and use it, and the tokens in the picture above are exactly that kind of value.</p>
+<h3 id="s3h">The four levels in one table</h3>
+<p>The middle column is the part I measured, and the last two rows are the part I did not:</p>
+<pre dir="ltr"><code>low          XOR, repeating key       key in low.php          opened, and the password came out
+medium       aes-128-ecb              key in medium.php       forged a token, and spliced one
+high         CBC, no tag              printed by its source   not tested
+impossible   aes-256-gcm              key in its source       not tested</code></pre>
+<div class="tbl"><table dir="ltr" style="table-layout:fixed;font-size:.82rem">
+<colgroup><col style="width:14%"><col style="width:21%"><col style="width:22%"><col style="width:19%"><col style="width:24%"></colgroup>
+<thead><tr><th>Level</th><th>Algorithm</th><th>Where the key is</th><th>Is an edit detected</th><th>What I did</th></tr></thead>
+<tbody>
+<tr><td>low</td><td>XOR, repeating key</td><td>In <code>low.php</code>, as a literal.</td><td>No.</td><td>Read the file, decoded the token, recovered the password.</td></tr>
+<tr><td>medium</td><td><code>aes-128-ecb</code></td><td>In <code>medium.php</code>, as a literal PHP cuts to 16 bytes.</td><td>No.</td><td>Read the file, forged an admin token, and spliced one without the key.</td></tr>
+<tr><td>high</td><td>CBC, no tag</td><td>Printed by the level's own debug source.</td><td>Not tested.</td><td>Nothing. No evidence of my own.</td></tr>
+<tr><td>impossible</td><td><code>aes-256-gcm</code></td><td>In its own source, as a literal.</td><td>Not tested.</td><td>Nothing. No evidence of my own.</td></tr>
+</tbody>
+</table></div>
+<p>Two rows measured, two rows empty, and the empty ones are the honest limit of this post. <span class="key">The row that would matter most is the last one, because it says the algorithm is right and the key handling is not, and no algorithm fixes a key that is in the file.</span></p>
+<h2 id="s4" data-toc-subs>The searches I ran</h2>
+<h3 id="s4a">Every token check, by address and answer</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h
+    uri="*/cryptography/*" method=POST
+| stats count by clientip, uri, status
+| sort -count</code></pre>
+<figure class="figure"><img src="assets/cryptography/19-search-checks-by-uri.png" width="1621" height="347" loading="lazy" alt="Splunk statistics with two rows: /DVWA/vulnerabilities/cryptography/index.php with status 200 and count 6, and source/check_token_high.php with status 200 and count 2."><figcaption>Eight POSTs, two endpoints, one status. Six to <code>index.php</code> and two to the high level's checker, and every row is <code>200</code> because the module refuses inside the page. <span class="key">A count split by status says nothing here, and a count split by endpoint says which level was exercised.</span></figcaption></figure>
+<p>This is the search I would put in front of anyone who thinks the status code is the outcome. The two refusals in my window are in this table as successes. What separates them is the body, and the body is in the other log.</p>
+<h3 id="s4b">The token as it was sent</h3>
+<pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-24h
+    "request.request_line"="*cryptography*"
+| eval body=mvjoin('request.body{}',"")
+| rex field=body "token=(?&lt;tok&gt;[A-Za-z0-9+/=]{16,})"
+| table _time transaction.remote_address response.status tok</code></pre>
+<figure class="figure"><img src="assets/cryptography/20-search-token-in-audit.png" width="1632" height="722" loading="lazy" alt="Splunk table of 22 audit rows with a tok column: the forged hex token in three rows, the spliced token in one, and the base64 value PhQwGYA3q+T2mT+L3Pe5Vg== in two later rows."><figcaption>Twenty-two audit entries and the tokens in full. The character class here is wider than hex on purpose: the hex tokens from steps 2 and 3 are there, and so is a base64 value from a later attempt, which the hex-only expression in the step above would have dropped. <span class="key">A search that only knows one encoding sees one encoding.</span></figcaption></figure>
+<p>The value of this search is that it is narrow. It extracts one field out of the body and shows nothing else, so the log can be read for the token without turning the whole request body into a table anyone can scroll. The cost is the one already named: the field it extracts is a live credential.</p>
+<h3 id="s4c">The baseline, and how thin it is</h3>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-7d
+    uri="*/cryptography/*"
+| timechart span=1h count</code></pre>
+<figure class="figure"><img src="assets/cryptography/21-baseline-per-hour.png" width="1614" height="426" loading="lazy" alt="Splunk timechart of the module over seven days: 10 requests in the 01:00 hour, 9 in the 00:00 hour, 1 in the 23:00 hour and zero in every earlier bucket, with a total of 29 events."><figcaption>Seven days of the module in hourly buckets: twenty-nine requests, ten of them in the 01:00 hour, nine at 00:00, one at 23:00, and nothing at all before that. <span class="key">Every request in the chart is mine, which means a threshold tuned on it would be tuned to a lab with one user in it.</span></figcaption></figure>
+<p>A rule on token failures with no baseline behind it fires on the module's own demo traffic, and a rule that fires every day is a rule that gets muted. The honest sentence is that this baseline is my session and nothing else, and the number I would revisit first with real traffic in front of it.</p>
+<h2 id="s5">The detection I saved</h2>
+<p>Source: <code>apache:access</code> for the request and the status, <code>modsec_audit</code> for the token itself. The saved search watches for a burst, because a token check from a script arrives in batches and a token check from a person does not.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h
+    uri="*/cryptography/*" method=POST
+| eval sec = strftime(_time, "%Y-%m-%d %H:%M:%S")
+| stats count as attempts, values(status) as codes by sec, clientip
+| where attempts &gt; 10
+| sort -attempts</code></pre>
+<p>The companion search is the refusals, which is where the shape of an attempt shows. It is also the search that taught me the most about this module, because in my window it returns nothing:</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h
+    uri="*/cryptography/*" status&gt;=400
+| stats count by status, clientip
+| sort -count</code></pre>
+<p>Empty is the correct answer, and it is the finding. The module refuses in the body and answers <code>200</code>, so a search for refusals by status finds nothing while the refusals are sitting in the log. <span class="key">The companion search has to count bodies, not statuses, and that is a design decision rather than a typo.</span></p>
+<p><strong>The field that carries the evidence</strong> is the <code>uri</code>, the status and the number of attempts in the same second, with the token from the audit log beside them. Many token checks from one address in one second is a tool working on tokens, and the address is the only identity the access log offers.</p>
+<p><strong>What the log cannot say</strong> is the half worth writing down. It cannot say that a token was forged or edited, because a token built with a key that was in the file decrypts into a normal session and looks exactly like a real one at the status level. It cannot show the token at all unless request bodies are being recorded. And it never says whether the token came from the page or from a script, because both arrive as a POST with a body.</p>
+<p><strong>The analyst view.</strong> The saved search is named <code>web-20-crypto-token</code>, and the queue line says what it watches: token checks in bursts, <code>apache:access</code>, any window. The first three pivots are the same rows grouped three ways: by client address to see whether it is one source or many, by status to see whether the attempts are failing, and by time to see whether the burst is seconds wide or spread across an hour.</p>
+<p><strong>The benign explanation to rule out first</strong> is a script the team runs against the module, which looks exactly like an attack in this log. The second is the module's own practice traffic, which produces a handful of checks with the demo values and no burst. Asking before naming an attack is not politeness here. It is the difference between a finding and a lab exercise.</p>
+<p><strong>The ticket line</strong> is one sentence: a burst of token checks from a given address in a given second, the statuses they returned, the first characters of the token from the audit log, and no lockout observed.</p>
+<div class="intel-note"><span class="note-label">Threat intel note</span>
+<p>A token that can be edited is a session-steering primitive before it is anything else. The same class covers the JWT with <code>alg: none</code>, the cookie encrypted with a key that shipped in a repository, and the padding oracle that turns a decryption error into plaintext one byte at a time. It maps to <a href="https://attack.mitre.org/techniques/T1550/">T1550</a> for the use of alternate or forged material and to <a href="https://attack.mitre.org/techniques/T1528/">T1528</a> when the token is a credential the application hands out. The defensive value is in two places at once: a mode that cannot be edited, and a key that is not in the file. A log can show the burst. Only the code decides whether the burst can ever succeed.</p>
+</div>
+<h2 id="s6">The fix: authenticated encryption, and a key that is not in the file</h2>
+<p>Two changes and one habit. The mode has to be one that refuses an edited token, and the key has to come from somewhere that is not the file the token is built in.</p>
+<p><strong>Application side.</strong> The last level in the module shows the shape: authenticated encryption with a random IV per token and a tag that fails when a byte changes. The part to copy is the whole of it, including where the key comes from.</p>
+<pre dir="ltr"><code>// authenticated encryption, with the key from outside the file
+define("ALGO", "aes-256-gcm");
+$key = getenv("DVWA_TOKEN_KEY");            // not a literal
+$iv  = random_bytes(12);
+$e   = openssl_encrypt($plaintext, ALGO, $key,
+                       OPENSSL_RAW_DATA, $iv, $tag);
+return base64_encode($iv . $tag . $e);
+// decrypt: the tag is checked, and a changed byte returns false</code></pre>
+<p>The IV is what stops two identical tokens from looking identical, and the tag is what stops an edit. Without the first, the token leaks equality the way ECB did. Without the second, the application decrypts whatever it is given and carries on with the result.</p>
+<p><strong>A ModSecurity rule as a net.</strong> A whole file, refusing a token check whose token is far longer than anything the application issues, which is the shape of a spliced token carrying extra blocks.</p>
+<pre dir="ltr"><code># /etc/modsecurity/rules/99-webtrack-R20.conf
+SecRule REQUEST_URI "@beginsWith /DVWA/vulnerabilities/cryptography/" \
+  "id:1002001,\
+  phase:2,\
+  chain,\
+  deny,\
+  status:403,\
+  log,\
+  msg:'web track R20: oversized token',\
+  tag:'webtrack',\
+  severity:'Warning'"
+  SecRule REQUEST_BODY "@rx (^|&amp;)token=[0-9a-fA-F]{512,}" \
+    "t:none"
+
+# reload and test
+sudo apache2ctl -t &amp;&amp; sudo systemctl reload apache2
+
+# resend an oversized token: expect 403
+sudo tail -n 20 /var/log/apache2/modsec_audit.log
+
+# rollback
+sudo rm /etc/modsecurity/rules/99-webtrack-R20.conf
+sudo systemctl reload apache2</code></pre>
+<p>Read it honestly. Length is a shape, so a valid token that is long gets refused and a forged token that is short walks past. Nothing in the rule can tell a token the application issued from one an attacker built with a key that was in the source. That difference is the tag's job, which is why the door is the code above and the rule is only a net around it.</p>
+<p><strong>The logging configuration.</strong> Request bodies, so the token reaches the log at all. That is also the setting that makes the log hold live credentials, so the same change needs a decision about who can read it. The hardening table below has the five changes with what would prove each one; the fourth column is how to take it back, and none of the five comes with a screenshot in this post.</p>
+<h2 id="s7">Hardening: five changes</h2>
+<table dir="ltr" style="table-layout:fixed;font-size:.82rem">
+<colgroup><col style="width:24%"><col style="width:22%"><col style="width:30%"><col style="width:24%"></colgroup>
+<thead><tr><th>Change</th><th>Where</th><th>What proves it</th><th>Rollback</th></tr></thead>
+<tbody>
+<tr><td>Authenticated encryption for the token.</td><td>The token library</td><td>A changed byte comes back refused.</td><td>Restore the file from the DVWA copy.</td></tr>
+<tr><td>A random IV for every token.</td><td>The same file</td><td>The same text encrypts differently twice.</td><td>Restore the file.</td></tr>
+<tr><td>The key from the environment, not the file.</td><td>The same file</td><td>No literal key left in the source.</td><td>Put the literal back.</td></tr>
+<tr><td>Rotate the key on a schedule.</td><td>Deployment config</td><td>An old token stops being accepted.</td><td>Put the old key back.</td></tr>
+<tr><td>The long-token rule as a net.</td><td><code>/etc/modsecurity/<wbr>rules/99-webtrack-<wbr>R20.conf</code></td><td>A long token comes back <code>403</code>.</td><td>Delete the file and reload Apache.</td></tr>
+</tbody>
+</table>
+<h2 id="s8">What still gets through</h2>
+<p><strong>Anyone with the key.</strong> Nothing in the code stops an attacker who has the key, and a key written in the source is exactly that. The mode closes the edit. The key handling closes the forging. They are two different fixes and one of them is a deployment decision rather than a line of code.</p>
+<p><strong>The rule is a shape matcher.</strong> It refuses length, so a forged token of the usual length passes it, and an honest token that happens to be long is refused with everything else. That is the argument for the tag being the control and the rule being a net, and it is why a <code>403</code> from the rule is not evidence that the token is safe.</p>
+<p><strong>A token check with no rate limit.</strong> Even with every token signed and every edit refused, an endpoint that answers as fast as it is asked is a guessing surface. The burst search above is the only thing standing in that gap, and a burst search is a detection and not a control.</p>
+<p><strong>The log in both directions.</strong> Without request bodies the token is not in the log and the case cannot be proved from the log at all. With them the log holds live tokens, and the person who can read the log can lift one. That trade is a decision someone has to make on purpose, and the module does not make it for you.</p>
+<h2 id="s9">What I take from it</h2>
+<p>The token was not hiding anything. It was carrying the password the page was going to hand over anyway, and the key that sealed it was a word in a file I could read. <span class="key">Encryption that keeps its key in the same place as the data is not a lock. It is a wrapper.</span></p>
+<p>The mode that looked strongest was the one that gave the most away. AES is not a weak algorithm, and it was not broken here. It was used in a mode that encrypts each block on its own, so the same blocks stayed the same blocks and could be moved between tokens. The lesson is not that AES fails. It is that a mode is a decision, and the decision was made for convenience.</p>
+<p>The measurement that surprised me most was the status code. Every POST in the window came back <code>200</code>, refusals included, so every count that filters on status reads a rejected token as a normal page view. That is the same shape as the previous post's refusal in a <code>200</code> body, and it is the reason the detection here counts bodies and bursts rather than errors.</p>
+<p>And the honest limit: three steps in this report were not run, two of them because my cryptography is not good enough yet. The temptation was to fill those rows from what the levels are documented to do, and a table that looks complete with rows I did not measure would be worse than a table with holes in it. The holes say where the next session starts.</p>
+<h2 id="related">Related</h2>
+<ul>
+<li><a href="open-redirect.html">Open Redirect: The Link That Lands Somewhere Else</a> - the previous post in this series, where the server trusted a value the client wrote and handed it to the browser as an address. Here it trusts a value the client wrote and reads it as an identity.</li>
+<li><a href="file-inclusion.html">File Inclusion: The Path That Reads the Server</a> - the module I used to read every source file in this post, and the reason the key was never a secret.</li>
+<li><a href="javascript-attacks.html">JavaScript Attacks: When the Whole Check Lives in the Browser</a> - the token built on the client and checked on the client, one step before this one in the same idea.</li>
+<li><a href="weak-session-ids.html">Weak Session IDs: The Cookie That Can Be Guessed</a> - the value that decides which user a request belongs to, and what happens when it is predictable instead of sealed.</li>
+</ul>
+
+                <p class="refline">Previous: <a href="open-redirect.html">Open Redirect: The Link That Lands Somewhere Else</a></p>
+
+            </div>
+        </article>
+
+    </main>
+    <footer class="footer">
+        <div class="container footer-main">
+            <div class="footer-brand">
+                <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <p>Blue team work, documented end to end: labs, detections, research.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="blue-team.html">Blue Team</a>
+                <a href="detections.html">Detections</a>
+                <a href="red-team.html">Red Team</a>
+                <a href="research.html">Research</a>
+                <a href="learning.html">Learning</a>
+                <a href="books.html">Books</a>
+                <a href="about.html">About</a>
+            </nav>
+        </div>
+        <div class="container footer-base">
+            <span class="footer-text">&copy; 2026 Motaw3</span>
+            <a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a>
+            <div class="social-links">
+                <a href="mailto:motaweak226@gmail.com" aria-label="Email">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </a>
+                <a href="https://github.com/Khaledak74" target="_blank" rel="noopener" aria-label="GitHub">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                </a>
+                <a href="https://www.linkedin.com/in/khaled-motawea-0861b1265/" target="_blank" rel="noopener" aria-label="LinkedIn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                </a>
+                <a href="https://www.youtube.com/@Kmotawea" target="_blank" rel="noopener" aria-label="YouTube">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                </a>
+                <a href="https://medium.com/@motaweak226" target="_blank" rel="noopener" aria-label="Medium">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75s-1.19-2.58-1.19-5.75.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg>
+                </a>
+                <a href="https://www.instagram.com/kmotawea16" target="_blank" rel="noopener" aria-label="Instagram">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.17.054 1.805.249 2.227.412.56.216.96.474 1.38.894.42.42.678.82.894 1.38.163.422.358 1.057.412 2.227.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.054 1.17-.249 1.805-.412 2.227-.216.56-.474.96-.894 1.38-.42.42-.82.678-1.38.894-.422.163-1.057.358-2.227.412-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.17-.054-1.805-.249-2.227-.412-.56-.216-.96-.474-1.38-.894-.42-.42-.678-.82-.894-1.38-.163-.422-.358-1.057-.412-2.227-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.054-1.17.249-1.805.412-2.227.216-.56.474-.96.894-1.38.42-.42.82-.678 1.38-.894.422-.163 1.057-.358 2.227-.412 1.266-.058 1.646-.07 4.85-.07zM12 0C8.741 0 8.333.014 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.132 5.775.072 7.053.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126s1.384 1.078 2.126 1.384c.766.296 1.636.499 2.913.558C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.717 2.126-1.384s1.078-1.384 1.384-2.126c.296-.765.499-1.636.558-2.913.058-1.28.072-1.687.072-4.947s-.014-3.667-.072-4.947c-.06-1.277-.262-2.148-.558-2.913-.306-.788-.717-1.459-1.384-2.126s-1.384-1.078-2.126-1.384c-.765-.296-1.636-.499-2.913-.558C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
+            </div>
+            <span class="footer-text">Built with caffeine &amp; curiosity</span>
+        </div>
+    </footer>
+    <script src="main.js?v=21"></script>
+    <script src="blog-toc.js?v=2"></script>
+</body>
+</html>
