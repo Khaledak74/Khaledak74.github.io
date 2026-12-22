@@ -179,6 +179,12 @@
                     <div class="tags"><span class="tag">cryptography</span><span class="tag">DVWA</span><span class="tag">Burp Suite</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
                     
                     <a class="tl-thumb" href="cryptography.html" tabindex="-1" aria-hidden="true"><img src="assets/timeline/cryptography.svg" alt="" width="720" height="720" loading="lazy" decoding="async"></a></li>
+                            <li class="tl-item">
+                    <h3 class="tl-title"><a href="insecure-captcha.html">Insecure CAPTCHA: The Check That Guards One Step</a></h3>
+                    <p class="tl-body">The puzzle that was real and the check that was in the wrong place. DVWA's Insecure CAPTCHA module draws an actual reCAPTCHA challenge and then decides whether it was solved in three different wrong places: inside the first step's branch on low, behind a flag the browser sends on medium, and against two strings printed in the source on high, one of which the response echoes back in a comment. A password change went through with no answer in the request at all three levels, and the step number that chooses the branch travels in the body. Two hundred attempts through Intruder, every one answered 200 with the same length, 212 POSTs to the module in the window and not one 4xx, and the bypass visible in the access log only as a change with no page load before it.</p>
+                    <div class="tags"><span class="tag">captcha</span><span class="tag">DVWA</span><span class="tag">Burp Suite</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
+                    
+                    <a class="tl-thumb" href="insecure-captcha.html" tabindex="-1" aria-hidden="true"><img src="assets/timeline/insecure-captcha.svg" alt="" width="720" height="720" loading="lazy" decoding="async"></a></li>
                 </ol>
 
         </section>
