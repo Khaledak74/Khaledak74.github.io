@@ -173,6 +173,12 @@
                     <div class="tags"><span class="tag">open redirect</span><span class="tag">DVWA</span><span class="tag">Burp Suite</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
                     
                     <a class="tl-thumb" href="open-redirect.html" tabindex="-1" aria-hidden="true"><img src="assets/timeline/open-redirect.svg" alt="" width="720" height="720" loading="lazy" decoding="async"></a></li>
+                            <li class="tl-item">
+                    <h3 class="tl-title"><a href="cryptography.html">Cryptography: The Token That Opens Without a Key</a></h3>
+                    <p class="tl-body">The token that opens without the key it was sealed with. DVWA's Cryptography module builds a token carrying the user, the expiry and the level, and four levels build it four ways: XOR with the key in the file, aes-128-ecb with the key in the file, a chained mode with no tag, and authenticated encryption that still keeps its key in its source. The medium key was a phrase PHP cut to sixteen bytes, and a token I encrypted with it was answered as an admin; the same level gave up a second time to a token assembled from three other users' blocks, with no key at all. Eight POSTs to the module in the window, every one answered 200 including the refusals, and the token only in the audit log because it travels in the body.</p>
+                    <div class="tags"><span class="tag">cryptography</span><span class="tag">DVWA</span><span class="tag">Burp Suite</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
+                    
+                    <a class="tl-thumb" href="cryptography.html" tabindex="-1" aria-hidden="true"><img src="assets/timeline/cryptography.svg" alt="" width="720" height="720" loading="lazy" decoding="async"></a></li>
                 </ol>
 
         </section>
