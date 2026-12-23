@@ -185,6 +185,12 @@
                     <div class="tags"><span class="tag">captcha</span><span class="tag">DVWA</span><span class="tag">Burp Suite</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
                     
                     <a class="tl-thumb" href="insecure-captcha.html" tabindex="-1" aria-hidden="true"><img src="assets/timeline/insecure-captcha.svg" alt="" width="720" height="720" loading="lazy" decoding="async"></a></li>
+                <li class="tl-item">
+                    <h3 class="tl-title"><a href="api-security.html">API Security: The Data Without a Login</a></h3>
+                    <p class="tl-body">A server answering with data instead of a page, so there is no page left to hide the route behind. The user list came back with no Authorization header at all, the number in the path was the only thing choosing the record, and version 1 of the same route was still running and returned the password column: three hashes, three cracked offline. Medium took the whole user object from the client, so a request set its own level to 0. High handed over its own OpenAPI document, and the connectivity endpoint in it passes a host to a shell: the target field ran curl through an ngrok tunnel and whoami came back as www-data, while every reply stayed 200 with the same two words. The payload lives in the audit log and the proof lives on the tunnel, which is the whole detection problem in one session.</p>
+                    <div class="tags"><span class="tag">api</span><span class="tag">DVWA</span><span class="tag">Burp Suite</span><span class="tag">Swagger</span><span class="tag">ngrok</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
+                    
+                    <a class="tl-thumb" href="api-security.html" tabindex="-1" aria-hidden="true"><img src="assets/timeline/api-security.svg" alt="" width="720" height="720" loading="lazy" decoding="async"></a></li>
                 </ol>
 
         </section>
