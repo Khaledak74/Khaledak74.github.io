@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="description" content="The ground the web attack posts stand on: what a website actually is, how HTTP travels as text, what Apache does with a request from the socket to the log line, how the access, error and ModSecurity logs differ in what they can prove, how a tester works a site and what each test leaves behind, and how SOC, pentest, DFIR, threat hunting and threat intelligence each read the same evidence. Written as notes, with the reasoning that makes detection possible.">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Know Your System: Best Practice &gt; Motaw3</title>
+    <link rel="preload" href="style.css?v=48" as="style">
+    <link rel="stylesheet" href="style.css?v=48">
+    <link rel="icon" href="assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <style>
+.post-content{max-width:820px;margin:0 auto}
+.post-content h3{font-family:var(--font-mono);color:var(--text-primary);margin:2rem 0 .75rem;font-size:1.15rem}
+.post-content h4{font-family:var(--font-mono);color:var(--text-primary);margin:1.5rem 0 .6rem;font-size:1rem}
+.post-content .figure{margin:1.5rem 0;text-align:center}
+.post-content .figure img{display:inline-block;max-width:100%;border:1px solid var(--border-color);border-radius:var(--radius-sm);box-shadow:0 2px 14px rgba(0,0,0,.4)}
+.post-content figcaption,.refline{font-size:.8rem;color:var(--text-muted);font-family:var(--font-mono)}
+.refline{margin:-.5rem 0 1.5rem;overflow-wrap:anywhere;text-align:left;direction:ltr}
+.post-content .tbl{overflow-x:auto}
+.post-content pre{padding-left:1.9rem;text-indent:-1.9rem}
+.post-content pre code{white-space:pre-wrap;overflow-wrap:normal;word-break:normal;font-size:.85rem}
+.post-content ol{padding-left:1.5rem;margin-bottom:1.5rem;color:var(--text-secondary)}
+.toc{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius);padding:1rem 1.5rem;margin:1.5rem 0}
+.toc ol{margin:.5rem 0 0;padding-left:1.5rem}
+.post-content .note{border-left:3px solid var(--accent-yellow);padding:.75rem 1rem;background:var(--bg-card);border-radius:var(--radius-sm)}
+.post-content .badge{display:inline-flex}
+.post-content .tbl table{display:table;width:100%;table-layout:fixed;font-size:.78rem}
+.post-content .tbl th,.post-content .tbl td{padding:.5rem .45rem;word-break:break-word;overflow-wrap:anywhere;white-space:normal;vertical-align:top}
+.post-content .tbl code{font-size:.72rem;word-break:break-all}
+/* --- animated figures: everything is inline SVG, no external asset --- */
+.anim{display:block;width:100%;height:auto;margin:0 auto;background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-sm);box-shadow:0 2px 14px rgba(0,0,0,.4)}
+.anim-cap{font-size:.8rem;color:var(--text-muted);font-family:var(--font-mono);text-align:center;margin:.6rem 0 1.5rem}
+@media (prefers-reduced-motion:reduce){.anim *{animation:none!important}}
+@media (max-width:700px){
+.post-content .tbl table{font-size:.7rem}
+.post-content .tbl th,.post-content .tbl td{padding:.4rem .3rem}
+.post-content pre code{overflow-wrap:anywhere;word-break:break-word}
+}
+@media print{.figure,pre,.note{break-inside:avoid}tr,li{break-inside:avoid}h2,h3{break-after:avoid}.tbl{break-inside:auto}.post-content pre{overflow:visible!important}.post-content pre code{white-space:pre-wrap!important;word-break:break-all}.bt-toc,.bt-toggle{display:none!important}.bt-layout{display:block!important}.tbl{overflow:visible!important}.tbl table{width:100%!important;table-layout:fixed!important;font-size:.68rem!important}.tbl th,.tbl td{word-break:break-word!important;overflow-wrap:anywhere!important;white-space:normal!important}.anim{break-inside:avoid}}
+</style>
+    <link rel="stylesheet" href="blog-toc.css?v=2">
+    <link rel="stylesheet" href="theme.css?v=4">
+    <script src="theme.js?v=3"></script>
+    <script src="goatcounter.js" async></script>
+<noscript><style>.post-content .ex-body[hidden]{display:inline !important}.ex-body[hidden]::before{content:" ("}.ex-body[hidden]::after{content:")"}</style></noscript>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="blue-team.html">Blue Team</a></li>
+                <li><a href="detections.html">Detections</a></li>
+                <li><a href="red-team.html">Red Team</a></li>
+                <li><a href="research.html">Research</a></li>
+                <li><a href="learning-web.html" class="active">Learning</a></li>
+                <li><a href="books.html">Books</a></li>
+                <li><a href="about.html">About</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main>
+        <article class="container">
+            <header class="post-header">
+                <h1 class="mono">Know Your System: Best Practice</h1>
+                <p class="post-meta mono">2026-12-24 &middot; Motaw3 &middot; foundations / apache / http / detection / soc / dfir / threat hunting / threat intel</p>
+            </header>
+            <div class="post-content">
+<figure class="figure"><img src="assets/web-hero/know-your-system.svg" width="1600" height="900" loading="eager" alt="A dark server room seen from the side at night: a browser window glowing on a desk at the left, a switch in the middle with a single packet of light crossing it, and a rack of servers at the right with three streams of log lines falling away from it into a dark floor. Cold blue light on the metal, one warm amber line running through the whole scene to mark the path of a single request."></figure>
+                <div class="note"><strong>TL;DR</strong><ul>
+                    <li>A website is four things talking to each other: a browser, a network, one server process, and files or a database behind it. Everything in this series is one of those four failing, and every log is one of those four telling on itself.</li>
+                    <li>HTTP is text until something parses it, which is why the request line, the headers and the body are worth reading by hand before trusting any tool that reads them.</li>
+                    <li>Apache is a parent process with children and a configuration tree that assembles itself from directories. What the server can do is decided before a single request arrives.</li>
+                    <li><span class="key">The three logs prove three different things and none of them proves the others.</span> The access log says a request happened, the error log says the server had a problem, and the ModSecurity audit log is the only one that keeps the body.</li>
+                    <li>Testing is how a defender learns what an artifact looks like. Each attack class leaves a different shape in the same three logs, and that shape is the detection.</li>
+                    <li>Detection is correlation plus a baseline: one line means little, the same request seen from two sides means a finding, and a finding without a baseline is a guess about what normal looks like.</li>
+                    <li>The disciplines read the same evidence differently: SOC asks what to do in the next ten minutes, DFIR asks what happened and in what order, hunting asks what should be there and is not, threat intelligence asks who else has seen this and what it means, and pentest asks what else is reachable from here.</li>
+                </ul></div>
+                <p dir="ltr"><strong>Lab used for the proof:</strong> SIFT 192.168.1.11 (Ubuntu, Apache 2.4.58, PHP, DVWA, ModSecurity 2.9.7 with CRS) &middot; Kali 192.168.1.5 (Burp Suite Community, Firefox) &middot; Splunk with <code>index=web</code></p>
+<h2 id="s1" data-toc-subs>What a website actually is</h2>
+
+<p>The posts on this timeline all assume the same picture, and none of them draws it. Each one starts from a lab where something is already running, sends a request, and reads a log. That works as long as the reader already knows what sits between the keyboard and the log line. This post draws the picture, and then keeps drawing it: how the request is written, how Apache picks it up, which of the three logs will remember it, and what a tester does to a site to make it produce something worth remembering.</p>
+
+<p>I am writing it as notes, in the order I would want them if I were starting the web series again: the system first, then the wire, then the server, then the evidence, then the work. The lab posts stay what they are, one attack each, with the screenshots of the day. This one is the ground under them.</p>
+
+<h3 id="s1a">The four moving parts</h3>
+
+<p>Every website, from a single page on a Raspberry Pi to a bank, is four things talking to each other.</p>
+
+<p><strong>A browser.</strong> It turns a name into an address, opens a connection, writes a request as text, and then parses whatever comes back. It is the only part of the system that runs code chosen by the site it is talking to, which is why so much of the security of the web is about keeping one site's code away from another site's data.</p>
+
+<p><strong>A network.</strong> DNS answers with an address, TCP gives an ordered stream over an unreliable path, and TLS wraps that stream in encryption and a certificate. The network does not understand HTTP. It moves bytes, and everything the analyst later reads in a log is a reconstruction of what those bytes said.</p>
+
+<p><strong>A server process.</strong> One program, running as one user, listening on one port, with a configuration that decides what it will answer and how it will answer it. In this series that program is Apache. It is not the application: it is the thing that receives the request, decides which piece of the application should handle it, and writes down what happened.</p>
+
+<p><strong>The application and its data.</strong> The code that actually does the work, and the files or database it reads. In DVWA that is PHP reading a MySQL database. The server hands the request over and gets a response back; everything interesting about the vulnerability happens in this part, and the server only sees the request and the bytes of the answer.</p>
+
+<figure class="figure"><img src="assets/know-your-system/01-four-parts.svg" width="900" height="420" loading="lazy" alt="Four panels left to right: a browser window, a network path with a switch, an Apache process tree, and a database. A single amber dot travels from the browser across the network into the server, and a second dot returns with the response; three small log streams fall from the server panel."><figcaption>The four parts, with one request crossing them. The amber path is the request and the response; the three streams under the server are the logs, and they are the only part of this picture an analyst usually gets to see afterwards.</figcaption></figure>
+
+<p>Read a single request through those four and the whole series becomes easier to follow. A login form is a browser writing a POST, a network carrying it, Apache handing it to PHP, PHP asking MySQL whether the password matches, and a response travelling back. Each of the four can fail on its own, and each leaves a different mark when it does.</p>
+
+<h3 id="s1b">What the browser does with a response</h3>
+
+<p>The response is a status line, some headers, and a body. If the body is HTML, the browser parses it into a tree, and the tree is what gets drawn. While parsing it finds other things it needs, a stylesheet, a script, an image, and it asks for each of them with a separate request. That single fact explains a great deal of what the logs look like: one page view is rarely one line in the access log.</p>
+
+<p>Scripts change the shape of the problem. A script can rewrite the page after it has loaded, call the server for more data without a page load, and read anything the page is allowed to read. When it calls the server, the call is its own request and its own line in the log, with its own headers, and often no <code>Referer</code> at all. When it does something without calling the server, nothing is logged anywhere, because nothing left the browser. I will come back to that in the DOM XSS post, where the payload never reaches the server and the only evidence is on the client.</p>
+
+<h3 id="s1c">Where the boundary sits</h3>
+
+<p>The line between client and server is the most useful line in this whole subject, because it decides what can be known afterwards.</p>
+
+<p>Anything the server receives, it can log. The request line, the headers, the body, the time, the status it answered with: all of it is on the server's side of the boundary, and all of it is available to whoever reads the logs later. Anything that happens after the bytes leave the server is not. The browser may run a script, fail a validation, follow a redirect, or render a payload that the server only stored as text, and the server will have no idea.</p>
+
+<p>That asymmetry runs in both directions, and it is worth naming clearly because it is where most wrong conclusions come from.</p>
+
+<p>The server cannot see the browser. It knows what it sent, not what was rendered. A stored XSS payload sitting in a comment table looks, from the server's side, exactly like a comment. The page that renders it may be requested a thousand times and each of those requests is a normal <code>GET</code> with a <code>200</code>. The compromise happens in a browser the server will never hear from. The Stored XSS post is the long version of that sentence.</p>
+
+<p>The browser cannot see the server. It knows what it received, not what ran to produce it. A response that took four hundred milliseconds and touched nine tables looks the same as one that took four hundred milliseconds and touched nothing. That is why timing is such a useful signal on the server side and such a poor one on the client side, and it is why the blind injection work in the Blind SQL Injection post had to be read out of response times and status codes rather than out of the page.</p>
+
+<span class="key">A log is not a record of what happened. It is a record of what one part of the system noticed about what happened, written in the shape that part was configured to write.</span>
+
+<h3 id="s1d">Static and dynamic: where the code runs</h3>
+
+<p>A static file is the easy case. The server opens the path, checks it is allowed to read it, and sends the bytes. The log line says <code>GET /style.css</code> and a size, and that is the whole story.</p>
+
+<p>A dynamic request is the case that matters. The server matches the path to a handler, hands over the request, and waits. On this lab that handler is PHP, either inside the server process or in a separate pool of workers. The handler runs code, that code builds a query, the query goes to MySQL, the rows come back, and the handler turns them into HTML. The server gets a blob of bytes and a status code and writes them down. It has no idea a query ran.</p>
+
+<p>Two consequences follow, and both of them show up later in the series. First, the server's log records the request, not the work: a request that ran a dozen queries and a request that ran none are one line each. Second, the handler is where the vulnerability lives, and the handler is the one part of the chain that writes nothing by default. Everything an analyst knows about the handler comes from the request it was given and the response it produced, which is exactly why the request body matters so much in the audit log and why the ModSecurity and CRS post spends its time getting that body into Splunk.</p>
+
+<h3 id="s1e">The words, in one table</h3>
+
+<p>These are the terms the rest of the series uses, in the sense it uses them.</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Term</th><th>What it means here</th></tr></thead>
+<tbody>
+<tr><td>Client</td><td>The browser, and anything else that speaks HTTP: curl, Burp Repeater, a scanner, a script.</td></tr>
+<tr><td>Server</td><td>The process listening on the port. Apache in this series. Not the application.</td></tr>
+<tr><td>Origin</td><td>Scheme, host and port together. The unit the browser uses to decide what may talk to what.</td></tr>
+<tr><td>Route</td><td>The path, and on an API the method plus the path, that selects which code runs.</td></tr>
+<tr><td>Handler</td><td>The code the server hands the request to: a PHP file, a module, a proxy target.</td></tr>
+<tr><td>Document root</td><td>The directory the site is served from. The boundary that a path traversal tries to leave.</td></tr>
+<tr><td>Virtual host</td><td>One site's configuration inside one server process. Several sites can share a port and a process.</td></tr>
+<tr><td>Header</td><td>A named field before the body. Some of them decide what the server does, most of them describe.</td></tr>
+<tr><td>Body</td><td>The bytes after the headers. Where a form, a JSON document or a file travels.</td></tr>
+<tr><td>Payload</td><td>The part of a request that carries the attack. It can be in the path, a parameter, a header or the body.</td></tr>
+<tr><td>Session</td><td>Server-side state tied to a cookie. The cookie is the claim; the session is what the server remembers.</td></tr>
+<tr><td>WAF</td><td>A filter in front of the handler that reads the request and decides whether to pass it. ModSecurity here.</td></tr>
+<tr><td>Reverse proxy</td><td>A server that answers for another server. It changes which address the application sees and which log holds what.</td></tr>
+<tr><td>Artifact</td><td>Anything the request leaves behind that can be found later: a log line, a file, a row, a process.</td></tr>
+</tbody>
+</table></div>
+
+<p>Two of those deserve a sentence more, because they are the ones that get confused in write-ups. A route is not a file. On DVWA the path happens to match a PHP file on disk, which makes the lab easy to read, but on most real systems the path is a pattern matched by a router and the code behind it could be anywhere. And a WAF is not a fix. It is a filter that reads the same request the application will read, and as the command injection work in this series shows, a filter that reads the request line and not the body is a filter that watches the wrong thing.</p>
+
+<p>With the picture in place, the next part goes down a level, to the bytes: what a request actually says, and why the shape of it decides which log will be able to help afterwards.</p>
+
+<h2 id="s2" data-toc-subs>The wire: HTTP as text</h2>
+
+<p>HTTP is a text protocol with a small number of rules, and almost every detection in this series comes from knowing those rules better than the tool that wrote the request. A request is one line saying what is wanted, a block of headers saying how to interpret it, a blank line, and then optionally a body. A response is the same shape with a status line on top. That is the whole grammar.</p>
+
+<h3 id="s2a">The request line</h3>
+
+<p>The first line is the method, a space, the target, a space, and the version. Nothing else, and no flexibility in the order.</p>
+
+<pre dir="ltr"><code>GET /DVWA/login.php HTTP/1.1
+Host: 192.168.1.11
+User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:162.0) Gecko/20100101 Firefox/162.0
+Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
+Accept-Language: en-US,en;q=0.5
+Connection: keep-alive
+Cookie: PHPSESSID=...; security=low
+
+</code></pre>
+
+<p>Four things in that first line are worth more than they look.</p>
+
+<p>The <strong>method</strong> tells the server what kind of operation is intended, and the server usually trusts it. <code>GET</code> asks for a representation and should not change state. <code>POST</code> submits something. <code>PUT</code> and <code>PATCH</code> replace or modify. <code>DELETE</code> removes. <code>HEAD</code> asks for the headers only, which makes it a quiet way to check whether a path exists. <code>OPTIONS</code> asks what is allowed, and a permissive answer to it is how the API post found out which methods a route would accept. For detection the method is the first cheap filter available: a <code>PUT</code> to a route that only ever sees <code>GET</code> is worth a look before anything else is read.</p>
+
+<p>The <strong>target</strong> is the path and the query string, and it is where most web attacks live, because it is the part a tester can change without a tool. <code>/DVWA/vulnerabilities/sqli/?id=1'&amp;Submit=Submit</code> carries the injection in the query string. The same value can arrive in the path as <code>/api/v2/user/2</code>, in a header, or in a body. Where it arrives decides which log will see it, which is the reason this part exists.</p>
+
+<p>The <strong>version</strong> is <code>HTTP/1.1</code> on almost everything in this lab, and <code>HTTP/2</code> on anything modern. It matters less for what it says than for what it implies: HTTP/2 is binary on the wire and multiplexed, so one connection carries many requests, and the log line the server writes is a reconstruction rather than a copy of something that looked like this. When a write-up says a request looked like the block above, that is true for HTTP/1.1 and an approximation for HTTP/2.</p>
+
+<p>The <strong>path encoding</strong> is the fourth. <code>%2e%2e%2f</code> is <code>../</code>, <code>%00</code> is a null byte, and <code>+</code> in a query string means a space. The server decodes some of this before it matches a path and some of it after, and the difference between those two moments is the whole file inclusion class. The File Inclusion post works through it with the decoded and the raw value side by side in the same log.</p>
+
+<figure class="figure"><img src="assets/know-your-system/02-request-anatomy.svg" width="900" height="500" loading="lazy" alt="An annotated request: the request line on top with method, target and version labelled, then four header lines each with a short note on the right, then a blank line and a JSON body. The same fields are echoed underneath as the columns of an access log line."><figcaption>One request, annotated, with the same fields echoed underneath as the columns an access log will keep. The body is the part that does not survive into the access line, and everything else does.</figcaption></figure>
+
+<h3 id="s2b">The headers that decide</h3>
+
+<p>Most headers describe. A handful decide, and those are the ones an analyst has to know.</p>
+
+<p><strong>Host</strong> chooses the virtual host, which chooses the site. Two sites can answer on the same address and the same port and be told apart only by this line. When it is missing or wrong, the request can reach a different site than the one it was aimed at, which is the mechanism behind host header attacks and the reason <code>apache2ctl -S</code> is worth running once on any server being assessed.</p>
+
+<p><strong>Content-Length</strong> and <strong>Transfer-Encoding</strong> decide where the body ends. If both are present and they disagree, different components in the chain can disagree about the boundary, and the classic request smuggling families live in that gap. It is rare in a lab and common in real infrastructure with a proxy in front of a server, which is exactly the configuration a WAF introduces.</p>
+
+<p><strong>Content-Type</strong> decides how the body is parsed. <code>application/x-www-form-urlencoded</code> means key-value pairs with <code>&amp;</code> between them. <code>application/json</code> means a document. <code>multipart/form-data</code> means parts with their own headers, which is how a file upload travels. The command injection work turned on this: the same endpoint returned a 500 with an empty form and a 200 with JSON, because the handler only understood one of the two shapes.</p>
+
+<p><strong>Cookie</strong> carries the session identifier and, in this lab, the security level. It is the most valuable line in the request from a detection point of view, because it ties a request to an identity, and it is the first thing an attacker with a stolen session will replay. The weak session ID and CSRF posts both come back to it.</p>
+
+<p><strong>User-Agent</strong> claims to describe the client and is trivially forged. It is weak evidence on its own and useful in aggregate: one address sending three different browsers in a minute is a script, not a person.</p>
+
+<p><strong>X-Forwarded-For</strong> is the header a proxy adds so the application knows the real client address. It is also a header any client can send, and if the application trusts it without checking where it came from, the address in the log is the attacker's fiction. When a log shows an address that makes no sense for the network, this header is usually why.</p>
+
+<span class="key">The headers are not metadata around the request. They are part of the request, and anything that can change the behaviour of the server can be an attack surface.</span>
+
+<h3 id="s2c">Bodies, and why their shape decides which log sees them</h3>
+
+<p>The body is where a modern application puts everything that matters, and it is the part of the request most likely to be missing from the evidence.</p>
+
+<p>A form post is the easiest: <code>username=admin&amp;password=password&amp;Login=Login</code>. Every proxy, every WAF and every log format that keeps a query string can keep this too, because it is the same encoding. That is why the early DVWA modules are so easy to detect: the payload sits in the URL and lands in the access log without anyone configuring anything.</p>
+
+<p>JSON is the harder case, and the API post is the long version. A body like <code>{"name":"morph","level":"0"}</code> has no query string to be kept, and a log format built for URLs has nothing to put in its place. The access line records the method, the route and the status, and the field that decided the outcome is invisible. Only a component that reads and keeps the body can help, and in this lab that component is ModSecurity writing its audit log.</p>
+
+<p>Multipart is the third shape. It carries a file with its own headers and a boundary string, and the interesting part is usually the filename rather than the content. An upload that lands in a directory the server executes is a webshell; the access log records the POST and the status, and the only evidence of what arrived is on disk. The Unrestricted File Upload post is the worked example.</p>
+
+<p>This is the point where the series stops being about attacks and starts being about plumbing. If the body is not captured, half the modern attack surface has no evidence, and no amount of clever searching will bring back what was never written. That is why the ModSecurity and CRS post spends an entire post on getting one field from one log into one index, and why the WAF JSON post takes the audit entry apart field by field.</p>
+
+<h3 id="s2d">Status codes, and what a 200 hides</h3>
+
+<p>The status code is three digits and a short reason. The classes are simple: <code>2xx</code> succeeded, <code>3xx</code> means look elsewhere, <code>4xx</code> means the client is wrong, <code>5xx</code> means the server is wrong.</p>
+
+<p>For detection the useful information is not the class but the difference between neighbouring codes on the same route. A <code>200</code> on a route that normally returns <code>403</code> is a finding. A <code>404</code> where a <code>200</code> was expected can mean a path that does not exist, or a path that exists and is hidden, and the two are told apart by the body size and the timing rather than by the code. A <code>302</code> to the login page on a request that should have been authorised is a success dressed as a redirect.</p>
+
+<p>The most important sentence in this section is that <code>200</code> does not mean the request was harmless. In the API post the application answered <code>200</code> with the same body to a request that ran a command on its own host, and it would have answered the same if the command had failed. <span class="key">A response that never changes is not a negative result. It is an application that cannot see its own effect.</span> That is why the proof in that post came from the tunnel at the other end of the connection rather than from the response.</p>
+
+<h3 id="s2e">TLS, and what it does not hide</h3>
+
+<p>HTTPS puts a TLS layer under HTTP. The certificate proves the server is who it claims to be, the handshake agrees keys, and everything after it is encrypted. For the network it means a request cannot be read in transit. For the server it means nothing at all: the request is decrypted at the front of the process and every stage after that sees plain text, which is why the logs are as readable on an HTTPS site as on an HTTP one.</p>
+
+<p>What remains visible to someone watching the network is the shape rather than the content: which address was contacted, the server name in the handshake, the volume and the timing. That is enough for some detection and not for others. A connection to a name nobody in the estate should be talking to is visible without decryption, which is the argument in the egress section of the API post. The payload inside it is not.</p>
+
+<p>For this series TLS is mostly a reminder that the log is written after decryption. Everything the analyst reads is the server's own view, in plain text, and the encryption protected the trip and nothing else.</p>
+
+<p>That is the wire. The next part goes to the process at the other end of it: what Apache is, how it is put together, and why the way it forks children matters to someone reading logs at three in the morning.</p>
+
+<h2 id="s3" data-toc-subs>Apache, the process behind the page</h2>
+
+<p>Apache is older than most of the things it serves, and its design still shows the era it came from: a small parent process that owns the configuration, and a set of children that do the work. Almost everything useful about reading an Apache host follows from that one sentence.</p>
+
+<h3 id="s3a">What httpd is</h3>
+
+<p>The binary is <code>apache2</code> on Debian and Ubuntu, <code>httpd</code> on Red Hat and on the upstream source. It is small. What makes it a web server is the modules loaded into it, and what makes it a particular web server is the order they are loaded in and the configuration they are given.</p>
+
+<p>Two processes are visible at any moment on a running host. The parent runs as root so that it can bind port 80, read the certificates, and open the log files before dropping privileges. The children run as an unprivileged user, <code>www-data</code> on Debian, and they are the ones that handle requests. The parent does not serve traffic. It reads the configuration, opens the listening sockets, starts the children, and watches them.</p>
+
+<p>That split is the first thing worth capturing on any host, because it answers a question that comes up in every incident: who wrote this log line. The answer is a child process running as <code>www-data</code>, with the file handles it inherited from the parent. When a webshell runs a command, it runs as that user, which is why least privilege on the web account is the first mitigation in the API post and why <code>ps</code> is the first command in the capture guide.</p>
+
+<h3 id="s3b">MPMs: prefork, worker and event</h3>
+
+<p>Apache serves concurrent requests through a Multi-Processing Module, and only one MPM is active at a time. Which one is active changes the process tree, the memory profile and the failure mode, and it is visible in two places without opening a config file: <code>apache2ctl -V</code> prints the MPM it was built with, and <code>ps</code> shows the shape.</p>
+
+<p><strong>prefork</strong> starts a pool of child processes, each handling one connection at a time. It is the safest model for non-thread-safe extensions, which is why it was the default for PHP for years, and it is the easiest to read: one child per connection, no threads inside a process. The cost is memory, and the symptom under load is a process count that climbs.</p>
+
+<p><strong>worker</strong> runs a smaller number of processes, each with a set of threads, and each thread handles a connection. Memory per connection drops sharply, and the process tree becomes a handful of parents with many threads inside them, which changes what a <code>ps</code> tree shows and makes per-connection attribution harder.</p>
+
+<p><strong>event</strong> is worker with a dedicated listener thread that keeps idle keep-alive connections out of the worker threads. It is the default on modern Debian and Ubuntu builds, and it is the reason a server can hold thousands of idle connections without thousands of processes.</p>
+
+<figure class="figure"><img src="assets/know-your-system/03-mpm-fork.svg" width="900" height="340" loading="lazy" alt="Three panels: prefork showing a parent with many single-threaded children; worker showing a parent with fewer children each holding several threads; event showing a listener thread passing work to children. Requests arrive as dots and are absorbed by the children at different rates."><figcaption>The same load against the three MPMs. The shape of the tree is the fingerprint, and it is what an analyst reads off a host before any configuration file is opened.</figcaption></figure>
+
+<p>For detection the MPM matters less for what it does than for what it explains. A host with a fixed number of children and a queue of pending connections behaves differently from one that spawns on demand, and a restart looks different in the error log depending on which model is running. It also matters for a simpler reason: an analyst who cannot tell a thread from a process will misread a <code>ps</code> output in the middle of an incident, and the mistake costs an hour.</p>
+
+<h3 id="s3c">The configuration tree</h3>
+
+<p>Apache does not read one file. It reads one file that includes others, and those include others, in a defined order. On Debian and Ubuntu the order is alphabetic inside each directory, which is a detail that has caused more than one production surprise.</p>
+
+<p>The top of the tree is <code>/etc/apache2/apache2.conf</code>. It sets the global behaviour: <code>Timeout</code>, <code>KeepAlive</code>, <code>LogLevel</code>, the <code>LogFormat</code> definitions, and a set of <code>IncludeOptional</code> lines that pull in the directories. Then:</p>
+
+<p><code>ports.conf</code> declares what to listen on. <code>mods-enabled/</code> holds one symlink per module, and the symlinks are what actually loads them; the real files live in <code>mods-available/</code> and are switched on with <code>a2enmod</code>. <code>conf-enabled/</code> holds configuration fragments that belong to a module, which is where ModSecurity's own settings usually end up. <code>sites-enabled/</code> holds one file per virtual host, symlinked from <code>sites-available/</code> and switched on with <code>a2ensite</code>.</p>
+
+<p>That structure is why <code>apache2ctl -S</code> is worth more than reading the files: it prints the resolved result, the vhosts, their ports, their document roots and the default. It is the server telling the analyst what it actually decided, rather than what the files appear to say.</p>
+
+<p>Two directives in that tree do most of the work for this series. <code>LogFormat</code> decides which fields the access log keeps, and <code>CustomLog</code> decides where they go. Everything the analyst can search in the access log was chosen by those two lines, usually years before the incident, usually by someone who was not thinking about detection. The capture guide asks for both, because without them the access line is a string nobody can decode.</p>
+
+<h3 id="s3d">The filesystem map</h3>
+
+<p>The Debian layout is worth knowing by sight, because it is the same on almost every Ubuntu server an analyst meets.</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Path</th><th>What lives there</th></tr></thead>
+<tbody>
+<tr><td><code>/etc/apache2/</code></td><td>The configuration tree: the main file, the ports file, and the enabled directories.</td></tr>
+<tr><td><code>/etc/apache2/sites-enabled/</code></td><td>One file per site that is switched on. The vhost, its document root, its log paths.</td></tr>
+<tr><td><code>/etc/apache2/mods-enabled/</code></td><td>Symlinks, one per loaded module. What the server can do is decided here.</td></tr>
+<tr><td><code>/etc/modsecurity/</code></td><td>ModSecurity's own configuration, including the CRS includes and the audit log settings.</td></tr>
+<tr><td><code>/var/www/html/</code></td><td>The default document root. On this lab, DVWA lives under it.</td></tr>
+<tr><td><code>/var/log/apache2/</code></td><td><code>access.log</code>, <code>error.log</code>, and on this lab the ModSecurity audit log.</td></tr>
+<tr><td><code>/var/run/apache2/</code></td><td>The PID file and the mutex directory. Where a restart leaves its trace.</td></tr>
+<tr><td><code>/usr/lib/apache2/modules/</code></td><td>The compiled modules themselves.</td></tr>
+<tr><td><code>/etc/php/&lt;version&gt;/apache2/php.ini</code></td><td>PHP's configuration when it runs inside the server. Upload limits, error display, logging.</td></tr>
+</tbody>
+</table></div>
+
+<p>The lab these posts were written on is exactly this layout, on Ubuntu, with DVWA under <code>/var/www/html/DVWA</code>. The DVWA target post covers the setup, the address, the login and the first access lines, and it is worth reading before this one if the aim is to reproduce anything here.</p>
+
+<h3 id="s3e">.htaccess and AllowOverride</h3>
+
+<p>A directory can carry its own configuration in a file called <code>.htaccess</code>, and the server will read it on every request in that directory and below. Whether it does is decided by <code>AllowOverride</code> in the vhost, and the default on a modern Debian install is <code>None</code>, which means the file is ignored.</p>
+
+<p>The reason this belongs in a foundations post is that <code>.htaccess</code> is both a common misconfiguration and a common persistence mechanism. With <code>AllowOverride All</code>, an attacker who can write a file into a web directory can change how the server behaves for everything under it: rewrite rules, handler mappings, authentication. A file upload that lands a <code>.htaccess</code> beside a <code>.jpg</code> is a webshell in two steps, and the second step writes no log line at all because nothing was requested. The capture guide includes a hunt for these files on disk for exactly that reason.</p>
+
+<p>That is the process and its paper trail. The next part follows a single request through it, stage by stage, and marks at each stage what an attacker can do there and what artifact it leaves.</p>
+
+<h2 id="s4" data-toc-subs>One request, end to end</h2>
+
+<p>This part follows one request from the socket to the log line. It is the spine of the post, because every attack class in the series lands on one of these stages, and every artifact an analyst works with is produced by one of them.</p>
+
+<h3 id="s4a">The socket, and the first decision</h3>
+
+<p>A connection arrives at the listening socket the parent opened. The child that accepts it inherits the parent's configuration and its file handles, and from that moment everything the request produces will be written by that child.</p>
+
+<p>Before any HTTP exists, three things have to be true. The address has to be reachable, which is a firewall and routing question. The connection has to be accepted, which is a capacity question, and the first symptom of exhaustion is a delay rather than an error. And if the port is 443, the TLS handshake has to complete, which is a certificate question. All three of these happen before a request line exists, and all three of them fail in ways that look like something else.</p>
+
+<p>The address the server records is the address of the connection, not the address of the person. Behind a proxy or a load balancer it is the proxy's address, and the real client is only known if the proxy said so in a header, which brings back the <code>X-Forwarded-For</code> problem from the previous part. When a log shows one address making ten thousand requests in a minute, the first question is whether that address is a client or a proxy.</p>
+
+<h3 id="s4b">The request line, and the hooks</h3>
+
+<p>Once the connection is up, the server reads the request line and the headers, and then runs a fixed sequence of hooks. Each hook is a point where a module can act, and the order is defined by Apache rather than by the module.</p>
+
+<p>The first hooks run before the request is mapped to a file: <code>post_read_request</code>, then the translation phase that turns a URL into a filesystem path or a proxy target, then access control, then authentication, then authorisation, then the handler. After the handler produces a response, the logging hooks run.</p>
+
+<p>Where a module sits in that order decides what it can see. ModSecurity connects at two points: it inspects the request before the handler runs, and it inspects the response after. That is why it can block a request before PHP executes it, and why a rule that only reads the request line cannot possibly see a JSON body that the handler will read later. It also explains a limitation worth stating plainly: a WAF that sits at the front sees the request as it was written, and an application that rewrites or decodes that request afterwards is operating on something the WAF never saw.</p>
+
+<figure class="figure"><img src="assets/know-your-system/04-lifecycle.svg" width="900" height="330" loading="lazy" alt="An animated horizontal pipeline: socket, TLS, request line, mapping, access control, authentication, WAF inspection, handler, response, logging. A dot travels left to right and a second dot marks the WAF branch where the request can be stopped."><figcaption>One request through the pipeline. The WAF branch is the only point where a request can be stopped without the handler ever seeing it, which is why a rule written at the wrong stage protects nothing.</figcaption></figure>
+
+<h3 id="s4c">The handler</h3>
+
+<p>The handler is the code that produces the response. On this lab there are two ways PHP can be that handler, and the difference matters for evidence.</p>
+
+<p>With <strong>mod_php</strong>, PHP runs inside the Apache child process. The request is handled in the same process that accepted it, as the same user, and a crash takes the child with it. The PHP code has the child's file handles, including the log files, and a badly behaved script can write to them.</p>
+
+<p>With <strong>PHP-FPM</strong>, Apache proxies the request to a separate pool of PHP processes over a socket. The Apache child waits, the PHP worker does the work, and the two are different processes with different users and different logs. The application's errors go to the PHP pool's log, not to Apache's <code>error.log</code>, which is a common reason an analyst sees a <code>500</code> in the access log and nothing at all in the error log.</p>
+
+<p>Both are in use in the wild and both appear in write-ups. The practical consequence is the same either way: the handler writes nothing about itself. What it ran, what it queried, what it included, is known only from the request it was given and the response it produced.</p>
+
+<h3 id="s4d">The response, and keep-alive</h3>
+
+<p>The response is a status line, headers and a body. The status is chosen by the handler or by the server if the handler failed. The headers describe the body and, increasingly, restrict what the browser may do with it: <code>Content-Security-Policy</code> is the one this series meets again in the CSP bypass post, where a policy that allows one source too many is the whole vulnerability.</p>
+
+<p>Then the connection either closes or stays open. With <code>KeepAlive On</code>, which is the default, the same TCP connection carries several requests, and the access log writes one line per request rather than one per connection. That is worth knowing when counting: a hundred lines are a hundred requests, and they may be one client on one connection.</p>
+
+<p>After the response goes out, the logging hooks run and the line is written. That is the moment the request becomes evidence, and it is the last moment anything is recorded by the server itself.</p>
+
+<h3 id="s4e">Stage, attack, artifact</h3>
+
+<p>This table is the one to keep. Read down the left column and each stage is a place an attacker can act; read across and each row is what an analyst can find afterwards.</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Stage</th><th>What an attacker can do there</th><th>What it leaves behind</th></tr></thead>
+<tbody>
+<tr><td>Address and port</td><td>Scan, enumerate, exhaust connections</td><td>Nothing in the application logs; firewall and flow records only</td></tr>
+<tr><td>TLS</td><td>Present a wrong or expired certificate, downgrade</td><td>The server name in the handshake; nothing in Apache's own logs</td></tr>
+<tr><td>Request line</td><td>Path traversal, forced browsing, injection in the query string</td><td>The full target in the access log, including the payload</td></tr>
+<tr><td>Headers</td><td>Host header attacks, header injection, forged forwarding headers</td><td>The header block in the audit log; selected fields in the access log</td></tr>
+<tr><td>Body</td><td>Injection, deserialisation, mass assignment, uploads</td><td>Only where the body is captured: the audit log, or nothing</td></tr>
+<tr><td>WAF inspection</td><td>Evasion by encoding, splitting or changing the shape</td><td>The audit entry, with the rules that fired and the ones that did not</td></tr>
+<tr><td>Handler</td><td>Everything the application does wrong</td><td>The response, the timing, and whatever the application chose to log</td></tr>
+<tr><td>Response</td><td>Data exposure, verbose errors, missing headers</td><td>The status and the size in the access log; the body only if something captured it</td></tr>
+<tr><td>Disk</td><td>Uploads, shells, <code>.htaccess</code>, log tampering</td><td>Files with timestamps and owners, package verification, file hashes</td></tr>
+</tbody>
+</table></div>
+
+<p>Two rows in that table are the reason this post exists. The body row is where most modern attacks live and where most logging fails, and the disk row is where the only durable proof of a compromise usually sits. Everything else in the series is a detailed reading of one row.</p>
+
+<p>The next part takes the three logs and reads them the way an analyst has to: what each one records, what it cannot, and what it takes to put the same request in front of all three at once.</p>
+
+<h2 id="s5" data-toc-subs>The three logs, and what each one can prove</h2>
+
+<p>Apache writes two logs by default and a third if a module is doing inspection. They are not three views of the same thing. They answer three different questions, and the most common analytical mistake in web investigations is treating one of them as if it answered all three.</p>
+
+<h3 id="s5a">The access log, field by field</h3>
+
+<p>The default line on Debian is the combined format, which looks like this:</p>
+
+<pre dir="ltr"><code>192.168.1.5 - - [23/Dec/2026:09:31:38 +0200] "GET /DVWA/vulnerabilities/sqli/?id=1%27&Submit=Submit HTTP/1.1" 200 4523 "http://192.168.1.11/DVWA/vulnerabilities/sqli/" "Mozilla/5.0 (X11; Linux x86_64; rv:162.0) Gecko/20100101 Firefox/162.0"
+</code></pre>
+
+<p>Read left to right, and every field is a decision someone made in <code>LogFormat</code>:</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Field</th><th>Directive</th><th>What it gives an analyst</th></tr></thead>
+<tbody>
+<tr><td>Client address</td><td><code>%h</code></td><td>The connection's address. Not the person, and not necessarily the client if a proxy is in front.</td></tr>
+<tr><td>Identity and user</td><td><code>%l %u</code></td><td>Almost always empty. Where HTTP authentication is used, the username appears here.</td></tr>
+<tr><td>Time</td><td><code>%t</code></td><td>The server's local time with its offset. The offset is the part people forget when correlating.</td></tr>
+<tr><td>Request</td><td><code>%r</code></td><td>Method, target and version in one string. The payload, if the payload was in the URL.</td></tr>
+<tr><td>Status</td><td><code>%&gt;s</code></td><td>What the server answered. The single most useful filter in the whole line.</td></tr>
+<tr><td>Size</td><td><code>%b</code></td><td>Bytes sent, excluding headers. A size that changes tells a story when the status does not.</td></tr>
+<tr><td>Referer</td><td><code>%{Referer}i</code></td><td>Where the request came from, when the client chose to say. Absent for scripts and for direct requests.</td></tr>
+<tr><td>User agent</td><td><code>%{User-Agent}i</code></td><td>A claim. Useful in aggregate, worthless alone.</td></tr>
+<tr><td>Duration</td><td><code>%D</code></td><td>Microseconds. Not in the default format, and the field that makes blind injection visible.</td></tr>
+<tr><td>Bytes in and out</td><td><code>%I %O</code></td><td>The full accounting including headers. Where an upload or an exfiltration shows its size.</td></tr>
+</tbody>
+</table></div>
+
+<p>On this lab I added <code>%D</code> to the format, because the blind SQL injection work depends on it. A request that normally takes four milliseconds and takes four hundred is a signal that something is being waited for, and on a boolean injection that difference is the only channel the attacker has. Without the duration in the log, the attack is invisible in the access log: every request is a <code>200</code> with the same size, and the whole conversation happened in the timing.</p>
+
+<span class="key">The access log records that a request happened, what it asked for, and what came back at the level of a status code and a size. It does not record the body, and it does not record what the server did about it.</span>
+
+<h3 id="s5b">What the access log cannot prove</h3>
+
+<p>It cannot prove that a request was harmless, because a <code>200</code> is not a verdict. It cannot prove that a payload executed, because the log line is written whether the handler ran the payload or rejected it. It cannot prove who sent it, because an address is a connection and a user agent is a claim. And it cannot show a body, which means that on any modern JSON API the field that decided the outcome is not in the log at all.</p>
+
+<p>What it can prove is sequence. It is the only log that records every request in order with a timestamp, which makes it the spine of a timeline. Almost every investigation on a web host starts by building the sequence from the access log and then attaching the other evidence to it.</p>
+
+<h3 id="s5c">The error log</h3>
+
+<p>The error log is written by the server and by anything loaded into it, at a level set by <code>LogLevel</code>. It contains three kinds of entry that matter.</p>
+
+<p><strong>Lifecycle entries.</strong> A start, a stop, a restart, a graceful reload. Each one carries the parent's PID, which is how a restart is proven after the fact and how a gap in the logs is explained. If the access log stops for two minutes at 09:14 and the error log shows a restart at 09:14, the gap is not an attacker covering tracks, it is an administrator.</p>
+
+<p><strong>Request errors.</strong> A file that could not be found, a permission that was refused, a handler that failed. This is where a <code>500</code> in the access log gets its explanation, and where an inclusion that failed shows the path it tried.</p>
+
+<p><strong>Application noise.</strong> PHP warnings and notices, when PHP is configured to write them here. On a lab box that is helpful. On a production box it is usually switched off, which is why the same investigation on a hardened host finds nothing in this file and has to go to the application's own log.</p>
+
+<p>The error log is not a request log. It has no request line, no status and no size, and it writes only when something is wrong or when the server changes state. An analyst who searches it for evidence of an attack will find the failures and none of the successes, which is exactly backwards for the question usually being asked.</p>
+
+<h3 id="s5d">The ModSecurity audit log</h3>
+
+<p>ModSecurity is a WAF module, and its audit log is the only one of the three that can contain a request body. It is written per transaction, and it is divided into lettered parts. The letters are worth knowing by heart because every extraction rule in the series refers to them.</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Part</th><th>What it holds</th></tr></thead>
+<tbody>
+<tr><td>A</td><td>The audit log header: timestamp, transaction id, source and destination address and port.</td></tr>
+<tr><td>B</td><td>The request headers.</td></tr>
+<tr><td>C</td><td>The request body. The reason this log exists for this series.</td></tr>
+<tr><td>D</td><td>Reserved, normally empty.</td></tr>
+<tr><td>E</td><td>The response headers, including the status line.</td></tr>
+<tr><td>F</td><td>The response body, when configured and when it is text.</td></tr>
+<tr><td>G</td><td>Reserved.</td></tr>
+<tr><td>H</td><td>The audit log trailer: the rules that fired, with their ids, messages and severity.</td></tr>
+<tr><td>I</td><td>The reduced multipart body, for uploads.</td></tr>
+<tr><td>J</td><td>The multipart body as it arrived, including the file parts.</td></tr>
+<tr><td>K</td><td>The matched rules, one per line, in a form meant for machines.</td></tr>
+</tbody>
+</table></div>
+
+<p>Two settings decide whether the file is useful. <code>SecAuditEngine</code> decides when an entry is written at all: <code>On</code> writes everything, <code>RelevantOnly</code> writes when a rule fires, <code>Off</code> writes nothing. <code>SecAuditLogParts</code> decides which letters are included, and the common default omits <code>C</code>, which is precisely the part this series needs. The capture guide asks for both settings for that reason: the difference between a host that can detect a JSON body attack and one that cannot is often a single letter in that string.</p>
+
+<p>There is a second limitation, and it is the one that matters most in practice. The audit log records what ModSecurity saw. If a rule did not fire, the entry still exists when the engine is set to <code>On</code>, but the rules that should have fired are absent, and the absence is not flagged. Reading that absence as proof of harmlessness is the mistake the command injection post is built around: the WAF saw the payload, recorded it, and did nothing, and the record is the evidence of the gap rather than the evidence of protection.</p>
+
+<h3 id="s5e">One request in all three</h3>
+
+<p>The exercise that makes all of this concrete is to take one request and find it in all three logs. On this lab I used a single SQL injection request to the DVWA module, and the same event appears three times.</p>
+
+<figure class="figure"><img src="assets/know-your-system/05-three-logs.svg" width="900" height="450" loading="lazy" alt="Three stacked panels for access, error and audit, with the same timestamp column. The access panel shows one line with the injection in the URL; the error panel is empty; the audit panel shows the transaction with headers and body. A vertical highlight runs through the timestamp in all three."><figcaption>The same request, three logs. The access line carries the payload because it was in the URL; the error log has nothing to say; the audit entry carries the body, the headers and the rules that fired. An empty error log is not an absence of evidence, it is an absence of errors.</figcaption></figure>
+
+<p>The access line carries the injection because the payload was in the query string. The error log is empty, because nothing failed. The audit entry has the full request, the headers, the body and the rule that fired. If the same attack had been sent as JSON, the access line would have carried nothing but the route, and the audit entry would have been the only place the payload existed.</p>
+
+<p>That comparison is the argument for the next two posts in the technical part of the series. Getting the body into Splunk is not a plumbing detail, it is the difference between having the evidence and not having it, and the ModSecurity and CRS post is the long version of that sentence with the screenshots of the day.</p>
+
+<p>The correlation itself is a join on time and on the transaction id, and the way the two sourcetypes are shaped in Splunk decides whether that join is easy or impossible. The WAF JSON post takes the audit entry apart field by field so the extraction can be written once and reused, and the Detection From the Log Alone post is what a week of that looks like when it works.</p>
+
+<h2 id="s6" data-toc-subs>The rest of the system: process, files, time</h2>
+
+<p>Logs are the easiest evidence and the least complete. The parts of the system that are not logs are where an investigation usually turns, and they are the parts an attacker can least control.</p>
+
+<h3 id="s6a">The process</h3>
+
+<p>The running process is the first thing to look at, because it is the only thing that cannot be edited after the fact. Three commands do most of the work.</p>
+
+<p><code>ps</code> shows the tree. What an analyst is looking for is anything that does not belong: a child process with a name that is not <code>apache2</code>, a process running as <code>www-data</code> with a shell in its arguments, a parent that is not the PID in the PID file. On a compromised host the webshell's shell command appears here for the length of its life and nowhere else.</p>
+
+<p><code>ss</code> shows the sockets. A server process with an outbound connection is a finding on its own: a web server that serves pages does not usually open connections to the internet. The egress rule in the API post exists because the tunnel connection in that lab would have been visible here, in a command nobody had run.</p>
+
+<p><code>lsof</code> shows the open files. A web process holding a file it did not open as part of serving a page, a deleted file still held by a process, a log file opened by something that is not the server: all of these are visible here and invisible everywhere else.</p>
+
+<p>What makes these three commands worth running is that they describe the state now. A log is a claim about the past written by the system that may itself have been changed. A process list is the system's actual condition, and it is why the first response to a suspected web compromise is to capture the process state before anyone reboots anything.</p>
+
+<h3 id="s6b">The files</h3>
+
+<p>The document root is where the application lives, and it is where an attacker leaves things.</p>
+
+<p>An upload directory is the classic case. The access log records the POST and the status; the directory shows the file, with a timestamp, an owner and a size. The two together are the finding: the log proves the request arrived, and the file proves what it delivered. Neither alone is enough, and the Unrestricted File Upload post is the worked example with the screenshot of the directory.</p>
+
+<p>A package check is the quiet one. <code>dpkg --verify</code> compares the files on disk against the hashes recorded when the package was installed, and anything the package owns that has changed shows up. A modified <code>apache2.conf</code>, a replaced module, a changed binary: all of these are invisible in logs and visible here in one command.</p>
+
+<p>Then there is <code>.htaccess</code>, and the hunt for it is worth doing by hand. A file that changes how the server behaves, sitting in a directory the application can write to, is persistence that produces no log line when it is created. The capture guide asks for a grep over the document root for the two PHP functions that webshells are usually built from, <code>eval</code> and <code>base64_decode</code>, and for the same reason: the file is the artifact the logs cannot see.</p>
+
+<h3 id="s6c">Time</h3>
+
+<p>Almost every wrong conclusion in a multi-source investigation is a time conclusion. Three traps are worth naming.</p>
+
+<p><strong>The offset.</strong> The access log writes local time with an offset. Splunk stores UTC. A line that reads <code>09:31:38 +0200</code> is <code>07:31:38</code> in the index unless the sourcetype tells it otherwise, and a correlation built without that conversion will silently match the wrong events or none at all.</p>
+
+<p><strong>The rotation.</strong> Logs rotate, and the rotated file is where the interesting hour often ends up. A search over one file, or one index without the rotated data, will show a gap exactly where the incident is.</p>
+
+<p><strong>The skew.</strong> The web server's clock and the SIEM's clock are two different clocks. A few seconds of drift is normal and makes a strict join on the exact second fail. This is why the transaction id matters so much in the audit log: it is the only identifier that does not depend on both clocks agreeing.</p>
+
+<span class="key">Time is the join key for everything in this series, and it is the field most likely to be wrong. Converting it once, in the sourcetype, is worth more than any clever search written on top of it.</span>
+
+<h3 id="s6d">What a webshell looks like on disk</h3>
+
+<p>A webshell is a file that takes input from a request and executes it. The shapes are few and recognisable.</p>
+
+<p>A one-liner calling <code>eval</code> on a request parameter. A base64 blob that decodes to something readable, usually with <code>base64_decode</code> in front of it. A file with a legitimate-looking name in an upload directory, with a timestamp that does not match any deployment. A file whose size is small and whose content is one line. A <code>.htaccess</code> that maps an innocent extension to the PHP handler.</p>
+
+<p>None of these need a request to exist. That is the point of looking: a webshell that has never been used is invisible in every log and visible in one <code>ls</code>. And a webshell that has been used is a request in the access log with a body nobody kept, and a command in a process list that lasted a fraction of a second. The disk is the only place both halves meet.</p>
+
+<p>With the system, the wire, the process, the logs and the disk in place, the next part changes sides: how a tester works a site, and what each test leaves behind for the analyst who will read it afterwards.</p>
+
+<h2 id="s7" data-toc-subs>How you test it, and what each test leaves behind</h2>
+
+<p>The tester's method and the defender's reading list are the same document, read in opposite directions. A tester learns a class of attack in order to send it. An analyst learns the same class in order to recognise what it left. The reason to put this part in a foundations post, and not in the attack posts where it also lives, is that the classes only make sense once the wire, the process and the logs are already on the table. Each one is a way of putting something into a request, and the interesting question here is not how the attack works but where the thing it put in the request ends up.</p>
+
+<p>That question has a small number of answers, and the answer decides which log is worth opening. It is worth learning the answers before the individual classes, because the classes are many and the places evidence lands are few.</p>
+
+<h3 id="s7a">Recon: what a response tells the tester, and what it tells the analyst</h3>
+
+<p>Testing starts before any payload, with a set of questions asked of the server in its own language. Which software is answering, and which version. Which paths exist, which are forbidden, which are simply absent. Which methods are allowed on a route. What the certificate says the host is called. None of this is an attack. All of it is a scan, and a scan is a shape in the access log: many requests from one source, no referer, a spread of paths that no browser would request in that order, and a majority of responses in the four-hundreds.</p>
+
+<p>The most useful recon signal for a tester is the difference between a <code>404</code> and a <code>403</code>. A <code>404</code> means the path is not there. A <code>403</code> means the path is there and something refused it, which tells the tester that a resource exists and is worth attacking by another route. The same distinction is what makes a burst of <code>403</code>s interesting to an analyst: it is not a crawler, because a crawler does not keep asking for things it is not allowed to have.</p>
+
+<p>The <code>Server</code> header is the other half of the exchange. A default Apache build announces its version; a hardened one does not. Whichever way it is configured, the header is a claim made by the server about itself, and a claim is a lead, not a fact. The fingerprint that cannot be configured away is the process tree, which is why the capture guide asks for <code>ps</code> before it asks for anything else.</p>
+
+<h3 id="s7b">Mapping the app: routes, parameters, and where the guard sits</h3>
+
+<p>Mapping is the work of turning a website into a list of things that accept input. Forms, query strings, JSON fields, cookies, headers, path segments, file uploads. Each of those is a place where a request can carry something the developer did not intend, and each one appears in a log with a different amount of detail. A parameter in the query string is in the access line forever. A field in a JSON body is in the audit log if the audit log is configured to keep bodies, and nowhere otherwise.</p>
+
+<p>Where the guard sits is the other half of mapping, and it is the mistake that most of the later posts in the series are about. A page that is guarded is not an endpoint that is guarded. The Authorisation Bypass post is the worked example: the navigation hides the link, the page checks the role, and the endpoint behind the page checks nothing, so a request that never visits the page gets the data. The artifact is a request to a route with no preceding request for the page that would have produced it.</p>
+
+<span class="key">A guard that lives in the interface is not a control. It is a description of what the interface does, and a request does not have to come from the interface.</span>
+
+<h3 id="s7c">Interception: why raw requests matter</h3>
+
+<p>A proxy between the browser and the server is the single tool that changes what testing means. It is not the interception itself that matters, it is that the browser stops being the author of the request. A client-side check can be removed, a disabled field can be enabled, a token can be replayed, a request can be sent twice, and a request that the page would never have produced can be produced by hand.</p>
+
+<p>Every one of those actions leaves a shape in the log that a browser does not normally make. A POST with no preceding GET of the form that would have posted it. A request whose <code>Referer</code> is absent or points at a different origin. A session that sends fifty requests a second. A <code>User-Agent</code> that matches a browser but a header order that does not. None of these is proof of an attack on its own, and together they describe a tester or a tool.</p>
+
+<p>This is the argument behind the three posts in the series that are entirely about client-side controls, and it is worth stating once here: the JavaScript Attacks post, the CSP Bypass post and the Insecure CAPTCHA post are all variations of one sentence. If the check runs in the browser, the browser is the thing being trusted, and the browser belongs to the attacker.</p>
+
+<h3 id="s7d">The classes, grouped by where the evidence lands</h3>
+
+<p>There are eighteen classes in the series and they do not need eighteen separate readings here. What they need is sorting by the place the evidence survives, because that is the decision an analyst makes in the first minute of an alert.</p>
+
+<p><strong>Evidence in the URL.</strong> The payload travels in the path or the query string, and the access log keeps the whole thing as part of the request line. In-band SQL injection is the clearest case, and the SQL Injection post shows the line with the quote still in it. Reflected XSS is the same shape with script instead of SQL. File inclusion puts a path in the parameter, and the File Inclusion post reads the traversal out of the access line. Open redirect puts a host in the parameter and the access line shows the destination. In every one of these, the evidence is complete without any other data source, which is exactly why they are the classes the access log was accidentally designed for.</p>
+
+<p><strong>Evidence in the body.</strong> The payload travels in a POST body, and the access log keeps only the route. Stored XSS is the case that matters most: the payload arrives once as a body, is written to the database, and then appears in every later page view without ever appearing in a request again. The Unrestricted File Upload post is the same shape, with the body carrying a file. This is the group where the ModSecurity audit log stops being optional: the body is the only copy, and the Getting the POST body into Splunk post exists because a body that was never indexed is a body that was never collected.</p>
+
+<p><strong>Evidence in the browser only.</strong> The payload never leaves the client, or leaves it in a form the server does not record. DOM XSS is the pure case: the fragment after the <code>#</code> is not sent to the server at all, so there is no access line, no body and no audit entry. CSP bypass and most client-side JavaScript attacks sit here too, with the visible artifact being a response header or a page that was served, not a request that was sent. Detection for this group is not log detection. It is response inspection, browser telemetry, or nothing.</p>
+
+<p><strong>Evidence in the identity.</strong> The payload is a credential, a token or a session, and it shows up wherever identities are recorded. Brute force is the arithmetic case: many attempts, one route, a status code that changes on the successful one, and the Brute Force post reads that change. Weak session IDs put a guessable value in the cookie, and the cookie field in the access line is where it appears if the format keeps it. Cryptography puts a forged or unsigned token in a cookie or an <code>Authorization</code> header, and CSRF puts a valid identity behind a request that the identity never intended to make, which is why the <code>Referer</code> and <code>Origin</code> headers are the only artifacts it leaves.</p>
+
+<p><strong>Evidence somewhere else entirely.</strong> Command injection is the class that breaks the pattern, and it is why the post about it is called what it is called. The request looks ordinary, the response looks ordinary, and the artifact is a process that existed for forty milliseconds on the host. Blind SQL injection is the same problem in a different form: the request is legal and the response is legal, and the only signal is time or size, which is why the access log's byte count and duration fields matter more than its status field.</p>
+
+<figure class="figure"><img src="assets/know-your-system/06-evidence-lands.svg" width="900" height="412" loading="lazy" alt="Four columns headed URL, BODY, BROWSER and IDENTITY, each listing the attack classes whose evidence survives there, with a fifth box below for classes whose evidence is on the host rather than in the request. A highlight moves down each column in turn."><figcaption>Where the evidence lands, which decides which log is worth opening. The classes in the first column are the ones the access log was accidentally designed for. The classes in the second need the audit log and its body. The third has no server-side artifact at all. The fourth lives in the identity fields. The fifth is the reason a log-only investigation has a floor.</figcaption></figure>
+
+<h3 id="s7e">The map: one table for the whole series</h3>
+
+<p>Every post in the attack series, with what the request carries and where that survives. This is the table to keep open while reading the rest of this post, and the one to hand to a junior analyst before their first web alert.</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Class</th><th>The post</th><th>What the request carries</th><th>Where it survives</th></tr></thead>
+<tbody>
+<tr><td>SQL injection</td><td>SQL Injection: The Payload That Leaves a Log Behind</td><td>Quotes and SQL keywords in a parameter</td><td>access log, request line</td></tr>
+<tr><td>Blind SQL injection</td><td>Blind SQL Injection: When the Answer Is Only Yes or No</td><td>Repeated legal requests, no payload in the response</td><td>access log, duration and bytes</td></tr>
+<tr><td>Reflected XSS</td><td>Reflected XSS: The Payload That Shows Up in the URL</td><td>Script in the query string</td><td>access log, request line</td></tr>
+<tr><td>Stored XSS</td><td>Stored XSS: The Payload That Lives in the Database</td><td>Script in a POST body, once</td><td>audit log body, then the database</td></tr>
+<tr><td>DOM XSS</td><td>DOM XSS: The Payload That Never Reaches the Server</td><td>Nothing: the fragment is not transmitted</td><td>nowhere on the server</td></tr>
+<tr><td>File inclusion</td><td>File Inclusion: The Path in the Log</td><td>A path, traversal, or a stream wrapper</td><td>access log, request line</td></tr>
+<tr><td>File upload</td><td>Unrestricted File Upload: The File the Log Delivers but Cannot Name</td><td>A multipart body with a filename</td><td>audit log body, then the filesystem</td></tr>
+<tr><td>Command injection</td><td>Command Injection: The Attack the Log Never Sees</td><td>A value that becomes a shell command</td><td>the process table, briefly</td></tr>
+<tr><td>Brute force</td><td>Brute Force: The Password the Log Writes Down</td><td>Many POSTs to one route, one status change</td><td>access log, count and status</td></tr>
+<tr><td>CSRF</td><td>CSRF: The Request That Runs in Your Name</td><td>A valid request from a foreign origin</td><td>access log, Referer and Origin</td></tr>
+<tr><td>Weak session IDs</td><td>Weak Session IDs: The Cookie That Can Be Guessed</td><td>A predictable cookie value</td><td>access log, cookie field</td></tr>
+<tr><td>CSP bypass</td><td>CSP Bypass: When the Policy Allows One Thing Too Many</td><td>An inline script or an allowed host</td><td>the response header, not the request</td></tr>
+<tr><td>JavaScript attacks</td><td>JavaScript Attacks: When the Whole Check Lives in the Browser</td><td>A request that skips a check the page enforces</td><td>access log sequence, audit body</td></tr>
+<tr><td>Authorisation bypass</td><td>Authorisation Bypass: The Page Was Guarded and the Endpoint Was Not</td><td>A direct request to a route with no page visit</td><td>access log, missing referer chain</td></tr>
+<tr><td>Open redirect</td><td>Open Redirect: The Link That Lands Somewhere Else</td><td>A destination host in a parameter</td><td>access log, request line</td></tr>
+<tr><td>Cryptography</td><td>Cryptography: The Token That Opens Without a Key</td><td>A token that was forged rather than issued</td><td>access log, cookie or header</td></tr>
+<tr><td>Insecure CAPTCHA</td><td>Insecure CAPTCHA: The Check That Guards One Step</td><td>A step-two request with no step one</td><td>access log, request order</td></tr>
+<tr><td>API security</td><td>API Security: The Data Without a Login</td><td>An unauthenticated request to an endpoint</td><td>access log, then egress</td></tr>
+</tbody></table></div>
+
+<p>The table has one honest gap in it, and it is worth naming rather than hiding. A class can be absent from every column and still have happened, and a class can appear in a column and be innocent. The map says where to look first. It does not say what a finding means, and no table can, which is why the next part is about the step after looking.</p>
+
+<p>With the classes mapped to their artifacts, the remaining work is the transformation the whole series is actually about: turning an artifact in a log into a signal that something worth acting on happened, and doing it in a way that survives a Monday morning with four hundred alerts in the queue.</p>
+
+<h2 id="s8" data-toc-subs>From artifact to signal</h2>
+
+<p>Everything up to this point produces artifacts. A line in a file, a field in a body, a process that ran for forty milliseconds. None of those is a signal, and the distance between the two is where most detection programmes quietly fail. The failure is rarely the rule. It is the parsing that dropped a field, the timezone that moved an event by two hours, or the join that matched the wrong pair of rows and produced a confident wrong answer.</p>
+
+<p>The transformation has six stages, and each one loses something that cannot be recovered afterwards. That is the whole reason this part exists in a foundations post: by the time a rule is written, the decision about what the data can ever say has already been made, usually by somebody who was not thinking about detection at the time.</p>
+
+<figure class="figure"><img src="assets/know-your-system/07-signal-pipeline.svg" width="900" height="320" loading="lazy" alt="Six stages left to right: raw, parse, normalise, correlate, signal, decide. Under each stage, in red, the failure that belongs to it: the format deciding what can be read, a broken quote taking the tail, two names for one field, the wrong clock joining wrong events, no baseline, no owner."><figcaption>Six stages from a line in a file to a decision. Every stage loses something, and the loss is silent. A field that was never parsed cannot be recovered by a better rule later, which is why the work of detection is mostly done before the rule is written.</figcaption></figure>
+
+<h3 id="s8a">Fields are a decision, not a detail</h3>
+
+<p>An Apache access line is one long string. The moment it is indexed, somebody has to decide where the fields are, and every downstream question depends on that decision.</p>
+
+<p>The request line is the clearest example. As written, <code>"GET /DVWA/vulnerabilities/sqli/?id=1%27 HTTP/1.1"</code> is a single value. As read, it is three fields: the method, the target and the protocol version. As searched, it is more than three: the path, the query string, and the individual parameters inside the query string. A rule written against the whole quoted string can only match what it literally contains. A rule written against the <code>uri_query</code> field can look for a quote, a union, a traversal, or a script tag regardless of which parameter carried it.</p>
+
+<p>The failure mode is specific and common: an extraction that matches nothing, on a sourcetype nobody tested. A regex that finds no fields produces no error, the search runs, the rule fires on an empty set, and the dashboard is green. The only defence is to test the extraction against real lines from the real file, which is why the capture guide asks for a raw log tail before it asks for anything else.</p>
+
+<p>The same decision appears in the audit log, and the Reading the WAF post is the long version of it. That log is JSON with a header, a request section, a response section and a rules section. Flattened carelessly, it becomes a field called <code>message</code> with a JSON blob inside it, and every question about it becomes a regex over that blob. Flattened properly, the rule id, the severity, the request line, the body and the action are all separate fields, and the queries that matter become one line each.</p>
+
+<h3 id="s8b">Normalisation: one name for one thing</h3>
+
+<p>Three normalisations decide whether two datasets can be joined at all.</p>
+
+<p><strong>Time.</strong> The access log writes local time with an offset, Splunk stores UTC, and a rule that compares the two without converting will match nothing or, worse, match the wrong events. The conversion belongs in the sourcetype, once, not in every search written afterwards. The timezone trap in the previous part is the same fact seen from the investigation side.</p>
+
+<p><strong>Names.</strong> One host has several names: the address in the log, the hostname in the config, the DNS name a user types, and the vhost that answers. A correlation that joins on hostname will miss every event written with the address. This is not a modelling problem to solve elegantly; it is a lookup table maintained by hand, and pretending otherwise is how two datasets quietly become two investigations.</p>
+
+<p><strong>Field names.</strong> The same fact carries different names in different sources. The source address is <code>src_ip</code> in one, <code>clientip</code> in another and <code>%h</code> in the file it came from. Until those are mapped to one name, every cross-source search is a union of three different questions, and the analyst writing it has to remember which one is which at 3am.</p>
+
+<span class="key">Two names for one field is not a naming preference. It is two datasets that cannot be joined, and the cost is paid at the moment of the investigation, by the person least able to afford it.</span>
+
+<h3 id="s8c">Correlation: the three joins that actually work</h3>
+
+<p>Correlation is the word used for the step where two pieces of evidence become one finding. In web work there are only three joins worth building, and each depends on a different key.</p>
+
+<p><strong>By time.</strong> The weakest and the most used. Everything within a window of the request. It works when the event rate is low and fails at the first busy minute, because a window wide enough to catch the pair also catches hundreds of innocent neighbours.</p>
+
+<p><strong>By identity.</strong> The session cookie, the source address, or the authenticated user. This survives time drift, because it does not depend on two clocks agreeing, and it is what turns a list of requests into a story about one person's session. It fails when the cookie rotates, which is exactly what a session hijack looks like.</p>
+
+<p><strong>By transaction.</strong> The audit log's own identifier, unique per request and written into every part of the entry. This is the only join that is exact. The access log does not carry it, which is why the two logs cannot be joined by transaction without an intermediate field, and why the audit log has to be the spine of any investigation that needs both the request and the body.</p>
+
+<p>The practical consequence is worth stating plainly: an investigation that starts from the access log and needs the body has to re-enter through time and address, and that is where wrong answers come from. An investigation that starts from the audit log already has the request, the body, the rule and the action, and only needs the access line for the status and the byte count.</p>
+
+<h3 id="s8d">Baselines: what a quiet day looks like</h3>
+
+<p>A baseline is not a dashboard. It is a set of numbers that describe normal for one host, recorded while nothing is happening, so that the day something happens can be compared against it.</p>
+
+<p>Six numbers cover most of a web server: requests per hour, the share of responses in the four-hundreds, the ratio of POST to GET, the median and maximum response size, the number of distinct URIs per hour, and the number of distinct source addresses per hour. They are cheap to compute and they answer the first question of every alert: is this outside what this host normally does, or is it Tuesday.</p>
+
+<p>What makes a baseline useful is that it also describes the shape of an attack. A directory scan raises distinct URIs and the four-hundred share and lowers the median response size. An upload raises POST share and maximum response size. A brute force raises requests per hour and the count of one specific URI while leaving distinct URIs flat. None of these is a rule. All of them tell an analyst which of the six numbers to look at first, and that is worth more than another rule.</p>
+
+<h3 id="s8e">False positives: the traffic that looks like an attack</h3>
+
+<p>The list of things that look like an attack and are not is short, stable, and worth memorising, because each one is a conversation an analyst will otherwise have every week.</p>
+
+<p>An authenticated vulnerability scan from the security team produces exactly the pattern of a directory scan, because it is one. A monitoring probe requests the same path every minute with no referer and no cookies, forever. A search box accepts an apostrophe and writes it into the query string, which is a SQL metacharacter in a legitimate request. A backup job reads every file the application serves, in order, at night. A developer tests an endpoint with <code>curl</code>, so the request has no browser headers and no sequence before it. A crawler asks for pages that do not exist, at a rate no human reaches. An API client sends a <code>User-Agent</code> that looks like a tool because it is one.</p>
+
+<p>Every one of these belongs in an exclusion, and the exclusion deserves the same care as the rule. An exclusion written as an address range is a hole that a real attacker will eventually be inside. An exclusion written as an address range plus a time window plus a path pattern is a description of one legitimate behaviour, and it can be reviewed when the behaviour changes.</p>
+
+<h3 id="s8f">The use cases, as one table</h3>
+
+<p>Ten signals, each one an artifact from the previous parts, each with what it means and where it fails. This is the shortest honest form of a detection library: no rule text, no thresholds, just the reasoning that a rule would encode.</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Signal</th><th>Source</th><th>What it means</th><th>Where it fails</th></tr></thead>
+<tbody>
+<tr><td>One source, many 404s, no referer</td><td>access log</td><td>Enumeration of paths</td><td>A crawler or a monitoring probe looks identical</td></tr>
+<tr><td>SQL metacharacters in a parameter</td><td>access log, audit body</td><td>Injection attempt</td><td>A search box legitimately carries apostrophes</td></tr>
+<tr><td>POST to an upload route, then GET of the uploaded name</td><td>access log</td><td>Upload followed by execution</td><td>Static hosts serve user uploads by design</td></tr>
+<tr><td>Response size far above the route's baseline</td><td>access log, byte count</td><td>Extraction through injection</td><td>A larger page, or compression changing</td></tr>
+<tr><td>Many POSTs to one login route, one status change</td><td>access log</td><td>Brute force, and the attempt that worked</td><td>A user who mistyped a password twice</td></tr>
+<tr><td>One session from two distant places in minutes</td><td>access log, geo</td><td>Session hijack</td><td>A corporate VPN, or a phone switching networks</td></tr>
+<tr><td>A request to a route with no preceding page visit</td><td>access log, order</td><td>Authorisation bypass, or a direct API call</td><td>Every API client behaves this way</td></tr>
+<tr><td>A CRS rule fires with CRITICAL severity</td><td>audit log</td><td>An attack the WAF recognised</td><td>The same rule fires on innocent input regularly</td></tr>
+<tr><td>An outbound connection from the web user</td><td>netflow, host telemetry</td><td>A shell, a tunnel, or a download</td><td>Package updates run as root, not as www-data</td></tr>
+<tr><td>A new executable file in a writable directory</td><td>filesystem integrity</td><td>A webshell, placed and waiting</td><td>A deployment that nobody announced</td></tr>
+</tbody></table></div>
+
+<p>Read as a set, the ten rows share one property: none of them is proof, and each of them is a question. The next part is about who answers those questions, in what order, and with what vocabulary, because the five disciplines that read this same evidence are not five names for one job.</p>
+
+<h2 id="s9" data-toc-subs>The disciplines, as notes</h2>
+
+<p>Five teams read the same access line and reach five different conclusions, and the difference is not skill. It is the question each one is paid to answer, and the clock the answer is needed by. This part is written in the register those teams actually use: short lines, commands, criteria, and the exceptions that matter more than the rule. It is one part because the disciplines share one evidence base, and splitting them across the technical parts would hide the thing worth seeing, which is that the same artifact means five different things depending on who is holding it.</p>
+
+<figure class="figure"><img src="assets/know-your-system/08-five-questions.svg" width="900" height="420" loading="lazy" alt="One access log line at the top, and below it five columns headed SOC, Pentest, DFIR, Hunting and Threat Intel. Each column holds the question that discipline asks of that line and what it produces: a verdict, a reproducible path, a timeline, a hypothesis, or context."><figcaption>One line, five questions. The evidence does not change between the columns. The question does, and so does the deadline: the SOC has minutes, the tester has a scope, DFIR has a chain of custody, hunting has a hypothesis, and intelligence has a feed that was written before the incident existed.</figcaption></figure>
+
+<h3 id="s9a">SOC notes: triage a web alert in order</h3>
+
+<p>The order matters more than the speed. Each step removes a class of false positive before the next one costs time.</p>
+
+<ul>
+<li><strong>Is the request real?</strong> Open the raw line, not the alert summary. The summary was produced by a rule that already decided what the line means. A <code>403</code> from the WAF is a request that was refused, and a refused request is not a compromise; it is a person or a tool that will try again.</li>
+<li><strong>Which log holds the payload?</strong> In the URL means the access line has it. In the body means the audit log has it, and if the audit log is not collecting bodies, the honest answer is that the payload was never recorded. Say that rather than guessing at what it might have been.</li>
+<li><strong>Did anything succeed?</strong> The status code is the first filter and the weakest. A <code>200</code> with a byte count far above the route's baseline is a response that carried data. A <code>200</code> with the usual size is a page that was served. The byte count is the field that separates an attempt from an extraction.</li>
+<li><strong>Is the host still talking?</strong> A web server with an outbound connection is a different incident from one without. <code>ss -tnp</code> and the egress logs answer this in under a minute, and the answer changes the severity more than any rule id does.</li>
+<li><strong>What else came from that source?</strong> One request is a probe; two hundred from one address across ten minutes is a campaign against one host. The count is what turns an alert into a scope.</li>
+</ul>
+
+<p>Three habits decide whether the queue stays workable.</p>
+
+<p><strong>Deduplicate by source and route, not by rule id.</strong> One scanner produces forty rule ids and one story. Grouping by the pair that identifies the actor keeps forty alerts as one case, and it is the only grouping that survives a noisy day.</p>
+
+<p><strong>Close with a reason, not a status.</strong> "False positive" is not a reason. "Search box accepts apostrophes, confirmed with the application owner on this date" is a reason, and it is the sentence that stops the same alert being re-triaged next month by somebody else.</p>
+
+<p><strong>Escalate on consequence, not on confidence.</strong> A blocked SQL injection with a CRITICAL rule id is a well-handled event. A <code>200</code> on an upload route followed by a <code>GET</code> of the uploaded name is a webshell, whether or not any rule fired. The second one wakes somebody up.</p>
+
+<span class="key">The SOC's real product is not a verdict on each alert. It is a queue where the alerts that matter are at the top, and that is a design decision made long before the shift starts.</span>
+
+<h3 id="s9b">Penetration testing notes: method, and what a defender should read out of the report</h3>
+
+<p>The method is stable enough to write down once.</p>
+
+<ul>
+<li><strong>Scope first.</strong> Hosts, routes, accounts, and the hours in which testing is allowed. A finding outside scope is a finding nobody can act on.</li>
+<li><strong>Recon before payloads.</strong> Banners, methods, paths, certificates, and the difference between <code>404</code> and <code>403</code>. Most of what follows is decided here.</li>
+<li><strong>Map the surface.</strong> Every parameter, every body field, every cookie, every header the application reads. A tester who has not listed the inputs is guessing at the outputs.</li>
+<li><strong>Test the boundary, not the feature.</strong> The interesting question is never whether the feature works as designed. It is whether the guard sits where the request arrives.</li>
+<li><strong>Prove it once, then stop.</strong> A reproducible request with a timestamp is worth more than a hundred payloads in a screenshot.</li>
+</ul>
+
+<p>What a defender should demand from the report is narrower than what the report usually contains. Five things make a finding actionable: the raw request as sent, the response as received, the artifact it left in a log, the precondition that made it possible, and the exact time window. A finding described as "SQL injection on the search page" costs a defender an hour of reconstruction. A finding with the request, the access line it produced and the audit entry it triggered costs ten minutes and can be turned into a rule the same day.</p>
+
+<p>The class of finding worth reading twice is the one where a control existed and sat in the wrong place. The Authorisation Bypass post is the worked example: the page checks the role, the endpoint does not, and the report says "broken access control" while the log says "a request with no page visit". The second sentence is the one that becomes detection.</p>
+
+<p>One habit from the testing side is worth borrowing permanently: retest. A finding is closed when the same request no longer works, not when the ticket is closed, and the difference between those two dates is where regressions live.</p>
+
+<h3 id="s9c">DFIR notes: order of collection on a web host</h3>
+
+<p>The order of collection is the whole discipline in miniature, because the first wrong move destroys the evidence that would have answered the question.</p>
+
+<ul>
+<li><strong>Processes and sockets before anything else.</strong> <code>ps -eo pid,ppid,user,args</code>, <code>ss -tnp</code>, <code>lsof -p</code> on anything that looks wrong. A reboot erases all of it, and a reboot is the first instinct of an administrator who has been told the site is compromised.</li>
+<li><strong>Logs before rotation.</strong> Copy the current file and the rotated ones off the host. A log that rotates at midnight takes the incident's hour with it.</li>
+<li><strong>Disk last.</strong> The document root, the upload directories, <code>.htaccess</code> files, and the package manifest. This is the only part that can be reconstructed from a backup, which is why it is last.</li>
+</ul>
+
+<p>Four questions organise the investigation, in this order.</p>
+
+<p><strong>How did they get in?</strong> One request among millions, and the only practical entry point is the request that wrote something. Search for POSTs to routes that accept files, then for the moment the file appears on disk. If the entry was a credential rather than a vulnerability, the access log shows a successful login followed by behaviour that does not match the account's history.</p>
+
+<p><strong>What did they run?</strong> The process table is gone by now, so the answer comes from three places: the access log for requests to the file that was written, the error log for the failures of the commands that were run, and the file's own timestamps for the window in which it was used.</p>
+
+<p><strong>What did they take?</strong> The byte counts of the requests to the webshell are the best available estimate, and an outbound connection from <code>www-data</code> is the other half. Neither is a quantity anyone should state with confidence in a report.</p>
+
+<p><strong>Are they still here?</strong> A second file, a modified <code>.htaccess</code>, a new user, a scheduled job, a key in <code>authorized_keys</code>. The answer to this question decides whether containment happens now or after the scope is understood, and on a production host it is usually both at once.</p>
+
+<p>Two practical notes that save hours. First, <code>dpkg --verify</code> against the package manifest turns "is this binary original" from an argument into a command. Second, the webshell hunt is a content search, not a filename search: <code>grep -rIl --include='*.php' -e 'eval(' -e 'base64_decode(' /var/www</code> finds the file whatever it is called, and the capture guide asks for exactly that output.</p>
+
+<p>Mapped to the technique catalogue, a web intrusion reads as a short chain: exploitation of a public-facing application, then a web shell, then a command interpreter, then collection and exfiltration over the same web protocol it arrived on. The chain is short because the attacker rarely needs to leave it, which is also why containment on a web host so often means the host itself.</p>
+
+<h3 id="s9d">Threat hunting notes: hypotheses for a web server</h3>
+
+<p>Hunting is not alerting with a lower threshold. An alert starts from a rule somebody wrote; a hunt starts from a hypothesis somebody formed, and it ends with either a new detection or a documented negative. Both outcomes are results, and the negative is the more common one.</p>
+
+<p>The loop is short: form a hypothesis, name the data that would show it, write the query, look at what comes back, and decide whether the finding changes the hypothesis or the detection library. Then again, with what was learned.</p>
+
+<p>Five hypotheses are worth running against any Apache host, in this order.</p>
+
+<ul>
+<li><strong>A file exists that has never been used.</strong> A webshell placed for later produces no request. The data is the filesystem: files in writable directories, ordered by modification time, compared against deployment windows, with a content grep for the two functions most shells are built from.</li>
+<li><strong>The site is being used as a path out.</strong> Data is the connection table and the egress logs. A web user with an outbound connection is the finding, and it is quiet because nobody looks at the server's outbound traffic on a host that is supposed to receive.</li>
+<li><strong>The WAF is seeing what it is not blocking.</strong> Data is the audit log with its action field. A rule that fires in detection-only mode produces an entry and a served page, which is a queue of real attacks that were allowed by policy. Reading it is often the highest-value hour in the week.</li>
+<li><strong>An upload directory is serving executable content.</strong> Data is the access log: a <code>GET</code> of a <code>.php</code> path under a directory that only ever receives <code>POST</code>s. It is a single query and it finds a whole class of compromise.</li>
+<li><strong>One session is being used by two people.</strong> Data is the access log's cookie and address fields. The same cookie from two addresses, or one address with two user agents, in a window too short for travel. The Weak Session IDs post is the reason this hypothesis exists at all.</li>
+</ul>
+
+<p>What separates a hunt from a search is the write-up. A hunt that found nothing and recorded the query, the window and the negative result has extended the baseline and made the next analyst faster. A hunt that found something and did not turn it into a rule has spent the value it created.</p>
+
+<h3 id="s9e">Threat intelligence notes: what it actually gives a web defender</h3>
+
+<p>For web attacks, the value of intelligence is inverted from the way it is usually sold. Indicators of compromise, the addresses and hashes, have a short half-life and a low hit rate: a scanner changes address weekly, a payload changes with every request, and a list of yesterday's attackers mostly identifies yesterday. Techniques have a long half-life, because the way a request is shaped to reach a handler does not change when the attacker changes address.</p>
+
+<p>Four things are genuinely useful.</p>
+
+<p><strong>Version-specific vulnerability intelligence.</strong> If the exact build is known, the CVEs that apply to it are a short list, and the list is a work queue. This is the practical reason the fingerprint matters, and the reason <code>apache2 -v</code> is in the capture guide.</p>
+
+<p><strong>A shared vocabulary.</strong> Mapping a finding to a technique makes it comparable with every other finding in the same vocabulary, and it makes the detection library legible to people who were not in the room. It is a naming system, not an answer.</p>
+
+<p><strong>Campaign context.</strong> Whether an address is a commodity scanner or part of an operation aimed at one sector changes the response, and that is a judgement intelligence can support and logs cannot.</p>
+
+<p><strong>Expiry.</strong> An indicator without a date is a permanent assumption, and permanent assumptions are how a blocklist becomes a liability. Every feed consumed should carry a review date, and the review should be somebody's job.</p>
+
+<p>The failure mode is worth naming because it is common: a feed of a hundred thousand indicators loaded into a SIEM with no expiry and no ownership produces a queue of matches nobody reads, and trains the team to ignore the one that mattered. Enrichment that adds context to an alert already being investigated is worth more than blocking that runs ahead of the investigation.</p>
+
+<h3 id="s9f">How the five meet</h3>
+
+<p>One incident, five answers, to close the part. A file is uploaded through a form that accepts more than it says it does, and nothing happens for three days.</p>
+
+<p>The SOC sees the alert on the day the file is used, because the access log shows a <code>GET</code> to a <code>.php</code> path under the upload directory, and triages it in the order above: the request is real, the payload is in the URL of the follow-up request, the status was <code>200</code>, the host is now making an outbound connection, and the source has done this to four other paths.</p>
+
+<p>The tester, weeks earlier, had reported that the upload form checked the extension in the browser and not on the server, and had supplied the request that proved it. That request is the reason the alert is understood in minutes instead of days.</p>
+
+<p>DFIR collects the process table while the shell is still running, copies the logs before rotation, and finds the file on disk with a timestamp that matches a deployment window it does not belong to. The timeline is built from the audit transaction id and the access line, with the timezone converted once.</p>
+
+<p>Hunting had already run the first hypothesis a month before, and had recorded a negative: no files in the upload directory outside deployment windows. The negative is what makes this month's finding credible, because the difference between the two runs is the incident.</p>
+
+<p>Intelligence supplies the last piece, which is that the technique is a known one against this exact application version, and that the address has been reported by three other organisations in the same week. It does not change the response. It changes the report.</p>
+
+<p>That is the shape the rest of this post has been building towards: not a tool, and not a rule, but a system where each part leaves something the next part can use. The next part is about keeping that system running on an ordinary week, which is a different problem from building it.</p>
+
+<h2 id="s10" data-toc-subs>The operator's loop</h2>
+
+<p>A system like the one described in the previous parts is not built once. It decays. Logs rotate into formats nobody re-reads, a rule stops firing because a field was renamed, a host is rebuilt from an image and comes back with the default configuration. The thing that keeps it alive is not a tool but a loop, and the loop is small enough to run on a Friday afternoon.</p>
+
+<p>Four steps, in this order, repeated on whatever cadence the host deserves. The order is not arbitrary: each step depends on the previous one having been done honestly.</p>
+
+<figure class="figure"><img src="assets/know-your-system/09-operator-loop.svg" width="900" height="430" loading="lazy" alt="Four nodes arranged in a ring and labelled Check, Verify, Tune, Document, with arrows running clockwise and a highlight travelling around the ring. The centre reads: the loop is the system."><figcaption>The loop. Check what the host says about itself, verify that what is claimed is true, tune by removing what does not work, and document so that the next person starts where this one finished. A step skipped is a step that has to be redone from further back.</figcaption></figure>
+
+<h3 id="s10a">Check: fifteen minutes, five places</h3>
+
+<p>Checking is not monitoring. Monitoring pages somebody when a threshold is crossed; checking is a person reading the host with their own eyes, and it finds the things no threshold was written for.</p>
+
+<ul>
+<li><strong>The error log tail.</strong> Restart markers, PHP warnings, permission errors, and the module that started complaining after the last update. The error log is the only place the server says what it thinks is wrong.</li>
+<li><strong>New files in the document root.</strong> Ordered by modification time, compared against the last deployment. A file that appeared outside a deployment window is the single highest-value check on this list, and it takes one command.</li>
+<li><strong>Outbound connections.</strong> A web server that receives requests and does not initiate them. Anything initiated by the web user is a finding until it is explained.</li>
+<li><strong>The audit log's detection-only queue.</strong> Rules that fired and did not block, which is a list of real attacks the policy chose to allow.</li>
+<li><strong>Disk and inode headroom.</strong> A full disk stops the logging before it stops the serving, and the incident that fills the disk is often the one being logged.</li>
+</ul>
+
+<p>What makes the check worth doing is the comparison. The output of the check is only meaningful against the last one, which is why the second step exists.</p>
+
+<h3 id="s10b">Verify: the claim against the thing</h3>
+
+<p>Every configuration is a claim about behaviour, and a claim is not a fact until it has been tested. <code>apachectl configtest</code> before a reload is the smallest version of this, and the reload rather than restart is the second smallest: a reload applies a configuration change without dropping the connections that are already open, and a restart is a decision to interrupt every session in progress.</p>
+
+<p>The larger version is verifying detection. A rule is a claim that an attack will produce an alert, and the only way to know is to send the attack. In the lab, on the same build, with the same configuration, and with the log line inspected afterwards. The posts in this series were written that way, and the reason each of them shows the request and the line it produced is that the pair is the evidence that the rule works at all. As we will see in the Detection From the Log Alone post, five signals and a quiet day are worth more than fifty rules that were never run against a real request.</p>
+
+<p>The same discipline applies to the boring things. A backup is a claim that a restore is possible. A runbook is a claim that somebody else can follow it. Both are verified by doing them once, on purpose, while nothing is on fire.</p>
+
+<h3 id="s10c">Tune: subtraction, not addition</h3>
+
+<p>Tuning is usually imagined as adding rules. In practice it is removing them, and the three ways a rule dies are worth recognising by name.</p>
+
+<p><strong>It never fires.</strong> The field it matches no longer exists, or exists under another name, or the extraction silently stopped working after an upgrade. A rule that has produced no alerts for a month is not a quiet rule, it is a broken one, and the only way to tell the difference is to test it.</p>
+
+<p><strong>It always fires.</strong> It matches a legitimate behaviour with the same pattern as the attack, and the team has learned to close it without reading it. That is worse than no rule, because it trains the reflex that closes the next one.</p>
+
+<p><strong>It fires for the wrong reason.</strong> It matches on a string that appears in both the attack and the normal traffic, so the alerts it produces are right by accident and wrong on inspection. The fix is a narrower match, not a wider exclusion.</p>
+
+<p>Every rule that survives tuning should have three things attached: the request that proves it fires, the exclusion that keeps it quiet, and the date it was last tested. A detection library without those three fields is a list of intentions.</p>
+
+<h3 id="s10d">Document: for the person at 3am</h3>
+
+<p>Documentation in this work is not a report. It is the difference between an incident that takes an hour and one that takes a night, and the person it is written for is whoever is on call when the host is behaving strangely and the person who built the system is asleep.</p>
+
+<p>Three documents carry almost all of the value.</p>
+
+<p><strong>The host sheet.</strong> One page per server: what it runs, which version, which virtual hosts, where the logs are, which format they use, where the audit log lives, which rules are in detection-only mode, and the last date each of those facts was confirmed. This is the document that turns the previous nine parts into something usable by somebody who did not read them.</p>
+
+<p><strong>The detection notes.</strong> One entry per rule: what it looks for, why, the request that proves it, and the known false positives with the date each was confirmed. As we will see in the Reading the WAF post, the audit log's fields are the ones that make these entries possible at all, because a rule without the field that identifies the request is a rule that cannot be explained afterwards.</p>
+
+<p><strong>The incident record.</strong> What happened, in the order the evidence supports, with the parts that could not be established marked as such. A record that says "the webshell was used for approximately two hours, based on four requests in the access log" is worth more than one that says "the attacker had access for two hours", because the second sentence claims something the evidence does not carry.</p>
+
+<span class="key">The loop is the system. A host with an excellent configuration and no loop is one upgrade away from the default, and a host with a modest configuration and a working loop improves every week.</span>
+
+<p>The loop assumes one thing that is not always true: that the server in front of the application is a server, with a configuration a person can read. The next part is about the cases where it is not.</p>
+
+<h2 id="s11" data-toc-subs>Apache against the market</h2>
+
+<p>Everything in this post has been written against Apache because that is what the lab runs and what the series was built on. Almost none of it is about Apache. The lifecycle is the lifecycle of any HTTP server, the logs are the same fields in a different order, and the artifacts an attack leaves are decided by the application, not by the daemon in front of it. This part is the port: what changes when the server changes, and which parts of the reasoning survive the move.</p>
+
+<figure class="figure"><img src="assets/know-your-system/10-field-map.svg" width="900" height="400" loading="lazy" alt="Three columns headed Apache, nginx and IIS, with rows for the source address, the time, the request, the status, the byte count and the user agent. Each row shows the name that server gives the field, with a highlight moving down the rows."><figcaption>The same six facts, under three sets of names. Nothing about the request changed between the columns; only the vocabulary did, and the vocabulary is what a rule is written in.</figcaption></figure>
+
+<h3 id="s11a">What actually changes</h3>
+
+<p><strong>The process model.</strong> Apache's MPMs have already been described, and the other servers choose differently. nginx runs a master with a small number of worker processes, each handling many connections asynchronously, and it does not hand a connection to a process for its lifetime. IIS runs inside a worker process managed by Windows, with application pools as the unit of isolation. Caddy is a single Go binary with goroutines. The practical consequence for an analyst is the same in every case: the process tree is a fingerprint, and the number of processes is a fact about the load, not about the attack.</p>
+
+<p><strong>Configuration.</strong> Apache's configuration is a tree of files read at startup, with <code>.htaccess</code> read per request from the filesystem. nginx has no per-directory override at all: the configuration is read once and a directory cannot change it. That single difference removes a whole class of persistence, and removes a whole class of flexibility with it. IIS keeps configuration in XML files with a hierarchy that resembles Apache's more than nginx's does.</p>
+
+<p><strong>Where the application runs.</strong> Almost everywhere it now runs in a separate process: PHP-FPM behind nginx and Apache alike, an application server behind IIS, a container behind a managed proxy. The handler stage of the lifecycle is therefore a network hop on the same host, and that hop has its own logs, its own timeouts and its own user. The <code>mod_php</code> model is now the exception rather than the rule, and the moment it stopped being the rule, the evidence moved.</p>
+
+<p><strong>Where the logs come from.</strong> This is the change that costs the most and is discussed the least. On a self-managed host the log is a file with a format the administrator chose. On a managed platform the log is an object in a bucket, delivered minutes later, in a format the provider chose, with fields the application never sees. An ALB log and an access log describe the same request and share almost no field names. The request is the same; the evidence is not.</p>
+
+<h3 id="s11b">What does not change</h3>
+
+<p>Four things survive every migration.</p>
+
+<p><strong>The protocol.</strong> A request line, headers, a body, a status, a set of headers back. Whatever the server is called, it parses the same grammar, and every injection that reaches the handler reaches it through a field of that grammar.</p>
+
+<p><strong>The lifecycle.</strong> Something accepts a connection, something terminates TLS, something maps a path to a handler, something decides whether the caller may proceed, something runs the code, something writes a response, something records it. The names change, the order does not, and the places a request can be stopped are the same places.</p>
+
+<p><strong>The artifact classes.</strong> Payload in the URL, payload in the body, payload in the browser, payload in the identity, artifact on the host. That classification was not about Apache and it does not change with the daemon. As we will see in the File Inclusion post, the path in the parameter is visible in an nginx access log exactly as it is in an Apache one, because both write the request line.</p>
+
+<p><strong>The failure modes.</strong> Time zones, field names, clock skew, a body nobody kept, a log that rotated. Every server has all five, and every migration reintroduces them.</p>
+
+<h3 id="s11c">Porting a rule, concretely</h3>
+
+<p>A rule written against Apache's <code>%r</code> looks for the request line as one string. Ported to nginx, the same information is in <code>$request</code>, and the port is a rename. Ported to IIS, the request is split into <code>cs-method</code> and <code>cs-uri-stem</code> and <code>cs-uri-query</code> before it is ever written, so the rule has to be rewritten against three fields instead of one, which is better and takes longer.</p>
+
+<p>The byte count is the field that trips people. Apache writes the response size excluding headers in <code>%b</code>. nginx writes <code>$body_bytes_sent</code> with the same meaning, and IIS writes <code>sc-bytes</code> including headers. A threshold copied between two of those three is a threshold that means something different, and the difference is invisible until somebody compares an alert to a packet capture.</p>
+
+<p>The audit log has no direct equivalent outside the ModSecurity family. nginx has no body-keeping audit log of its own; the equivalent evidence lives in the WAF in front of it, or in the application's own logging. This is the single biggest portability gap in the whole post, and it is the reason the audit log part of the series is written around ModSecurity rather than around Apache: the log belongs to the WAF, and the WAF is the component that moved to the edge.</p>
+
+<h3 id="s11d">Why this part is here at all</h3>
+
+<p>Because the temptation, once a host is understood, is to believe that the understanding belongs to the host. It does not. The commands are Apache's, the filesystem layout is Debian's, and the log format is a configuration choice. The reasoning underneath, which is that a request has stages, that each stage leaves something, that the something lands in one of five places, and that the place decides which tool to open first, is the part worth carrying.</p>
+
+<p>That reasoning is also the part that survives the next migration, which will probably not be to another web server but to a platform where the server is a line item and the log arrives in a bucket. The names will be new. The five places will not.</p>
+
+<h2 id="s12">What to hold on to</h2>
+
+<p>Twelve parts is a long way to travel for a set of sentences, so here they are, in the order the post built them.</p>
+
+<p>A website is four things: a browser that renders, a network that moves bytes, a server process that decides, and an application that holds the state. Everything in the series is one of those four, and most confusion about web security comes from mistaking one for another. The browser is not the server. The server is not the application. The application is not the database, even when they run in the same process.</p>
+
+<p>The request is text, and the text is the evidence. Every attack in the series arrives as a field of an HTTP request, and every detection in the series reads a field of an HTTP request. The difference between the classes is only which field, and whether the field is written down. As we will see in the Stored XSS post, a payload can arrive once in a body and then live for months in every page view, which is why a body that was never collected is a body that was never evidence.</p>
+
+<p>The server is a process before it is a configuration. The process tree tells an analyst which MPM is running and therefore what a connection costs; the configuration tells them where the logs are and what format they take; the filesystem tells them what the application can write to. All three are read in the first ten minutes, and the order matters because the process state is the only one that disappears on a reboot.</p>
+
+<p>The logs are not equal. The access log records that a request happened and keeps the URL. The error log records what the server thought was wrong. The audit log is the only one that can hold the body, which makes it the only one that can answer a question about a POST. An empty error log is not an absence of evidence; it is an absence of errors, and the distinction has closed more investigations wrongly than any other sentence in this post.</p>
+
+<p>The disciplines are five readings of one evidence base. The SOC asks whether it is real and how bad. The tester asks whether it can be reached and how far. DFIR asks what happened and in what order. Hunting asks what should be there and is not. Intelligence asks who else has seen it. None of those questions is the same, and none of them is answered by a better rule.</p>
+
+<p>The loop is the system. Check, verify, tune, document, and repeat on a cadence that survives a busy week. A configuration without a loop is one upgrade away from the default. A detection library without test requests, known false positives and review dates is a list of intentions.</p>
+
+<p>And the last thing, which is the reason the post sits at the start of the timeline rather than in the middle of it. The attacks in the rest of the series are not twenty-three separate lessons. They are one lesson applied twenty-three times: a request carries something the developer did not intend, the server passes it to the application, the application trusts it, and the only trace is in a place somebody decided to record. As we will see in the API Security post, the data can leave without a login and without a payload, and the trace is then a line in an access log that looks exactly like every other line. The reader who understands the system reads that line and knows where to look. The reader who has memorised the payloads does not.</p>
+
+<h2 id="refs">References</h2>
+
+<p class="refline">Apache HTTP Server documentation: <a href="https://httpd.apache.org/docs/2.4/mpm.html">MPMs</a>, <a href="https://httpd.apache.org/docs/2.4/mod/mod_log_config.html">mod_log_config</a>, <a href="https://httpd.apache.org/docs/2.4/logs.html">log files</a>, <a href="https://httpd.apache.org/docs/2.4/sections.html">configuration sections</a>, <a href="https://httpd.apache.org/docs/2.4/mod/core.html">core directives</a>, <a href="https://httpd.apache.org/docs/2.4/misc/security_tips.html">security tips</a>.</p>
+
+<p class="refline">Protocol: <a href="https://www.rfc-editor.org/rfc/rfc9110.html">RFC 9110, HTTP Semantics</a> and <a href="https://www.rfc-editor.org/rfc/rfc9112.html">RFC 9112, HTTP/1.1</a>.</p>
+
+<p class="refline">ModSecurity: <a href="https://github.com/owasp-modsecurity/ModSecurity/wiki/Reference-Manual">reference manual</a>, including the audit log parts and the <code>SecAuditLogParts</code> directive.</p>
+
+<p class="refline">Testing: <a href="https://owasp.org/www-project-web-security-testing-guide/">OWASP Web Security Testing Guide</a>.</p>
+
+<p class="refline">Techniques: MITRE ATT&amp;CK <a href="https://attack.mitre.org/techniques/T1595/">T1595 Active Scanning</a>, <a href="https://attack.mitre.org/techniques/T1190/">T1190 Exploit Public-Facing Application</a>, <a href="https://attack.mitre.org/techniques/T1505/003/">T1505.003 Web Shell</a>, <a href="https://attack.mitre.org/techniques/T1059/">T1059 Command and Scripting Interpreter</a>, <a href="https://attack.mitre.org/techniques/T1110/">T1110 Brute Force</a>, <a href="https://attack.mitre.org/techniques/T1071/001/">T1071.001 Web Protocols</a>.</p>
+
+<p class="refline">Incident handling and forensics: <a href="https://csrc.nist.gov/pubs/sp/800/61/r2/final">NIST SP 800-61r2</a> and <a href="https://csrc.nist.gov/pubs/sp/800/86/final">NIST SP 800-86</a>.</p>
+
+<h2 id="related">Related</h2>
+
+<ul>
+<li><a href="dvwa-target-on-sift.html">The DVWA target on SIFT: address, login, and the access log</a> - the next post in the series, where the lab described here is built and the first access line is read field by field.</li>
+<li><a href="request-line-anatomy.html">Anatomy of the Request Line</a> - the wire part of this post taken apart in one request, with the search that proves a body is in no access-log row.</li>
+<li><a href="modsecurity-crs-to-splunk.html">Getting the POST body into Splunk: ModSecurity, CRS and the audit log</a> - why the body is the part of the evidence that is usually missing, and the four changes that fix it.</li>
+<li><a href="waf-json-and-access-fields.html">Reading the WAF: the JSON audit log, and the fields inside the access log</a> - the field extraction this post treats as a decision rather than a detail.</li>
+<li><a href="detection-from-the-log-alone.html">Detection From the Log Alone: Five Signals and a Quiet Day</a> - the five signals from the last table, run against a day of traffic that turned out to be quiet.</li>
+</ul>
+<p class="refline">Next: <a href="dvwa-target-on-sift.html">The DVWA target on SIFT: address, login, and the access log</a></p>
+
+            </div>
+        </article>
+
+    </main>
+    <footer class="footer">
+        <div class="container footer-main">
+            <div class="footer-brand">
+                <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <p>Blue team work, documented end to end: labs, detections, research.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="blue-team.html">Blue Team</a>
+                <a href="detections.html">Detections</a>
+                <a href="red-team.html">Red Team</a>
+                <a href="research.html">Research</a>
+                <a href="learning.html">Learning</a>
+                <a href="books.html">Books</a>
+                <a href="about.html">About</a>
+            </nav>
+        </div>
+        <div class="container footer-base">
+            <span class="footer-text">&copy; 2026 Motaw3</span>
+            <a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a>
+            <div class="social-links">
+                <a href="mailto:motaweak226@gmail.com" aria-label="Email">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </a>
+                <a href="https://github.com/Khaledak74" target="_blank" rel="noopener" aria-label="GitHub">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                </a>
+                <a href="https://www.linkedin.com/in/khaled-motawea-0861b1265/" target="_blank" rel="noopener" aria-label="LinkedIn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                </a>
+                <a href="https://www.youtube.com/@Kmotawea" target="_blank" rel="noopener" aria-label="YouTube">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                </a>
+                <a href="https://medium.com/@motaweak226" target="_blank" rel="noopener" aria-label="Medium">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75s-1.19-2.58-1.19-5.75.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg>
+                </a>
+                <a href="https://www.instagram.com/kmotawea16" target="_blank" rel="noopener" aria-label="Instagram">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.17.054 1.805.249 2.227.412.56.216.96.474 1.38.894.42.42.678.82.894 1.38.163.422.358 1.057.412 2.227.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.054 1.17-.249 1.805-.412 2.227-.216.56-.474.96-.894 1.38-.42.42-.82.678-1.38.894-.422.163-1.057.358-2.227.412-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.17-.054-1.805-.249-2.227-.412-.56-.216-.96-.474-1.38-.894-.42-.42-.678-.82-.894-1.38-.163-.422-.358-1.057-.412-2.227-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.054-1.17.249-1.805.412-2.227.216-.56.474-.96.894-1.38.42-.42.82-.678 1.38-.894.422-.163 1.057-.358 2.227-.412 1.266-.058 1.646-.07 4.85-.07zM12 0C8.741 0 8.333.014 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.132 5.775.072 7.053.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126s1.384 1.078 2.126 1.384c.766.296 1.636.499 2.913.558C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.717 2.126-1.384s1.078-1.384 1.384-2.126c.296-.765.499-1.636.558-2.913.058-1.28.072-1.687.072-4.947s-.014-3.667-.072-4.947c-.06-1.277-.262-2.148-.558-2.913-.306-.788-.717-1.459-1.384-2.126s-1.384-1.078-2.126-1.384c-.765-.296-1.636-.499-2.913-.558C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
+            </div>
+            <span class="footer-text">Built with caffeine &amp; curiosity</span>
+        </div>
+    </footer>
+    <script src="main.js?v=21"></script>
+    <script src="blog-toc.js?v=2"></script>
+</body>
+</html>

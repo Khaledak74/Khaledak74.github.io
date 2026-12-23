@@ -46,10 +46,16 @@
         <section class="container">
             <div class="page-header">
                 <h1 class="section-title">Web Attacks</h1>
-                <p class="track-intro">The series runs in order. The first post sets up the target, the second makes the request body readable, and every attack after that assumes both, so it reads best from the top down rather than jumping to the attack that looks most interesting.</p>
+                <p class="track-intro">The series runs in order. The first post is the ground everything else stands on, the second sets up the target, the third makes the request body readable, and every attack after that assumes all three, so it reads best from the top down rather than jumping to the attack that looks most interesting.</p>
             </div>
 
             <ol class="timeline timeline-cards">
+                <li class="tl-item">
+                    <h3 class="tl-title"><a href="know-your-system.html">Know Your System: Best Practice</a></h3>
+                    <p class="tl-body">The foundations the rest of the series assumes. What a website actually is, how HTTP travels as text, what Apache does with a request from the socket to the log line, and what the access, error and ModSecurity logs can each prove. Then how a tester works a site and what every test leaves behind, how an artifact becomes a signal, and the same evidence read as SOC, pentest, DFIR, hunting and threat intelligence notes.</p>
+                    <div class="tags"><span class="tag">Apache</span><span class="tag">HTTP</span><span class="tag">logs</span><span class="tag">detection</span><span class="tag">DFIR</span></div>
+                
+                    <a class="tl-thumb" href="know-your-system.html" tabindex="-1" aria-hidden="true"><img src="assets/timeline/know-your-system.webp" alt="" width="720" height="405" loading="lazy" decoding="async"></a></li>
                 <li class="tl-item">
                     <h3 class="tl-title"><a href="dvwa-target-on-sift.html">The DVWA target on SIFT: address, login, and the access log</a></h3>
                     <p class="tl-body">The target before the first payload. DVWA behind Apache 2.4.58 on 192.168.1.11, reachable from Kali, every service checked, the login proved, and the request found again in the target's own access log. What that log does and does not carry is the reason the next post exists.</p>
