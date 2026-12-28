@@ -31,8 +31,6 @@
     height: 100%;
     object-fit: cover;
     object-position: 50% 50%;
-    transform: scale(1.67);
-    transform-origin: 50% 43%;
 }
 .home-eyebrow {
     margin: 0 0 .55rem;
