@@ -16,9 +16,9 @@
 .home-person { display: flex; align-items: center; gap: 1.6rem; }
 .home-photo-frame {
     display: block;
-    width: 168px;
-    height: 168px;
-    flex: 0 0 168px;
+    width: 220px;
+    height: 220px;
+    flex: 0 0 220px;
     border-radius: 50%;
     border: 3px solid var(--border-color);
     overflow: hidden;
@@ -133,7 +133,7 @@
 @media (max-width: 700px) {
     .home-hero { padding-top: 2.2rem; }
     .home-hero-grid { grid-template-columns: 1fr; }
-    .home-photo-frame { width: 120px; height: 120px; flex-basis: 120px; }
+    .home-photo-frame { width: 157px; height: 157px; flex-basis: 157px; }
     .home-person { gap: 1.05rem; }
     .home-person h1 { font-size: clamp(1.95rem, 8vw, 2.65rem); }
     .home-lead { margin-top: 1.35rem; }
@@ -149,7 +149,7 @@
 @media (max-width: 460px) {
     .home-container { padding-left: 1rem; padding-right: 1rem; }
     .home-person { align-items: flex-start; }
-    .home-photo-frame { width: 104px; height: 104px; flex-basis: 104px; }
+    .home-photo-frame { width: 136px; height: 136px; flex-basis: 136px; }
     .home-person h1 { font-size: 1.85rem; }
     .home-role { font-size: .7rem; }
     .home-eyebrow { font-size: .66rem; }
