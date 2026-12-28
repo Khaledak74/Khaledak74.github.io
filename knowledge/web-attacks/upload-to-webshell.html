@@ -71,6 +71,7 @@
             <header class="post-header">
                 <h1 class="mono">Unrestricted File Upload: The File the Log Delivers but Cannot Name</h1>
                 <p class="post-meta mono">2026-12-14 &middot; Motaw3 &middot; web / file upload / webshell / dvwa / modsecurity / splunk / detection</p>
+                <p class="post-taxonomy mono"><a href="https://cwe.mitre.org/data/definitions/434.html">CWE-434</a> &middot; <a href="https://owasp.org/Top10/A05_2021-Security_Misconfiguration/">OWASP A05:2021</a> &middot; <a href="https://attack.mitre.org/techniques/T1505/003/">ATT&amp;CK T1505.003</a> &middot; 35 min read</p>
             </header>
             <div class="post-content">
                 <figure class="figure"><img src="../../assets/web-hero/upload-to-webshell.svg" width="1600" height="900" loading="eager" alt="How the upload travels: one multipart POST to DVWA's upload module carrying a file name and a type in the part headers, the file it leaves in the uploads folder under the site root, and the request to that file with a command in the query string, with what the access log and the audit log each keep of the two steps."></figure>
@@ -331,6 +332,123 @@ sudo systemctl reload apache2</code></pre>
 <p>What the log shows is that a file was delivered and that a request for a file in the uploads folder was answered. What it does not show is the name at the moment of delivery, the content, whether the file is still there, or what the command returned beyond the size of the response. Those need the audit log, the host, and the file itself.</p>
 <p>What would change my mind: a 404 on the request that I read as execution, or a response that is the module's own error text rather than output. Either one would mean the file was stored and never ran, which is a defect and not a compromise.</p>
 <p>What I still do not know: what else ran from that file, and whether other files were uploaded in the same window. Answering that needs telemetry from the host, which is the next thing I would go and get.</p>
+<h2 id="rules">Detection rules: Splunk, Elastic, Sigma, YARA</h2>
+<p>This is the one attack in the series where a file lands on disk, so it is the one that gets a YARA rule as well as the log rules. The pair that matters is the POST that carries the file and the GET that runs it, and the YARA rule covers the window between them, which is the only moment when the file can be stopped without touching the request.</p>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>Rule name</td><td><code>web-upload-webshell-php</code></td></tr>
+<tr><td>Version</td><td>v1, written from the session in this post</td></tr>
+<tr><td>Log source</td><td>apache:access (the POST and the later GET), modsec_audit (the body), and the file itself for YARA</td></tr>
+<tr><td>Fields</td><td>uri, request.body{}, clientip, status, bytes, referer</td></tr>
+<tr><td>Threshold and window</td><td>n &gt; 0 for a PHP file posted to an upload path; the GET of the uploaded path in the next hour is the escalation</td></tr>
+<tr><td>ATT&amp;CK</td><td><a href="https://attack.mitre.org/techniques/T1505/003/">T1505.003</a></td></tr>
+<tr><td>CWE</td><td><a href="https://cwe.mitre.org/data/definitions/434.html">CWE-434</a></td></tr>
+<tr><td>What it cannot see</td><td>what the uploaded file does when it is requested. The log shows the file arriving and later being fetched, and the response body is the only place the output exists.</td></tr>
+</tbody></table></div>
+<h3>Splunk</h3>
+<p>The upload and the execution in one search, because either half alone is a normal event.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h
+| eval u=lower(urldecode(uri))
+| eval upload=if(method="POST" AND match(u, "(upload|file|avatar|image)"), 1, 0)
+| eval exec=if(method="GET" AND match(u, "\.(php|phtml|php5|phar)($|\?)"), 1, 0)
+| where upload=1 OR exec=1
+| stats count values(method) as methods values(status) as status
+        max(bytes) as largest by clientip uri
+| sort - count</code></pre>
+<h3>Elastic</h3>
+<p>The same split in ECS, with the uploaded path kept as the join key between the two halves.</p>
+<pre dir="ltr"><code>FROM logs-apache.access-*
+| WHERE (http.request.method == "POST" AND url.path RLIKE
+    "(?i).*(upload|file|avatar|image).*")
+     OR (http.request.method == "GET" AND url.path RLIKE "(?i).*\\.(php|phtml|php5|phar)$")
+| STATS events = COUNT(*), methods = VALUES(http.request.method),
+        statuses = VALUES(http.response.status_code),
+    largest = MAX(http.response.body.bytes)
+        BY source.ip, url.path
+| WHERE events &gt; 0
+| SORT events DESC</code></pre>
+<h3>Sigma</h3>
+<p>The upload is the portable half, so the Sigma rule keys on a POST to an upload path whose body names a script extension.</p>
+<pre dir="ltr"><code>title: Script file posted to an upload endpoint
+id: 3e58c9b7-1d40-4f2a-9c83-5b7e2a6d0f14
+status: experimental
+description: A POST to an upload path whose body names a PHP file, the arrival
+  half of a webshell. The execution half is a GET of the uploaded path.
+references:
+  - https://khaledak74.github.io/knowledge/web-attacks/upload-to-webshell.html
+author: Khaled Motawea
+date: 2026/12/14
+logsource:
+  category: webserver
+detection:
+  selection_method:
+    cs-method: POST
+  selection_path:
+    cs-uri-stem|contains:
+      - upload
+      - file
+      - avatar
+      - image
+  selection_ext:
+    cs-uri-query|contains:
+      - '.php'
+      - '.phtml'
+      - '.php5'
+      - '.phar'
+  condition: selection_method and selection_path and selection_ext
+fields:
+  - c-ip
+  - cs-uri-stem
+  - cs-uri-query
+  - sc-status
+falsepositives:
+  - A developer uploading a PHP file to a staging build endpoint
+level: high</code></pre>
+<h3>YARA</h3>
+<p>A PHP webshell has to do three things: take input from the request, decode or evaluate it, and reach a process or the filesystem. Any two of those in one short file is worth a look, and the rule is written to run over the upload directory and the web root rather than over a whole disk.</p>
+<pre dir="ltr"><code>rule Web_PHP_Shell_Minimal
+{
+    meta:
+        description = "PHP file that takes request input and reaches a command or eval"
+        author = "Khaled Motawea"
+        reference = "https://khaledak74.github.io/knowledge/web-attacks/upload-to-webshell.html"
+        date = "2026-12-14"
+        severity = "high"
+
+    strings:
+        $php = "&lt;?php" ascii
+        $in1 = "$_GET" ascii
+        $in2 = "$_POST" ascii
+        $in3 = "$_REQUEST" ascii
+        $in4 = "$_COOKIE" ascii
+        $sink1 = "eval(" ascii
+        $sink2 = "assert(" ascii
+        $sink3 = "system(" ascii
+        $sink4 = "exec(" ascii
+        $sink5 = "shell_exec(" ascii
+        $sink6 = "passthru(" ascii
+        $sink7 = "popen(" ascii
+        $sink8 = "proc_open(" ascii
+        $decode1 = "base64_decode(" ascii
+        $decode2 = "gzinflate(" ascii
+        $decode3 = "str_rot13(" ascii
+        $decode4 = "preg_replace(" ascii nocase
+
+    condition:
+        filesize &lt; 200KB and
+        $php and
+        any of ($in*) and
+        any of ($sink*) and
+        any of ($decode*)
+}</code></pre>
+<p><strong>False positives, before it is deployed.</strong> The expected false positive is a legitimate image upload whose form field happens to contain the word php, and the size of that noise is measurable in one day of normal traffic. The second is a developer uploading a PHP file to a build endpoint, which is one address, one file, and a path that belongs to the project. The question that separates them is whether the uploaded path is ever requested afterwards, and that is the second half of the rule.</p>
+<p><strong>On alert.</strong> Was the uploaded file ever fetched, and from which address, because an upload nobody requests is a file and an upload that is fetched is a program. Does the fetched path return <code>200</code> with a body larger than the shell's own size, which means it produced output. And does the file on disk contain any of the YARA strings, which is the only check that settles whether it can do anything. The pivots are the upload address across the day, the directory listing for the hour, and the host's file creation events.</p>
+<p><strong>What changes in production.</strong> Uploads behind a proxy arrive from the proxy, so the address in the rule is the load balancer's and the file lands with one client for every attacker. The second change is the body: an inspection limit that stops at the first megabyte never sees a payload in a multipart part, and the upload rule then depends entirely on the access line.</p>
+
+
+
+
+
 <h2 id="related">Related</h2>
 <ul>
 <li><a href="file-inclusion.html">File Inclusion: The Path in the Log</a> - the post before this one, and the module that ran the file the higher level stored. There the path was the payload and the log named it whole.</li>

@@ -62,6 +62,7 @@
             <header class="post-header">
                 <h1 class="mono">Command Injection: The Attack the Log Never Sees</h1>
                 <p class="post-meta mono">2026-12-11 &middot; Motaw3 &middot; web / command injection / dvwa / modsecurity / splunk / detection</p>
+                <p class="post-taxonomy mono"><a href="https://cwe.mitre.org/data/definitions/78.html">CWE-78</a> &middot; <a href="https://owasp.org/Top10/A03_2021-Injection/">OWASP A03:2021</a> &middot; <a href="https://attack.mitre.org/techniques/T1059/">ATT&amp;CK T1059</a> &middot; 33 min read</p>
             </header>
             <div class="post-content">
 <p dir="ltr"><strong>Lab:</strong> Kali 192.168.1.5 (Burp Suite Community) &middot; SIFT 192.168.1.11 (Apache 2.4, DVWA, ModSecurity with CRS) &middot; Splunk 10.4 with <code>index=web</code>, <code>sourcetype=apache:access</code> and <code>sourcetype=modsec_audit</code></p>
@@ -278,6 +279,89 @@ sudo rm /etc/modsecurity/rules/99-command-separator.conf &amp;&amp; sudo systemc
 <p>The evidence for that is the log line for the request and the response that carries the command output, both together and neither on its own. The log proves a POST to this module at this time from this address. It doesn't prove that a command ran, or which one, and I'm sure the command ran because the response carries real command output and the audit entry carries the body that produced it. What would make me doubt it is an empty response, a response the size of a plain ping, or a body that arrived truncated.</p>
 <p>What's still unknown is what else ran in the same session, and whether this command was part of a chain. That needs another source: process accounting on the host, or the WAF.</p>
 <p>The next post is SQL injection: the same idea aimed at the database instead of the operating system, and the same question about which file the payload ends up in.</p>
+<h2>References</h2>
+<ol class="reflist" dir="ltr">
+<li>PortSwigger, OS command injection: <a href="https://portswigger.net/web-security/os-command-injection" target="_blank" rel="noopener">portswigger.net/web-security/os-command-injection</a></li>
+<li>CWE-78, Improper Neutralization of Special Elements used in an OS Command: <a href="https://cwe.mitre.org/data/definitions/78.html" target="_blank" rel="noopener">cwe.mitre.org/data/definitions/78.html</a></li>
+<li>MITRE ATT&amp;CK, T1059 Command and Scripting Interpreter: <a href="https://attack.mitre.org/techniques/T1059/" target="_blank" rel="noopener">attack.mitre.org/techniques/T1059/</a></li>
+</ol>
+<h2 id="rules">Detection rules: Splunk, Elastic, Sigma</h2>
+<p>The search in this post is the lab one. What follows is the same idea as a rule that can be shipped: one Splunk search, the equivalent Elastic rule, a Sigma rule for the half a proxy can see, and the metadata an analyst needs before the first alert. The body half is the whole reason this post exists, so the rule keys on the body and keeps the request line next to it.</p>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>Rule name</td><td><code>web-exec-module-baseline</code></td></tr>
+<tr><td>Version</td><td>v1, written from the session in this post</td></tr>
+<tr><td>Log source</td><td>modsec_audit (body, part C) and apache:access</td></tr>
+<tr><td>Fields</td><td>request.body{}, request.request_line, transaction.remote_address, uri, status</td></tr>
+<tr><td>Threshold and window</td><td>n &gt; 0 in 24 hours, then count by address over 7 days</td></tr>
+<tr><td>ATT&amp;CK</td><td><a href="https://attack.mitre.org/techniques/T1059/">T1059</a> (and <a href="https://attack.mitre.org/techniques/T1190/">T1190</a> for the way in)</td></tr>
+<tr><td>CWE</td><td><a href="https://cwe.mitre.org/data/definitions/78.html">CWE-78</a></td></tr>
+<tr><td>What it cannot see</td><td>the command itself. The body shows the characters, the host log shows the process, and neither the access log nor the audit log shows what the command returned.</td></tr>
+</tbody></table></div>
+<h3>Splunk</h3>
+<p>The body join is the part this lab needed, because the audit extraction lands the body as a multi-value field.</p>
+<pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-24h
+| eval body=mvjoin('request.body{}',"")
+| eval
+    pattern="(?i)(;|\||`|\$\(|%3B|%7C)(\s)*(id|whoami|cat|ls|uname|curl|wget|nc|bash|sh)\b"
+| eval hit=if(match(body, pattern), 1, 0)
+| where hit=1
+| stats count min(_time) as first_seen max(_time) as last_seen
+        values(response.status) as status by transaction.remote_address request.request_line
+| sort - count</code></pre>
+<h3>Elastic</h3>
+<p>Elastic names the same two fields differently: the body is <code>http.request.body.content</code> and the address is <code>source.ip</code>. ES|QL keeps it to one statement, and the stats line is what turns a pile of rows into a queue item.</p>
+<pre dir="ltr"><code>FROM logs-modsecurity.audit-*, logs-apache.access-*
+| WHERE http.request.body.content RLIKE
+    ".*(;|\\||\\$\\(|`).*(id|whoami|cat|ls|uname|hostname|curl|wget|nc|bash|sh)\\b.*"
+     OR url.query RLIKE
+    ".*(%3B|%7C|;|\\|).*(id|whoami|cat|ls|uname|curl|wget|nc|bash|sh)\\b.*"
+| STATS events = COUNT(*), first_seen = MIN(@timestamp), last_seen = MAX(@timestamp)
+        BY source.ip, url.path, http.response.status_code
+| WHERE events &gt; 0
+| SORT events DESC</code></pre>
+<h3>Sigma</h3>
+<p>Sigma's <code>webserver</code> category carries the URI and not the body, so the rule below covers the half a proxy or an access log can see. The body half stays in the WAF product's own logsource, and that is a limit of the format rather than of the idea.</p>
+<pre dir="ltr"><code>title: Shell metacharacters and a command name in a web request
+id: 5d2a1c7e-3b64-4a9f-9d21-8f0c6b7e1a44
+status: experimental
+description: A request whose parameter carries a shell metacharacter followed by
+  a command name. Covers the URI half; the body half needs the WAF audit log.
+references:
+  - https://khaledak74.github.io/knowledge/web-attacks/command-injection.html
+author: Khaled Motawea
+date: 2026/12/11
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-query|contains:
+      - ';id'
+      - ';whoami'
+      - '|id'
+      - '|whoami'
+      - '$(id'
+      - '`id'
+      - '%3Bid'
+      - '%7Cwhoami'
+  condition: selection
+fields:
+  - c-ip
+  - cs-uri-stem
+  - cs-uri-query
+  - sc-status
+falsepositives:
+  - A monitoring probe that passes a shell-looking string as data
+level: high</code></pre>
+<p><strong>False positives, before it is deployed.</strong> The expected hit is any form that accepts a shell-looking string as data, and a connectivity or monitoring integration is the usual one: it posts a host or a command to a check endpoint on a schedule, from one address, at a fixed minute. The number to write down before deploying is how many bodies in a normal day contain a semicolon at all, because that is the size of the haystack. The benign explanation is an integration, and the question that separates it from an attack is who owns the address and what that integration is configured to send.</p>
+<p><strong>On alert.</strong> Three questions, in this order. Did the request that carried the body return <code>200</code>, because a <code>500</code> means the string reached something that refused it. Did the same address make any request in the seconds after it, because a command that worked is usually followed by a second one. And did the host open an outbound connection in the same window, because that is the only record that proves execution. The pivots are the same address across both sourcetypes for the hour, the same request line across the day to see whether it repeats, and the egress log for the minute.</p>
+<p><strong>What changes in production.</strong> Every rule in this series keys on <code>clientip</code>, and behind a load balancer or a CDN that field is the proxy. The address has to come from <code>X-Forwarded-For</code> with a trusted proxy list, or the rule fires once for the proxy and never again for the attacker. The second production change is the body itself: an inspection limit, a privacy strip, or a WAF in detection-only mode all remove the field the rule depends on, and the rule then silently matches nothing while looking healthy.</p>
+
+
+
+
+
+
 
 <h2 id="related">Related</h2>
 <ul>

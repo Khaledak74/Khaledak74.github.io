@@ -72,6 +72,7 @@
             <header class="post-header">
                 <h1 class="mono">DOM XSS: The Payload That Never Reaches the Server</h1>
                 <p class="post-meta mono">2026-12-19 &middot; Motaw3 &middot; web / dom xss / dvwa / burp suite / modsecurity / splunk / detection</p>
+                <p class="post-taxonomy mono"><a href="https://cwe.mitre.org/data/definitions/79.html">CWE-79</a> &middot; <a href="https://owasp.org/Top10/A03_2021-Injection/">OWASP A03:2021</a> &middot; <a href="https://attack.mitre.org/techniques/T1059/007/">ATT&amp;CK T1059.007</a> &middot; 27 min read</p>
             </header>
             <div class="post-content">
 <figure class="figure"><img src="../../assets/web-hero/dom-xss-hero.webp" width="1600" height="900" loading="eager" alt="A hooded figure at a laptop in a dark room faces a large glass browser window. The window's address bar is a thin glowing strip with a bright cyan hash mark at its end, and a cluster of glowing shards is sealed inside the glass just past the hash. Far behind, a server rack stands dark with its lights off."></figure>
@@ -250,6 +251,89 @@ select.appendChild(opt);</code></pre>
 <p>Input filtering cannot protect a value the server never receives. Every filter in this module sat between the request and the response, and the payload that mattered arrived in a field that skips both. <span class="key">The place to fix a DOM bug is where the value is written, and the only reliable rule there is that a value from the address bar is text, never markup.</span></p>
 <p>The level that held is worth keeping in mind as a lesson about fixes. It stopped four payloads by removing one function call and left the sink exactly where it was. That is a demonstration of a concept, not a repaired page, and a reviewer who accepted it as the fix would be accepting the bug with one door closed.</p>
 <p>And the log does what a log can do. It showed 41 requests, 22 of them carrying payloads, from one address, against a baseline of zero for the six days before. It could not show that anything ran. Both of those are true at once, and a detection that says so out loud is more useful than one that implies the second from the first.</p>
+<h2>References</h2>
+<ol class="reflist" dir="ltr">
+<li>PortSwigger, DOM-based cross-site scripting: <a href="https://portswigger.net/web-security/cross-site-scripting/dom-based" target="_blank" rel="noopener">portswigger.net/web-security/cross-site-scripting/dom-based</a></li>
+<li>OWASP WSTG, Testing for DOM-based Cross Site Scripting: <a href="https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/11-Client-side_Testing/01-Testing_for_DOM-based_Cross_Site_Scripting" target="_blank" rel="noopener">owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/11-Client-side_Testing/01-Testing_for_DOM-based_Cross_Site_Scripting</a></li>
+<li>CWE-79, Improper Neutralization of Input During Web Page Generation: <a href="https://cwe.mitre.org/data/definitions/79.html" target="_blank" rel="noopener">cwe.mitre.org/data/definitions/79.html</a></li>
+</ol>
+<h2 id="rules">Detection rules: Splunk, Elastic, Sigma</h2>
+<p>This is the post where the honest answer is that the server cannot see the attack. The payload lives after the <code>#</code>, browsers do not send the fragment, and the request that reaches Apache is the same request a normal visitor makes. So the rule below is a delivery rule and a browser rule, and it says plainly that the sink is the only place the payload exists.</p>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>Rule name</td><td><code>web-dom-xss-delivery</code></td></tr>
+<tr><td>Version</td><td>v1, written from the session in this post</td></tr>
+<tr><td>Log source</td><td>apache:access for the delivery, and the browser for the sink</td></tr>
+<tr><td>Fields</td><td>uri, referer, clientip, status</td></tr>
+<tr><td>Threshold and window</td><td>n &gt; 0 for markup in a fragment-carrying link, measured per address per day</td></tr>
+<tr><td>ATT&amp;CK</td><td><a href="https://attack.mitre.org/techniques/T1059/007/">T1059.007</a></td></tr>
+<tr><td>CWE</td><td><a href="https://cwe.mitre.org/data/definitions/79.html">CWE-79</a></td></tr>
+<tr><td>What it cannot see</td><td>everything after the page loads. The fragment is never sent to the server, so no log on this host has the payload in it.</td></tr>
+</tbody></table></div>
+<h3>Splunk</h3>
+<p>What the server can see is a link that carries markup in the path or the query, and a page that reads the fragment. The second half is a browser report, not a log line.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h
+| eval u=lower(urldecode(uri))
+| where match(u,
+    "(&lt;script|%3cscript|onerror=|javascript:|document\.(cookie|location)|eval\()")
+| stats count min(_time) as first_seen values(referer) as referer
+        by clientip uri
+| sort - count</code></pre>
+<h3>Elastic</h3>
+<p>The same request-side rule, and the note that a fragment-carrying link is invisible here unless the browser reports it.</p>
+<pre dir="ltr"><code>FROM logs-apache.access-*
+| WHERE url.path RLIKE
+    "(?i).*(&lt;script|%3cscript|onerror=|javascript:|document\\.(cookie|location)|eval\\()..*"
+     OR url.query RLIKE
+    "(?i).*(&lt;script|%3cscript|onerror=|javascript:|document\\.(cookie|location)|eval\\()..*"
+| STATS events = COUNT(*), first_seen = MIN(@timestamp),
+    referers = VALUES(http.request.referrer)
+        BY source.ip, url.path
+| WHERE events &gt; 0
+| SORT events DESC</code></pre>
+<h3>Sigma</h3>
+<p>The rule covers the delivery, which is the part a proxy or an access log can hold. The sink needs a browser-side signal, and the note after the rule says which one.</p>
+<pre dir="ltr"><code>title: Markup in a link that reaches a DOM sink page
+id: 74b0c8e1-5a2d-4f19-9c36-8e4a1b7d0f52
+status: experimental
+description: A request to a page that reads location.hash, carrying markup in
+  the path or query. The delivery half of DOM XSS; the fragment itself is never
+  sent to the server.
+references:
+  - https://khaledak74.github.io/knowledge/web-attacks/dom-xss.html
+author: Khaled Motawea
+date: 2026/12/19
+logsource:
+  category: webserver
+detection:
+  selection_page:
+    cs-uri-stem|contains:
+      - 'dom'
+      - 'xss'
+  selection_payload:
+    cs-uri-query|contains:
+      - '&lt;script'
+      - '%3cscript'
+      - 'onerror='
+      - 'javascript:'
+  condition: selection_page and selection_payload
+fields:
+  - c-ip
+  - cs-uri-stem
+  - cs-uri-query
+  - cs-referer
+falsepositives:
+  - A security scanner that appends payloads to every parameter it finds
+level: medium</code></pre>
+<p><strong>False positives, before it is deployed.</strong> A scanner that appends payloads to every parameter it finds produces this row by design, and a vulnerability scanner is the usual owner of it. The measure worth taking first is how many requests in a normal day carry markup in a parameter at all, which is the same number the reflected rule uses. The question that separates a scan from a delivery is whether a person followed the link, which shows as a referer from outside the site and a session that had just been created.</p>
+<p><strong>On alert.</strong> Did the referer point outside the site, because a fragment payload is delivered by a link. Was the session new, because a link sent to a person is usually their first request of the day. And did the browser report anything afterwards, because a CSP violation or a client-side error is the only server-side trace a fragment leaves. The pivots are the address across the hour, the referer host across the week, and the browser reports for the same minute.</p>
+<p><strong>What changes in production.</strong> The server-side half of this rule is a delivery rule and nothing more, and a proxy that logs the full URL still does not log the fragment. The only production-grade change is a browser-side signal: CSP reporting, or a client that sends the fragment it acted on. Without one of those, this attack has no log.</p>
+
+
+
+
+
+
 <h2 id="related">Related</h2>
 <ul>
 <li><a href="reflected-xss.html">Reflected XSS: The Payload That Shows Up in the URL</a> - the payload goes up in the request and comes back in the response there, so the body and the log can both be searched for it. That difference is the whole reason this one is hard to see.</li>

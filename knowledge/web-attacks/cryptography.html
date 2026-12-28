@@ -72,6 +72,7 @@
             <header class="post-header">
                 <h1 class="mono">Cryptography: The Token That Opens Without a Key</h1>
                 <p class="post-meta mono">2026-12-22 &middot; Motaw3 &middot; web / cryptography / dvwa / burp suite / modsecurity / splunk / detection</p>
+                <p class="post-taxonomy mono"><a href="https://cwe.mitre.org/data/definitions/347.html">CWE-347</a> &middot; <a href="https://owasp.org/Top10/A02_2021-Cryptographic_Failures/">OWASP A02:2021</a> &middot; <a href="https://attack.mitre.org/techniques/T1078/">ATT&amp;CK T1078</a> &middot; 33 min read</p>
             </header>
             <div class="post-content">
 <figure class="figure"><img src="../../assets/web-hero/cryptography.svg" width="1600" height="900" loading="eager" alt="A dark concrete room at night, the wet floor throwing long reflections of every light. On the left a hooded figure sits at a metal table typing on a laptop, a red rim light on his hood and shoulder. In the middle a tall glass case stands with its door open, lit pale cyan from inside, a single steel key hanging on a wire in the centre. Behind it a row of steel lockers, one forced open with torn strips of paper spilling onto the floor. On the right a doorway outlined in hot red neon opens onto a bright office corridor in daylight. A thin red line runs across the floor from the laptop, past the open case, and through the red doorway."></figure>
@@ -323,6 +324,74 @@ sudo systemctl reload apache2</code></pre>
 <p>The mode that looked strongest was the one that gave the most away. AES is not a weak algorithm, and it was not broken here. It was used in a mode that encrypts each block on its own, so the same blocks stayed the same blocks and could be moved between tokens. The lesson is not that AES fails. It is that a mode is a decision, and the decision was made for convenience.</p>
 <p>The measurement that surprised me most was the status code. Every POST in the window came back <code>200</code>, refusals included, so every count that filters on status reads a rejected token as a normal page view. That is the same shape as the previous post's refusal in a <code>200</code> body, and it is the reason the detection here counts bodies and bursts rather than errors.</p>
 <p>And the honest limit: three steps in this report were not run, two of them because my cryptography is not good enough yet. The temptation was to fill those rows from what the levels are documented to do, and a table that looks complete with rows I did not measure would be worse than a table with holes in it. The holes say where the next session starts.</p>
+<h2 id="rules">Detection rules: Splunk, Elastic, Sigma</h2>
+<p>A token that opens without a key is a token that decodes to a claim set and carries no signature, or carries one that was never checked. The rule reads the shape of the value: three dot-separated parts where the third is empty or the algorithm says none, and a cookie whose decoded content names a role. That is a string rule, and it is the only part of this attack a log can hold.</p>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>Rule name</td><td><code>web-20-crypto-token</code></td></tr>
+<tr><td>Version</td><td>v1, written from the session in this post</td></tr>
+<tr><td>Log source</td><td>apache:access (the request that carried the token) and modsec_audit for the cookie and body</td></tr>
+<tr><td>Fields</td><td>request.headers, request.body{}, uri, clientip, status</td></tr>
+<tr><td>Threshold and window</td><td>n &gt; 0 for a token that decodes to a claim set and arrived without a signature</td></tr>
+<tr><td>ATT&amp;CK</td><td><a href="https://attack.mitre.org/techniques/T1190/">T1190</a>, and <a href="https://attack.mitre.org/techniques/T1078/">T1078</a> for the session it becomes</td></tr>
+<tr><td>CWE</td><td><a href="https://cwe.mitre.org/data/definitions/347.html">CWE-347</a> and <a href="https://cwe.mitre.org/data/definitions/327.html">CWE-327</a></td></tr>
+<tr><td>What it cannot see</td><td>whether the token was accepted. A forged token and a valid one look the same in the log unless the status or the page size differs.</td></tr>
+</tbody></table></div>
+<h3>Splunk</h3>
+<p>The token shape first, then the same address's status on the page the token unlocks.</p>
+<pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-24h
+| eval hdrs=mvjoin('request.headers'," ")
+| eval body=mvjoin('request.body{}',"")
+| eval blob=hdrs." ".body
+| where match(blob, "eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.") OR match(blob,
+    "(?i)(alg\"?:\s*\"?(none|HS256)\"?)")
+| stats count min(_time) as first_seen values(response.status) as status
+        by transaction.remote_address request.request_line
+| sort - count</code></pre>
+<h3>Elastic</h3>
+<p>The same pattern over the header and body fields ECS produces, with the JWT shape as the selection.</p>
+<pre dir="ltr"><code>FROM logs-modsecurity.audit-*
+| WHERE http.request.body.content RLIKE ".*eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\..*"
+     OR http.request.headers.cookie RLIKE ".*eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\..*"
+| STATS events = COUNT(*), first_seen = MIN(@timestamp),
+    statuses = VALUES(http.response.status_code)
+        BY source.ip, url.path
+| WHERE events &gt; 0
+| SORT events DESC</code></pre>
+<h3>Sigma</h3>
+<p>Written against the WAF logsource because the token is in a header or a body, and both are fields that only the audit log holds here.</p>
+<pre dir="ltr"><code>title: JWT presented with a none or unsigned algorithm
+id: d5c81f60-7a43-4e29-9b16-30f7a2d8c641
+status: experimental
+description: A request carrying a JWT whose header names none as the algorithm,
+  or a token whose signature segment is empty.
+references:
+  - https://khaledak74.github.io/knowledge/web-attacks/cryptography.html
+author: Khaled Motawea
+date: 2026/12/22
+logsource:
+  product: modsecurity
+  service: audit
+detection:
+  selection_none:
+    request_headers|contains: 'eyJhbGciOiJub25lIn0'
+  selection_unsigned:
+    request_body|contains: 'eyJhbGciOiJub25lIn0'
+  condition: selection_none or selection_unsigned
+fields:
+  - c-ip
+  - cs-uri-stem
+falsepositives:
+  - A test suite that signs tokens with none on purpose
+level: high</code></pre>
+<p><strong>False positives, before it is deployed.</strong> A test suite that mints unsigned tokens on purpose is the honest false positive, and it looks like one address, one route and a token that changes every run. The measure to take first is how many requests in a normal day carry a JWT at all, because that is the field the rule reads. The question that separates a test from an attack is whether the token's claims name a user that exists, which one decode of the value answers.</p>
+<p><strong>On alert.</strong> Did the token's header name an algorithm, and was it <code>none</code>, because that is the attack rather than a weakness. Did the page the token unlocked return <code>200</code> with content that belongs to another account. And was the token minted anywhere in this application's logs, because a token that was never issued is a token that was forged. The pivots are the token across the day, the address that first presented it, and the pages it reached.</p>
+<p><strong>What changes in production.</strong> A token in a header is only visible when the header is recorded, so this rule depends on part C the same way the body rules do. Behind a proxy the address is shared, and a forged token used by one person then looks like the whole site.</p>
+
+
+
+
+
 <h2 id="related">Related</h2>
 <ul>
 <li><a href="open-redirect.html">Open Redirect: The Link That Lands Somewhere Else</a> - the previous post in this series, where the server trusted a value the client wrote and handed it to the browser as an address. Here it trusts a value the client wrote and reads it as an identity.</li>

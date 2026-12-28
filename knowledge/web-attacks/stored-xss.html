@@ -63,6 +63,7 @@
             <header class="post-header">
                 <h1 class="mono">Stored XSS: The Payload That Lives in the Database</h1>
                 <p class="post-meta mono">2026-12-13 &middot; Motaw3 &middot; web / stored xss / dvwa / modsecurity / splunk / detection</p>
+                <p class="post-taxonomy mono"><a href="https://cwe.mitre.org/data/definitions/79.html">CWE-79</a> &middot; <a href="https://owasp.org/Top10/A03_2021-Injection/">OWASP A03:2021</a> &middot; <a href="https://attack.mitre.org/techniques/T1059/007/">ATT&amp;CK T1059.007</a> &middot; 30 min read</p>
             </header>
             <div class="post-content">
                 <figure class="figure"><img src="../../assets/web-hero/stored-xss.svg" width="1600" height="900" loading="eager" alt="How the stored message travels: one form post to the guestbook module with a value in the message field, the single row it becomes in the guestbook table, and the guestbook block printing that value inside the page markup on every load after the write, with what the access log and the audit log each keep of the write."></figure>
@@ -276,6 +277,90 @@ $data-&gt;execute();</code></pre>
 <p>What the log shows is that a POST was sent and answered, and that the page was loaded. What it doesn't show is that the write was stored, what was written, who was on the other end of a load, or what their browser did. Those need the audit log, the application, and the database.</p>
 <p>What would change my mind: the source of that later load showing the value as entities, which would mean the page encoded it and the stored row wasn't what reached the browser. That's the check I'd run first on a page I didn't write.</p>
 <p>What I still don't know: the content of a message from the access log alone, and who any page load belonged to. On this lab the writer and the reader share an address, so nothing in these files names a person, and I'm not going to name one.</p>
+<h2>References</h2>
+<ol class="reflist" dir="ltr">
+<li>PortSwigger, Stored cross-site scripting: <a href="https://portswigger.net/web-security/cross-site-scripting/stored" target="_blank" rel="noopener">portswigger.net/web-security/cross-site-scripting/stored</a></li>
+<li>CWE-79, Improper Neutralization of Input During Web Page Generation: <a href="https://cwe.mitre.org/data/definitions/79.html" target="_blank" rel="noopener">cwe.mitre.org/data/definitions/79.html</a></li>
+</ol>
+<h2 id="rules">Detection rules: Splunk, Elastic, Sigma</h2>
+<p>The difference between this and the reflected version is where the payload lives. It goes in once, through a body, and it comes out later on a page nobody had to tamper with. That makes the rule a pair: the write that carries markup into the application, and the reads that follow on the page it landed in. One row alone is a POST; the pair is the attack.</p>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>Rule name</td><td><code>web-stored-xss-body</code></td></tr>
+<tr><td>Version</td><td>v1, written from the session in this post</td></tr>
+<tr><td>Log source</td><td>modsec_audit (the write) and apache:access (the read that follows)</td></tr>
+<tr><td>Fields</td><td>request.body{}, request.request_line, uri, clientip, status, bytes</td></tr>
+<tr><td>Threshold and window</td><td>n &gt; 0 for the write; the read of the same page from a different address in the next 24 hours is the escalation</td></tr>
+<tr><td>ATT&amp;CK</td><td><a href="https://attack.mitre.org/techniques/T1059/007/">T1059.007</a></td></tr>
+<tr><td>CWE</td><td><a href="https://cwe.mitre.org/data/definitions/79.html">CWE-79</a></td></tr>
+<tr><td>What it cannot see</td><td>who read the page afterwards. The write is one row, and the victims are other addresses reading a page that looks normal.</td></tr>
+</tbody></table></div>
+<h3>Splunk</h3>
+<p>The write first, keyed on the body, then the reads of the page the body was posted to.</p>
+<pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-24h
+| eval body=mvjoin('request.body{}',"")
+| where match(lower(body), "(&lt;script|%3cscript|onerror=|onload=|javascript:|&lt;svg|&lt;img)")
+| stats count min(_time) as written values(request.request_line) as request_line
+        by transaction.remote_address
+| rename transaction.remote_address as ip
+| join type=left ip
+    [ search index=web sourcetype=apache:access earliest=-24h
+      | stats dc(clientip) as readers count as reads by ip ]</code></pre>
+<h3>Elastic</h3>
+<p>ES|QL runs one statement at a time, so the write is the statement below and the read half is a second one over the access index, joined in the alert by <code>source.ip</code>.</p>
+<pre dir="ltr"><code>FROM logs-modsecurity.audit-*
+| WHERE http.request.body.content RLIKE
+    "(?i).*(&lt;script|%3cscript|onerror=|onload=|javascript:|&lt;svg|&lt;img).*"
+| STATS writes = COUNT(*), first_write = MIN(@timestamp)
+        BY source.ip, url.path
+| SORT writes DESC
+
+-- the read half, run over the access index
+FROM logs-apache.access-*
+| WHERE url.path == "/DVWA/vulnerabilities/xss_s/"
+| STATS readers = COUNT_DISTINCT(source.ip), reads = COUNT(*)
+        BY source.ip
+| WHERE readers &gt;= 1</code></pre>
+<h3>Sigma</h3>
+<p>The write is the half that can be written portably, so the Sigma rule covers the body carrying markup and leaves the read pattern to the saved search.</p>
+<pre dir="ltr"><code>title: Markup written into an application through a request body
+id: b83d0f52-4a19-4c77-9e60-3f5a1d2c8b06
+status: experimental
+description: A POST whose body carries script markup, the write half of stored
+  XSS. The read half is a separate rule on the page the payload landed in.
+references:
+  - https://khaledak74.github.io/knowledge/web-attacks/stored-xss.html
+author: Khaled Motawea
+date: 2026/12/13
+logsource:
+  product: modsecurity
+  service: audit
+detection:
+  selection_method:
+    cs-method: POST
+  selection_body:
+    request_body|contains:
+      - '&lt;script'
+      - '%3cscript'
+      - 'onerror='
+      - 'onload='
+      - '&lt;svg'
+  condition: selection_method and selection_body
+fields:
+  - c-ip
+  - cs-uri-stem
+  - cs-uri-query
+falsepositives:
+  - A comment form that accepts HTML from a trusted editor
+level: high</code></pre>
+<p><strong>False positives, before it is deployed.</strong> Any form that accepts markup on purpose is the false positive, and the guestbook in the lab is the same shape as a comment form on a real site. The count to take first is how many bodies in a normal day carry a <code>&lt;</code>, because that is the field the rule is reading. The question that separates them is whether the application escapes on output, which the rule cannot see and a single read of the page can.</p>
+<p><strong>On alert.</strong> Did the same page get read by more than one address after the write, which is the difference between a person testing and a payload waiting. Did the write come from an address that has never used the application before. And does the page the body was posted to serve the payload back unescaped, which is the one check that turns a row into a finding. The pivots are the address across the day, the page across all addresses, and the referer of the reads.</p>
+<p><strong>What changes in production.</strong> The body is only in the audit log when part C is recorded, so a deployment that strips bodies cannot run this rule at all and has to lean on the read pattern instead. Behind a proxy the address changes, and the read half then counts the proxy as the only reader, which quietly turns the pair into a single row.</p>
+
+
+
+
+
 <h2 id="related">Related</h2>
 <ul>
 <li><a href="reflected-xss.html">Reflected XSS: The Payload That Shows Up in the URL</a> - the other half of this post: the same value, but it travels in the request that asks for the page, and the file that has it is the access log.</li>

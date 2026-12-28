@@ -72,6 +72,7 @@
             <header class="post-header">
                 <h1 class="mono">Blind SQL Injection: When the Answer Is Only Yes or No</h1>
                 <p class="post-meta mono">2026-12-17 &middot; Motaw3 &middot; web / blind sql injection / dvwa / sqlmap / modsecurity / splunk / detection</p>
+                <p class="post-taxonomy mono"><a href="https://cwe.mitre.org/data/definitions/89.html">CWE-89</a> &middot; <a href="https://owasp.org/Top10/A03_2021-Injection/">OWASP A03:2021</a> &middot; <a href="https://attack.mitre.org/techniques/T1190/">ATT&amp;CK T1190</a> &middot; 42 min read</p>
             </header>
             <div class="post-content">
 <figure class="figure"><img src="../../assets/web-hero/blind-sqli-scene.webp" width="1600" height="900" loading="eager" alt="A hooded figure at a laptop sends one request at a glass browser panel. Behind that panel the same panel repeats again and again into the dark, each copy fainter than the last. A fan of red beams leaves the nearest panel and strikes a second glass panel holding a table of rows, where a single cell lights cyan and every other cell stays dark."></figure>
@@ -392,6 +393,86 @@ sudo systemctl reload apache2</code></pre>
 <p>What the log proves is that the requests happened, how many, and how fast. What it does not prove is that the injection worked: the log never sees the answer, and at medium and high it does not see the payload either. That is not a defect of this lab, it is the shape of a blind extraction, and it is why the detection in this post is a rate.</p>
 <p>What would change my mind is a second address in the window doing the same thing, which would make it a scan rather than one person's extraction; or a size distribution with no dominant pair, which would mean the page's two answers are not distinguishable and the size count is not the confirmation I am treating it as.</p>
 <p>What I still do not know is what the log cannot tell me: whether the extraction was the only thing that read that table, and what the 2,097-request minute at 21:37 actually was, seven minutes before the first sqlmap run started. Both need a source I do not have here, and both would be the first questions on the ticket.</p>
+<h2>References</h2>
+<ol class="reflist" dir="ltr">
+<li>PortSwigger, Blind SQL injection: <a href="https://portswigger.net/web-security/sql-injection/blind" target="_blank" rel="noopener">portswigger.net/web-security/sql-injection/blind</a></li>
+<li>PortSwigger, SQL injection: <a href="https://portswigger.net/web-security/sql-injection" target="_blank" rel="noopener">portswigger.net/web-security/sql-injection</a></li>
+<li>CWE-89, Improper Neutralization of Special Elements used in an SQL Command: <a href="https://cwe.mitre.org/data/definitions/89.html" target="_blank" rel="noopener">cwe.mitre.org/data/definitions/89.html</a></li>
+</ol>
+<h2 id="rules">Detection rules: Splunk, Elastic, Sigma</h2>
+<p>The detection here is a shape, not a string: the same parameter asked over and over with a different payload each time, and an answer that changes by a few bytes or a few milliseconds. That makes it a repetition rule, and the two numbers it needs are the count in a window and the variance of what came back. Both are measurable, which is why this rule can be tuned instead of guessed.</p>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>Rule name</td><td><code>web-blind-sqli-repetition</code></td></tr>
+<tr><td>Version</td><td>v1, written from the session in this post</td></tr>
+<tr><td>Log source</td><td>apache:access (one parameter, repeated) and modsec_audit for the body variant</td></tr>
+<tr><td>Fields</td><td>clientip, uri, status, bytes, response time</td></tr>
+<tr><td>Threshold and window</td><td>more than 30 requests to one parameter from one address in 10 minutes with a changing response size or time</td></tr>
+<tr><td>ATT&amp;CK</td><td><a href="https://attack.mitre.org/techniques/T1190/">T1190</a></td></tr>
+<tr><td>CWE</td><td><a href="https://cwe.mitre.org/data/definitions/89.html">CWE-89</a></td></tr>
+<tr><td>What it cannot see</td><td>what the answer was. The rule detects the asking, and the truth value has to be reconstructed from the sizes and the times.</td></tr>
+</tbody></table></div>
+<h3>Splunk</h3>
+<p>One parameter, one address, ten minutes, and the spread of what came back kept as columns so the analyst can see the pattern rather than the count.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h
+    uri="*id=*"
+| rex field=uri "id=(?&lt;val&gt;[^&amp;]+)"
+| bin _time span=10m
+| stats count dc(val) as distinct_payloads stdev(bytes) as size_spread
+        avg(response_time) as avg_ms values(status) as status
+        by _time clientip uri
+| where count &gt; 30 AND distinct_payloads &gt; 10
+| sort - count</code></pre>
+<h3>Elastic</h3>
+<p>The same three aggregates in ES|QL, with the standard deviation kept because that is the field that separates a scan from a person.</p>
+<pre dir="ltr"><code>FROM logs-apache.access-*
+| WHERE url.query RLIKE "(?i).*(id=).*"
+| STATS attempts = COUNT(*), payloads = COUNT_DISTINCT(url.query),
+        size_spread = STDDEV(http.response.body.bytes),
+        statuses = VALUES(http.response.status_code)
+        BY BUCKET(@timestamp, 10 minutes), source.ip, url.path
+| WHERE attempts &gt; 30 AND payloads &gt; 10
+| SORT attempts DESC</code></pre>
+<h3>Sigma</h3>
+<p>The event rule is ordinary; the count is the correlation, and Sigma's <code>value_count</code> aggregation is the closest form to what the search does.</p>
+<pre dir="ltr"><code>title: Repeated requests to one parameter with varying payloads
+id: 0a63e5c9-4d17-42b8-9e05-7c1f2b8d6a94
+status: experimental
+description: One address asking the same parameter many times in ten minutes
+  with a different value each time, the shape of a blind injection.
+references:
+  - https://khaledak74.github.io/knowledge/web-attacks/blind-sql-injection.html
+author: Khaled Motawea
+date: 2026/12/17
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-query|contains: 'id='
+  condition: selection
+---
+title: Repeated requests to one parameter, correlation
+id: 8f2b71d6-3a09-4c5e-8b74-51d0e9c3a782
+status: experimental
+correlation:
+  type: value_count
+  rules:
+    - 0a63e5c9-4d17-42b8-9e05-7c1f2b8d6a94
+  group-by:
+    - c-ip
+  timespan: 10m
+  condition:
+    field: cs-uri-query
+    gte: 30
+level: high</code></pre>
+<p><strong>False positives, before it is deployed.</strong> The expected false positive is a page with a filter control that reloads on every keystroke, which produces one address, one parameter and many distinct values. The second is a crawler walking pagination. The measure to take first is how many distinct values a normal session sends to the same parameter in ten minutes, because a filter box can reach thirty on its own, and the threshold has to sit above it.</p>
+<p><strong>On alert.</strong> Did the response size change in two groups rather than at random, because a blind injection produces two answers and a filter produces a range. Did the timing change at all, because a <code>sleep</code> that worked shows as one request far slower than its neighbours. And is there a second parameter on the same page being asked the same way, which is what a person does after the first one answers. The pivots are the payload sequence in order, the sizes as a series, and the address across the hour.</p>
+<p><strong>What changes in production.</strong> Response time is the field this rule leans on, and a proxy or a cache removes it: a cached answer returns in a millisecond and a slow one is hidden behind a buffering layer. The second change is the address, which is the proxy's, so the grouping has to move to <code>X-Forwarded-For</code> or the rule counts the whole site as one attacker.</p>
+
+
+
+
+
 <h2 id="related">Related</h2>
 <ul>
 <li><a href="sql-injection.html">SQL Injection: The Payload That Leaves a Log Behind</a> - the same module with the output still attached, and the post this one takes its starting point from.</li>

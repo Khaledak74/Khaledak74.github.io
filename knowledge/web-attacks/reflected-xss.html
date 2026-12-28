@@ -63,6 +63,7 @@
             <header class="post-header">
                 <h1 class="mono">Reflected XSS: The Payload That Shows Up in the URL</h1>
                 <p class="post-meta mono">2026-12-12 &middot; Motaw3 &middot; web / reflected xss / dvwa / modsecurity / splunk / detection</p>
+                <p class="post-taxonomy mono"><a href="https://cwe.mitre.org/data/definitions/79.html">CWE-79</a> &middot; <a href="https://owasp.org/Top10/A03_2021-Injection/">OWASP A03:2021</a> &middot; <a href="https://attack.mitre.org/techniques/T1059/007/">ATT&amp;CK T1059.007</a> &middot; 28 min read</p>
             </header>
             <div class="post-content">
                 <figure class="figure"><img src="../../assets/web-hero/reflected-xss.svg" width="1600" height="900" loading="eager" alt="Diagram of a reflected value: on the left the request with the payload in the URL and the page printing it back, on the right the two files that carry the same payload, an access-log row with it in the URI and an audit entry with it in the request line and an empty body."></figure>
@@ -251,6 +252,88 @@ echo '&lt;pre&gt;Hello ' . $name . '&lt;/pre&gt;';</code></pre>
 <p>At the low level, from 192.168.1.5, one GET to <code>/DVWA/vulnerabilities/xss_r/?name=</code> carried a value in the URL and the page printed it inside the <code>pre</code> block. Eighteen requests in fifteen minutes in the access log, forty-six in the wider window, thirty-one of them answered 200. The middle level removed one shape of four, the higher level removed three of four and printed the image shape as markup, and the level that encodes printed the one shape I sent it as text.</p>
 <p>What the log shows is that the payload reached the server, in the URL, in the form it was sent, and that the page answered with it. What it doesn't show is that a browser executed anything, because that happens after the response leaves, in a place no file on this box can see. What would change my mind about the page is a capture of the same value in a browser window rather than a source view. I don't have one, and the alert I'd need isn't in any frame here, so I'm not going to write the sentence that says it fired.</p>
 <p>What I still don't know is who else could have opened that URL. Every request in this window is mine, from one address, so nothing in these files names a person, and I'm not going to name one.</p>
+<h2>References</h2>
+<ol class="reflist" dir="ltr">
+<li>PortSwigger, Reflected cross-site scripting: <a href="https://portswigger.net/web-security/cross-site-scripting/reflected" target="_blank" rel="noopener">portswigger.net/web-security/cross-site-scripting/reflected</a></li>
+<li>CWE-79, Improper Neutralization of Input During Web Page Generation: <a href="https://cwe.mitre.org/data/definitions/79.html" target="_blank" rel="noopener">cwe.mitre.org/data/definitions/79.html</a></li>
+<li>MITRE ATT&amp;CK, T1059.007 JavaScript: <a href="https://attack.mitre.org/techniques/T1059/007/" target="_blank" rel="noopener">attack.mitre.org/techniques/T1059/007/</a></li>
+</ol>
+<h2 id="rules">Detection rules: Splunk, Elastic, Sigma</h2>
+<p>A reflected payload is in the URL, so the access log has it and this is the one XSS variant a server-side rule can be honest about. The rule below is the saved search from this post written out properly, plus the two formats that make it portable and the analyst block that turns it into a queue item.</p>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>Rule name</td><td><code>web-05-xss-reflected-uri</code></td></tr>
+<tr><td>Version</td><td>v1, written from the session in this post</td></tr>
+<tr><td>Log source</td><td>apache:access, with the audit log for the body variant</td></tr>
+<tr><td>Fields</td><td>uri, clientip, status, bytes, referer</td></tr>
+<tr><td>Threshold and window</td><td>n &gt; 0 in 24 hours; a repeat from the same address in 5 minutes is the escalation</td></tr>
+<tr><td>ATT&amp;CK</td><td><a href="https://attack.mitre.org/techniques/T1059/007/">T1059.007</a></td></tr>
+<tr><td>CWE</td><td><a href="https://cwe.mitre.org/data/definitions/79.html">CWE-79</a></td></tr>
+<tr><td>What it cannot see</td><td>whether a browser ran the script. The log records that a page with a payload was served, not that anything executed it.</td></tr>
+</tbody></table></div>
+<h3>Splunk</h3>
+<p>The URI branch is enough on low; the audit branch catches the same payload when it arrives in a body on a higher level.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h
+    (uri="*&lt;script*" OR uri="*%3Cscript*" OR uri="*onerror=*" OR uri="*onload=*"
+     OR uri="*javascript:*" OR uri="*document.cookie*" OR uri="*alert(*")
+| eval payload=urldecode(uri)
+| stats count min(_time) as first_seen max(_time) as last_seen
+        values(status) as status values(bytes) as bytes by clientip uri
+| where count &gt; 0
+| sort - count</code></pre>
+<h3>Elastic</h3>
+<p>The <code>url.query</code> field is already decoded in ECS when the agent parses it, so the rule matches the payload rather than its encoding.</p>
+<pre dir="ltr"><code>FROM logs-apache.access-*
+| WHERE url.query RLIKE
+    "(?i).*(&lt;script|%3Cscript|onerror=|onload=|javascript:|document\\.cookie|alert\\()..*"
+| STATS events = COUNT(*), first_seen = MIN(@timestamp), last_seen = MAX(@timestamp),
+        statuses = VALUES(http.response.status_code)
+        BY source.ip, url.path, url.query
+| WHERE events &gt; 0
+| SORT events DESC</code></pre>
+<h3>Sigma</h3>
+<p>One selection over the query string, with a filter for the site's own templates that legitimately contain the word script.</p>
+<pre dir="ltr"><code>title: Script markup in a request parameter
+id: 2f7e93a1-0c58-4b6d-a3e2-71d9c4b08f57
+status: experimental
+description: A request whose parameter carries executable markup, served back in
+  a page. The reflected half of XSS, visible in an access log.
+references:
+  - https://khaledak74.github.io/knowledge/web-attacks/reflected-xss.html
+author: Khaled Motawea
+date: 2026/12/12
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-query|contains:
+      - '&lt;script'
+      - '%3Cscript'
+      - 'onerror='
+      - 'onload='
+      - 'javascript:'
+      - 'document.cookie'
+  filter_internal:
+    c-ip|startswith:
+      - '10.'
+      - '192.168.'
+  condition: selection and not filter_internal
+fields:
+  - c-ip
+  - cs-uri-stem
+  - cs-uri-query
+  - sc-status
+falsepositives:
+  - A search page whose query text is echoed into the results page
+level: medium</code></pre>
+<p><strong>False positives, before it is deployed.</strong> A search box that echoes what was typed is the honest false positive, and it looks like one address, one request, and a payload made of words rather than markup. The measure worth taking first is how many requests in a normal day contain a <code>&lt;</code> at all in a parameter. The question that separates the two is whether the parameter is reflected into the HTML body or into an attribute, because only the first one is this rule's business.</p>
+<p><strong>On alert.</strong> Was the response <code>200</code> and did the byte count grow against the same page without a payload. Did the referer point at a page on this site or at somewhere else, because a link from outside is the delivery. And did the same address request anything else in the next minute, which is what a person checking whether the popup fired looks like. The pivots are the payload across the day, the address across the hour, and the same parameter on other paths.</p>
+<p><strong>What changes in production.</strong> Two changes. The address is the proxy's behind a load balancer, so it comes from <code>X-Forwarded-For</code>. And the payload is often double-encoded or split across parameters, so the rule needs the shared decode macro rather than its own <code>urldecode</code>, or the same attack passes here and fails on a sibling rule.</p>
+
+
+
+
+
 <h2 id="related">Related</h2>
 <ul>
 <li><a href="stored-xss.html">Stored XSS: The Payload That Lives in the Database</a> - the other half of this post: the same value, but the request that carries it belongs to somebody else, and the file with the text is the audit log instead of the access log.</li>

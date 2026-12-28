@@ -72,6 +72,7 @@
             <header class="post-header">
                 <h1 class="mono">JavaScript Attacks: When the Whole Check Lives in the Browser</h1>
                 <p class="post-meta mono">2026-12-20 &middot; Motaw3 &middot; web / javascript / dvwa / burp suite / modsecurity / splunk / detection</p>
+                <p class="post-taxonomy mono"><a href="https://cwe.mitre.org/data/definitions/602.html">CWE-602</a> &middot; <a href="https://owasp.org/Top10/A04_2021-Insecure_Design/">OWASP A04:2021</a> &middot; <a href="https://attack.mitre.org/techniques/T1059/007/">ATT&amp;CK T1059.007</a> &middot; 30 min read</p>
             </header>
             <div class="post-content">
 <figure class="figure"><img src="../../assets/web-hero/javascript-attacks.svg" width="1600" height="900" loading="eager" alt="A dark scene with a hooded figure at a laptop on the left and a single glowing cyan padlock floating in fog on the right, its key engraved on its own face, with a thin red beam running from the laptop through the open shackle to a server tower."></figure>
@@ -297,6 +298,77 @@ if (!hash_equals($expected, $_POST['token'])) {
 <p>Obfuscation bought the module a slower first read and nothing else. At medium it made the file hard to look at and left a constant in it, so the level that looked the most careful was the easiest one to pass. At high the chain of hashes cost me one more line in a command.</p>
 <p>The most useful response in the whole exercise was the refusal at medium. <span class="key">A page that says the value is wrong is a page that says the value exists and can be known, and the only place to learn it is the file it just handed over.</span></p>
 <p>And the module's own last page is the conclusion I would want a reader to keep: there is no impossible level, because a check that lives in the browser cannot be secured. The only version of this check that holds is the one where the server computes the answer with something the client never sees, and changes it often enough that a captured answer is worth nothing.</p>
+<h2 id="rules">Detection rules: Splunk, Elastic, Sigma</h2>
+<p>The check lives in the browser, so the request that skips it is the finding: a POST to the route that only the script was supposed to reach, with no page view of the form before it. The rule is a sequence rule, and the two events it joins are a GET that never happened and a POST that did.</p>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>Rule name</td><td><code>web-17-js-token-post</code></td></tr>
+<tr><td>Version</td><td>v1, written from the session in this post</td></tr>
+<tr><td>Log source</td><td>apache:access (a POST that skips the page that issues the token) and modsec_audit for the body</td></tr>
+<tr><td>Fields</td><td>uri, method, referer, clientip, request.body{}, status</td></tr>
+<tr><td>Threshold and window</td><td>n &gt; 0 for a POST to the success route with no prior GET of the form in the same session</td></tr>
+<tr><td>ATT&amp;CK</td><td><a href="https://attack.mitre.org/techniques/T1059/007/">T1059.007</a> and <a href="https://attack.mitre.org/techniques/T1190/">T1190</a></td></tr>
+<tr><td>CWE</td><td><a href="https://cwe.mitre.org/data/definitions/602.html">CWE-602</a></td></tr>
+<tr><td>What it cannot see</td><td>what the browser computed. The token is a client-side value, so the log sees a POST and never the calculation that produced it.</td></tr>
+</tbody></table></div>
+<h3>Splunk</h3>
+<p>The sequence is the rule: the POST, then the same address's page views in the ten minutes before it.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h
+    method=POST uri="*index.php*"
+| eval post_time=_time
+| join type=left clientip
+    [ search index=web sourcetype=apache:access earliest=-24h method=GET
+      | stats max(_time) as last_form_view by clientip ]
+| where isnull(last_form_view) OR post_time - last_form_view &gt; 600
+| stats count min(post_time) as first_seen values(status) as status
+        values(uri) as uri by clientip
+| sort - count</code></pre>
+<h3>Elastic</h3>
+<p>ES|QL keeps the last form view per address and compares it with the POST in one pass.</p>
+<pre dir="ltr"><code>FROM logs-apache.access-*
+| EVAL is_post = http.request.method == "POST" AND url.path RLIKE "(?i).*index\\.php.*"
+| STATS posts = COUNT(*) FILTER (WHERE is_post),
+        last_form_view = MAX(@timestamp) FILTER (WHERE http.request.method == "GET"),
+        statuses = VALUES(http.response.status_code)
+        BY source.ip
+| WHERE posts &gt; 0 AND (last_form_view IS NULL OR last_form_view &lt; NOW() - 10 minutes)
+| SORT posts DESC</code></pre>
+<h3>Sigma</h3>
+<p>The event rule is the POST to the route; the correlation is what makes it a bypass rather than a request.</p>
+<pre dir="ltr"><code>title: POST to a script-checked route without the form view
+id: 1c7e4a90-3b62-4d18-8f57-6a90e2c5d417
+status: experimental
+description: A POST to a route whose token is computed in the browser, arriving
+  without the page view that issues the token.
+references:
+  - https://khaledak74.github.io/knowledge/web-attacks/javascript-attacks.html
+author: Khaled Motawea
+date: 2026/12/20
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-method: POST
+    cs-uri-stem|endswith: 'index.php'
+  filter_referer:
+    cs-referer|contains: 'index.php'
+  condition: selection and not filter_referer
+fields:
+  - c-ip
+  - cs-uri-stem
+  - cs-referer
+  - sc-status
+falsepositives:
+  - A bookmark or a saved form post
+level: medium</code></pre>
+<p><strong>False positives, before it is deployed.</strong> A bookmark that posts a saved form, or a browser that restores a tab, produces a POST with no fresh page view and nothing malicious behind it. The measure to take first is how many POSTs in a normal day arrive with no referer at all. The question that separates the two is whether the token in the body was ever issued to that session, which the audit log answers by holding both requests.</p>
+<p><strong>On alert.</strong> Was the token in the body the one the page issued, because a token that was never issued is the bypass and a token that was issued is a replay. Did the same address load the form at all in the last hour. And did the POST return <code>200</code> with the success page, because the check failing returns the form again. The pivots are the address across the hour, the token value across the day, and the session's first request.</p>
+<p><strong>What changes in production.</strong> The referer is the field this rule leans on and the field a proxy removes, so the honest version compares the token to the one the application issued, which needs the application to log it. Behind a proxy the address is shared, which turns a per-client sequence into a per-site one and makes the rule fire for everyone.</p>
+
+
+
+
+
 <h2 id="related">Related</h2>
 <ul>
 <li><a href="csp-bypass.html">CSP Bypass: When the Policy Allows One Thing Too Many</a> - the control that was in the response there, and the check that is in the request here. Both are decided by something the server sent the client.</li>

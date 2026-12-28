@@ -122,6 +122,7 @@
             <header class="post-header">
                 <h1 class="mono">Web Attacks: the lab, and the log that sees the body</h1>
                 <p class="post-meta mono">2026-12-09 &middot; Motaw3 &middot; web security / red team / detection</p>
+                <p class="post-taxonomy mono"><a href="https://attack.mitre.org/datasources/DS0015/">ATT&amp;CK data source DS0015 (Application Log)</a> &middot; 54 min read</p>
             </header>
             <div class="post-content">
 <div class="note"><strong>Web Attacks, one write-up at a time</strong>
@@ -681,6 +682,13 @@ $data-&gt;bindParam( ':id', $id, PDO::PARAM_INT );</code></pre>
 <p class="row">The forwarder version — /opt/splunkforwarder/bin/splunk version</p>
 <h2>After the report</h2>
 <p>The next report: the first real detection on the new source. The two attacks you ran are recorded, and the question after them becomes: which rule recognised them, and what false positives come up if the same rules go onto a real application.</p>
+<h2>References</h2>
+<ol class="reflist" dir="ltr">
+<li>ModSecurity Reference Manual (v2.x), audit log parts: <a href="https://github.com/owasp-modsecurity/ModSecurity/wiki/Reference-Manual-(v2.x)" target="_blank" rel="noopener">github.com/owasp-modsecurity/ModSecurity/wiki/Reference-Manual-(v2.x)</a></li>
+<li>OWASP Core Rule Set documentation: <a href="https://coreruleset.org/docs/" target="_blank" rel="noopener">coreruleset.org/docs/</a></li>
+<li>Apache HTTP Server 2.4, Log Files: <a href="https://httpd.apache.org/docs/2.4/logs.html" target="_blank" rel="noopener">httpd.apache.org/docs/2.4/logs.html</a></li>
+</ol>
+
             </div>
         </article>
     </main>

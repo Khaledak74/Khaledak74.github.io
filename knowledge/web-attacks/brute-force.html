@@ -72,6 +72,7 @@
             <header class="post-header">
                 <h1 class="mono">Brute Force: The Password the Log Writes Down</h1>
                 <p class="post-meta mono">2026-12-15 &middot; Motaw3 &middot; web / brute force / dvwa / modsecurity / splunk / detection</p>
+                <p class="post-taxonomy mono"><a href="https://cwe.mitre.org/data/definitions/307.html">CWE-307</a> &middot; <a href="https://owasp.org/Top10/A07_2021-Identification_and_Authentication_Failures/">OWASP A07:2021</a> &middot; <a href="https://attack.mitre.org/techniques/T1110/">ATT&amp;CK T1110</a> &middot; 36 min read</p>
             </header>
             <div class="post-content">
                 <figure class="figure"><img src="../../assets/web-hero/brute-force.svg" width="1600" height="900" loading="eager" alt="How a password guess reaches the log: one GET to DVWA's brute force module with the account and the password in the query string, a list of twenty values where one is the real password, and the same attempt written into the access log as text, with every attempt answered 200 and the byte count the only field that separates the one that worked from the nineteen that did not."></figure>
@@ -353,6 +354,77 @@ sudo systemctl reload apache2</code></pre>
 <p>What would change my mind: a redirect on the attempt that carries the real password at a level that does not check the token, or a body that differs in text and not only in size. Either one would mean the status code is a usable signal here after all, and I would rewrite the second search around it.</p>
 <p>What I still do not know is why the two tools count the same answer differently, 4818 against 1784. I have the two frames and not the explanation, so the report uses the shape and not the number.</p>
 <p>What I take from the module is the sentence I would put in front of a developer. A login form that answers every attempt the same way hands the attacker the list, and a login form that puts the credentials in the query string hands the defender a log file that has to be guarded like a password store.</p>
+<h2 id="rules">Detection rules: Splunk, Elastic, Sigma</h2>
+<p>Brute force is the attack in this series that a rate rule catches well, because the signal is a shape over time rather than a string in a field. The threshold is the whole rule, so it is written as one, with the two counts that matter: how many attempts from one address, and how many distinct accounts one address touches.</p>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>Rule name</td><td><code>web-bruteforce-login-burst</code></td></tr>
+<tr><td>Version</td><td>v1, written from the session in this post</td></tr>
+<tr><td>Log source</td><td>apache:access (login POSTs and their status), with the audit log when the body is needed</td></tr>
+<tr><td>Fields</td><td>clientip, uri, method, status, bytes</td></tr>
+<tr><td>Threshold and window</td><td>more than 20 login POSTs from one address in 5 minutes, or more than 5 distinct usernames in the same window</td></tr>
+<tr><td>ATT&amp;CK</td><td><a href="https://attack.mitre.org/techniques/T1110/">T1110</a></td></tr>
+<tr><td>CWE</td><td><a href="https://cwe.mitre.org/data/definitions/307.html">CWE-307</a></td></tr>
+<tr><td>What it cannot see</td><td>which password was correct. A <code>302</code> after a run of <code>200</code> is the shape of a success, and the log does not name the account.</td></tr>
+</tbody></table></div>
+<h3>Splunk</h3>
+<p>One search with both counts in it, so the same row answers whether it was a password spray or a single account under attack.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h
+    method=POST uri="*login*"
+| bin _time span=5m
+| stats count as attempts dc(uri) as paths values(status) as status
+        by _time clientip
+| where attempts &gt; 20
+| sort - attempts</code></pre>
+<h3>Elastic</h3>
+<p>ES|QL does the same bucketing with <code>BUCKET</code>, and the rule is the threshold rather than the query.</p>
+<pre dir="ltr"><code>FROM logs-apache.access-*
+| WHERE http.request.method == "POST" AND url.path RLIKE "(?i).*login.*"
+| STATS attempts = COUNT(*), accounts = COUNT_DISTINCT(url.query),
+        statuses = VALUES(http.response.status_code)
+        BY BUCKET(@timestamp, 5 minutes), source.ip
+| WHERE attempts &gt; 20
+| SORT attempts DESC</code></pre>
+<h3>Sigma</h3>
+<p>Sigma expresses this as a correlation rule over an event rule, which is the form that survives being converted to another backend.</p>
+<pre dir="ltr"><code>title: Login POST burst from one address
+id: c41d6a08-2f95-4b3e-a17c-6d80e5b2f931
+status: experimental
+description: More than twenty login POSTs from one address in five minutes,
+  the shape of a password guess against a single form.
+references:
+  - https://khaledak74.github.io/knowledge/web-attacks/brute-force.html
+author: Khaled Motawea
+date: 2026/12/15
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-method: POST
+    cs-uri-stem|contains: 'login'
+  condition: selection
+---
+title: Login POST burst from one address, correlation
+id: 5b02e7c4-91a3-4d6f-b8e2-0c47f9a1d653
+status: experimental
+correlation:
+  type: event_count
+  rules:
+    - c41d6a08-2f95-4b3e-a17c-6d80e5b2f931
+  group-by:
+    - c-ip
+  timespan: 5m
+  condition:
+    gte: 20
+level: medium</code></pre>
+<p><strong>False positives, before it is deployed.</strong> The expected false positive is a monitoring check that logs in on a schedule, which looks like one address, one account and a fixed minute. The second is an office behind one address, where twenty people signing in at nine in the morning arrive as twenty attempts from the proxy. The measure to take first is the busiest five minutes in a normal day, because that number is the threshold the rule has to sit above.</p>
+<p><strong>On alert.</strong> How many distinct accounts were tried, because one account with many passwords is a guess and many accounts with one password is a spray. What the statuses did at the end of the run, because a <code>302</code> after a line of <code>200</code> is a success. And whether the same address was ever seen before today, which is the difference between a person and a script. The pivots are the address across the week, the accounts touched in the window, and the authentication log for the same seconds.</p>
+<p><strong>What changes in production.</strong> Behind a proxy every user shares one address, so the rule has to group on <code>X-Forwarded-For</code> or it becomes a rule that fires every morning at nine. The second change is the threshold: twenty in five minutes is a lab number, and the real one comes from the busiest normal window in the environment.</p>
+
+
+
+
+
 <h2 id="related">Related</h2>
 <ul>
 <li><a href="upload-to-webshell.html">Unrestricted File Upload: The File the Log Delivers but Cannot Name</a> - the post before this one, where the access log recorded a delivery without the file's name and the row that named it was the one that ran it.</li>

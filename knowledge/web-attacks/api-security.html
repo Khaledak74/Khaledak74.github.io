@@ -72,6 +72,7 @@
             <header class="post-header">
                 <h1 class="mono">API Security: The Data Without a Login</h1>
                 <p class="post-meta mono">2026-12-23 &middot; Motaw3 &middot; web / api / dvwa / burp suite / swagger / ngrok / splunk / detection</p>
+                <p class="post-taxonomy mono"><a href="https://cwe.mitre.org/data/definitions/306.html">CWE-306</a> &middot; <a href="https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/">OWASP API1:2023</a> &middot; <a href="https://attack.mitre.org/techniques/T1190/">ATT&amp;CK T1190</a> &middot; 37 min read</p>
             </header>
             <div class="post-content">
 <figure class="figure"><img src="../../assets/web-hero/api-security.svg" width="1600" height="900" loading="eager" alt="A dark concrete room at night with a wet floor throwing long amber and red reflections. On the left a hooded figure sits at a metal table typing on a laptop. In the centre a tall steel rack of narrow drawers stands open at one row, a slab of warm amber light spilling out of the empty slot onto the floor, cables running from it across the concrete. Behind it grey server cabinets with rows of green and amber lights. On the right a doorway outlined in hot red neon opens onto a bright office corridor in daylight, and high on the back wall a small window looks out on one lit window in the dark."></figure>
@@ -272,6 +273,78 @@ sudo systemctl restart apache2</code></pre>
 <p>The page was the last thing standing between a check and a request. Every post before this one had a page in front of the thing that mattered, and the page failed closed often enough to make the bug interesting. An API has no page. The route is the application, and if the route does not ask, nothing else will.</p>
 <p>The second thing is about evidence. The application answered <code>{"status":"OK"}</code> to a request that ran a command on its own host, and it would have answered the same if the command had failed. <span class="key">A response that never changes is not a negative result, it is an application that cannot see its own effect.</span> The proof had to come from the other end of the connection, and the same is true for detection: the payload is in one log, the effect is in another system entirely.</p>
 <p>The third is about the shape of the module itself. Four levels, four different places for the check to be wrong, and the last one is not a fix at all: it is a different exercise. The lesson I am taking into the next lab is the one the table makes obvious. The same route can be a mirror or a sink, and the difference is never in the input.</p>
+<h2 id="rules">Detection rules: Splunk, Elastic, Sigma</h2>
+<p>Two rules came out of this post and they are different findings: an API route that answers without a credential, and a field that reaches a shell. The first is the one worth shipping as a rule because it fires before anything is exploited, and it is the one a SOC can act on: a route that returns data with no <code>Authorization</code> header is a finding on its own.</p>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>Rule name</td><td><code>web-api-no-auth (the post's own saved search, web-api-health-outbound, covers the shell half)</code></td></tr>
+<tr><td>Version</td><td>v1, written from the session in this post</td></tr>
+<tr><td>Log source</td><td>apache:access and modsec_audit (the header list and the body)</td></tr>
+<tr><td>Fields</td><td>uri, request.headers, request.body{}, clientip, status</td></tr>
+<tr><td>Threshold and window</td><td>n &gt; 0 for a successful read on an API route with no Authorization header</td></tr>
+<tr><td>ATT&amp;CK</td><td><a href="https://attack.mitre.org/techniques/T1190/">T1190</a> and <a href="https://attack.mitre.org/techniques/T1059/">T1059</a></td></tr>
+<tr><td>CWE</td><td><a href="https://cwe.mitre.org/data/definitions/306.html">CWE-306</a> and <a href="https://cwe.mitre.org/data/definitions/639.html">CWE-639</a></td></tr>
+<tr><td>What it cannot see</td><td>who the data belonged to. The route returns records, and the ownership comparison is the check that was missing.</td></tr>
+</tbody></table></div>
+<h3>Splunk</h3>
+<p>The missing credential first, because it fires on a normal request and needs no payload.</p>
+<pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-24h
+    "request.request_line"="*/api/*"
+| eval has_auth=if(match(mvjoin('request.headers'," "), "(?i)authorization:"), 1, 0)
+| where has_auth=0
+| stats count min(_time) as first_seen values(response.status) as status
+        values(request.request_line) as requests
+        by transaction.remote_address
+| sort - count</code></pre>
+<h3>Elastic</h3>
+<p>The same statement over the audit index, with the successful reads kept and the refusals dropped.</p>
+<pre dir="ltr"><code>FROM logs-modsecurity.audit-*
+| WHERE url.path RLIKE "(?i).*/api/.*"
+| EVAL has_auth = http.request.headers.authorization IS NOT NULL
+| STATS events = COUNT(*), first_seen = MIN(@timestamp),
+    statuses = VALUES(http.response.status_code)
+        BY source.ip, url.path, has_auth
+| WHERE has_auth == false AND events &gt; 0
+| SORT events DESC</code></pre>
+<h3>Sigma</h3>
+<p>One rule for the missing credential, and the shell-in-body rule from the command injection post covers the second finding.</p>
+<pre dir="ltr"><code>title: Successful API request without an Authorization header
+id: 9a27e5b0-4c61-4d83-8f12-6b0d3e7a5c98
+status: experimental
+description: A request to an API route that returned data and carried no
+  Authorization header. The missing check, before any payload.
+references:
+  - https://khaledak74.github.io/knowledge/web-attacks/api-security.html
+author: Khaled Motawea
+date: 2026/12/23
+logsource:
+  product: modsecurity
+  service: audit
+detection:
+  selection_route:
+    request_request_line|contains: '/api/'
+  filter_auth:
+    request_headers|contains: 'Authorization:'
+  filter_refused:
+    response_status:
+      - 401
+      - 403
+  condition: selection_route and not filter_auth and not filter_refused
+fields:
+  - c-ip
+  - request_request_line
+  - response_status
+falsepositives:
+  - A public health or status endpoint that is meant to be open
+level: high</code></pre>
+<p><strong>False positives, before it is deployed.</strong> A public health or status endpoint is meant to be open, and it is the honest false positive: one address, one route, a fixed interval. The measure to take first is the list of routes that answer without a credential in a normal day, because that list is the finding and the rule only keeps it current. The question that separates the two is whether the route returns anything about a person or a record.</p>
+<p><strong>On alert.</strong> What the route returned, because a <code>200</code> with records is a finding and a <code>200</code> with a status string is not. Whether the same address touched an identifier in the path, because enumeration on an open route is the next step. And whether the host made an outbound connection in the same window, which is the shell finding rather than the missing check. The pivots are the route across the day, the addresses that used it, and the body of the request that carried a field.</p>
+<p><strong>What changes in production.</strong> The header list is only in the audit log when the audit parts include it, so a deployment that records access lines alone cannot run this rule and needs the application's own auth log instead. Behind a gateway the address is the gateway's, and the same rule then reports one client for the whole internet.</p>
+
+
+
+
+
 <h2 id="related">Related</h2>
 <ul>
 <li><a href="authorisation-bypass.html">Authorisation Bypass: The Page Was Guarded and the Endpoint Was Not</a> - the same missing check with a page still in the way, where the guard sat on the page and the request went straight to the endpoint.</li>

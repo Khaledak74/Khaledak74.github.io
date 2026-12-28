@@ -72,6 +72,7 @@
             <header class="post-header">
                 <h1 class="mono">CSP Bypass: When the Policy Allows One Thing Too Many</h1>
                 <p class="post-meta mono">2026-12-20 &middot; Motaw3 &middot; web / csp / dvwa / burp suite / modsecurity / splunk / detection</p>
+                <p class="post-taxonomy mono"><a href="https://cwe.mitre.org/data/definitions/79.html">CWE-79</a> &middot; <a href="https://owasp.org/Top10/A03_2021-Injection/">OWASP A03:2021</a> &middot; <a href="https://attack.mitre.org/techniques/T1059/007/">ATT&amp;CK T1059.007</a> &middot; 29 min read</p>
             </header>
             <div class="post-content">
 <figure class="figure"><img src="../../assets/web-hero/csp-bypass.svg" width="1600" height="900" loading="eager" alt="A dark scene with a single line of policy text across it. One host inside the line, cdn.jsdelivr.net, is lit in cyan and a small script file is sliding out of it into a page frame, with the page's shield outline broken around the entry point."></figure>
@@ -292,6 +293,82 @@ sudo systemctl reload apache2</code></pre>
 <p>The word that looks like the hole usually is not the hole. At medium I read <code>'unsafe-inline'</code> and expected the bypass to be there, and the browser had already switched it off. The thing that let me through was the nonce, which looked like the strong part of the header. <span class="key">Reading a policy means reading which value it trusts, not which words it contains.</span></p>
 <p>The fix at impossible is the smallest change in the whole module and the only one that holds: the server stopped asking the request what to call its own function. No word was added to the header. A policy limits where code can come from, and a site that publishes code built from a request has already decided to be a source.</p>
 <p>And the evidence stayed where it was. 138 requests, 134 audit entries, 24 bodies, all readable, and not one row holding the policy that was in force. The log can tell me someone sent a script. It cannot tell me whether the wall in front of it was up, and that is the sentence I would want in the ticket before anyone reads it as a blocked attack.</p>
+<h2>References</h2>
+<ol class="reflist" dir="ltr">
+<li>PortSwigger, Content security policy: <a href="https://portswigger.net/web-security/cross-site-scripting/content-security-policy" target="_blank" rel="noopener">portswigger.net/web-security/cross-site-scripting/content-security-policy</a></li>
+<li>MDN, Content-Security-Policy: <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP" target="_blank" rel="noopener">developer.mozilla.org/en-US/docs/Web/HTTP/CSP</a></li>
+<li>OWASP Cheat Sheet Series, Content Security Policy: <a href="https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html" target="_blank" rel="noopener">cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html</a></li>
+</ol>
+<h2 id="rules">Detection rules: Splunk, Elastic, Sigma</h2>
+<p>A CSP bypass is an injection first and a policy second. The rule can only see the first part, which is why it keys on the same body and URI patterns as the stored and reflected rules, and then narrows to the pages that carry a policy. That narrowing is the whole value: the same payload on a page without a policy is a different, louder finding.</p>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>Rule name</td><td><code>web-csp-inject</code></td></tr>
+<tr><td>Version</td><td>v1, written from the session in this post</td></tr>
+<tr><td>Log source</td><td>modsec_audit (the body that carries the injection) and apache:access for the page that served it</td></tr>
+<tr><td>Fields</td><td>request.body{}, request.request_line, uri, clientip, status, bytes</td></tr>
+<tr><td>Threshold and window</td><td>n &gt; 0 for an injection into a page that sets a policy</td></tr>
+<tr><td>ATT&amp;CK</td><td><a href="https://attack.mitre.org/techniques/T1059/007/">T1059.007</a></td></tr>
+<tr><td>CWE</td><td><a href="https://cwe.mitre.org/data/definitions/79.html">CWE-79</a></td></tr>
+<tr><td>What it cannot see</td><td>whether the policy blocked the script. A bypass that worked and one that failed look the same in the access log, and the difference is in the browser.</td></tr>
+</tbody></table></div>
+<h3>Splunk</h3>
+<p>The injection, with the response headers kept so the analyst can see whether the page carried a policy at all.</p>
+<pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-24h
+| eval body=mvjoin('request.body{}',"")
+| where match(lower(body),
+    "(&lt;script|%3cscript|onerror=|onload=|srcdoc=|jsonp|callback=|&lt;iframe)")
+| stats count min(_time) as first_seen values(response.status) as status
+        by transaction.remote_address request.request_line
+| sort - count</code></pre>
+<h3>Elastic</h3>
+<p>The same statement over the audit index, with the page's policy left to the response header capture.</p>
+<pre dir="ltr"><code>FROM logs-modsecurity.audit-*
+| WHERE http.request.body.content RLIKE
+    "(?i).*(&lt;script|%3cscript|onerror=|onload=|srcdoc=|jsonp|callback=|&lt;iframe).*"
+| STATS events = COUNT(*), first_seen = MIN(@timestamp),
+    statuses = VALUES(http.response.status_code)
+        BY source.ip, url.path, http.request.body.content
+| WHERE events &gt; 0
+| SORT events DESC</code></pre>
+<h3>Sigma</h3>
+<p>One selection over the body, narrowed to the routes that serve a policy in this application.</p>
+<pre dir="ltr"><code>title: Script injection into a page that sets a content policy
+id: a2f5d803-6e41-4b7c-9a08-3d15c7e0b964
+status: experimental
+description: A POST whose body carries markup or a JSONP callback into a route
+  that serves a Content-Security-Policy, the injection half of a CSP bypass.
+references:
+  - https://khaledak74.github.io/knowledge/web-attacks/csp-bypass.html
+author: Khaled Motawea
+date: 2026/12/20
+logsource:
+  product: modsecurity
+  service: audit
+detection:
+  selection_body:
+    request_body|contains:
+      - '&lt;script'
+      - 'onerror='
+      - 'srcdoc='
+      - 'jsonp'
+      - 'callback='
+  condition: selection_body
+fields:
+  - c-ip
+  - cs-uri-stem
+falsepositives:
+  - A rich text editor that accepts HTML from a trusted author
+level: high</code></pre>
+<p><strong>False positives, before it is deployed.</strong> A rich text editor that accepts markup from a trusted author is the honest false positive, and it produces the same body on the same route every day. The count to take first is how many bodies in a normal day carry markup, and how many of the routes they reach actually set a policy. The question that separates an injection from an edit is whether the body came from an account that is allowed to write markup.</p>
+<p><strong>On alert.</strong> Did the page that received the body carry a policy, because without one this is the stored rule and not this one. Did the response status stay <code>200</code>, which means the application accepted the write. And did the same address load the page afterwards, which is the person checking whether the payload ran. The pivots are the route across the day, the address across the hour, and the browser's CSP reports for the same minute.</p>
+<p><strong>What changes in production.</strong> The policy itself is a response header, and a proxy that strips or rewrites headers changes what this rule is looking at. The second change is the same as every body rule in the series: a WAF in detection-only mode records the payload and blocks nothing, so the rule fires and the attack still lands.</p>
+
+
+
+
+
+
 <h2 id="related">Related</h2>
 <ul>
 <li><a href="dom-xss.html">DOM XSS: The Payload That Never Reaches the Server</a> - the payload runs in the browser and never reaches the server there. Here the payload reaches the server every time and the control that should have stopped it is in the response.</li>

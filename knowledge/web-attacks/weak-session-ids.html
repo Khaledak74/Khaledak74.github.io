@@ -72,6 +72,7 @@
             <header class="post-header">
                 <h1 class="mono">Weak Session IDs: The Cookie That Can Be Guessed</h1>
                 <p class="post-meta mono">2026-12-19 &middot; Motaw3 &middot; web / weak session ids / dvwa / burp suite / modsecurity / splunk / detection</p>
+                <p class="post-taxonomy mono"><a href="https://cwe.mitre.org/data/definitions/330.html">CWE-330</a> &middot; <a href="https://owasp.org/Top10/A07_2021-Identification_and_Authentication_Failures/">OWASP A07:2021</a> &middot; <a href="https://attack.mitre.org/techniques/T1539/">ATT&amp;CK T1539 (the session it enables)</a> &middot; 35 min read</p>
             </header>
             <div class="post-content">
 <figure class="figure"><img src="../../assets/web-hero/weak-session-ids-hero.webp" width="1600" height="900" loading="eager" alt="A hooded figure at a laptop in a dark room sends one thin cyan beam into a tall glass panel. Inside the panel hangs a vertical column of cookie-shaped tokens, each stamped with the same faint pattern, and the one at the height of the beam glows bright cyan. Behind the panel the same column repeats into the dark, each copy smaller and fainter."></figure>
@@ -338,6 +339,82 @@ sudo systemctl reload apache2</code></pre>
 <p>Why I am confident in that: I computed the value before it existed and the server agreed, and I sent a value the server had never issued and it answered with the page and the next value. What would change my mind is a value that did not match, or a request carrying a predicted value that came back refused, because either one would mean there is a part of the generation I cannot see from outside.</p>
 <p>What the log proves and does not prove is the other half. It proves a session was generated, from which address, and at what second. It does not prove the value was weak, and the access log never shows the value at all. The one rule that does not need to model the generator, one value from two addresses, is the one I could not watch working on a lab with a single attacker host, and I would rather write that down than dress up an empty result as a detection.</p>
 <p>What I still do not know is whether a real application makes ids this way, and whether this cookie is the one actually protecting the session rather than a demonstration the module keeps beside it. Both need the application's own code, and both would be the first questions on the ticket.</p>
+<h2>References</h2>
+<ol class="reflist" dir="ltr">
+<li>OWASP Cheat Sheet Series, Session Management: <a href="https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html" target="_blank" rel="noopener">cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html</a></li>
+<li>OWASP WSTG, Testing for Session Management Schema: <a href="https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/06-Session_Management_Testing/01-Testing_for_Session_Management_Schema" target="_blank" rel="noopener">owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/06-Session_Management_Testing/01-Testing_for_Session_Management_Schema</a></li>
+<li>CWE-330, Use of Insufficiently Random Values: <a href="https://cwe.mitre.org/data/definitions/330.html" target="_blank" rel="noopener">cwe.mitre.org/data/definitions/330.html</a></li>
+</ol>
+<h2 id="rules">Detection rules: Splunk, Elastic, Sigma</h2>
+<p>A session identifier is only detectable when it is obviously weak, and this rule is honest about that: it looks for the two shapes a lab and a bad framework both produce, a value that increments and a value short enough to enumerate. Everything else about session guessing is invisible to a log, which is why the mitigation matters more here than the rule.</p>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>Rule name</td><td><code>web-session-cookie-predictable</code></td></tr>
+<tr><td>Version</td><td>v1, written from the session in this post</td></tr>
+<tr><td>Log source</td><td>modsec_audit (request headers and response headers) and apache:access</td></tr>
+<tr><td>Fields</td><td>request.headers, response.headers, transaction.remote_address, uri</td></tr>
+<tr><td>Threshold and window</td><td>three or more session values from one address in an hour whose values are sequential or short</td></tr>
+<tr><td>ATT&amp;CK</td><td>no ATT&amp;CK technique models a guessable identifier. The step it enables is <a href="https://attack.mitre.org/techniques/T1539/">T1539</a> when the guessed cookie is used as a session.</td></tr>
+<tr><td>CWE</td><td><a href="https://cwe.mitre.org/data/definitions/330.html">CWE-330</a> and <a href="https://cwe.mitre.org/data/definitions/384.html">CWE-384</a></td></tr>
+<tr><td>What it cannot see</td><td>whether a guessed value belonged to someone else. The log shows the cookie that was sent, and nothing about who else holds one.</td></tr>
+</tbody></table></div>
+<h3>Splunk</h3>
+<p>The cookie has to come from the audit log, because the access log does not record request headers by default.</p>
+<pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-24h
+| eval cookie=mvfilter(match('request.headers', "(?i)dvwaSession|PHPSESSID|JSESSIONID"))
+| rex field=cookie "(?i)(?:dvwaSession|PHPSESSID|JSESSIONID)=(?&lt;sid&gt;[^;\s]+)"
+| where isnotnull(sid)
+| eval sid_len=len(sid)
+| eventstats dc(sid) as distinct_sids by transaction.remote_address
+| where sid_len &lt;= 8 OR distinct_sids &gt;= 3
+| stats count values(sid) as sids max(sid_len) as longest
+        by transaction.remote_address
+| sort - count</code></pre>
+<h3>Elastic</h3>
+<p>ECS keeps request headers under <code>http.request.headers.*</code> when the agent is configured to capture them, which is the prerequisite for this rule.</p>
+<pre dir="ltr"><code>FROM logs-modsecurity.audit-*
+| WHERE http.request.headers.cookie IS NOT NULL
+| EVAL sid = MV_FIRST(SPLIT(http.request.headers.cookie, "="))
+| STATS sessions = COUNT_DISTINCT(http.request.headers.cookie),
+        shortest = MIN(LENGTH(http.request.headers.cookie))
+        BY source.ip
+| WHERE sessions &gt;= 3 OR shortest &lt;= 20
+| SORT sessions DESC</code></pre>
+<h3>Sigma</h3>
+<p>Written against the WAF logsource because that is the only source in this lab that holds a request header, and the field names are the ones the audit log produces.</p>
+<pre dir="ltr"><code>title: Short or repeated session identifiers from one address
+id: 6d1a94f2-8b57-4c30-a6e9-2f7b0d5c1e83
+status: experimental
+description: Session cookies that are short enough to enumerate, or several
+  distinct session values from one address in an hour.
+references:
+  - https://khaledak74.github.io/knowledge/web-attacks/weak-session-ids.html
+author: Khaled Motawea
+date: 2026/12/19
+logsource:
+  product: modsecurity
+  service: audit
+detection:
+  selection:
+    request_headers|contains:
+      - 'dvwaSession='
+      - 'PHPSESSID='
+  condition: selection
+fields:
+  - c-ip
+  - cs-uri-stem
+falsepositives:
+  - An application that issues a new session on every request by design
+level: medium</code></pre>
+<p><strong>False positives, before it is deployed.</strong> An application that rotates the session on every request produces a stream of distinct values from one address, and so does a load balancer that does not stick. The measure to take first is the length of a normal session identifier on this site, because a rule that fires on length is only useful if the normal length is long. The question that separates a weak identifier from a busy client is whether the values are sequential, which one sort of the column answers.</p>
+<p><strong>On alert.</strong> Are the values sequential, because a counter is a guess and a random string is not. How many addresses share the shortest value, because one shared identifier is a session that has already been reused. And did the same cookie appear from two addresses, which is the only record of a session that moved. The pivots are the identifier across the day, the address that first used it, and the pages it reached after it changed hands.</p>
+<p><strong>What changes in production.</strong> Request headers only reach the audit log when part C is recorded, so a deployment that logs access lines alone cannot run this rule at all. Behind a proxy the address is the proxy's, and a shared session then looks like one client, which is the case where the rule goes quiet exactly when it matters.</p>
+
+
+
+
+
+
 <h2 id="related">Related</h2>
 <ul>
 <li><a href="blind-sql-injection.html">Blind SQL Injection: When the Answer Is Only Yes or No</a> - the thing being guessed is a character there, and the log shows repetition instead of a value.</li>

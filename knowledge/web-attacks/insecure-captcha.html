@@ -72,6 +72,7 @@
             <header class="post-header">
                 <h1 class="mono">Insecure CAPTCHA: The Check That Guards One Step</h1>
                 <p class="post-meta mono">2026-12-22 &middot; Motaw3 &middot; web / captcha / dvwa / burp suite / modsecurity / splunk / detection</p>
+                <p class="post-taxonomy mono"><a href="https://cwe.mitre.org/data/definitions/804.html">CWE-804</a> &middot; <a href="https://owasp.org/Top10/A04_2021-Insecure_Design/">OWASP A04:2021</a> &middot; <a href="https://attack.mitre.org/techniques/T1110/">ATT&amp;CK T1110</a> &middot; 29 min read</p>
             </header>
             <div class="post-content">
 <figure class="figure"><img src="../../assets/web-hero/insecure-captcha.svg" width="1600" height="900" loading="eager" alt="A dark concrete room at night, the wet floor throwing long reflections of every light. On the left a hooded figure sits at a metal table typing on a laptop, a red rim light on his hood and shoulder. In the middle a steel turnstile gate stands with its arm already swung open, an amber terminal screen glowing on its post, and above the gate a grid of nine glass panels each holding a blurred smudge of light, one panel dark and empty. Behind it grey steel cabinets and a coiled cable on the floor. On the right a doorway outlined in hot red neon opens onto a bright office corridor in daylight."></figure>
@@ -294,6 +295,76 @@ sudo systemctl reload apache2</code></pre>
 <p>Three levels, three answers to the same question. Low says the branch decides. Medium says the browser decides. High says a string in the source decides, and then prints that string back in the response. The fourth level is the only one where the server decides, and it decides with things the client has to actually have.</p>
 <p>The measurement that surprised me most was the two hundred rows. Every attempt answered <code>200</code>, every answer the same length, and nothing in the run changed. The puzzle is supposed to be what makes a script expensive, and on the second step there is no puzzle, so the repetition cost nothing at all.</p>
 <p>And the honest limit: one step in this report was not sent, the one where the medium request goes to the last level and comes back refused. I ran that level the way it is meant to be run and it worked, and the table says exactly that. A row filled from what the level is documented to do would have made the table look complete and made the column worth nothing.</p>
+<h2 id="rules">Detection rules: Splunk, Elastic, Sigma</h2>
+<p>The check guards one step, so the finding is the second step arriving without the first. That is a sequence, and the rule is written as one: the POST to the step that changes the password, and the GET of the page that issues the challenge in the same session. The <code>transaction</code> search in this post used a two-minute span; the version below uses a time bucket instead, because a transaction search holds state in memory and Splunk's own guidance is to avoid it at volume.</p>
+<div class="tbl"><table class="tbl" dir="ltr">
+<thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>Rule name</td><td><code>web-captcha-step-bypass</code></td></tr>
+<tr><td>Version</td><td>v1, written from the session in this post</td></tr>
+<tr><td>Log source</td><td>apache:access (the second step without the first) and modsec_audit for the body</td></tr>
+<tr><td>Fields</td><td>uri, method, referer, clientip, request.body{}, status</td></tr>
+<tr><td>Threshold and window</td><td>n &gt; 0 for a step-two request with no step-one view in the same session</td></tr>
+<tr><td>ATT&amp;CK</td><td><a href="https://attack.mitre.org/techniques/T1110/">T1110</a> through the check it was meant to stop</td></tr>
+<tr><td>CWE</td><td><a href="https://cwe.mitre.org/data/definitions/804.html">CWE-804</a> and <a href="https://cwe.mitre.org/data/definitions/602.html">CWE-602</a></td></tr>
+<tr><td>What it cannot see</td><td>whether a human solved the challenge. The step-two request carries a flag the browser set, and the log sees the flag without seeing the person.</td></tr>
+</tbody></table></div>
+<h3>Splunk</h3>
+<p>A bucket and a stats line rather than <code>transaction</code>, with the reason written in the search.</p>
+<pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h
+    uri="*captcha*"
+| eval step=if(method="POST", "post", "view")
+| bin _time span=5m
+| stats count(eval(step="post")) as posts count(eval(step="view")) as views
+        values(status) as status by _time clientip
+| where posts &gt; 0 AND views = 0
+| sort - posts</code></pre>
+<h3>Elastic</h3>
+<p>The same bucket in ES|QL, with the two counts side by side.</p>
+<pre dir="ltr"><code>FROM logs-apache.access-*
+| WHERE url.path RLIKE "(?i).*captcha.*"
+| EVAL is_post = http.request.method == "POST"
+| STATS posts = COUNT(*) FILTER (WHERE is_post),
+        views = COUNT(*) FILTER (WHERE NOT is_post),
+        statuses = VALUES(http.response.status_code)
+        BY BUCKET(@timestamp, 5 minutes), source.ip
+| WHERE posts &gt; 0 AND views == 0
+| SORT posts DESC</code></pre>
+<h3>Sigma</h3>
+<p>The event rule is the step-two POST; the correlation is the absence of the view, which Sigma expresses as a filter on the same address and window.</p>
+<pre dir="ltr"><code>title: Second step of a challenge submitted without the challenge page
+id: 6f04c9a2-1b78-4d35-8e60-95a3d7c1b028
+status: experimental
+description: A POST to the step that a CAPTCHA guards, from an address that did
+  not load the page issuing the challenge in the same window.
+references:
+  - https://khaledak74.github.io/knowledge/web-attacks/insecure-captcha.html
+author: Khaled Motawea
+date: 2026/12/22
+logsource:
+  category: webserver
+detection:
+  selection_post:
+    cs-method: POST
+    cs-uri-stem|contains: 'captcha'
+  filter_referer:
+    cs-referer|contains: 'captcha'
+  condition: selection_post and not filter_referer
+fields:
+  - c-ip
+  - cs-uri-stem
+  - cs-referer
+  - sc-status
+falsepositives:
+  - A browser that restores a form after a restart
+level: medium</code></pre>
+<p><strong>False positives, before it is deployed.</strong> A browser that restores a form after a restart posts without a fresh view, and a bookmark does the same. The measure to take first is how many POSTs in a normal day arrive on this route with no referer, which is the size of the noise. The question that separates a bypass from a restored tab is whether the flag in the body was set by the browser or posted by hand, which the audit log answers by holding the body.</p>
+<p><strong>On alert.</strong> Was the step-two POST the first request in the session, because a bypass starts there. Did it return <code>200</code> with the success page rather than the form again. And did the same address repeat it, because one bypass is a person and twenty is a script that will do it again. The pivots are the address across the hour, the body flag across the day, and the login that follows.</p>
+<p><strong>What changes in production.</strong> The referer is the field this rule leans on, and a proxy or a privacy setting removes it, which turns the rule into a rule that fires on every legitimate change. The real fix is server-side state for the challenge, and the log rule is a compensating control rather than a substitute.</p>
+
+
+
+
+
 <h2 id="related">Related</h2>
 <ul>
 <li><a href="cryptography.html">Cryptography: The Token That Opens Without a Key</a> - the previous post in this series, where the server took a value the client built and read it as an identity. Here it takes a value the client wrote and reads it as proof of good behaviour.</li>
