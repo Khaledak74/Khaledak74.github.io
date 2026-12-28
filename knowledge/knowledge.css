@@ -121,3 +121,4 @@
 .sdn-project-list a { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem .35rem; color: var(--text-primary); text-decoration: none; font: 600 .9rem var(--font-mono); line-height: 1.5; }
 .sdn-project-list a::after { content: '→'; color: var(--accent-cyan); }
 .sdn-project-list a:hover { color: var(--accent-cyan); padding-left: .7rem; }
+.knowledge-card[hidden] { display: none !important; }
