@@ -4290,23 +4290,17 @@ html[data-theme="light"] .theme-toggle .tt-moon {
 </head>
 <body>
 
-    <nav class="navbar">
+    <nav class="navbar" aria-label="Primary">
         <div class="container">
-            <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImVkZ2UiIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMWY2ZmViIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2I4YmNjMiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3QgeD0iMyIgeT0iMyIgd2lkdGg9IjU4IiBoZWlnaHQ9IjU4IiByeD0iMTQiIGZpbGw9IiMwZDExMTciIHN0cm9rZT0idXJsKCNlZGdlKSIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgPHRleHQgeD0iMzIiIHk9IjQzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQ29uc29sYXMsIE1lbmxvLCBtb25vc3BhY2UiIGZvbnQtc2l6ZT0iMjYiIGZvbnQtd2VpZ2h0PSI3MDAiPjx0c3BhbiBmaWxsPSIjZTZlZGYzIj5NMzwvdHNwYW4+PC90ZXh0Pgo8L3N2Zz4K" alt="" class="logo-mark">Motaw3</a>
-            <div class="hamburger">
-                <span></span>
-                <span></span>
-                <span></span>
-            </div>
-            <ul class="nav-links">
-                <li><a href="index.html">Home</a></li>
-                <li><a href="blue-team.html">Blue Team</a></li>
-                <li><a href="detections.html">Detections</a></li>
-                <li><a href="red-team.html">Red Team</a></li>
-                <li><a href="research.html">Research</a></li>
-                <li><a href="learning-web.html" class="active">Learning</a></li>
-                <li><a href="books.html">Books</a></li>
-                <li><a href="about.html">About</a></li>
+            <a href="/" class="logo" aria-label="Motaw3 - home"><img src="/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <button type="button" class="hamburger" aria-label="Toggle navigation" aria-controls="site-navigation" aria-expanded="false">
+                <span></span><span></span><span></span>
+            </button>
+            <ul id="site-navigation" class="nav-links">
+                <li><a href="/">Home</a></li>
+                <li><a href="/knowledge/" class="active" aria-current="page">Knowledge</a></li>
+                <li><a href="/research.html">Research</a></li>
+                <li><a href="/about.html">About</a></li>
             </ul>
         </div>
     </nav>
@@ -4477,13 +4471,10 @@ html[data-theme="light"] .theme-toggle .tt-moon {
                 <p>Blue team work, documented end to end: labs, detections, research.</p>
             </div>
             <nav class="footer-nav" aria-label="Footer">
-                <a href="blue-team.html">Blue Team</a>
-                <a href="detections.html">Detections</a>
-                <a href="red-team.html">Red Team</a>
-                <a href="research.html">Research</a>
-                <a href="learning.html">Learning</a>
-                <a href="books.html">Books</a>
-                <a href="about.html">About</a>
+                <a href="/">Home</a>
+                <a href="/knowledge/" class="active" aria-current="page">Knowledge</a>
+                <a href="/research.html">Research</a>
+                <a href="/about.html">About</a>
             </nav>
         </div>
         <div class="container footer-base">

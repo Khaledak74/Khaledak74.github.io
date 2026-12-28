@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A single index for Khaled's labs, detections, Web Attacks series, book notes and SDN/NFV research.">
+    <title>Knowledge | Motaw3</title>
+    <link rel="icon" href="/assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="/assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+    <link rel="stylesheet" href="/style.css?v=48">
+    <link rel="stylesheet" href="/theme.css?v=3">
+    <link rel="stylesheet" href="/knowledge/knowledge.css">
+    <script src="/theme.js?v=3"></script>
+    <script src="/goatcounter.js" async></script>
+    <link rel="canonical" href="https://khaledak74.github.io/knowledge/index.html">
+</head>
+<body>
+    <nav class="navbar" aria-label="Primary">
+        <div class="container">
+            <a href="/" class="logo" aria-label="Motaw3 - home"><img src="/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <button type="button" class="hamburger" aria-label="Toggle navigation" aria-controls="site-navigation" aria-expanded="false">
+                <span></span><span></span><span></span>
+            </button>
+            <ul id="site-navigation" class="nav-links">
+                <li><a href="/">Home</a></li>
+                <li><a href="/knowledge/" class="active" aria-current="page">Knowledge</a></li>
+                <li><a href="/research.html">Research</a></li>
+                <li><a href="/about.html">About</a></li>
+            </ul>
+        </div>
+    </nav>
+<main class="container knowledge-main">
+    <header class="knowledge-hero">
+        <p class="knowledge-kicker">Knowledge base / field notes</p>
+        <h1>Knowledge</h1>
+        <p>Labs, detections, technical write-ups and book notes in one place. Choose a category, or use the left filter to narrow the cards to the areas you want to browse.</p>
+    </header>
+
+    <div class="knowledge-layout">
+        <aside class="knowledge-filters" aria-labelledby="knowledge-filter-title">
+            <h2 id="knowledge-filter-title">Filter categories</h2>
+            <p>Choose one or more. With no boxes checked, all categories stay visible.</p>
+            <form data-knowledge-filter>
+                <fieldset class="knowledge-filter-list">
+                    <legend class="sr-only">Knowledge categories</legend>
+                    <label class="knowledge-filter-option"><input type="checkbox" name="category" value="web-attacks"><span>Web Attacks</span></label>
+                    <label class="knowledge-filter-option"><input type="checkbox" name="category" value="detections"><span>Detections</span></label>
+                    <label class="knowledge-filter-option"><input type="checkbox" name="category" value="home-lab"><span>Home Lab</span></label>
+                    <label class="knowledge-filter-option"><input type="checkbox" name="category" value="platform-labs"><span>Platform Labs</span></label>
+                    <label class="knowledge-filter-option"><input type="checkbox" name="category" value="red-team-labs"><span>Red Teaming Labs</span></label>
+                    <label class="knowledge-filter-option"><input type="checkbox" name="category" value="book-summaries"><span>Book Summaries</span></label>
+                    <label class="knowledge-filter-option"><input type="checkbox" name="category" value="sdn-nfv"><span>SDN / NFV</span></label>
+                </fieldset>
+                <div class="knowledge-filter-actions">
+                    <button type="button" data-clear-filters>Clear filters</button>
+                    <span class="knowledge-filter-count" data-filter-count>All categories</span>
+                </div>
+            </form>
+        </aside>
+
+        <section class="knowledge-results" aria-labelledby="knowledge-categories-title">
+            <div class="knowledge-results-heading">
+                <h2 id="knowledge-categories-title">Browse by category</h2>
+                <p data-result-count aria-live="polite">7 categories</p>
+            </div>
+            <div class="knowledge-card-grid">
+                <article class="knowledge-card" data-knowledge-card="web-attacks" style="--knowledge-accent:#f16c63">
+                    <div class="knowledge-card-top"><span class="knowledge-card-icon" aria-hidden="true">HTTP</span><span class="knowledge-card-type">Series / 24 posts</span></div>
+                    <h3>Web Attacks</h3>
+                    <p>The Web Attacks timeline, from the Apache and HTTP foundations through the lab write-ups, attack evidence and detection notes.</p>
+                    <div class="knowledge-card-footer"><div class="knowledge-card-tags"><span>DVWA</span><span>Apache</span><span>Splunk</span></div><a class="knowledge-card-link" href="/knowledge/web-attacks/">Open series <span aria-hidden="true">→</span></a></div>
+                </article>
+                <article class="knowledge-card" data-knowledge-card="detections" style="--knowledge-accent:#39d0d8">
+                    <div class="knowledge-card-top"><span class="knowledge-card-icon" aria-hidden="true">DET</span><span class="knowledge-card-type">Rules / analysis</span></div>
+                    <h3>Detections</h3>
+                    <p>Splunk and Sysmon rules, their ATT&amp;CK mapping and the lab work used to test and tune them.</p>
+                    <div class="knowledge-card-footer"><div class="knowledge-card-tags"><span>Splunk</span><span>Sysmon</span><span>ATT&amp;CK</span></div><a class="knowledge-card-link" href="/knowledge/detections/">Open detections <span aria-hidden="true">→</span></a></div>
+                </article>
+                <article class="knowledge-card" data-knowledge-card="home-lab" style="--knowledge-accent:#58a6ff">
+                    <div class="knowledge-card-top"><span class="knowledge-card-icon" aria-hidden="true">LAB</span><span class="knowledge-card-type">Build / investigate</span></div>
+                    <h3>Home Lab</h3>
+                    <p>Windows, Sysmon and Splunk lab builds, investigations, telemetry tests and write-ups from hands-on work.</p>
+                    <div class="knowledge-card-footer"><div class="knowledge-card-tags"><span>Windows</span><span>Sysmon</span><span>SOC</span></div><a class="knowledge-card-link" href="/knowledge/home-lab/">Open home lab <span aria-hidden="true">→</span></a></div>
+                </article>
+                <article class="knowledge-card" data-knowledge-card="platform-labs" style="--knowledge-accent:#a78bfa">
+                    <div class="knowledge-card-top"><span class="knowledge-card-icon" aria-hidden="true">DFIR</span><span class="knowledge-card-type">Guided investigations</span></div>
+                    <h3>Platform Labs</h3>
+                    <p>Completed investigation labs from CyberDefenders and other hands-on training platforms.</p>
+                    <div class="knowledge-card-footer"><div class="knowledge-card-tags"><span>CyberDefenders</span><span>DFIR</span><span>Blue Team</span></div><a class="knowledge-card-link" href="/knowledge/platform-labs/">Open platform labs <span aria-hidden="true">→</span></a></div>
+                </article>
+                <article class="knowledge-card" data-knowledge-card="red-team-labs" style="--knowledge-accent:#f85149">
+                    <div class="knowledge-card-top"><span class="knowledge-card-icon" aria-hidden="true">RED</span><span class="knowledge-card-type">Offense / validation</span></div>
+                    <h3>Red Teaming Labs</h3>
+                    <p>Attack simulations and red-team lab work, with the steps and evidence that can be used to validate defenses.</p>
+                    <div class="knowledge-card-footer"><div class="knowledge-card-tags"><span>Atomic Red Team</span><span>Telemetry</span><span>Labs</span></div><a class="knowledge-card-link" href="/knowledge/red-team-labs/">Open red-team labs <span aria-hidden="true">→</span></a></div>
+                </article>
+                <article class="knowledge-card" data-knowledge-card="book-summaries" style="--knowledge-accent:#f0c419">
+                    <div class="knowledge-card-top"><span class="knowledge-card-icon" aria-hidden="true">READ</span><span class="knowledge-card-type">Reading notes</span></div>
+                    <h3>Book Summaries</h3>
+                    <p>Structured notes on SOC strategy and network security monitoring, with the full reading pages and source books.</p>
+                    <div class="knowledge-card-footer"><div class="knowledge-card-tags"><span>MITRE</span><span>NSM</span><span>Security Onion</span></div><a class="knowledge-card-link" href="/knowledge/book-summaries/">Open book notes <span aria-hidden="true">→</span></a></div>
+                </article>
+                <article class="knowledge-card" data-knowledge-card="sdn-nfv" style="--knowledge-accent:#3fb950">
+                    <div class="knowledge-card-top"><span class="knowledge-card-icon" aria-hidden="true">SDN</span><span class="knowledge-card-type">Research / projects</span></div>
+                    <h3>SDN / NFV</h3>
+                    <p>Software-defined networking projects, controller benchmarks, attack detection work and the live network dashboard.</p>
+                    <div class="knowledge-card-footer"><div class="knowledge-card-tags"><span>Mininet</span><span>POX</span><span>NFV</span></div><a class="knowledge-card-link" href="/knowledge/sdn-nfv/">Open SDN / NFV <span aria-hidden="true">→</span></a></div>
+                </article>
+            </div>
+            <p class="knowledge-empty" data-empty-state>No category matches those filters. Clear the selection to show every category.</p>
+        </section>
+    </div>
+</main>
+<footer class="footer">
+    <div class="container footer-main">
+        <div class="footer-brand"><a href="/" class="logo" aria-label="Motaw3 - home"><img src="/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a><p>Labs, detections, research and technical notes.</p></div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="/">Home</a>
+                <a href="/knowledge/" class="active" aria-current="page">Knowledge</a>
+                <a href="/research.html">Research</a>
+                <a href="/about.html">About</a>
+            </nav>
+    </div>
+    <div class="container footer-base"><span class="footer-text">&copy; 2026 Motaw3</span><a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a><span class="footer-text">Built with caffeine &amp; curiosity</span></div>
+</footer>
+<script src="/main.js?v=21"></script>
+<script src="/knowledge/knowledge.js"></script>
+</body>
+</html>

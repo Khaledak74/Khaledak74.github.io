@@ -18,23 +18,17 @@
     <script src="goatcounter.js" async></script>
 </head>
 <body>
-    <nav class="navbar">
+    <nav class="navbar" aria-label="Primary">
         <div class="container">
-            <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
-            <div class="hamburger">
-                <span></span>
-                <span></span>
-                <span></span>
-            </div>
-            <ul class="nav-links">
-                <li><a href="index.html">Home</a></li>
-                <li><a href="blue-team.html">Blue Team</a></li>
-                <li><a href="detections.html">Detections</a></li>
-                <li><a href="red-team.html">Red Team</a></li>
-                <li><a href="research.html">Research</a></li>
-                <li><a href="learning.html">Learning</a></li>
-                <li><a href="books.html">Books</a></li>
-                <li><a href="about.html">About</a></li>
+            <a href="/" class="logo" aria-label="Motaw3 - home"><img src="/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <button type="button" class="hamburger" aria-label="Toggle navigation" aria-controls="site-navigation" aria-expanded="false">
+                <span></span><span></span><span></span>
+            </button>
+            <ul id="site-navigation" class="nav-links">
+                <li><a href="/">Home</a></li>
+                <li><a href="/knowledge/">Knowledge</a></li>
+                <li><a href="/research.html" class="active" aria-current="page">Research</a></li>
+                <li><a href="/about.html">About</a></li>
             </ul>
         </div>
     </nav>
@@ -139,99 +133,16 @@
                 </article>
                 </div>
 
-                <div class="card-grid rs-sdn-grid">
-                    <div class="card rs-sdn" data-type="sdn">
-                        <img class="blog-card-img" src="assets/covers/sdn-dashboard.jpg" alt="A monitoring dashboard with a live network topology graph" loading="lazy">
-                        <div class="badge badge-completed">Completed</div>
-                        <h3 class="mono">Live SDN Network Dashboard with POX, Mininet, and React — Detects Cyberattacks</h3>
-                        <p>A browser-based real-time monitoring dashboard capturing packets and firing SIEM-style alerts tagged with MITRE ATT&CK techniques.</p>
-                        <div class="tags">
-                            <span class="tag">POX Controller</span>
-                            <span class="tag">Mininet</span>
-                            <span class="tag">React</span>
-                            <span class="tag">Packet Capture</span>
-                            <span class="tag">MITRE ATT&CK</span>
-                        </div>
-                        <div class="lesson">Combining SDN programmability with a custom front-end enables real-time attack visualization beyond traditional SIEM dashboards.</div>
-                        <div style="display: flex; flex-wrap: wrap; gap: 0.9rem; margin-top: 0.5rem;">
-                            <a href="https://medium.com/@motaweak226/i-built-a-live-sdn-network-dashboard-with-pox-mininet-and-react-and-it-detects-cyberattacks-in-091e2ba58c75" target="_blank" class="read-more">read writeup →</a>
-                            <a href="https://github.com/Khaledak74/SDN_Topology_Visualizer" target="_blank" class="read-more">view the code →</a>
-                            <a href="https://www.youtube.com/watch?v=1UuCGPNN7gw" target="_blank" class="read-more">watch the build (36:48) →</a>
-                        </div>
-                    </div>
-
-                    <div class="card rs-sdn" data-type="sdn">
-                        <img class="blog-card-img" src="assets/covers/sdn-benchmark.jpg" alt="Five glowing columns of different heights on a measurement grid" loading="lazy">
-                        <div class="badge badge-completed">Completed</div>
-                        <h3 class="mono">Performance Benchmarking of POX, Ryu, HPE-VAN, OpenDaylight, and ONOS Controllers</h3>
-                        <p>Comparative research benchmarking 5 SDN controllers on bandwidth/throughput, latency, jitter, and packet loss in a fat-tree topology.</p>
-                        <div class="tags">
-                            <span class="tag">POX</span>
-                            <span class="tag">Ryu</span>
-                            <span class="tag">HPE-VAN</span>
-                            <span class="tag">OpenDaylight</span>
-                            <span class="tag">ONOS</span>
-                            <span class="tag">Fat-Tree Topology</span>
-                            <span class="tag">QoS Testing</span>
-                        </div>
-                        <div class="lesson">Controller choice materially affects QoS outcomes; benchmarking under realistic topologies (not just hop count) gives a truer performance picture.</div>
-                        <a href="https://medium.com/@motaweak226/performance-benchmarking-of-pox-ryu-hpe-van-opendaylight-and-onos-controllers-based-on-qos-13498d3b6c7f" target="_blank" class="read-more">read writeup →</a>
-                    </div>
-
-                    <div class="card rs-sdn" data-type="sdn">
-                        <img class="blog-card-img" src="assets/covers/sdn-dijkstra.jpg" alt="A network topology with one highlighted shortest path" loading="lazy">
-                        <div class="badge badge-completed">Completed</div>
-                        <h3 class="mono">SDN Project Using Mininet, POX, and Custom Topology with Dijkstra's Algorithm</h3>
-                        <p>Explains how Dijkstra's shortest-path algorithm solves loop, inefficiency, and routing-stability problems in a custom SDN topology.</p>
-                        <div class="tags">
-                            <span class="tag">Mininet</span>
-                            <span class="tag">POX Controller</span>
-                            <span class="tag">Dijkstra's Algorithm</span>
-                            <span class="tag">Custom Topology</span>
-                        </div>
-                        <div class="lesson">Centralized controller visibility + graph-based routing eliminates loops and beats flooding/hop-count based forwarding.</div>
-                        <a href="https://medium.com/@motaweak226/sdn-project-using-mininet-pox-and-custom-topology-with-dijkstras-algorithm-c1a3e421cb47" target="_blank" class="read-more">read writeup →</a>
-                    </div>
-
-                    <div class="card rs-sdn" data-type="sdn">
-                        <img class="blog-card-img" src="assets/covers/sdn-ddos.jpg" alt="A swarm of red packets converging on a controller cube" loading="lazy">
-                        <div class="badge badge-completed">Completed</div>
-                        <h3 class="mono">DDoS Attack on POX Controller with Joint Entropy Detection in SDN Networks</h3>
-                        <p>Demonstrates a DDoS attack against a centralized POX SDN controller and detecting it using joint entropy-based anomaly detection.</p>
-                        <div class="tags">
-                            <span class="tag">POX Controller</span>
-                            <span class="tag">hping3</span>
-                            <span class="tag">Entropy Detection</span>
-                            <span class="tag">SDN Security</span>
-                        </div>
-                        <div class="lesson">Centralized SDN controllers are a single point of failure under DDoS; statistical entropy detection can flag the flood before the controller is overwhelmed.</div>
-                        <a href="https://medium.com/@motaweak226/ddos-attack-on-pox-controller-with-joint-entropy-detection-in-sdn-networks-ef692e533af8" target="_blank" class="read-more">read writeup →</a>
-                    </div>
-
-                    <div class="card rs-sdn" data-type="sdn">
-                        <img class="blog-card-img" src="assets/covers/sdn-openflow.jpg" alt="A flow-table cube deflecting a red flood wave with a shield" loading="lazy">
-                        <div class="badge badge-completed">Completed</div>
-                        <h3 class="mono">Security Enhancement of Open Flow Networks</h3>
-                        <p>Bachelor's thesis on hardening OpenFlow/SDN networks — implements a full DoS attack scenario via the Cyber Kill Chain, then builds and tests a POX-based firewall defense against SYN floods.</p>
-                        <div class="tags">
-                            <span class="tag">Mininet</span>
-                            <span class="tag">POX Controller</span>
-                            <span class="tag">OpenFlow</span>
-                            <span class="tag">Open vSwitch</span>
-                            <span class="tag">nmap</span>
-                            <span class="tag">Wireshark</span>
-                            <span class="tag">tcpdump</span>
-                            <span class="tag">hping3</span>
-                            <span class="tag">Cyber Kill Chain</span>
-                            <span class="tag">SVM</span>
-                            <span class="tag">Rate Limiting</span>
-                            <span class="tag">Blacklisting</span>
-                            <span class="tag">Load Balancing</span>
-                        </div>
-                        <div class="lesson">Centralized SDN controllers are a single point of failure under DoS, but that same centralization enables fast, programmable defenses (dynamic flow rules) — real-time SYN-rate monitoring in the controller stopped the flood while preserving legitimate traffic, and switches recovered automatically once the attack stopped.</div>
-                        <a href="https://medium.com/@motaweak226/security-enhancement-of-open-flow-networks-a0e372fda65b" target="_blank" class="read-more">read writeup →</a>
-                    </div>
-                </div>
+                <section class="rs-sdn-directory" id="sdn-nfv" data-type="sdn" aria-labelledby="rs-sdn-title">
+                    <h2 class="blog-card-title" id="rs-sdn-title">SDN/NFV projects in Knowledge</h2>
+                    <ul class="rs-sdn-links">
+                        <li><a href="/knowledge/sdn-nfv/live-dashboard.html">Live SDN Network Dashboard with POX, Mininet, and React — Detects Cyberattacks →</a></li>
+                        <li><a href="/knowledge/sdn-nfv/controller-benchmark.html">Performance Benchmarking of POX, Ryu, HPE-VAN, OpenDaylight, and ONOS Controllers →</a></li>
+                        <li><a href="/knowledge/sdn-nfv/dijkstra-routing.html">SDN Project Using Mininet, POX, and Custom Topology with Dijkstra&#x27;s Algorithm →</a></li>
+                        <li><a href="/knowledge/sdn-nfv/joint-entropy-ddos.html">DDoS Attack on POX Controller with Joint Entropy Detection in SDN Networks →</a></li>
+                        <li><a href="/knowledge/sdn-nfv/openflow-security.html">Security Enhancement of Open Flow Networks →</a></li>
+                    </ul>
+                </section>
             </div>
         </section>
     </main>
@@ -243,13 +154,10 @@
                 <p>Blue team work, documented end to end: labs, detections, research.</p>
             </div>
             <nav class="footer-nav" aria-label="Footer">
-                <a href="blue-team.html">Blue Team</a>
-                <a href="detections.html">Detections</a>
-                <a href="red-team.html">Red Team</a>
-                <a href="research.html">Research</a>
-                <a href="learning.html">Learning</a>
-                <a href="books.html">Books</a>
-                <a href="about.html">About</a>
+                <a href="/">Home</a>
+                <a href="/knowledge/">Knowledge</a>
+                <a href="/research.html" class="active" aria-current="page">Research</a>
+                <a href="/about.html">About</a>
             </nav>
         </div>
         <div class="container footer-base">
