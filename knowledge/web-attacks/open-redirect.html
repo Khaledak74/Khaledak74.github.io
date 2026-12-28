@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Open Redirect: The Link That Lands Somewhere Else &gt; Motaw3</title>
     <meta name="description" content="DVWA's open redirect takes the destination out of the query string and answers with a 302 and a Location header, so a link that starts on a trusted host can land anywhere. Four levels, from no check to a server-side list, the two text checks that pass without leaving the site, and the question the logs answer: the destination is in the request, and the header that carries it lives in the audit log, not the access log.">
-    <link rel="preload" href="/style.css?v=48" as="style">
-    <link rel="stylesheet" href="/style.css?v=48">
-    <link rel="icon" href="/assets/favicon.ico" sizes="any">
-    <link rel="icon" type="image/svg+xml" href="/assets/motaw3-logo.svg">
-    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
-    <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png">
-    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+    <link rel="preload" href="../../style.css?v=48" as="style">
+    <link rel="stylesheet" href="../../style.css?v=48">
+    <link rel="icon" href="../../assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="../../assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="../../assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
     <style>
 .post-content{max-width:820px;margin:0 auto}
 .post-content h3{font-family:var(--font-mono);color:var(--text-primary);margin:2rem 0 .75rem;font-size:1.15rem}
@@ -38,33 +38,33 @@
 }
 @media print{.figure,pre,.note{break-inside:avoid}tr,li{break-inside:avoid}h2,h3{break-after:avoid}.tbl{break-inside:auto}.post-content pre{overflow:visible!important}.post-content pre code{white-space:pre-wrap!important;word-break:break-all}.bt-toc,.bt-toggle{display:none!important}.bt-layout{display:block!important}.tbl{overflow:visible!important}.tbl table{width:100%!important;table-layout:fixed!important;font-size:.68rem!important}.tbl th,.tbl td{word-break:break-word!important;overflow-wrap:anywhere!important;white-space:normal!important}}
 </style>
-    <link rel="stylesheet" href="/blog-toc.css?v=2">
-    <link rel="stylesheet" href="/theme.css?v=4">
-    <script src="/theme.js?v=3"></script>
-    <script src="/goatcounter.js" async></script>
+    <link rel="stylesheet" href="../../blog-toc.css?v=2">
+    <link rel="stylesheet" href="../../theme.css?v=4">
+    <script src="../../theme.js?v=3"></script>
+    <script src="../../goatcounter.js" async></script>
 <noscript><style>.post-content .ex-body[hidden]{display:inline !important}.ex-body[hidden]::before{content:" ("}.ex-body[hidden]::after{content:")"}</style></noscript>
-    <link rel="stylesheet" href="/knowledge/knowledge.css">
+    <link rel="stylesheet" href="../knowledge.css">
     <link rel="canonical" href="https://khaledak74.github.io/knowledge/web-attacks/open-redirect.html">
 </head>
 <body>
     <nav class="navbar" aria-label="Primary">
         <div class="container">
-            <a href="/" class="logo" aria-label="Motaw3 - home"><img src="/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <a href="https://khaledak74.github.io/" class="logo" aria-label="Motaw3 - home"><img src="../../assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
             <button type="button" class="hamburger" aria-label="Toggle navigation" aria-controls="site-navigation" aria-expanded="false">
                 <span></span><span></span><span></span>
             </button>
             <ul id="site-navigation" class="nav-links">
-                <li><a href="/">Home</a></li>
-                <li><a href="/knowledge/" class="active" aria-current="page">Knowledge</a></li>
-                <li><a href="/research.html">Research</a></li>
-                <li><a href="/about.html">About</a></li>
+                <li><a href="https://khaledak74.github.io/">Home</a></li>
+                <li><a href="../" class="active" aria-current="page">Knowledge</a></li>
+                <li><a href="https://khaledak74.github.io/research.html">Research</a></li>
+                <li><a href="https://khaledak74.github.io/about.html">About</a></li>
             </ul>
         </div>
     </nav>
 
     
     <div class="container knowledge-breadcrumb" aria-label="Breadcrumb">
-        <a href="/knowledge/">Knowledge</a><span aria-hidden="true">/</span><span>Web Attacks</span><span aria-hidden="true">/</span><span aria-current="page">Open Redirect</span>
+        <a href="../">Knowledge</a><span aria-hidden="true">/</span><span>Web Attacks</span><span aria-hidden="true">/</span><span aria-current="page">Open Redirect</span>
     </div>
     <main>
         <article class="container">
@@ -72,7 +72,7 @@
                 <h1 class="mono">Open Redirect: The Link That Lands Somewhere Else</h1>
                 <p class="post-meta mono">2026-12-21 &middot; Motaw3 &middot; web / open redirect / dvwa / burp suite / modsecurity / splunk / detection</p>
             </header>
-            <div class="post-content"><figure class="figure"><img src="/assets/web-hero/open-redirect.svg" width="1600" height="900" loading="eager" alt="A dark concrete room at night, the wet floor throwing long reflections of every light. On the left a hooded figure sits at a metal desk typing on a laptop, a red rim light on his hood and shoulder. Ahead of him a sealed steel door glows pale cyan with a cyan padlock on its face, two armed guards standing either side of it. To the right a doorway outlined in hot red neon opens onto a bright, ordinary office corridor in daylight. A thin red line runs from the laptop, past the steel door, and into the red doorway."></figure>
+            <div class="post-content"><figure class="figure"><img src="../../assets/web-hero/open-redirect.svg" width="1600" height="900" loading="eager" alt="A dark concrete room at night, the wet floor throwing long reflections of every light. On the left a hooded figure sits at a metal desk typing on a laptop, a red rim light on his hood and shoulder. Ahead of him a sealed steel door glows pale cyan with a cyan padlock on its face, two armed guards standing either side of it. To the right a doorway outlined in hot red neon opens onto a bright, ordinary office corridor in daylight. A thin red line runs from the laptop, past the steel door, and into the red doorway."></figure>
                 <div class="note"><strong>TL;DR</strong><ul>
                     <li>DVWA's Open Redirect module takes the destination out of the query string and answers with <code>302</code> and a <code>Location</code> header. On low the value comes back unchanged, so a link that starts on the lab host ends wherever the value says.</li>
                     <li>Four levels, and each one checks a different thing: nothing at low, the literal protocol strings at medium, the local file name at high, and at impossible the server takes a number and looks the address up in a list it owns.</li>
@@ -138,50 +138,50 @@ impossible   takes a number and maps it to an address of its own</code></pre>
 <h2 id="s3" data-toc-subs>What came back</h2>
 <h3 id="s3a">Step 1: the redirect caught in the proxy, with the header it lives in</h3>
 <p>A redirect is followed silently by the browser, so the header that carries it is gone before it can be read. I turned intercept on, clicked the redirect link on low, and forwarded the request once without letting Firefox follow the answer.</p>
-<figure class="figure"><img src="/assets/open-redirect/01-proxy-302-location.png" width="944" height="712" loading="lazy" alt="Burp Proxy intercept showing GET /DVWA/vulnerabilities/open_redirect/source/low.php?redirect=info.php?id=1 with the session cookie and security=low, and the response HTTP/1.1 302 Found with Location: info.php?id=1, Content-Length: 0."><figcaption>The request and its answer held in Burp. <code>GET /DVWA/vulnerabilities/open_redirect/source/low.php?redirect=info.php?id=1</code> answered <code>HTTP/1.1 302 Found</code> with <code>Location: info.php?id=1</code> and <code>Content-Length: 0</code>. The two lines that matter are the status and the header, and both are written down here rather than read off the address bar.</figcaption></figure>
+<figure class="figure"><img src="../../assets/open-redirect/01-proxy-302-location.png" width="944" height="712" loading="lazy" alt="Burp Proxy intercept showing GET /DVWA/vulnerabilities/open_redirect/source/low.php?redirect=info.php?id=1 with the session cookie and security=low, and the response HTTP/1.1 302 Found with Location: info.php?id=1, Content-Length: 0."><figcaption>The request and its answer held in Burp. <code>GET /DVWA/vulnerabilities/open_redirect/source/low.php?redirect=info.php?id=1</code> answered <code>HTTP/1.1 302 Found</code> with <code>Location: info.php?id=1</code> and <code>Content-Length: 0</code>. The two lines that matter are the status and the header, and both are written down here rather than read off the address bar.</figcaption></figure>
 <p>The page the link sits on is the module's own page, and the parameter is in the link it draws:</p>
-<figure class="figure"><img src="/assets/open-redirect/02-redirect-source-page.png" width="710" height="708" loading="lazy" alt="Burp showing the response body of the module's low page as HTML: the heading Vulnerability: Open HTTP Redirect, a Hacker Quotes block, the line Why did he come to you? and an anchor element whose href is the redirect link."><figcaption>The page behind the link, as the server sent it: the heading, the quote block, and the anchor element whose <code>href</code> carries the redirect parameter. This is the half of the bug that makes it useful as a phishing link. The address a victim clicks starts on the site they trust, and the destination is a value inside it.</figcaption></figure>
+<figure class="figure"><img src="../../assets/open-redirect/02-redirect-source-page.png" width="710" height="708" loading="lazy" alt="Burp showing the response body of the module's low page as HTML: the heading Vulnerability: Open HTTP Redirect, a Hacker Quotes block, the line Why did he come to you? and an anchor element whose href is the redirect link."><figcaption>The page behind the link, as the server sent it: the heading, the quote block, and the anchor element whose <code>href</code> carries the redirect parameter. This is the half of the bug that makes it useful as a phishing link. The address a victim clicks starts on the site they trust, and the destination is a value inside it.</figcaption></figure>
 <p>Reading the destination out of the address bar is not evidence. The browser may have followed the redirect before it could be read, and the value typed may not be the value the server used. <span class="key">The evidence is the status line and the Location header in the answer, captured before the browser acts on them.</span></p>
 <h3 id="s3b">Step 2: the same request parked in Repeater</h3>
 <p>Every level below is the same request with one value changed, so I sent it to Repeater and kept it there for the rest of the report. One tab, one value at a time.</p>
-<figure class="figure"><img src="/assets/open-redirect/03-repeater-same-request.png" width="710" height="736" loading="lazy" alt="Burp Repeater showing the same GET to source/low.php with redirect=info.php?id=1, Host 192.168.1.11, the session cookie with security=low, answered HTTP/1.1 302 Found with Location: info.php?id=1 and Content-Length: 0."><figcaption>The same request in Repeater, answered <code>302 Found</code>, <code>Location: info.php?id=1</code>, no body. From here on the only thing that changes between one level and the next is the value of <code>redirect</code> and the <code>security</code> value in the cookie, which is what makes the comparison in the level table honest.</figcaption></figure>
+<figure class="figure"><img src="../../assets/open-redirect/03-repeater-same-request.png" width="710" height="736" loading="lazy" alt="Burp Repeater showing the same GET to source/low.php with redirect=info.php?id=1, Host 192.168.1.11, the session cookie with security=low, answered HTTP/1.1 302 Found with Location: info.php?id=1 and Content-Length: 0."><figcaption>The same request in Repeater, answered <code>302 Found</code>, <code>Location: info.php?id=1</code>, no body. From here on the only thing that changes between one level and the next is the value of <code>redirect</code> and the <code>security</code> value in the cookie, which is what makes the comparison in the level table honest.</figcaption></figure>
 <p>The response body of a 302 is empty, so there is nothing in the body to read. Everything the answer says is in the headers, and Repeater keeps them one click away while the value is edited.</p>
 <h3 id="s3c">Step 3: what the access log keeps of the destination</h3>
 <p>The investigation question is not whether the redirect worked. It is whether anyone can tell afterwards where the user was sent. The first place to look is the access log, and the answer there is a qualified yes.</p>
 <pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h
     uri="*/open_redirect/*"
 | table time, clientip, method, uri, status, bytes</code></pre>
-<figure class="figure"><img src="/assets/open-redirect/04-access-log-destination.png" width="1629" height="600" loading="lazy" alt="Splunk table of access log rows for the module: time, clientip 192.168.1.5, method GET, uri containing source/low.php?redirect=info.php%3Fid%3D1 and similar rows for other levels, status 302 and 200, and bytes."><figcaption>The access log rows for the module. The destination is in the row, but only because it travelled in the URL: <code>redirect=info.php%3Fid%3D1</code>, with the question mark encoded. There is no field holding the domain on its own, and nothing in the row that holds the <code>Location</code> header.</figcaption></figure>
+<figure class="figure"><img src="../../assets/open-redirect/04-access-log-destination.png" width="1629" height="600" loading="lazy" alt="Splunk table of access log rows for the module: time, clientip 192.168.1.5, method GET, uri containing source/low.php?redirect=info.php%3Fid%3D1 and similar rows for other levels, status 302 and 200, and bytes."><figcaption>The access log rows for the module. The destination is in the row, but only because it travelled in the URL: <code>redirect=info.php%3Fid%3D1</code>, with the question mark encoded. There is no field holding the domain on its own, and nothing in the row that holds the <code>Location</code> header.</figcaption></figure>
 <p><span class="key">The log keeps the request, and the response is what the user actually received.</span> Those are two different records, and the destination lives in the first one only while it is part of the URL. This distinction is the finding the rest of the post carries.</p>
 <h3 id="s3d">Step 4: medium, and the filter that looks for the protocol</h3>
 <p>On medium I sent a destination that begins with two slashes and never writes a protocol:</p>
 <pre dir="ltr"><code>GET /DVWA/vulnerabilities/open_redirect/source/medium.php?redirect=//info.php?id=1
 Cookie: PHPSESSID=...; security=medium</code></pre>
-<figure class="figure"><img src="/assets/open-redirect/05-medium-double-slash.png" width="711" height="692" loading="lazy" alt="Burp Repeater with security=medium and redirect=//info.php?id=1 answered HTTP/1.1 302 Found with Location: //info.php?id=1 and Content-Length: 0."><figcaption>On medium the answer is still <code>302 Found</code> with <code>Location: //info.php?id=1</code>. A value that starts with <code>//</code> is a host and not a path, so the browser leaves the site and takes the protocol of the page it was on. The filter was looking for the protocol, so it had nothing to find.</figcaption></figure>
+<figure class="figure"><img src="../../assets/open-redirect/05-medium-double-slash.png" width="711" height="692" loading="lazy" alt="Burp Repeater with security=medium and redirect=//info.php?id=1 answered HTTP/1.1 302 Found with Location: //info.php?id=1 and Content-Length: 0."><figcaption>On medium the answer is still <code>302 Found</code> with <code>Location: //info.php?id=1</code>. A value that starts with <code>//</code> is a host and not a path, so the browser leaves the site and takes the protocol of the page it was on. The filter was looking for the protocol, so it had nothing to find.</figcaption></figure>
 <p>The server never saw a protocol written and the browser still left. The lesson is not the double slash trick. It is that a blocklist of strings answers a question nobody asked. <span class="key">A reader who takes the trick away learns something that will not work on the next application; a reader who takes the shape away learns where the decision belongs.</span></p>
 <h3 id="s3e">Step 5: high, and the file name that is satisfied by a trick</h3>
 <p>High adds a condition: the value has to contain <code>info.php</code>, the local page the module claims it is sending the user to. I sent the same double-slash value, which contains the file name and is still another host.</p>
-<figure class="figure"><img src="/assets/open-redirect/06-high-file-name-condition.png" width="719" height="575" loading="lazy" alt="Burp Repeater with security=high and redirect=//info.php?id=1 answered HTTP/1.1 302 Found with Location: //info.php?id=1 and Content-Length: 0."><figcaption>The same value on high: <code>302 Found</code>, <code>Location: //info.php?id=1</code>. The condition was met literally, the string <code>info.php</code> is in the value, and the address is another host. The condition was checked against the text and never against where the text points.</figcaption></figure>
+<figure class="figure"><img src="../../assets/open-redirect/06-high-file-name-condition.png" width="719" height="575" loading="lazy" alt="Burp Repeater with security=high and redirect=//info.php?id=1 answered HTTP/1.1 302 Found with Location: //info.php?id=1 and Content-Length: 0."><figcaption>The same value on high: <code>302 Found</code>, <code>Location: //info.php?id=1</code>. The condition was met literally, the string <code>info.php</code> is in the value, and the address is another host. The condition was checked against the text and never against where the text points.</figcaption></figure>
 <p>That sentence is the whole step: <span class="key">a check on part of a string is not a check on an address, and the two look alike only while the value is short and harmless.</span></p>
 <h3 id="s3f">Step 6: impossible, a number instead of an address</h3>
 <p>On the last level I sent a number, then a full address, and read both answers.</p>
 <pre dir="ltr"><code>GET /DVWA/vulnerabilities/open_redirect/source/impossible.php?redirect=99
 GET /DVWA/vulnerabilities/open_redirect/source/impossible.php?redirect=//digi.ninja</code></pre>
-<figure class="figure"><img src="/assets/open-redirect/07-impossible-number.png" width="711" height="724" loading="lazy" alt="Burp Repeater with security=impossible and redirect=99 answered HTTP/1.1 302 Found with Location: /docs/ and Content-Length: 0."><figcaption>The number <code>99</code>, answered <code>302 Found</code> with <code>Location: /docs/</code>. The user sent a key and the server turned it into an address. The redirect still happened, and the client never named a destination.</figcaption></figure>
-<figure class="figure"><img src="/assets/open-redirect/08-impossible-address-refused.png" width="719" height="734" loading="lazy" alt="Burp Repeater with security=impossible and redirect=//digi.ninja answered HTTP/1.1 200 OK with the body text Missing redirect target."><figcaption>The full address <code>//digi.ninja</code> on the same level, answered <code>200 OK</code> with <code>Missing redirect target.</code> in the body. No redirect, no header, and a refusal that arrives in the body instead of in the status.</figcaption></figure>
+<figure class="figure"><img src="../../assets/open-redirect/07-impossible-number.png" width="711" height="724" loading="lazy" alt="Burp Repeater with security=impossible and redirect=99 answered HTTP/1.1 302 Found with Location: /docs/ and Content-Length: 0."><figcaption>The number <code>99</code>, answered <code>302 Found</code> with <code>Location: /docs/</code>. The user sent a key and the server turned it into an address. The redirect still happened, and the client never named a destination.</figcaption></figure>
+<figure class="figure"><img src="../../assets/open-redirect/08-impossible-address-refused.png" width="719" height="734" loading="lazy" alt="Burp Repeater with security=impossible and redirect=//digi.ninja answered HTTP/1.1 200 OK with the body text Missing redirect target."><figcaption>The full address <code>//digi.ninja</code> on the same level, answered <code>200 OK</code> with <code>Missing redirect target.</code> in the body. No redirect, no header, and a refusal that arrives in the body instead of in the status.</figcaption></figure>
 <p>The number still sends the user off the page, and the server is the one that chose where. That difference is the fix in one line: <span class="key">a user who cannot write an address cannot choose one, and a list the server owns is a decision and not a filter.</span> The refusal is also worth noting for the log section, because a <code>200</code> with a message in the body looks like a normal page in every count that filters on status.</p>
 <h3 id="s3g">Step 7: the header the access log does not keep</h3>
 <p>The access log does not hold the <code>Location</code> header, so the second place to look is the audit log. I started with the request line to see what the audit log has at all:</p>
 <pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-24h
     "request.request_line"="*open_redirect*"
 | table _time transaction.remote_address response.status</code></pre>
-<figure class="figure"><img src="/assets/open-redirect/09-audit-request-lines.png" width="1616" height="843" loading="lazy" alt="Splunk table of modsec_audit rows for the module: time, transaction.remote_address 192.168.1.5, response.status 302 and 200, with no destination column at all."><figcaption>The audit log rows for the same window: a time, an address and a status, and no destination anywhere in the table. The audit log has the request, and a status is not a destination.</figcaption></figure>
+<figure class="figure"><img src="../../assets/open-redirect/09-audit-request-lines.png" width="1616" height="843" loading="lazy" alt="Splunk table of modsec_audit rows for the module: time, transaction.remote_address 192.168.1.5, response.status 302 and 200, with no destination column at all."><figcaption>The audit log rows for the same window: a time, an address and a status, and no destination anywhere in the table. The audit log has the request, and a status is not a destination.</figcaption></figure>
 <p>Then the field that holds the header, which only exists when the response headers part of the audit log is switched on:</p>
 <pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-24h
 | search response.status=302
 | where isnotnull('response.headers.location')
 | table _time, transaction.remote_address, response.status, response.headers.location</code></pre>
-<figure class="figure"><img src="/assets/open-redirect/10-audit-location-header.png" width="1587" height="705" loading="lazy" alt="Splunk table of thirteen audit rows with a response.headers.location column carrying https://digi.ninja, info.php?id=1, //info.php?id=1 and //info.php?id=2 next to status 302."><figcaption>Thirteen rows with <code>response.headers.location</code> filled in: <code>https://digi.ninja</code>, <code>info.php?id=1</code>, <code>//info.php?id=1</code>, <code>//info.php?id=2</code>. This is the only place the address the browser was sent to survives. The access log holds the same value only while it was in the URL, and here it is a field of the response.</figcaption></figure>
+<figure class="figure"><img src="../../assets/open-redirect/10-audit-location-header.png" width="1587" height="705" loading="lazy" alt="Splunk table of thirteen audit rows with a response.headers.location column carrying https://digi.ninja, info.php?id=1, //info.php?id=1 and //info.php?id=2 next to status 302."><figcaption>Thirteen rows with <code>response.headers.location</code> filled in: <code>https://digi.ninja</code>, <code>info.php?id=1</code>, <code>//info.php?id=1</code>, <code>//info.php?id=2</code>. This is the only place the address the browser was sent to survives. The access log holds the same value only while it was in the URL, and here it is a field of the response.</figcaption></figure>
 <p><span class="key">The gap between the two logs is the contribution of this post to detection: a redirect whose destination is not in the URL leaves no trace in the access log at all, and the audit log only covers it when the response headers part is enabled.</span> That is why step 3 and this step are separate steps and not one search.</p>
 <h3 id="s3h">The four levels in one table</h3>
 <p>The middle columns are the report. Every level fails for a specific reason, and the last row is the one a table of successes would leave out:</p>
@@ -209,14 +209,14 @@ impossible   //digi.ninja             200   Missing redirect target.</code></pre
 | rex field=uri "redirect=(?&lt;target&gt;[^&amp;\s]+)"
 | stats count by clientip, target, status
 | sort -count</code></pre>
-<figure class="figure"><img src="/assets/open-redirect/11-search-target-counts.png" width="1621" height="479" loading="lazy" alt="Splunk statistics with six targets and their counts: info.php?id=1 four times, //info.php?id=1 three times, //digi.ninja twice, //digi.ninja/info.php once, 99 once and info.php?id=2 once, all answered 302."><figcaption>Six targets out of 29 requests, with the address on one side and the count on the other: <code>info.php?id=1</code> four times, <code>//info.php?id=1</code> three, <code>//digi.ninja</code> twice, and one each for <code>//digi.ninja/info.php</code>, <code>99</code> and <code>info.php?id=2</code>.</figcaption></figure>
+<figure class="figure"><img src="../../assets/open-redirect/11-search-target-counts.png" width="1621" height="479" loading="lazy" alt="Splunk statistics with six targets and their counts: info.php?id=1 four times, //info.php?id=1 three times, //digi.ninja twice, //digi.ninja/info.php once, 99 once and info.php?id=2 once, all answered 302."><figcaption>Six targets out of 29 requests, with the address on one side and the count on the other: <code>info.php?id=1</code> four times, <code>//info.php?id=1</code> three, <code>//digi.ninja</code> twice, and one each for <code>//digi.ninja/info.php</code>, <code>99</code> and <code>info.php?id=2</code>.</figcaption></figure>
 <p>A counter on the module says the page is popular. A counter by destination says where people are being sent, and only the second one tells a bridge from a user trying the demo. That is the reason this search exists and the reason the plain module count is not enough.</p>
 <h3 id="s4b">The redirects that succeeded</h3>
 <pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h
     uri="*/open_redirect/*" status=302
 | stats count by clientip, uri
 | sort -count</code></pre>
-<figure class="figure"><img src="/assets/open-redirect/12-search-302-uris.png" width="1609" height="503" loading="lazy" alt="Splunk statistics of eighteen access rows answered 302, with the uri showing source/low.php, source/medium.php, source/high.php and source/impossible.php each carrying its redirect value and a count."><figcaption>Eighteen rows, and every one of them names its level in the path: <code>source/low.php</code>, <code>source/medium.php</code>, <code>source/high.php</code>, <code>source/impossible.php</code>. The status separates an attempt from a result, and the path says which level agreed to it.</figcaption></figure>
+<figure class="figure"><img src="../../assets/open-redirect/12-search-302-uris.png" width="1609" height="503" loading="lazy" alt="Splunk statistics of eighteen access rows answered 302, with the uri showing source/low.php, source/medium.php, source/high.php and source/impossible.php each carrying its redirect value and a count."><figcaption>Eighteen rows, and every one of them names its level in the path: <code>source/low.php</code>, <code>source/medium.php</code>, <code>source/high.php</code>, <code>source/impossible.php</code>. The status separates an attempt from a result, and the path says which level agreed to it.</figcaption></figure>
 <p>A <code>200</code> on the module is someone reading the page. A <code>302</code> is the server agreeing to move them. The status is the difference between a test and an outcome, and the <code>uri</code> keeps the destination in the same row so the case does not need a join to say where.</p>
 <h3 id="s4c">On-site and off-site, counted apart</h3>
 <pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h
@@ -226,13 +226,13 @@ impossible   //digi.ninja             200   Missing redirect target.</code></pre
                      "off-site", "on-site")
 | stats count by external, clientip
 | sort -count</code></pre>
-<figure class="figure"><img src="/assets/open-redirect/13-search-on-off-site.png" width="1621" height="447" loading="lazy" alt="Splunk statistics with two rows: on-site 24 requests and off-site 5 requests, both from clientip 192.168.1.5."><figcaption>24 on-site and 5 off-site, all from the same address. The split is the level table turned into a query, and it puts the number that matters on a row of its own instead of inside a list of 29.</figcaption></figure>
+<figure class="figure"><img src="../../assets/open-redirect/13-search-on-off-site.png" width="1621" height="447" loading="lazy" alt="Splunk statistics with two rows: on-site 24 requests and off-site 5 requests, both from clientip 192.168.1.5."><figcaption>24 on-site and 5 off-site, all from the same address. The split is the level table turned into a query, and it puts the number that matters on a row of its own instead of inside a list of 29.</figcaption></figure>
 <p>The search also states its own limit: a destination that is hidden by encoding reads here as on-site. It sorts the easy half of the traffic, and it does not claim more than that.</p>
 <h3 id="s4d">The baseline, and how thin it is</h3>
 <pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-7d
     uri="*/open_redirect/*"
 | timechart span=1h count</code></pre>
-<figure class="figure"><img src="/assets/open-redirect/14-baseline-per-hour.png" width="1611" height="479" loading="lazy" alt="Splunk timechart of the module over the last seven days: 19 requests in the 11:00 hour, 9 in the 10:00 hour, 1 in the 09:00 hour and zero in every earlier bucket."><figcaption>Seven days of the module in hourly buckets: 19 requests in the 11:00 hour, 9 at 10:00, one at 09:00 and nothing at all before that. Every request in the chart is mine. The module had no other traffic in the window, which means a threshold set on this chart would be tuned to a lab that only I use.</figcaption></figure>
+<figure class="figure"><img src="../../assets/open-redirect/14-baseline-per-hour.png" width="1611" height="479" loading="lazy" alt="Splunk timechart of the module over the last seven days: 19 requests in the 11:00 hour, 9 in the 10:00 hour, 1 in the 09:00 hour and zero in every earlier bucket."><figcaption>Seven days of the module in hourly buckets: 19 requests in the 11:00 hour, 9 at 10:00, one at 09:00 and nothing at all before that. Every request in the chart is mine. The module had no other traffic in the window, which means a threshold set on this chart would be tuned to a lab that only I use.</figcaption></figure>
 <p>An alert on off-site redirects with no baseline behind it fires on the module's own demo values, and a rule that fires every day is a rule that gets muted. <span class="key">The honest sentence about this baseline is that there is not one yet: the module is a lab page, and the numbers above are my session.</span></p>
 <h2 id="s5">The detection I saved</h2>
 <p>Source: <code>access.log</code> for the request and the destination while it is in the URL, and <code>modsec_audit</code> for the <code>Location</code> header the access log does not keep.</p>
@@ -243,13 +243,13 @@ impossible   //digi.ninja             200   Missing redirect target.</code></pre
                      "off-site", "on-site")
 | where external="off-site"
 | stats count as hits, values(clientip) as from by target</code></pre>
-<figure class="figure"><img src="/assets/open-redirect/15-saved-search-offsite.png" width="1577" height="395" loading="lazy" alt="Splunk showing the saved search results: three events, one row with target //info.php?id=1, hits 3 and from 192.168.1.5."><figcaption>Three hits, one target, <code>//info.php?id=1</code>, from 192.168.1.5. The saved search returns the destinations that left the site and the address that asked for them, which is the row an analyst can act on.</figcaption></figure>
+<figure class="figure"><img src="../../assets/open-redirect/15-saved-search-offsite.png" width="1577" height="395" loading="lazy" alt="Splunk showing the saved search results: three events, one row with target //info.php?id=1, hits 3 and from 192.168.1.5."><figcaption>Three hits, one target, <code>//info.php?id=1</code>, from 192.168.1.5. The saved search returns the destinations that left the site and the address that asked for them, which is the row an analyst can act on.</figcaption></figure>
 <p>The companion search keeps the same module's on-site traffic in view, so the off-site row does not dissolve into a number with nothing beside it:</p>
 <pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h
     uri="*/open_redirect/*" status=302
 | stats count by uri
 | sort -count</code></pre>
-<figure class="figure"><img src="/assets/open-redirect/16-companion-uri-count.png" width="1622" height="513" loading="lazy" alt="Splunk statistics of thirteen 302 rows by uri, each uri carrying its level in the path and its redirect value, with counts of four, three, two and one."><figcaption>The on-site side of the same window: thirteen <code>302</code> rows by <code>uri</code>, each one naming its level and its value. Put beside the saved search, the off-site rows are a small part of a normal-looking traffic mix instead of the only thing on screen.</figcaption></figure>
+<figure class="figure"><img src="../../assets/open-redirect/16-companion-uri-count.png" width="1622" height="513" loading="lazy" alt="Splunk statistics of thirteen 302 rows by uri, each uri carrying its level in the path and its redirect value, with counts of four, three, two and one."><figcaption>The on-site side of the same window: thirteen <code>302</code> rows by <code>uri</code>, each one naming its level and its value. Put beside the saved search, the off-site rows are a small part of a normal-looking traffic mix instead of the only thing on screen.</figcaption></figure>
 <p><strong>The field that carries the evidence</strong> is <code>target</code>, parsed out of <code>uri</code>, together with the status. A <code>302</code> to an address that is not mine is the signal, and the address that asked for it builds the case.</p>
 <p><strong>What the log cannot say</strong> is the half worth writing down. It does not hold the <code>Location</code> header, so it cannot prove where the browser went, only where it was sent. A destination built outside the URL does not appear at all, and nothing in the log says whether a human clicked.</p>
 <p><strong>The analyst view.</strong> The saved search is named <code>web-19-open-redirect</code>, and the queue line says what it watches: off-site redirects on <code>apache:access</code>, any window. The first three pivots are the same rows grouped three ways: by target to see which destination is being used, by client address to see whether it is one source or many, and by time to see whether the redirects arrive in a burst or one at a time.</p>
@@ -322,13 +322,13 @@ sudo systemctl reload apache2</code></pre>
 <p>And the honest limit: the seven-day baseline is my own session. The module had no other traffic, so an alert tuned on it today would be tuned to a lab. That number is the one I would revisit first with real traffic in front of it.</p>
 <h2 id="related">Related</h2>
 <ul>
-<li><a href="/knowledge/web-attacks/authorisation-bypass.html">Authorisation Bypass: The Page Was Guarded and the Endpoint Was Not</a> - the previous post in this series, where the server trusted a request that arrived without the page in front of it. Here it trusts a value the client wrote and hands it to the browser as an address.</li>
-<li><a href="/knowledge/web-attacks/request-line-anatomy.html">Anatomy of the Request Line</a> - the nine fields Apache writes for one request, and why the <code>uri</code> is the field this detection is built on.</li>
-<li><a href="/knowledge/web-attacks/detection-from-the-log.html">Detection From the Log Alone: Five Signals and a Quiet Day</a> - the rate-based approach on the same access log, with the false positive count it could not remove.</li>
-<li><a href="/knowledge/web-attacks/weak-session-ids.html">Weak Session IDs: The Cookie That Can Be Guessed</a> - the session this post keeps carrying in a link, and what a redirect can hand to whoever is listening.</li>
+<li><a href="authorisation-bypass.html">Authorisation Bypass: The Page Was Guarded and the Endpoint Was Not</a> - the previous post in this series, where the server trusted a request that arrived without the page in front of it. Here it trusts a value the client wrote and hands it to the browser as an address.</li>
+<li><a href="request-line-anatomy.html">Anatomy of the Request Line</a> - the nine fields Apache writes for one request, and why the <code>uri</code> is the field this detection is built on.</li>
+<li><a href="detection-from-the-log.html">Detection From the Log Alone: Five Signals and a Quiet Day</a> - the rate-based approach on the same access log, with the false positive count it could not remove.</li>
+<li><a href="weak-session-ids.html">Weak Session IDs: The Cookie That Can Be Guessed</a> - the session this post keeps carrying in a link, and what a redirect can hand to whoever is listening.</li>
 </ul>
 
-                <p class="refline">Previous: <a href="/knowledge/web-attacks/authorisation-bypass.html">Authorisation Bypass: The Page Was Guarded and the Endpoint Was Not</a></p>
+                <p class="refline">Previous: <a href="authorisation-bypass.html">Authorisation Bypass: The Page Was Guarded and the Endpoint Was Not</a></p>
             </div>
         </article>
 
@@ -336,14 +336,14 @@ sudo systemctl reload apache2</code></pre>
     <footer class="footer">
         <div class="container footer-main">
             <div class="footer-brand">
-                <a href="/" class="logo" aria-label="Motaw3 - home"><img src="/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <a href="https://khaledak74.github.io/" class="logo" aria-label="Motaw3 - home"><img src="../../assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
                 <p>Blue team work, documented end to end: labs, detections, research.</p>
             </div>
             <nav class="footer-nav" aria-label="Footer">
-                <a href="/">Home</a>
-                <a href="/knowledge/" class="active" aria-current="page">Knowledge</a>
-                <a href="/research.html">Research</a>
-                <a href="/about.html">About</a>
+                <a href="https://khaledak74.github.io/">Home</a>
+                <a href="../" class="active" aria-current="page">Knowledge</a>
+                <a href="https://khaledak74.github.io/research.html">Research</a>
+                <a href="https://khaledak74.github.io/about.html">About</a>
             </nav>
         </div>
         <div class="container footer-base">
@@ -372,7 +372,7 @@ sudo systemctl reload apache2</code></pre>
             <span class="footer-text">Built with caffeine &amp; curiosity</span>
         </div>
     </footer>
-    <script src="/main.js?v=21"></script>
-    <script src="/blog-toc.js?v=2"></script>
+    <script src="../../main.js?v=21"></script>
+    <script src="../../blog-toc.js?v=2"></script>
 </body>
 </html>

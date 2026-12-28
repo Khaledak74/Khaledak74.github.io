@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The DVWA target on SIFT: address, login, and the access log &gt; Motaw3</title>
     <meta name="description" content="Standing up the DVWA target on SIFT at 192.168.1.11: the setup check, a real login at the low security level, the access log every later detection is written from, and the proof that nothing outside the lab can reach it.">
-    <link rel="preload" href="/style.css?v=48" as="style">
-    <link rel="stylesheet" href="/style.css?v=48">
-    <link rel="icon" href="/assets/favicon.ico" sizes="any">
-    <link rel="icon" type="image/svg+xml" href="/assets/motaw3-logo.svg">
-    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
-    <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png">
-    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+    <link rel="preload" href="../../style.css?v=48" as="style">
+    <link rel="stylesheet" href="../../style.css?v=48">
+    <link rel="icon" href="../../assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="../../assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="../../assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
     <style>
 .post-content{max-width:860px;margin:0 auto}
 .post-content h3{font-family:var(--font-mono);color:var(--text-primary);margin:2rem 0 .75rem;font-size:1.15rem}
@@ -86,7 +86,7 @@
   .post-content p,.post-content li{line-height:1.7}
 }
     </style>
-    <link rel="stylesheet" href="/blog-toc.css?v=3">
+    <link rel="stylesheet" href="../../blog-toc.css?v=3">
     <style>
       /* the contents rail stays pinned while the page moves, and its box is as tall as
          the window below the header, so the list gets the most room the screen can give
@@ -113,32 +113,32 @@
         .bt-toc { max-height: none; overflow: visible; }
       }
     </style>
-    <link rel="stylesheet" href="/theme.css?v=3">
-    <script src="/theme.js?v=3"></script>
+    <link rel="stylesheet" href="../../theme.css?v=3">
+    <script src="../../theme.js?v=3"></script>
     <!-- GoatCounter: private per-page visit counts. Site code lives in goatcounter.js. -->
-    <script src="/goatcounter.js" async></script>
+    <script src="../../goatcounter.js" async></script>
 <noscript><style>.post-content .ex-body[hidden]{display:inline !important}.ex-body[hidden]::before{content:" ("}.ex-body[hidden]::after{content:")"}</style></noscript>
-    <link rel="stylesheet" href="/knowledge/knowledge.css">
+    <link rel="stylesheet" href="../knowledge.css">
     <link rel="canonical" href="https://khaledak74.github.io/knowledge/web-attacks/dvwa-target-on-sift.html">
 </head>
     <nav class="navbar" aria-label="Primary">
         <div class="container">
-            <a href="/" class="logo" aria-label="Motaw3 - home"><img src="/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <a href="https://khaledak74.github.io/" class="logo" aria-label="Motaw3 - home"><img src="../../assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
             <button type="button" class="hamburger" aria-label="Toggle navigation" aria-controls="site-navigation" aria-expanded="false">
                 <span></span><span></span><span></span>
             </button>
             <ul id="site-navigation" class="nav-links">
-                <li><a href="/">Home</a></li>
-                <li><a href="/knowledge/" class="active" aria-current="page">Knowledge</a></li>
-                <li><a href="/research.html">Research</a></li>
-                <li><a href="/about.html">About</a></li>
+                <li><a href="https://khaledak74.github.io/">Home</a></li>
+                <li><a href="../" class="active" aria-current="page">Knowledge</a></li>
+                <li><a href="https://khaledak74.github.io/research.html">Research</a></li>
+                <li><a href="https://khaledak74.github.io/about.html">About</a></li>
             </ul>
         </div>
     </nav>
 
     
     <div class="container knowledge-breadcrumb" aria-label="Breadcrumb">
-        <a href="/knowledge/">Knowledge</a><span aria-hidden="true">/</span><span>Web Attacks</span><span aria-hidden="true">/</span><span aria-current="page">Dvwa Target On Sift</span>
+        <a href="../">Knowledge</a><span aria-hidden="true">/</span><span>Web Attacks</span><span aria-hidden="true">/</span><span aria-current="page">Dvwa Target On Sift</span>
     </div>
     <main>
         <article class="container">
@@ -148,7 +148,7 @@
             </header>
             <div class="post-content">
 <p dir="ltr"><strong>Lab:</strong> Kali 192.168.1.5 &middot; SIFT 192.168.1.11 (Ubuntu 24.04.5, Apache 2.4.58, DVWA) &middot; Splunk 192.168.1.3 &middot; all on the nat_1 network in VirtualBox</p>
-<figure class="figure"><img src="/assets/web-hero/dvwa-target.svg" width="1600" height="900" loading="eager" alt="Diagram of the lab: Kali at 192.168.1.5 sends HTTP to the DVWA target on SIFT at 192.168.1.11 inside the VirtualBox nat_1 network, the target writes access.log, and the log goes on to Splunk at 192.168.1.3. A line under the diagram says there is no route to the target from outside the lab."></figure>
+<figure class="figure"><img src="../../assets/web-hero/dvwa-target.svg" width="1600" height="900" loading="eager" alt="Diagram of the lab: Kali at 192.168.1.5 sends HTTP to the DVWA target on SIFT at 192.168.1.11 inside the VirtualBox nat_1 network, the target writes access.log, and the log goes on to Splunk at 192.168.1.3. A line under the diagram says there is no route to the target from outside the lab."></figure>
 <p>Before the first payload, the machine has to be something known. This is the boring part of the series and I'm writing it down anyway, because every claim after it stands on it: if I can't say what the target is, what it answers on, and that nobody outside the lab can reach it, then an attack that worked proves nothing.</p>
 <p>So this post is the day I spent turning a fresh VM into a target I could trust: a snapshot to come back to, a clock I can quote, an address that doesn't move, the ports it actually offers, the database bound where it should be, a login, a security level, and the log file the rest of the series reads. Twenty-one captures, in the order I took them.</p>
 <h2 id="s1">The machine, before anything else</h2>
@@ -156,38 +156,38 @@
 <pre dir="ltr"><code>date -u
 hostnamectl 2&gt;/dev/null | head -3 || uname -a</code></pre>
 <p>The clock read Wed Dec 9 15:37:18 UTC 2026 and the machine called itself siftworkstation. The VirtualBox panel shows the snapshot named web-day0-start taken at 17:37 local time, the same minute, so the state I started from and the clock I started at agree. The list beside it holds the other machines in the lab: kali (day0-dvwa-ready), winserver 2022, henry, EVE-COMM-VM and ryu-controller.</p>
-<figure class="figure"><img src="/assets/web-day0/img01.webp" alt="VirtualBox Manager with the running VM and its Snapshots panel showing web-day0-start taken 12/9/2026 5:37 PM." loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img01.webp" alt="VirtualBox Manager with the running VM and its Snapshots panel showing web-day0-start taken 12/9/2026 5:37 PM." loading="lazy">
 <figcaption>The web-day0-start snapshot in the VirtualBox panel, taken 12/9/2026 5:37 PM, with Current State (changed) under it.</figcaption></figure>
-<figure class="figure"><img src="/assets/web-day0/img02.webp" alt="Terminal on the target: date -u returns Wed Dec 9 15:37:18 UTC 2026, and hostnamectl prints Static hostname siftworkstation." loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img02.webp" alt="Terminal on the target: date -u returns Wed Dec 9 15:37:18 UTC 2026, and hostnamectl prints Static hostname siftworkstation." loading="lazy">
 <figcaption>date -u and hostnamectl on the target: Wed Dec 9 15:37:18 UTC 2026, hostname siftworkstation. Only the first three lines of hostnamectl are in the frame.</figcaption></figure>
 <h2 id="s2">The address is set by hand</h2>
 <p>Next the address and the route, read from inside the target, because I wanted to know the address was static rather than handed out by DHCP.</p>
 <pre dir="ltr"><code>ip -br a
 ip route</code></pre>
 <p>enp0s17 carries 192.168.1.11/24 and the default route leaves through 192.168.1.1 on the same interface, marked <span class="ex"><button type="button" class="ex-term" aria-expanded="false">proto static</button><span class="ex-body" hidden>The address was set by hand and not handed out by DHCP. Every log line in the series is tied to that address, so if it moved, two rows from the same machine would look like two machines.</span></span>. That word is the whole point of the check: an address from DHCP would say <span class="ex"><button type="button" class="ex-term" aria-expanded="false">proto dhcp</button><span class="ex-body" hidden>What the same line would say if the address came from a DHCP server. The difference between <code>static</code> and <code>dhcp</code> there is the difference between a log line that can be tied to a machine and one that cannot.</span></span> in the same place, and every log line after this would be pinned to an address that could change. docker0 is down on 172.17.0.1 and isn't part of the lab.</p>
-<figure class="figure"><img src="/assets/web-day0/img03.webp" alt="ip -br a and ip route on the target: enp0s17 up with 192.168.1.11/24, default route via 192.168.1.1 marked proto static, docker0 down." loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img03.webp" alt="ip -br a and ip route on the target: enp0s17 up with 192.168.1.11/24, default route via 192.168.1.1 marked proto static, docker0 down." loading="lazy">
 <figcaption>ip -br a and ip route: enp0s17 UP with 192.168.1.11/24, default via 192.168.1.1 proto static, docker0 DOWN on 172.17.0.1/16.</figcaption></figure>
 <h2 id="s3">It answers, and Kali can reach it</h2>
 <p>Two different questions: is the address alive, and does the server answer on it. I asked both on the target first and then from Kali, because the target proves the services run and Kali proves the path between the machines.</p>
 <pre dir="ltr"><code>ping -c 2 192.168.1.11
 curl -sI http://192.168.1.11/DVWA/login.php | head -n 1</code></pre>
 <p>On the target: 2 packets transmitted, 2 received, 0% packet loss, and the login page answered HTTP/1.1 200 OK. That's Apache and PHP serving a page, not just a machine answering pings.</p>
-<figure class="figure"><img src="/assets/web-day0/img04.webp" alt="ping -c 2 192.168.1.11 on the target: 2 transmitted, 2 received, 0% packet loss." loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img04.webp" alt="ping -c 2 192.168.1.11 on the target: 2 transmitted, 2 received, 0% packet loss." loading="lazy">
 <figcaption>ping from the target to itself: 2 packets, 0% loss, rtt 0.031/0.033/0.036 ms.</figcaption></figure>
-<figure class="figure"><img src="/assets/web-day0/img05.webp" alt="curl -sI against the DVWA login page returning HTTP/1.1 200 OK." loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img05.webp" alt="curl -sI against the DVWA login page returning HTTP/1.1 200 OK." loading="lazy">
 <figcaption>curl -sI against the login page answers HTTP/1.1 200 OK, so the application is serving on that address.</figcaption></figure>
 <p>Then the same two checks from Kali. All four packets came back, average 0.330 ms, and the login page answered 200 to Kali with Server: Apache/2.4.58 (Ubuntu), the SIFT banner itself. Two headers in that response matter later: Set-Cookie: security=low is the application handing the browser the low level as a cookie, and the Date header carries the moment of the check in GMT, which is how I line the two machines' clocks up.</p>
-<figure class="figure"><img src="/assets/web-day0/img18.webp" alt="ping -c 4 192.168.1.11 from Kali: 4 transmitted, 4 received, 0% packet loss, 0.330 ms average." loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img18.webp" alt="ping -c 4 192.168.1.11 from Kali: 4 transmitted, 4 received, 0% packet loss, 0.330 ms average." loading="lazy">
 <figcaption>ping from Kali: 4 packets, 0% loss, 0.257/0.330/0.430 ms. The path from the attacker machine works.</figcaption></figure>
-<figure class="figure"><img src="/assets/web-day0/img19.webp" alt="curl -I from Kali: HTTP/1.1 200 OK, Server Apache/2.4.58 (Ubuntu), Set-Cookie security=low and PHPSESSID, Date 09 Dec 2026 16:25:36 GMT." loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img19.webp" alt="curl -I from Kali: HTTP/1.1 200 OK, Server Apache/2.4.58 (Ubuntu), Set-Cookie security=low and PHPSESSID, Date 09 Dec 2026 16:25:36 GMT." loading="lazy">
 <figcaption>curl -I from Kali: 200 OK, Apache 2.4.58 (Ubuntu), Date 16:25:36 GMT, Set-Cookie security=low and a PHPSESSID. The Kali prompt prints EET while the target printed UTC, so the two clocks describe the same minute in different zones.</figcaption></figure>
 <h2 id="s4">Which ports are open</h2>
 <p>Three ports interested me: 80 for the application, 3306 for the database, and 22 because it's the second service a Linux host usually runs. nmap wasn't installed on the target, so the first attempt failed and I installed it mid-run. The scan I quote was made from Kali, against the machine from the outside.</p>
 <pre dir="ltr"><code>sudo nmap -sT -p 80,3306 192.168.1.11</code></pre>
 <p>On the target the answer was 80/tcp open http and 3306/tcp closed mysql, finished in 0.09 seconds. I'm keeping that in the record with its limit attached: the scan ran from the target against itself, so it's a local view, and 3306 closed on this address doesn't mean MariaDB isn't listening. The next check answers that from inside, and the Kali scan answers it from outside.</p>
-<figure class="figure"><img src="/assets/web-day0/img06.webp" alt="Terminal: nmap not installed, command not found, then apt install pulls nmap 7.94." loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img06.webp" alt="Terminal: nmap not installed, command not found, then apt install pulls nmap 7.94." loading="lazy">
 <figcaption>The failed attempt is part of the record: nmap: command not found, then apt pulled 7.94 with two dependencies.</figcaption></figure>
-<figure class="figure"><img src="/assets/web-day0/img07.webp" alt="nmap -sT -p 80,3306 from the target: 80/tcp open http, 3306/tcp closed mysql, 0.09 seconds." loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img07.webp" alt="nmap -sT -p 80,3306 from the target: 80/tcp open http, 3306/tcp closed mysql, 0.09 seconds." loading="lazy">
 <figcaption>The local scan: 80 open, 3306 closed, host up in 0.000068 seconds. A view from the machine itself.</figcaption></figure>
 <pre dir="ltr"><code>nmap -sV -p 22,80,3306 192.168.1.11</code></pre>
 <p>From Kali the same two ports matched, so the two views agree. Two things were new. 22 was open, which the two-port check never saw at all, so the machine also offers SSH and everything later in the series has to count it. And the version detection named the services: OpenSSH 9.6p1 and Apache 2.4.58, both Ubuntu packages. The MAC is a VirtualBox virtual NIC, which is what a VM should look like. The scan took 6.81 seconds, and the nmap on Kali is 7.95 against the 7.94 I had just installed on the target.</p>
@@ -196,7 +196,7 @@ curl -sI http://192.168.1.11/DVWA/login.php | head -n 1</code></pre>
 </div>
 <div class="pentest-note"><span class="note-label">Pentester note</span>
 <p>A host that answers on 22 and 80 and keeps its database on loopback is a normal shape, and it is also the shape that leaves the web application as the only door. This scan took 6.81 seconds and wrote five lines; the same scan run slowly writes the same lines spread over an hour, and that is the version that reads as background traffic.</p></div>
-<figure class="figure"><img src="/assets/web-day0/img20.webp" alt="nmap -sV -p 22,80,3306 from Kali: 22 and 80 open, 3306 closed, OpenSSH 9.6p1 and Apache 2.4.58 identified, VirtualBox MAC." loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img20.webp" alt="nmap -sV -p 22,80,3306 from Kali: 22 and 80 open, 3306 closed, OpenSSH 9.6p1 and Apache 2.4.58 identified, VirtualBox MAC." loading="lazy">
 <figcaption>The attacker's view: 22 open (SSH 9.6p1), 80 open (Apache 2.4.58), 3306 closed, VirtualBox NIC, 6.81 seconds.</figcaption></figure>
 <h2 id="s5">Where the database actually listens</h2>
 <p>nmap sees the machine from one side. The <span class="ex"><button type="button" class="ex-term" aria-expanded="false">socket table</button><span class="ex-body" hidden>The kernel list of what is listening, read with <code>ss</code>. It answers a different question from a port scan: not whether the port is reachable, but which address the service bound to, which is what decides who can reach it.</span></span> shows which address each service is bound to, and that is the fact that decides whether the database is reachable from the network at all.</p>
@@ -209,15 +209,15 @@ curl -sI http://192.168.1.11/DVWA/login.php | head -n 1</code></pre>
 </aside>
 <div class="soc-note"><span class="note-label">SOC analyst note</span>
 <p>A closed port in nmap is not a service that is not running. 3306 came back closed from the scan and the socket table shows <code>mariadbd</code> on 127.0.0.1:3306 the whole time. When a scan says closed, the next question is which address the service is bound to, not whether it exists.</p></div>
-<figure class="figure"><img src="/assets/web-day0/img08.webp" alt="ss -ltnp: mariadbd on 127.0.0.1:3306 and apache2 on 192.168.1.11:80." loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img08.webp" alt="ss -ltnp: mariadbd on 127.0.0.1:3306 and apache2 on 192.168.1.11:80." loading="lazy">
 <figcaption>ss -ltnp: mariadbd on 127.0.0.1:3306 (pid 1557) and apache2 on 192.168.1.11:80 across six processes.</figcaption></figure>
 <h2 id="s6">The application checks its own stack</h2>
 <p>DVWA has a check page, and it's the quickest way to see whether the stack is complete: the PHP version, the database, and the two folders it has to be able to write to.</p>
 <pre dir="ltr"><code>http://192.168.1.11/DVWA/setup.php</code></pre>
 <p>PHP 8.3.6, both writable folders Yes, SERVER_NAME 192.168.1.11, mod_rewrite enabled, gd, mysqli and pdo_mysql installed, the database on 127.0.0.1:3306, and the DVWA git reference 502ac150ce37c20ca6e04cab7c5ca959f315f2d0. Two lines are red and neither is a fault in the lab: the reCAPTCHA key is missing, which disables that one module, and the API vendor files are an optional module installed separately.</p>
-<figure class="figure"><img src="/assets/web-day0/img09.webp" alt="DVWA Setup Check page: PHP 8.3.6, both writable folders Yes, SERVER_NAME 192.168.1.11, database on 127.0.0.1:3306, reCAPTCHA missing." loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img09.webp" alt="DVWA Setup Check page: PHP 8.3.6, both writable folders Yes, SERVER_NAME 192.168.1.11, database on 127.0.0.1:3306, reCAPTCHA missing." loading="lazy">
 <figcaption>The full setup page: PHP 8.3.6, both folders green, the database on loopback, reCAPTCHA missing and API files not installed in red.</figcaption></figure>
-<figure class="figure"><img src="/assets/web-day0/img10.webp" alt="Zoom on the top of the setup page: git reference, reCAPTCHA missing, both folders Yes, SERVER_NAME 192.168.1.11, mod_rewrite enabled." loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img10.webp" alt="Zoom on the top of the setup page: git reference, reCAPTCHA missing, both folders Yes, SERVER_NAME 192.168.1.11, mod_rewrite enabled." loading="lazy">
 <figcaption>A zoom on the top of the same page: the git reference I quote, the red reCAPTCHA line, and both writable folders green.</figcaption></figure>
 <h2 id="s7">A session, at the low level</h2>
 <p>Then a real login with the default account, and the security level set to low. The level decides how much protection sits in front of each module, so it's the first thing to pin down before any session after this one.<button type="button" class="iw-chip" data-iw="iw-dvwa-target-on-1" data-date="2026-06" aria-expanded="false">In the wild <span class="iw-chip-date">2026-06</span></button></p>
@@ -228,30 +228,30 @@ curl -sI http://192.168.1.11/DVWA/login.php | head -n 1</code></pre>
 </aside>
 <pre dir="ltr"><code>http://192.168.1.11/DVWA/login.php</code></pre>
 <p>The main page came back with the full left menu and a Logout link, which is what a working session looks like. The application is now an application and not a page that answers: it has a session, a database behind it, and every module in the menu.</p>
-<figure class="figure"><img src="/assets/web-day0/img11.webp" alt="The DVWA main page after login with the full left menu and a Logout link." loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img11.webp" alt="The DVWA main page after login with the full left menu and a Logout link." loading="lazy">
 <figcaption>The main page after login, full menu from Brute Force to API. The application answered and opened.</figcaption></figure>
-<figure class="figure"><img src="/assets/web-day0/img12.webp" alt="The DVWA Security page showing Security Level is currently: low, with Low selected." loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img12.webp" alt="The DVWA Security page showing Security Level is currently: low, with Low selected." loading="lazy">
 <figcaption>The Security page: currently low, with the four levels explained underneath. Every request after this is recorded against that level.</figcaption></figure>
 <h2 id="s8">The file the series stands on</h2>
 <p>This is the line that becomes detection later, so I read it before anything was attacked, while the traffic was still mine and still boring.</p>
 <pre dir="ltr"><code>sudo tail -n 5 /var/log/apache2/access.log</code></pre>
 <p>Every request made one line: source, time, path, response code, size, client. The source is 192.168.1.5, which is Kali, so this is also proof that the browser side of the day came from the other machine. The login POST answered 302, a redirect back to the main page, and the lines after it answered 200. Every stamp is +0000, that is UTC and not Cairo time, and the lines fall between 15:49 and 15:50 UTC, after the 15:37 snapshot.</p>
-<figure class="figure"><img src="/assets/web-day0/img13.webp" alt="tail -n 5 on access.log: requests from 192.168.1.5, the POST to login.php answering 302, then security.php and lock.png." loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img13.webp" alt="tail -n 5 on access.log: requests from 192.168.1.5, the POST to login.php answering 302, then security.php and lock.png." loading="lazy">
 <figcaption>The log before anything was attacked: five lines from Kali, the login POST at 302, then 200s, all stamped +0000.</figcaption></figure>
 <p>Five minutes later, after the Kali checks, the log looked like this. All five lines are stamped 16:26:18 UTC, the minute the scan ran, and all five come from 192.168.1.5. The three 404s are the version probe guessing paths the machine doesn't have (/sdk, /evox/about and /HNAP1), and in those lines the client string names the Nmap Scripting Engine outright. The two GET / lines answered 200 with no client string at all, which is the probe fetching the main page to read the server banner. The scan is not silent. It writes its own record, and that record is the first thing a defender sees.</p>
 <div class="hunt-note"><span class="note-label">Threat hunter note</span>
 <p>That user agent is the seed for a hunt rather than a finding on its own: search the estate for the same NSE string in the last thirty days and count which hosts answered 200 to it. One host is a scan; five hosts with the same string in one hour is somebody mapping the range.</p></div>
 <div class="soc-note"><span class="note-label">SOC analyst note</span>
 <p>The scan named itself: three 404s with the <span class="ex"><button type="button" class="ex-term" aria-expanded="false">Nmap Scripting Engine</button><span class="ex-body" hidden>nmap&rsquo;s own user agent, sent when it probes for versions. It is why a scan is easy to find in a log, and why a scan that wants to hide changes it.</span></span> user agent in the same second. A defender who filters on status 200 keeps the two quiet rows and throws away the loudest part of that window, and the user agent is the field that identifies it.</p></div>
-<figure class="figure"><img src="/assets/web-day0/img21.webp" alt="tail -5 on access.log after the Kali pass: three 404s with the Nmap Scripting Engine user agent, then two GET / answering 200." loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img21.webp" alt="tail -5 on access.log after the Kali pass: three 404s with the Nmap Scripting Engine user agent, then two GET / answering 200." loading="lazy">
 <figcaption>The same log after the scan: NSE probes at 404, the main page at 200, every line from 192.168.1.5 at 16:26:18 +0000.</figcaption></figure>
 <h2 id="s9">Nobody outside the lab gets in</h2>
 <p>The other half of "lab" is proof that nobody outside it reaches the target. The test is a Windows host sitting outside the lab network.</p>
 <pre dir="ltr"><code>curl.exe -sI --max-time 5 http://192.168.1.11/DVWA/</code></pre>
 <p>The command came back to the prompt with nothing printed: no headers, no status line, no connection. My reading of that is that a machine on a NAT network with no port forwarding rule can't reach the application, which is the intended result, and I'm flagging that the frame shows the empty return and not a timeout message. The evidence file at the end of the day says it timed out, and that line is my writing, not a capture.</p>
-<figure class="figure"><img src="/assets/web-day0/img14.webp" alt="Windows PowerShell: curl.exe against 192.168.1.11/DVWA returned to the prompt with no output." loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img14.webp" alt="Windows PowerShell: curl.exe against 192.168.1.11/DVWA returned to the prompt with no output." loading="lazy">
 <figcaption>curl.exe from the Windows host, back to the prompt with no output. The frame does not show a status line or a timeout message.</figcaption></figure>
-<figure class="figure"><img src="/assets/web-day0/img15.webp" alt="VirtualBox network settings: attached to NAT Network nat_1, promiscuous mode Deny, cable connected, and Invalid settings detected." loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img15.webp" alt="VirtualBox network settings: attached to NAT Network nat_1, promiscuous mode Deny, cable connected, and Invalid settings detected." loading="lazy">
 <figcaption>The target's adapter: NAT Network nat_1, promiscuous mode Deny, cable connected. Every machine in the lab is on that network.</figcaption></figure>
 <h2 id="s10">Closing the day on a known state</h2>
 <p>The day closes on a documented state: a second snapshot, and a short file saying what was checked and what came back.</p>
@@ -266,15 +266,15 @@ cat ~/lab-evidence/$(date +%F)-web/EVIDENCE.md</code></pre>
 <p>Both snapshots are now in the panel, web-day0-start at 5:37 PM and web-day0-verified at 6:01 PM, 24 minutes apart. Anyone reading that file, me included three weeks from now, knows where the day started, what was checked, and which state to come back to.</p>
 <div class="dfir-note"><span class="note-label">DFIR note</span>
 <p>Two snapshots are a state I can go back to, and they are also the first thing a responder would ask for: what changed between 5:37 and 6:01. Everything else in this post is a claim about a disk that no longer exists once the VM moves on, so the snapshot is the only copy of the evidence in the shape I saw it.</p></div>
-<figure class="figure"><img src="/assets/web-day0/img16.webp" alt="The VirtualBox Snapshots panel with web-day0-start at 5:37 PM and web-day0-verified at 6:01 PM." loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img16.webp" alt="The VirtualBox Snapshots panel with web-day0-start at 5:37 PM and web-day0-verified at 6:01 PM." loading="lazy">
 <figcaption>Two return points, 24 minutes apart: before anything, and after every check finished.</figcaption></figure>
-<figure class="figure"><img src="/assets/web-day0/img17.webp" alt="Terminal: the heredoc wrote EVIDENCE.md and cat printed the same content back." loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img17.webp" alt="Terminal: the heredoc wrote EVIDENCE.md and cat printed the same content back." loading="lazy">
 <figcaption>EVIDENCE.md written with the heredoc and printed back. The folder it went into was already there, and the frame doesn't show it being created.</figcaption></figure>
 <h2 id="s11">What I take from it</h2>
 <p>The target holds a static address on the lab network, the server answers on it, the database listens on loopback only, the application passed its own checks with both writable folders green, the login works and the level is low, Kali reached it with ping, curl and nmap and left its lines in the access log, and a Windows host outside the lab could not connect.</p>
 <p>What none of this proves is that the application is hardened or weak in any particular way. Nothing here tests a vulnerability; it proves the target is up and closed. SSH being open is a fact and not a judgement: 22 answers from Kali, and nothing in this day says whether that was intended.</p>
 <p>The next post starts from this machine, running, at the low level, and the access log I read here is where the first detection gets written from.</p>
-                <p class="refline">Next: <a href="/knowledge/web-attacks/modsecurity-crs-to-splunk.html">Getting the POST body into Splunk: ModSecurity, CRS and the audit log</a></p>
+                <p class="refline">Next: <a href="modsecurity-crs-to-splunk.html">Getting the POST body into Splunk: ModSecurity, CRS and the audit log</a></p>
             </div>
         </article>
     </main>
@@ -282,14 +282,14 @@ cat ~/lab-evidence/$(date +%F)-web/EVIDENCE.md</code></pre>
     <footer class="footer">
         <div class="container footer-main">
             <div class="footer-brand">
-                <a href="/" class="logo" aria-label="Motaw3 - home"><img src="/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <a href="https://khaledak74.github.io/" class="logo" aria-label="Motaw3 - home"><img src="../../assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
                 <p>Blue team work, documented end to end: labs, detections, research.</p>
             </div>
             <nav class="footer-nav" aria-label="Footer">
-                <a href="/">Home</a>
-                <a href="/knowledge/" class="active" aria-current="page">Knowledge</a>
-                <a href="/research.html">Research</a>
-                <a href="/about.html">About</a>
+                <a href="https://khaledak74.github.io/">Home</a>
+                <a href="../" class="active" aria-current="page">Knowledge</a>
+                <a href="https://khaledak74.github.io/research.html">Research</a>
+                <a href="https://khaledak74.github.io/about.html">About</a>
             </nav>
         </div>
         <div class="container footer-base">
@@ -319,8 +319,8 @@ cat ~/lab-evidence/$(date +%F)-web/EVIDENCE.md</code></pre>
         </div>
     </footer>
 
-    <script src="/main.js?v=21"></script>
-    <script src="/blog-toc.js?v=3" defer></script>
+    <script src="../../main.js?v=21"></script>
+    <script src="../../blog-toc.js?v=3" defer></script>
     <script>
       /* the rail's box is measured from the window on every scroll and resize rather
          than fixed, so it is always as tall as the screen below the header, and it

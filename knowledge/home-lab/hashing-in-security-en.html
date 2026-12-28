@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Hashing in Blue Team Operations > Motaw3</title>
     <meta name="description" content="A practical research writeup on hashing in blue team operations: from first principles to production hunts, every claim paired with a proof.">
-    <link rel="preload" href="/style.css?v=48" as="style">
-    <link rel="stylesheet" href="/style.css?v=48">
-    <link rel="icon" href="/assets/favicon.ico" sizes="any">
-    <link rel="icon" type="image/svg+xml" href="/assets/motaw3-logo.svg">
-    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
-    <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png">
-    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+    <link rel="preload" href="../../style.css?v=48" as="style">
+    <link rel="stylesheet" href="../../style.css?v=48">
+    <link rel="icon" href="../../assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="../../assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="../../assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
     <style>
 .post-content{max-width:820px;margin:0 auto}
 .post-content h3{font-family:var(--font-mono);color:var(--text-primary);margin:2rem 0 .75rem;font-size:1.15rem}
@@ -29,33 +29,33 @@
 [dir=rtl] .post-content ul,[dir=rtl] .post-content ol:not([dir=ltr]){padding-left:0;padding-right:1.5rem}
 [dir=rtl] .post-content h2::before{content:"# "}
 </style>
-    <link rel="stylesheet" href="/blog-toc.css?v=1">
-    <link rel="stylesheet" href="/theme.css?v=3">
-    <script src="/theme.js?v=3"></script>
+    <link rel="stylesheet" href="../../blog-toc.css?v=1">
+    <link rel="stylesheet" href="../../theme.css?v=3">
+    <script src="../../theme.js?v=3"></script>
     <!-- GoatCounter: private per-page visit counts. Site code lives in goatcounter.js. -->
-    <script src="/goatcounter.js" async></script>
-    <link rel="stylesheet" href="/knowledge/knowledge.css">
+    <script src="../../goatcounter.js" async></script>
+    <link rel="stylesheet" href="../knowledge.css">
     <link rel="canonical" href="https://khaledak74.github.io/knowledge/home-lab/hashing-in-security-en.html">
 </head>
 <body>
     <nav class="navbar" aria-label="Primary">
         <div class="container">
-            <a href="/" class="logo" aria-label="Motaw3 - home"><img src="/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <a href="https://khaledak74.github.io/" class="logo" aria-label="Motaw3 - home"><img src="../../assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
             <button type="button" class="hamburger" aria-label="Toggle navigation" aria-controls="site-navigation" aria-expanded="false">
                 <span></span><span></span><span></span>
             </button>
             <ul id="site-navigation" class="nav-links">
-                <li><a href="/">Home</a></li>
-                <li><a href="/knowledge/" class="active" aria-current="page">Knowledge</a></li>
-                <li><a href="/research.html">Research</a></li>
-                <li><a href="/about.html">About</a></li>
+                <li><a href="https://khaledak74.github.io/">Home</a></li>
+                <li><a href="../" class="active" aria-current="page">Knowledge</a></li>
+                <li><a href="https://khaledak74.github.io/research.html">Research</a></li>
+                <li><a href="https://khaledak74.github.io/about.html">About</a></li>
             </ul>
         </div>
     </nav>
 
     
     <div class="container knowledge-breadcrumb" aria-label="Breadcrumb">
-        <a href="/knowledge/">Knowledge</a><span aria-hidden="true">/</span><span>Home Lab</span><span aria-hidden="true">/</span><span aria-current="page">Hashing In Security En</span>
+        <a href="../">Knowledge</a><span aria-hidden="true">/</span><span>Home Lab</span><span aria-hidden="true">/</span><span aria-current="page">Hashing In Security En</span>
     </div>
     <main>
         <article class="container">
@@ -64,7 +64,7 @@
                 <p class="post-meta mono">2026-11-27 · Motaw3 · hashing / threat hunting / SIEM / threat intel</p>
             </header>
             <div class="post-content" >
-                <figure class="figure"><img src="/assets/hashing/blog-hero-hashing.jpg" alt="Cover artwork: a fingerprint of hex characters under a magnifying lens resolving into MD5, SHA-256 and TLSH strings, beside a SIEM panel, a shield, and a malware file matched against a database"></figure>
+                <figure class="figure"><img src="../../assets/hashing/blog-hero-hashing.jpg" alt="Cover artwork: a fingerprint of hex characters under a magnifying lens resolving into MD5, SHA-256 and TLSH strings, beside a SIEM panel, a shield, and a malware file matched against a database"></figure>
                 <div class="note"><strong>TL;DR</strong><ul><li>What it covers: hashing from first principles (avalanche, SHA-1 collisions, MD5/SHA-256/imphash/TLSH) through logs, intel and SIEM hunts to a shipped detection rule.</li><li>Proof: every claim is paired with something you can run, including 400 avalanche trials, a PuTTY rebuild (zero shared SHA-256, identical imphash, TLSH distance 19) and screenshots from my own Splunk lab.</li><li>Takeaway: an exact hash is an identity, not a verdict. It is the first layer to rotate, so pair it with imphash, TLSH and behavior rules, and never block on a hash without context.</li></ul></div>
                 <p>Here is the result that shaped this whole article. I downloaded two official PuTTY builds, 0.78 and 0.79, and compared them three ways. As exact hashes they are strangers: <span class="key">their SHA-256 values share not a single hex character</span>, so an IOC list built on one build misses the other. <span class="key">Their imphash is identical.</span> Their TLSH distance is 19, against 463 and 688 for unrelated files. Same software, three different answers, depending on which hash you ask.</p>
 <pre dir="ltr" style="white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word"><code style="white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word"># putty-0.78 vs putty-0.79
@@ -90,15 +90,15 @@ TLSH     463 and 688  (unrelated)</code></pre>
 <p dir="ltr"><strong>IOC extraction  →  De-duplicate  →  Add source · confidence · expiry  →  CSV / STIX / MISP</strong></p>
 <h3 id="ch1_04">From the list to the SIEM</h3>
 <p>Next comes the detection engineer. They load the list into the SIEM as a lookup, a table that events are compared against. Then comes the threat hunter, who searches current data with the list, and old data too. If there is a match, the incident response team starts to scope it: how many machines, and where did it begin.</p>
-<figure class="figure"><img src="/assets/hashing/f_pipeline.png" alt="f_pipeline" loading="lazy"><figcaption>Figure 1. The route a hash takes through a blue team: a vendor report feeds the intel team (dedupe, source, confidence, expiry), the shared list feeds the SIEM lookup, and the hunt feeds incident response. Drawn for this article.</figcaption></figure>
-<figure class="figure"><img src="/assets/hashing/ioc_pipeline.gif" alt="animation" loading="lazy"><figcaption>Figure 2. The same flow animated: report to IOC list to lookup to match.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/f_pipeline.png" alt="f_pipeline" loading="lazy"><figcaption>Figure 1. The route a hash takes through a blue team: a vendor report feeds the intel team (dedupe, source, confidence, expiry), the shared list feeds the SIEM lookup, and the hunt feeds incident response. Drawn for this article.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/ioc_pipeline.gif" alt="animation" loading="lazy"><figcaption>Figure 2. The same flow animated: report to IOC list to lookup to match.</figcaption></figure>
 <h3 id="ch1_05">A hash is an identity, not a verdict</h3>
 <p>An important point from the start: <span class="key">a hash is the identity of an exact file, not a verdict on it</span>. If a hash matches a known IOC, it tells you this is the same file that was seen in the campaign. It does not tell you the machine is compromised. Context does that: who ran the file, from which path, with which command line, and what it connected to afterwards.</p>
 <p dir="ltr"><strong>Hash = identity of exact bytes</strong></p>
 <p>Context says: who ran it? From which path? What did it connect to?</p>
 <h3 id="ch1_06">Pyramid of Pain</h3>
 <p>To set our expectations: David Bianco, in his well known Pyramid of Pain talk, described hash values as the indicators with the highest confidence but very sensitive to change, even by accident. If the attacker changes one byte, the whole hash changes. We return to this in chapter 3 and look at the alternatives that last longer.</p>
-<figure class="figure"><img src="/assets/hashing/f_pyramid.png" alt="f_pyramid" loading="lazy"><figcaption>Figure 3. Bianco's Pyramid of Pain [1]. Hash values sit at the bottom: denying one costs the attacker almost nothing. Notice what sits higher - the layers a mature detection program actually lives on.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/f_pyramid.png" alt="f_pyramid" loading="lazy"><figcaption>Figure 3. Bianco's Pyramid of Pain [1]. Hash values sit at the bottom: denying one costs the attacker almost nothing. Notice what sits higher - the layers a mature detection program actually lives on.</figcaption></figure>
 <p class="refline">References: <a href="#ref1">[1]</a> D. Bianco, "The Pyramid of Pain" (SpeakerDeck)</p>
 <h2 id="ch2">Chapter 2: Hash basics, from zero</h2>
 <h3 id="ch2_01">Hash basics in the terminal</h3>
@@ -117,16 +117,16 @@ $ sha256sum demo.txt   # run it again
 <h3 id="ch2_03">One character changed</h3>
 <p>Now we make a very small change. We add a period at the end of the file, one character only, and compute the hash again. Did it change? Completely. I measured it: out of 256 bits, 141 differ, which is close to half, and out of 64 hex characters, 63 differ. This is called the avalanche effect. A tiny change in the input changes the output so much that no similarity is left.</p>
 <span class="badge badge-active">Measured</span>
-<figure class="figure"><img src="/assets/hashing/f_avalanche.png" alt="f_avalanche" loading="lazy"><figcaption>Figure 4. The article's own measurement: one character added to demo.txt flips 141 of 256 bits (115 stay) and 63 of 64 hex characters change (1 stays). The commands are in chapter 2 - run them yourself.</figcaption></figure>
-<figure class="figure"><img src="/assets/hashing/avalanche.gif" alt="animation" loading="lazy"><figcaption>Figure 5. The avalanche comparison animated.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/f_avalanche.png" alt="f_avalanche" loading="lazy"><figcaption>Figure 4. The article's own measurement: one character added to demo.txt flips 141 of 256 bits (115 stay) and 63 of 64 hex characters change (1 stays). The commands are in chapter 2 - run them yourself.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/avalanche.gif" alt="animation" loading="lazy"><figcaption>Figure 5. The avalanche comparison animated.</figcaption></figure>
 <pre dir="ltr"><code>demo.txt  (…demo)
   6d2b257dbc14f13f847be988f43ee4db7206f1f451d0f7f97789a8255cfdb9f2
 demo2.txt (…demo.)
   7413ec07d8b92e40529d443e4715bd1a9e056053cfeeaadefeeb1b8eabac1aef</code></pre>
 <p>One trial is an anecdote, so I measured the distribution. I flipped one random bit in the file, 400 times, and counted how many of the 256 output bits changed each time. The measured mean is 129.9 bits, almost exactly the ideal 128, with no trial anywhere near zero. That is the avalanche effect as a measured property, not a slogan.</p>
 <span class="badge badge-active">400 real trials</span>
-<figure class="figure"><img src="/assets/hashing/f_avalanche_dist.png" alt="avalanche distribution" loading="lazy"><figcaption>Figure 6. 400 real trials, one random byte flipped each time: flipped bits cluster around 128 (mean 129.9). Avalanche is a measurable statistical property, not a one-off demo.</figcaption></figure>
-<figure class="figure"><img src="/assets/hashing/avalanche_bits.gif" alt="avalanche bit map animation" loading="lazy"><figcaption>Figure 7. Each frame is the XOR bitmap of one real trial; white squares are flipped bits.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/f_avalanche_dist.png" alt="avalanche distribution" loading="lazy"><figcaption>Figure 6. 400 real trials, one random byte flipped each time: flipped bits cluster around 128 (mean 129.9). Avalanche is a measurable statistical property, not a one-off demo.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/avalanche_bits.gif" alt="avalanche bit map animation" loading="lazy"><figcaption>Figure 7. Each frame is the XOR bitmap of one real trial; white squares are flipped bits.</figcaption></figure>
 <h3 id="ch2_04">Why this is useful</h3>
 <p>Why is this useful? Because a hash works as a fingerprint. If the hash matches, the two files have the same bytes. If even one character changes, you know immediately. And the hash is one-way: you cannot rebuild the file from the hash. So you can share a hash in a report without sharing the file itself.</p>
 <ul><li>Deterministic: same file, same hash</li><li>Fixed length whatever the file size</li><li>One-way: you cannot rebuild the file from the hash</li><li>Avalanche effect: a small change alters everything</li></ul>
@@ -140,7 +140,7 @@ $ sha256sum demo.txt
 6d2b257dbc14f13f847be988f43ee4db7206f1f451d0f7f97789a8255cfdb9f2  demo.txt</code></pre>
 <h3 id="ch2_06">Why SHA-1 is retired</h3>
 <p>In February 2017 a team from CWI in Amsterdam and Google announced the first SHA-1 collision, meaning two different files with the same hash. According to Google's blog, the attack needed about nine quintillion SHA-1 computations, yet it is still more than a hundred thousand times faster than brute force. NIST had already stopped allowing SHA-1 for digital signatures at the end of 2013, had deprecated it in 2011, and advised moving to SHA-2 or SHA-3.</p>
-<figure class="figure"><img src="/assets/hashing/f_sha1.png" alt="f_sha1" loading="lazy"><figcaption>Figure 8. The SHA-1 timeline that drives policy: NIST deprecated it in 2011, disallowed it for digital signatures at the end of 2013, and the first practical collision arrived in February 2017 [2][3].</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/f_sha1.png" alt="f_sha1" loading="lazy"><figcaption>Figure 8. The SHA-1 timeline that drives policy: NIST deprecated it in 2011, disallowed it for digital signatures at the end of 2013, and the first practical collision arrived in February 2017 [2][3].</figcaption></figure>
 <p class="refline">References: <a href="#ref2">[2]</a> Google Online Security Blog, "Announcing the first SHA-1 collision" (2017-02-23)<br><a href="#ref3">[3]</a> NIST CSRC, "Research results on SHA-1 collisions" (2017-02-24)</p>
 <h3 id="ch2_07">What this means at work</h3>
 <p>So what does this mean at work? If an IOC comes only as MD5 or SHA-1, treat it as a first lead. Search with it, but confirm with something else: file name, path, signer, size or process behavior. And if you are the one building the list, prefer SHA-256. In chapter 7 we see that the recent Unit 42 report uses SHA-256.</p>
@@ -167,7 +167,7 @@ SHA256          6D2B257DBC14F13F847BE988F43EE4DB7206F1F451D0F7F97789A8255CFDB9F2
 $ sha256sum shattered-1.pdf shattered-2.pdf
 2bb787a73e37352f92383abe7e2902936d1059ad9f1ba6daaa9c1e58ee6970d0  shattered-1.pdf
 d4488775d29bdef7993367d541064dbdda50d383f89f0aa13a6ff2e0894ba5ff  shattered-2.pdf   # different</code></pre>
-<figure class="figure"><img src="/assets/hashing/f_shattered.png" alt="SHA-1 collision re-hashed" loading="lazy"><figcaption>Figure 9. The shattered.io collision pair, re-hashed locally for this article: identical SHA-1, completely different SHA-256 [15].</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/f_shattered.png" alt="SHA-1 collision re-hashed" loading="lazy"><figcaption>Figure 9. The shattered.io collision pair, re-hashed locally for this article: identical SHA-1, completely different SHA-256 [15].</figcaption></figure>
 <p>The operational consequence: a hash algorithm is a trust decision. Blocking or whitelisting by SHA-1 in 2026 means an attacker can craft a second file with the same value. The fix is not effort, it is the algorithm: the same files under SHA-256 have nothing in common.</p>
 <p class="refline">References: <a href="#ref2">[2]</a> Google Online Security Blog, "Announcing the first SHA-1 collision" (2017)<br><a href="#ref15">[15]</a> SHAttered, collision files</p>
 <h3 id="ch2_12">Speed is an operational property</h3>
@@ -177,7 +177,7 @@ d4488775d29bdef7993367d541064dbdda50d383f89f0aa13a6ff2e0894ba5ff  shattered-2.pd
 md5      794952.51k  per second   (~0.79 GB/s)
 sha1    2049330.68k  per second   (~2.05 GB/s)
 sha256  1828150.84k  per second   (~1.83 GB/s)</code></pre>
-<figure class="figure"><img src="/assets/hashing/f_benchmark.png" alt="hash throughput benchmark" loading="lazy"><figcaption>Figure 10. openssl speed on this machine (8192-byte blocks): SHA-1 at 2.05 GB/s, SHA-256 at 1.83 GB/s, MD5 slowest at 0.79 GB/s. Hardware SHA instructions invert the textbook expectation that older means faster.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/f_benchmark.png" alt="hash throughput benchmark" loading="lazy"><figcaption>Figure 10. openssl speed on this machine (8192-byte blocks): SHA-1 at 2.05 GB/s, SHA-256 at 1.83 GB/s, MD5 slowest at 0.79 GB/s. Hardware SHA instructions invert the textbook expectation that older means faster.</figcaption></figure>
 <p>So "SHA-256 is too expensive for scale" does not hold on modern CPUs. Choose the algorithm by collision resistance and ecosystem support, not by speed fear.</p>
 <h2 id="ch3">Chapter 3: Hash types and where each one earns its place</h2>
 <h3 id="ch3_01">The hash is easy to change</h3>
@@ -225,7 +225,7 @@ putty-0.79.exe  69573714e11441683ea863c40a1c0d54   # identical imphash</code></p
 <h3 id="ch3_07">TLSH on the synthetic files</h3>
 <p>I tried it on the same synthetic files with the real TLSH library. The copy with 15 characters changed came out at distance 5 from the original. The copy with 300 characters changed came out at distance 7. The unrelated file came out at distance 44. So the same family is very close, and the stranger is clearly far, even though the SHA-256 of all four is completely different.</p>
 <span class="badge badge-active">SYNTHETIC DATA · real TLSH library</span>
-<figure class="figure"><img src="/assets/hashing/f_tlsh.png" alt="f_tlsh" loading="lazy"><figcaption>Figure 11. TLSH on synthetic variants whose SHA-256 values all differ completely: 15 changed characters score 5, 300 score 7, an unrelated file scores 44. Similarity survives edits that kill the exact hash.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/f_tlsh.png" alt="f_tlsh" loading="lazy"><figcaption>Figure 11. TLSH on synthetic variants whose SHA-256 values all differ completely: 15 changed characters score 5, 300 score 7, an unrelated file scores 44. Similarity survives edits that kill the exact hash.</figcaption></figure>
 <div class="tbl" dir="ltr"><table><thead><tr><th>File</th><th>Change</th><th>TLSH distance</th></tr></thead><tbody><tr><td>base</td><td>—</td><td>0</td></tr><tr><td>variant A</td><td>15 chars edited</td><td>5</td></tr><tr><td>variant B</td><td>300 chars edited</td><td>7</td></tr><tr><td>unrelated</td><td>—</td><td>44</td></tr></tbody></table></div>
 <p>Synthetic numbers: an example of the idea, not thresholds to apply to real samples</p>
 <h3 id="ch3_11">TLSH on the same real binaries</h3>
@@ -234,14 +234,14 @@ putty-0.79.exe  69573714e11441683ea863c40a1c0d54   # identical imphash</code></p
 <pre dir="ltr"><code>TLSH distance  putty-0.78  vs  putty-0.79      =  19    same family
 TLSH distance  putty-0.78  vs  shattered-1.pdf = 463    unrelated
 TLSH distance  putty-0.78  vs  article.html    = 688    unrelated</code></pre>
-<figure class="figure"><img src="/assets/hashing/f_tlsh_real.png" alt="TLSH distances on real files" loading="lazy"><figcaption>Figure 12. The same method on real binaries: PuTTY 0.78 vs 0.79 scores 19 (same family, identical imphash), while unrelated files score 463 and 688.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/f_tlsh_real.png" alt="TLSH distances on real files" loading="lazy"><figcaption>Figure 12. The same method on real binaries: PuTTY 0.78 vs 0.79 scores 19 (same family, identical imphash), while unrelated files score 463 and 688.</figcaption></figure>
 <h3 id="ch3_08">Limits of fuzzy hashes</h3>
 <p>But note: this is synthetic data, and these numbers illustrate the idea, they are not thresholds to apply to real samples. There is also a paper on the TLSH site that tests how fuzzy hashes can be attacked with deliberate changes to a file. So even these are not a guarantee.</p>
 <ul><li>These numbers are synthetic: an example, not thresholds</li><li>A paper tests how fuzzy hashes can be attacked with deliberate changes</li><li>Even these are not a guarantee</li></ul>
 <p class="refline">References: <a href="#ref8">[8]</a> TLSH, papers and technical overview</p>
 <h3 id="ch3_09">Use each one where it fits</h3>
 <p>So use each type where it fits, and know what its failure costs. A detection built on a hash alone dies quietly the day the attacker rebuilds. A good analyst pairs every hash with the behavior around it.</p>
-<figure class="figure"><img src="/assets/hashing/f_types_flow.png" alt="which hash for which task" loading="lazy"><figcaption>Figure 13. Which hash for which task: exact identity goes to SHA-256, build family to imphash, content similarity to ssdeep or TLSH - and every branch shares the same fallback: behavior and TTP detections.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/f_types_flow.png" alt="which hash for which task" loading="lazy"><figcaption>Figure 13. Which hash for which task: exact identity goes to SHA-256, build family to imphash, content similarity to ssdeep or TLSH - and every branch shares the same fallback: behavior and TTP detections.</figcaption></figure>
 <div class="tbl" dir="ltr"><table><thead><tr><th>Blue team task</th><th>Hash type</th><th>Why it fits</th><th>How it fails</th></tr></thead><tbody><tr><td>Detection / blocking</td><td>Exact SHA-256</td><td>Zero ambiguity on the exact file</td><td>One recompile kills it silently</td></tr><tr><td>Retro-hunt in old data</td><td>Exact SHA-256</td><td>Deterministic join against historical logs</td><td>Only finds this exact build</td></tr><tr><td>Evidence integrity</td><td>SHA-256 (never MD5/SHA-1)</td><td>Collision resistance is the legal point</td><td>Broken algorithms can be forged</td></tr><tr><td>Family clustering / tracking</td><td>imphash</td><td>Survives rebuilds with same imports (PuTTY proof)</td><td>Import reorder defeats it (Mandiant example)</td></tr><tr><td>Variant discovery at scale</td><td>ssdeep / TLSH</td><td>Distance metric: nearest-neighbor search</td><td>Deliberate content injection attacks</td></tr><tr><td>When all hashes change</td><td>Behavior / TTP detections</td><td>Attacker must change how they operate</td><td>Higher cost to build and tune</td></tr></tbody></table></div>
 <h2 id="ch4">Chapter 4: Hashes in the logs</h2>
 <h3 id="ch4_01">Hashes in realistic data</h3>
@@ -270,7 +270,7 @@ TLSH distance  putty-0.78  vs  article.html    = 688    unrelated</code></pre>
 <pre dir="ltr"><code>index=main host=WS01 sourcetype=XmlWinEventLog EventCode=1
 | table _time host Image Hashes ProcessGuid
 | head 5</code></pre>
-<figure class="figure"><img src="/assets/hashing/lab_a1_sysmon_table.jpg" alt="Splunk Sysmon hashes table from my lab" loading="lazy"><figcaption>Figure 14. Real capture from Splunk: the query above against live Sysmon data (313 events) in my lab. Every row carries SHA1, MD5, SHA-256 and IMPHASH in one Hashes field; the repeated rows are the same powershell.exe - a first look at prevalence.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/lab_a1_sysmon_table.jpg" alt="Splunk Sysmon hashes table from my lab" loading="lazy"><figcaption>Figure 14. Real capture from Splunk: the query above against live Sysmon data (313 events) in my lab. Every row carries SHA1, MD5, SHA-256 and IMPHASH in one Hashes field; the repeated rows are the same powershell.exe - a first look at prevalence.</figcaption></figure>
 <p class="note">Lab note: every hash in these screenshots comes from my own test files (a Notepad++ copy, a one-byte-modified variant, synthetic evidence files I created for the lab). They illustrate the mechanics only - they are not real threat IOCs, and nobody should block or alert on them.</p>
 <p>Two things to notice before moving on. First, the Hashes field is a single string holding four hash types at once (SHA1, MD5, SHA-256, IMPHASH) - this is why every query below starts with a <code>rex</code> extraction. Second, the repeated rows are the same powershell.exe launching several times: same binary, same hashes, different ProcessGuid. That repetition is exactly what prevalence counting (chapter 6) turns into a signal.</p>
 <h3 id="ch4_03">What does your config log?</h3>
@@ -284,7 +284,7 @@ TLSH distance  putty-0.78  vs  article.html    = 688    unrelated</code></pre>
 <h3 id="ch4_05">Different sources, different field names</h3>
 <p>The same file can show up in more than one source. In the EDR as a file-write event, in the email gateway as an attachment, in the proxy as a download, and in Sysmon as a process. The problem is that each source names the field differently. This one says Hashes, that one SHA256, another file_hash, another attachment_sha256. The format of the value differs too: it can be upper or lower case, and it may have the algorithm name in front.</p>
 <span class="badge badge-active">SYNTHETIC DATA</span>
-<figure class="figure"><img src="/assets/hashing/f_norm.png" alt="f_norm" loading="lazy"><figcaption>Figure 15. Normalization: Sysmon writes Hashes=SHA256=..., the EDR writes SHA256, the gateway writes attachment_sha256. Until they become one lowercase field, the lookup matches nothing.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/f_norm.png" alt="f_norm" loading="lazy"><figcaption>Figure 15. Normalization: Sysmon writes Hashes=SHA256=..., the EDR writes SHA256, the gateway writes attachment_sha256. Until they become one lowercase field, the lookup matches nothing.</figcaption></figure>
 <div class="tbl" dir="ltr"><table><thead><tr><th>Source</th><th>Field name</th><th>Value shape</th></tr></thead><tbody><tr><td>Sysmon</td><td>Hashes</td><td>SHA256=6D2B…,IMPHASH=…</td></tr><tr><td>EDR file-write</td><td>SHA256</td><td>upper case</td></tr><tr><td>Mail gateway</td><td>attachment_sha256</td><td>lower case</td></tr><tr><td>Proxy</td><td>file_hash</td><td>plain hex</td></tr></tbody></table></div>
 <h3 id="ch4_06">Normalization</h3>
 <p>The detection engineer's job here is normalization: one field name, lower case, and a value without a prefix. Then any IOC you search for is searched in the one normalized field across all sources at once. Without this step you miss matches, and the problem is that you do not know you missed them.</p>
@@ -318,7 +318,7 @@ sha256,source,confidence,added
 <p class="refline">References: <a href="#ref10">[10]</a> MISP data models</p>
 <h3 id="ch5_04">VirusTotal file page</h3>
 <p>VirusTotal is one of the best-known places to look up a hash. On screen is a real file page from it: 17 of 68 security vendors flag this installer, and before reading anything else the tags already tell the story - peexe, obfuscated, detect-debug-environment, self-delete, overlay - with a popular threat label of trojan.misc/obfuscatedpoly and a community score of -11. The page has the familiar tabs: Detection, Details, Relations, Behavior and Community. You can search with an MD5, SHA-1 or SHA-256, and they all work in the search box according to their documentation.</p>
-<figure class="figure"><img src="/assets/hashing/vt_real.jpg" alt="Real VirusTotal file page: 17 of 68 detections on TAC-Panel-Loop-PUBLIC-1.2.7-Setup.exe" loading="lazy"><figcaption>Figure 16. A real VirusTotal file page: 17 of 68 vendors flag TAC-Panel-Loop-PUBLIC-1.2.7-Setup.exe (SHA-256 9b5faaee84d41e6518b4b9b5ea31bbcd634fc995537625eb7b996df0a88e6fd0), tagged peexe, obfuscated, detect-debug-environment, self-delete and overlay; popular threat label trojan.misc/obfuscatedpoly, community score -11.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/vt_real.jpg" alt="Real VirusTotal file page: 17 of 68 detections on TAC-Panel-Loop-PUBLIC-1.2.7-Setup.exe" loading="lazy"><figcaption>Figure 16. A real VirusTotal file page: 17 of 68 vendors flag TAC-Panel-Loop-PUBLIC-1.2.7-Setup.exe (SHA-256 9b5faaee84d41e6518b4b9b5ea31bbcd634fc995537625eb7b996df0a88e6fd0), tagged peexe, obfuscated, detect-debug-environment, self-delete and overlay; popular threat label trojan.misc/obfuscatedpoly, community score -11.</figcaption></figure>
 <p dir="ltr"><strong>Detection  →  Details  →  Relations  →  Behavior  →  Community</strong></p>
 <p class="refline">References: <a href="#ref11">[11]</a> VirusTotal docs, VirusTotal Intelligence introduction</p>
 <h3 id="ch5_05">The Community tab</h3>
@@ -367,8 +367,8 @@ index=sysmon EventCode=1
 <h3 id="ch6_03">638 match rows: what is this?</h3>
 <p>The result of the run: 638 matching rows. A big number, and surely not 638 intrusions. This is the first real lesson: the hunter does not look at the count, the hunter looks at the distribution. When I grouped the rows by hash I found two things: only two rows with high confidence, and 636 rows on one hash with low confidence, spread across all thirty-five machines.</p>
 <span class="badge badge-active">Real output of the equivalent logic · SYNTHETIC DATA</span>
-<figure class="figure"><img src="/assets/hashing/f_dist.png" alt="f_dist" loading="lazy"><figcaption>Figure 17. 638 matches on one hash, log scale (synthetic data): the two high-confidence rows are one each, while a benign admin tool accounts for 636 low-confidence rows across all 35 hosts. Volume is not verdict.</figcaption></figure>
-<figure class="figure"><img src="/assets/hashing/hunt_funnel.gif" alt="animation" loading="lazy"><figcaption>Figure 18. The hunt funnel animated: from the raw match pile down to scoped, confirmed findings.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/f_dist.png" alt="f_dist" loading="lazy"><figcaption>Figure 17. 638 matches on one hash, log scale (synthetic data): the two high-confidence rows are one each, while a benign admin tool accounts for 636 low-confidence rows across all 35 hosts. Volume is not verdict.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/hunt_funnel.gif" alt="animation" loading="lazy"><figcaption>Figure 18. The hunt funnel animated: from the raw match pile down to scoped, confirmed findings.</figcaption></figure>
 <div class="tbl" dir="ltr"><table><thead><tr><th>Group (by sha256)</th><th>Rows</th><th>Hosts</th><th>Confidence</th></tr></thead><tbody><tr><td>hash A: C:\Users\...\Temp\upd_svc.exe</td><td>1</td><td>1</td><td>high</td></tr><tr><td>hash B: C:\ProgramData\vmsync\vmsync.exe</td><td>1</td><td>1</td><td>high</td></tr><tr><td>hash C: C:\Program Files\AdminTools\remotehelp.exe</td><td>636</td><td>35</td><td>low</td></tr></tbody></table></div>
 <p>Do not look at the count. Look at the distribution.</p>
 <h3 id="ch6_04">The hash on every machine</h3>
@@ -391,7 +391,7 @@ EID 13  Updater -&gt; Run key  (persistence)</code></pre>
 <h3 id="ch6_07">The full chain</h3>
 <p>And the persistence: Sysmon Event 13, a write to a Run key in the registry named Updater, pointing to the same file in Temp. So we have a full chain: Word launched the file, the file asked for the user identity, connected out over UDP, and wrote itself into the Run key. That is far stronger than any hash match.</p>
 <span class="badge badge-active">SYNTHETIC DATA</span>
-<figure class="figure"><img src="/assets/hashing/f_chain.png" alt="f_chain" loading="lazy"><figcaption>Figure 19. The process chain recovered by pivoting on ProcessGuid (synthetic data): WINWORD spawns upd_svc.exe, whoami runs three minutes later, then outbound UDP 443, then a Run key. The hash found the first row; the chain tells the story.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/f_chain.png" alt="f_chain" loading="lazy"><figcaption>Figure 19. The process chain recovered by pivoting on ProcessGuid (synthetic data): WINWORD spawns upd_svc.exe, whoami runs three minutes later, then outbound UDP 443, then a Run key. The hash found the first row; the chain tells the story.</figcaption></figure>
 <p class="refline">References: <a href="#ref5">[5]</a> Microsoft Learn, Sysinternals Sysmon</p>
 <h3 id="ch6_08">The second row: SRV-03</h3>
 <p>The second row: machine SRV-03, account svc_backup, file vmsync.exe from ProgramData, and the parent is services.exe, so it runs as a service. This needs a different investigation: what is this service, who installed it, and is there a change ticket? Without more context we cannot say it is malicious, but it is at least a file with a high-confidence IOC.</p>
@@ -400,7 +400,7 @@ EID 13  Updater -&gt; Run key  (persistence)</code></pre>
 <h3 id="ch6_09">Retro-hunt</h3>
 <p>And there is the retro-hunt. The IOC was added to the feed on November 17. But the activity on WS-014 was on November 2, fifteen days before. And the activity on SRV-03 was on November 9, eight days before. If we had searched only new data, we would have missed both. That is why a new IOC is also searched against old data.</p>
 <span class="badge badge-active">SYNTHETIC DATA</span>
-<figure class="figure"><img src="/assets/hashing/f_retro.png" alt="f_retro" loading="lazy"><figcaption>Figure 20. Retro-hunt timeline (synthetic data): the IOC entered the feed on November 17, but the activity happened on November 2 and 9. Searching only new data misses both.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/f_retro.png" alt="f_retro" loading="lazy"><figcaption>Figure 20. Retro-hunt timeline (synthetic data): the IOC entered the feed on November 17, but the activity happened on November 2 and 9. Searching only new data misses both.</figcaption></figure>
 <h3 id="ch6_10">After the hunt</h3>
 <p>When you finish: you scope it, meaning how many machines and which users. You contain. You collect any new hashes or domains you found and send them back to intel, so the circle closes. And you write all of this with the confidence, what is confirmed and what is inference. That is the real hunter's work.</p>
 <p dir="ltr"><strong>Scope (hosts, users)  →  Containment  →  New hashes/domains back to intel  →  Write-up with confidence</strong></p>
@@ -412,7 +412,7 @@ EID 13  Updater -&gt; Run key  (persistence)</code></pre>
 | lookup ioc_hashes.csv sha256 OUTPUT source
 | where isnotnull(source)
 | table _time host Image sha256 source</code></pre>
-<figure class="figure"><img src="/assets/hashing/lab_a2_ioc_lookup.jpg" alt="IOC lookup match in my Splunk" loading="lazy"><figcaption>Figure 21. The IOC lookup live: my own Notepad++ hash, loaded into ioc_hashes.csv, matches rows labeled 'Lab Test IOC - Notepad++ demo'. Notice the alternating XmlWinEventLog:System rows - the field-collision bug explained below.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/lab_a2_ioc_lookup.jpg" alt="IOC lookup match in my Splunk" loading="lazy"><figcaption>Figure 21. The IOC lookup live: my own Notepad++ hash, loaded into ioc_hashes.csv, matches rows labeled 'Lab Test IOC - Notepad++ demo'. Notice the alternating XmlWinEventLog:System rows - the field-collision bug explained below.</figcaption></figure>
 <p class="note">Lab note: every hash in these screenshots comes from my own test files (a Notepad++ copy, a one-byte-modified variant, synthetic evidence files I created for the lab). They illustrate the mechanics only - they are not real threat IOCs, and nobody should block or alert on them.</p>
 <h3 id="ch6_12">Two real bugs my own screenshots caught</h3>
 <p>Look closely at the match table: every other row shows <em>XmlWinEventLog:System</em> instead of the IOC label. That is a field collision I did not plan: the lookup writes its result into a field named <code>source</code>, but Splunk already uses <code>source</code> as built-in metadata on every event, and it is never null. So <code>where isnotnull(source)</code> passes everything, matched or not. The fix is to rename the lookup output:</p>
@@ -430,9 +430,9 @@ EID 13  Updater -&gt; Run key  (persistence)</code></pre>
 | stats dc(host) as machines values(host) as hosts by sha256
 | sort - machines
 | head 10</code></pre>
-<figure class="figure"><img src="/assets/hashing/lab_a3_prevalence.jpg" alt="Hash prevalence across hosts in my Splunk" loading="lazy"><figcaption>Figure 22. Prevalence across machines: dc(host) per SHA-256. This lab has one reporting host (WS01), so every count is 1 - expected here; on a real fleet this column is the rarity signal.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/lab_a3_prevalence.jpg" alt="Hash prevalence across hosts in my Splunk" loading="lazy"><figcaption>Figure 22. Prevalence across machines: dc(host) per SHA-256. This lab has one reporting host (WS01), so every count is 1 - expected here; on a real fleet this column is the rarity signal.</figcaption></figure>
 <p>The retro-hunt adds a timeline: same lookup, then <code>timechart span=1d count by source</code>, so a newly arrived IOC is searched against old data and its history appears day by day.</p>
-<figure class="figure"><img src="/assets/hashing/lab_a4_retrohunt.jpg" alt="Retro-hunt timechart in my Splunk" loading="lazy"><figcaption>Figure 23. Retro-hunt mechanics: the IOC lookup piped into timechart span=1d count by source. This run used a short time window rather than 30 days - the chart shape is the lesson; on real data this is where an old IOC shows its history.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/lab_a4_retrohunt.jpg" alt="Retro-hunt timechart in my Splunk" loading="lazy"><figcaption>Figure 23. Retro-hunt mechanics: the IOC lookup piped into timechart span=1d count by source. This run used a short time window rather than 30 days - the chart shape is the lesson; on real data this is where an old IOC shows its history.</figcaption></figure>
 <p>And the imphash pivot groups executions by the structural hash instead of the exact one:</p>
 <pre dir="ltr"><code>index=main EventCode=1
 | rex field=Hashes "IMPHASH=(?&lt;imphash&gt;[A-Fa-f0-9]{32})"
@@ -440,7 +440,7 @@ EID 13  Updater -&gt; Run key  (persistence)</code></pre>
 | stats values(Image) as images dc(host) as machines by imphash
 | sort - machines
 | head 10</code></pre>
-<figure class="figure"><img src="/assets/hashing/lab_a5_imphash.jpg" alt="imphash pivot in my Splunk" loading="lazy"><figcaption>Figure 24. imphash pivot: executions grouped by the structural hash. One row here - Notepad++ at BFEF1DC1... - because the lab is one host, but the query is the one you would run on a fleet.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/lab_a5_imphash.jpg" alt="imphash pivot in my Splunk" loading="lazy"><figcaption>Figure 24. imphash pivot: executions grouped by the structural hash. One row here - Notepad++ at BFEF1DC1... - because the lab is one host, but the query is the one you would run on a fleet.</figcaption></figure>
 <p>Honest scope notes: this lab has one reporting host, so every <code>machines</code> count is 1 - the mechanics are what matter here, not the magnitude. The retro-hunt screenshot was captured over a short time window rather than a full 30 days, so it shows the query and the chart shape, not a month of history.</p>
 <h2 id="ch7">Chapter 7: Case study: correlating Unit 42 and ShadowCloud</h2>
 <h3 id="ch7_01">Case study: a recent campaign</h3>
@@ -486,7 +486,7 @@ EID 13  Updater -&gt; Run key  (persistence)</code></pre>
 <p class="refline">References: <a href="#ref4">[4]</a> Unit 42, TGR-STA-0049 custom RATs targeting Southeast Asia governments (Nov 16, 2026)</p>
 <h3 id="ch7_10">Step 1 and 2: collect and extract</h3>
 <p>Now we put it together. Step one: collect. We gather all reports on the campaign and record the source, date and link. Step two: extract. The Unit 42 report has 66 SHA-256 values grouped by variant. The Kaspersky report has MD5 values grouped by component. We record them in one table: type, family, component, source, date, confidence.</p>
-<figure class="figure"><img src="/assets/hashing/f_workflow.png" alt="f_workflow" loading="lazy"><figcaption>Figure 25. The six-step correlation workflow used in chapter 7: collect reports, extract IOCs, overlap, ATT&CK tactics, behavior detections, confidence and gaps.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/f_workflow.png" alt="f_workflow" loading="lazy"><figcaption>Figure 25. The six-step correlation workflow used in chapter 7: collect reports, extract IOCs, overlap, ATT&CK tactics, behavior detections, confidence and gaps.</figcaption></figure>
 <p dir="ltr"><strong>1. Collect (sources + dates + URLs)  →  2. Extract 66 SHA-256 / 14 MD5  →  3. Normalize one table</strong></p>
 <p class="refline">References: <a href="#ref4">[4]</a> Unit 42, TGR-STA-0049 custom RATs targeting Southeast Asia governments (Nov 16, 2026)<br><a href="#ref9">[9]</a> Kaspersky Securelist, Operation ShadowCloud part 1 (Nov 17, 2026)</p>
 <h3 id="ch7_11">Different hash types</h3>
@@ -495,7 +495,7 @@ EID 13  Updater -&gt; Run key  (persistence)</code></pre>
 <p>No direct join. Fix: enrich to SHA-256 from VirusTotal or MalwareBazaar. (Not done on the real hashes here.)</p>
 <h3 id="ch7_12">Step 3: overlap</h3>
 <p>Step three: overlap. We compare the two reports. Both target governments in Asia. Both use DLL side-loading. But the way in differs: Unit 42 says Exchange exploitation and web shells, and Kaspersky says the entry point is not known exactly. The C2 differs too: HTTP/3 in one, and SharePoint, GitHub and Ably in the other. And from what I read, no shared IOC is mentioned between the two reports, and neither report says the two campaigns are the same actor.</p>
-<figure class="figure"><img src="/assets/hashing/f_venn.png" alt="f_venn" loading="lazy"><figcaption>Figure 26. Overlap between the two reports: shared tradecraft in the middle, and the honest line under it - no shared IOCs stated, no link between actors stated. Similar tradecraft is not proof.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/f_venn.png" alt="f_venn" loading="lazy"><figcaption>Figure 26. Overlap between the two reports: shared tradecraft in the middle, and the honest line under it - no shared IOCs stated, no link between actors stated. Similar tradecraft is not proof.</figcaption></figure>
 <div class="tbl" dir="ltr"><table><thead><tr><th></th><th>Unit 42</th><th>Securelist</th></tr></thead><tbody><tr><td>Targets</td><td>Gov: SE Asia (+ S. America, Europe)</td><td>Asia and Africa, mostly gov</td></tr><tr><td>DLL side-loading</td><td>Yes</td><td>Yes (start.exe, javaw.exe, pythonw.exe + loaders)</td></tr><tr><td>C2</td><td>HTTP/3 (QUIC)</td><td>SharePoint, GitHub, Ably</td></tr><tr><td>Entry</td><td>Exchange exploits, phishing</td><td>Unknown (MeshAgent)</td></tr><tr><td>Shared IOCs stated</td><td>None</td><td>None</td></tr></tbody></table></div>
 <p class="refline">References: <a href="#ref4">[4]</a> Unit 42, TGR-STA-0049 custom RATs targeting Southeast Asia governments (Nov 16, 2026)<br><a href="#ref9">[9]</a> Kaspersky Securelist, Operation ShadowCloud part 1 (Nov 17, 2026)</p>
 <h3 id="ch7_13">The honest conclusion</h3>
@@ -509,7 +509,7 @@ EID 13  Updater -&gt; Run key  (persistence)</code></pre>
 <p class="refline">References: <a href="#ref9">[9]</a> Kaspersky Securelist, Operation ShadowCloud part 1 (Nov 17, 2026)</p>
 <h3 id="ch7_15">Step 4: MITRE ATT&amp;CK</h3>
 <p>Step four: map to MITRE ATT&amp;CK, by tactic names. Web shells on Exchange: Initial Access and Persistence. DLL side-loading: Defense Evasion. Log-on scripts, PsExec, WMI and WinRM: Lateral Movement. LSASS dump and DCSync: Credential Access. The Exchange mailbox commands: Collection. And C2 over HTTP/3: Command and Control. Here I give tactic names only and do not write technique IDs, because I did not verify them.</p>
-<figure class="figure"><img src="/assets/hashing/f_tactics.png" alt="f_tactics" loading="lazy"><figcaption>Figure 27. ATT&CK tactic names seen in the Unit 42 report, as stated (tactic names only, no technique IDs claimed).</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/f_tactics.png" alt="f_tactics" loading="lazy"><figcaption>Figure 27. ATT&CK tactic names seen in the Unit 42 report, as stated (tactic names only, no technique IDs claimed).</figcaption></figure>
 <div class="tbl" dir="ltr"><table><thead><tr><th>Behavior (Unit 42)</th><th>Tactic</th></tr></thead><tbody><tr><td>Web shells on Exchange</td><td>Initial Access / Persistence</td></tr><tr><td>DLL side-loading</td><td>Defense Evasion</td></tr><tr><td>Log-on scripts, PsExec, WMI, WinRM</td><td>Lateral Movement</td></tr><tr><td>LSASS dump, DCSync</td><td>Credential Access</td></tr><tr><td>Exchange mailbox permissions</td><td>Collection</td></tr><tr><td>C2 over HTTP/3</td><td>Command and Control</td></tr></tbody></table></div>
 <p>Technique IDs not shown: I did not verify them.</p>
 <p class="refline">References: <a href="#ref4">[4]</a> Unit 42, TGR-STA-0049 custom RATs targeting Southeast Asia governments (Nov 16, 2026)</p>
@@ -524,12 +524,12 @@ EID 13  Updater -&gt; Run key  (persistence)</code></pre>
 <p>The avalanche effect is the defender's tool and the defender's problem: if one changed bit produces an unrelated hash, then an attacker who changes one byte retires every exact-hash IOC ever written against his file. This chapter shows it happening, on real files, in my lab.</p>
 <h3 id="chEV_01">Proof: one byte against SHA-256</h3>
 <p>I copied my Notepad++ binary to <code>a.exe</code> and <code>b.exe</code>, then flipped exactly one byte in <code>b.exe</code> at offset 100 (<code>d[100]^1</code>). The exact hashes:</p>
-<figure class="figure"><img src="/assets/hashing/lab_e1_sha256.jpg" alt="SHA-256 of a.exe and b.exe after a one-byte change" loading="lazy"><figcaption>Figure 28. Evasion, proven: a.exe and b.exe differ by exactly one byte, and their SHA-256 values (5518AD65... vs 92072004...) have nothing in common. a.exe's hash is the lab IOC from chapter 6 - it is my Notepad++ copy.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/lab_e1_sha256.jpg" alt="SHA-256 of a.exe and b.exe after a one-byte change" loading="lazy"><figcaption>Figure 28. Evasion, proven: a.exe and b.exe differ by exactly one byte, and their SHA-256 values (5518AD65... vs 92072004...) have nothing in common. a.exe's hash is the lab IOC from chapter 6 - it is my Notepad++ copy.</figcaption></figure>
 <p>Two completely unrelated values. Every block rule, watchlist and IOC entry written against the first hash is now blind. And notice the chain across this article: <code>a.exe</code>'s hash (5518AD65...) is the lab IOC from chapter 6 - because <code>a.exe</code> is my Notepad++ copy - while <code>b.exe</code>'s hash (92072004...) is the one in the Sysmon event fields below and in the Sigma rule in chapter 9. One modified file, seen from three angles.</p>
-<figure class="figure"><img src="/assets/hashing/lab_event_fields.jpg" alt="Fields of one Sysmon event: SHA1, SHA-256, SecurityID, SystemTime" loading="lazy"><figcaption>Figure 29. The Sysmon event behind b.exe, from my Splunk: the process-creation fields of the byte-flipped file - SHA1 9B073854..., SHA-256 92072004..., SystemTime 2026-11-28T08:16:31Z. The same file the telemetry saw - the lab chain closes here.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/lab_event_fields.jpg" alt="Fields of one Sysmon event: SHA1, SHA-256, SecurityID, SystemTime" loading="lazy"><figcaption>Figure 29. The Sysmon event behind b.exe, from my Splunk: the process-creation fields of the byte-flipped file - SHA1 9B073854..., SHA-256 92072004..., SystemTime 2026-11-28T08:16:31Z. The same file the telemetry saw - the lab chain closes here.</figcaption></figure>
 <h3 id="chEV_02">What survives the byte: the similarity hash</h3>
 <p>Same pair, TLSH instead of SHA-256:</p>
-<figure class="figure"><img src="/assets/hashing/lab_e1_tlsh.jpg" alt="TLSH distance of 1 between a.exe and b.exe" loading="lazy"><figcaption>Figure 30. The same pair under TLSH: distance = 1. One byte changed nothing for the similarity hash - this is the exact-hash miss that fuzzy hashing catches.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/lab_e1_tlsh.jpg" alt="TLSH distance of 1 between a.exe and b.exe" loading="lazy"><figcaption>Figure 30. The same pair under TLSH: distance = 1. One byte changed nothing for the similarity hash - this is the exact-hash miss that fuzzy hashing catches.</figcaption></figure>
 <p class="note">Lab note: every hash in these screenshots comes from my own test files (a Notepad++ copy, a one-byte-modified variant, synthetic evidence files I created for the lab). They illustrate the mechanics only - they are not real threat IOCs, and nobody should block or alert on them.</p>
 <p>Distance 1: for the similarity hash the file barely moved. This is the practical answer to the Pyramid of Pain problem from chapter 1 - exact hashes are trivial to evade, fuzzy hashes raise the cost - with the limits from chapter 3 still attached: TLSH needs enough content to score (very small files are refused), and packed or encrypted payloads hide their content from any content-based similarity.</p>
 <h3 id="chEV_03">The evasion playbook, mapped</h3>
@@ -542,7 +542,7 @@ EID 13  Updater -&gt; Run key  (persistence)</code></pre>
 <p>Normalize was chapter 4's lesson. Test was chapter 6's: the two bugs in my own lookup query are exactly what this stage exists to catch. Monitor and retire are the stages nobody draws: every IOC carries a source, a confidence and an expiry date (the MISP attributes in chapter 5), because a hash whose campaign ended a year ago is noise you are paying analysts to read.</p>
 <h3 id="chDE_02">Proof: Sigma to Splunk, one command</h3>
 <p>The rule is a standard Sigma process-creation rule matching the Hashes field; the converter is sigma-cli with the Splunk backend and the Sysmon pipeline:</p>
-<figure class="figure"><img src="/assets/hashing/lab_e3_sigma.jpg" alt="sigma convert producing a Splunk query" loading="lazy"><figcaption>Figure 31. sigma convert -t splunk -p sysmon rule.yml: the Sigma rule becomes one SPL line, EventID=1 Hashes="*SHA256=92072004...*". The hash in the rule is the byte-flipped file - rule and telemetry point at the same file.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/lab_e3_sigma.jpg" alt="sigma convert producing a Splunk query" loading="lazy"><figcaption>Figure 31. sigma convert -t splunk -p sysmon rule.yml: the Sigma rule becomes one SPL line, EventID=1 Hashes="*SHA256=92072004...*". The hash in the rule is the byte-flipped file - rule and telemetry point at the same file.</figcaption></figure>
 <p>One line out: <code>EventID=1 Hashes="*SHA256=92072004...*"</code>. Two deployment notes from my own lab: my Splunk knows the field as <code>EventCode</code>, not <code>EventID</code>, so the converted SPL needs that one-word adjustment before it matches (back to normalization); and the hash inside the rule is the byte-flipped file from chapter 8 - the rule, the telemetry and the evasion experiment all point at the same file, which is what a closed detection loop looks like.</p>
 <h3 id="chDE_03">Where the rule lives on the map</h3>
 <p>A hash-based process-creation rule earns its keep against renamed and relocated binaries - the Masquerading cases (T1036) where a name-based rule is blind and the file is still the file. It says nothing about packed or memory-only payloads (T1027 territory), which is why the ATT&amp;CK mapping is a scoping tool: it tells you which attack steps your detection can see, and which ones need a behavioral rule instead. Technique IDs here are cited as public references, not attributed to any actor.</p>
@@ -551,16 +551,16 @@ EID 13  Updater -&gt; Run key  (persistence)</code></pre>
 <p>Detection fails in two directions. Chapter 6 showed one: an IOC list that matches a benign admin tool 636 times. The other direction is quieter - alerts on files that are simply well-known - and its control is the known-good list: hash the files you trust, and stop looking at them.</p>
 <h3 id="chFP_01">Proof: a system file the list does not know</h3>
 <p>The reference dataset for this is NIST's NSRL, queryable through CIRCL's public hashlookup API. I hashed this machine's own <code>kernel32.dll</code> and asked:</p>
-<figure class="figure"><img src="/assets/hashing/lab_e2_kernel32.jpg" alt="Get-FileHash of kernel32.dll" loading="lazy"><figcaption>Figure 32. Get-FileHash on this machine's own kernel32.dll: SHA-256 6B841213.... A real system file, honestly hashed - the next figure shows what the known-good list says about it.</figcaption></figure>
-<figure class="figure"><img src="/assets/hashing/lab_e2_circl.jpg" alt="CIRCL hashlookup answering Non existing SHA-256" loading="lazy"><figcaption>Figure 33. CIRCL hashlookup (serving NSRL data) answers 'Non existing SHA-256' for that same kernel32.dll. A miss on the known-good list is a coverage gap, not a verdict.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/lab_e2_kernel32.jpg" alt="Get-FileHash of kernel32.dll" loading="lazy"><figcaption>Figure 32. Get-FileHash on this machine's own kernel32.dll: SHA-256 6B841213.... A real system file, honestly hashed - the next figure shows what the known-good list says about it.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/lab_e2_circl.jpg" alt="CIRCL hashlookup answering Non existing SHA-256" loading="lazy"><figcaption>Figure 33. CIRCL hashlookup (serving NSRL data) answers 'Non existing SHA-256' for that same kernel32.dll. A miss on the known-good list is a coverage gap, not a verdict.</figcaption></figure>
 <p>The answer is the honest surprise of this chapter: <em>Non existing SHA-256</em>. A genuine Windows system file, absent from the known-good dataset. It is not suspicious - coverage is the explanation: the NSRL lags Windows builds and locales, and a system file's hash changes with every build. The operational lesson cuts both ways. A known-good <em>hit</em> is strong noise reduction (drop it from the alert queue). A known-good <em>miss</em> is no verdict at all: it means "not in this dataset", never "malicious". Treat it that way in your allowlisting logic, or your false-positive control becomes a false-negative factory.</p>
 <p class="refline">References: <a href="#ref17">[17]</a> NIST, National Software Reference Library (NSRL)<br><a href="#ref18">[18]</a> CIRCL hashlookup</p>
 <h2 id="chFX">Chapter 11: Forensics - the hash as chain of custody</h2>
 <p>Incident response has a second use for hashing that has nothing to do with detection: proving that evidence did not change. NIST's forensic guidance puts integrity verification at the center of evidence handling, and in practice the verification is a SHA-256 manifest.</p>
 <h3 id="chFX_01">Proof: five files, copied, compared</h3>
 <p>I created five synthetic evidence files, hashed them (the manifest), copied the folder with <code>robocopy /MIR</code> into a fresh destination, re-hashed the copies, and compared the two manifests:</p>
-<figure class="figure"><img src="/assets/hashing/lab_e4_before.jpg" alt="SHA-256 manifest of the evidence files before copying" loading="lazy"><figcaption>Figure 34. Chain of custody, before: five synthetic evidence files and their SHA-256 manifest.</figcaption></figure>
-<figure class="figure"><img src="/assets/hashing/lab_e4_after.jpg" alt="Re-hash of the copied evidence and Compare-Object result IDENTICAL" loading="lazy"><figcaption>Figure 35. After: robocopy /MIR into a fresh folder, re-hash, and Compare-Object answers IDENTICAL. The counters show skipped files (a re-run over an already-synced folder); the hash comparison is the proof.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/lab_e4_before.jpg" alt="SHA-256 manifest of the evidence files before copying" loading="lazy"><figcaption>Figure 34. Chain of custody, before: five synthetic evidence files and their SHA-256 manifest.</figcaption></figure>
+<figure class="figure"><img src="../../assets/hashing/lab_e4_after.jpg" alt="Re-hash of the copied evidence and Compare-Object result IDENTICAL" loading="lazy"><figcaption>Figure 35. After: robocopy /MIR into a fresh folder, re-hash, and Compare-Object answers IDENTICAL. The counters show skipped files (a re-run over an already-synced folder); the hash comparison is the proof.</figcaption></figure>
 <p class="note">Lab note: every hash in these screenshots comes from my own test files (a Notepad++ copy, a one-byte-modified variant, synthetic evidence files I created for the lab). They illustrate the mechanics only - they are not real threat IOCs, and nobody should block or alert on them.</p>
 <p><code>Compare-Object</code> answers IDENTICAL: every copied file is byte-for-byte the original. (Honest detail in the screenshot: the robocopy counters show the files skipped, because this run re-synced an already-copied folder - unchanged files are skipped by design. The integrity proof is the hash comparison, not the copy counters. One more <code>/MIR</code> warning from experience: it deletes anything in the destination that is absent from the source, so the destination must always be a dedicated empty folder.)</p>
 <p>The working habit is the same at every scale: hash before acquisition, after transfer, at every handoff, and treat any mismatch as an event to document, not a number to fix.</p>
@@ -602,7 +602,7 @@ EID 13  Updater -&gt; Run key  (persistence)</code></pre>
 <p>Write what you know, and what you do not know</p>
 <h2 id="rvs">Real vs synthetic</h2><ul><li>Real captures from my own lab: the Splunk Sysmon table, the event fields, the IOC lookup, prevalence, retro-hunt and imphash pivot, the sigma-cli conversion, the kernel32.dll known-good check, the evidence-copy integrity check, and the byte-flip experiment. Every hash in them is my own test file used as a lab IOC, not a real threat.</li><li>Synthetic on purpose: the 5,003-event dataset with its host and user names, the IOC feed, and the CSV/MISP records. The hunt logic against it really ran (SPL-style, executed as equivalent Python), so the 638-match breakdown and the retro-hunt dates are real output, not illustrations.</li><li>Not claimed: ATT&amp;CK technique IDs beyond the public pages cited, VirusTotal tier claims, or that the two campaigns in chapter 7 are one actor.</li></ul>
 <h2 id="refs">References</h2><ol class="reflist" dir="ltr"><li id="ref1">D. Bianco, "The Pyramid of Pain" (SpeakerDeck) - <a href="https://speakerdeck.com/davidjbianco/the-pyramid-of-pain-intel-driven-detection-and-response-to-increase-your-adversarys-cost-of-operations" target="_blank" rel="noopener">https://speakerdeck.com/davidjbianco/the-pyramid-of-pain-intel-driven-detection-and-response-to-increase-your-adversarys-cost-of-operations</a></li><li id="ref2">Google Online Security Blog, "Announcing the first SHA-1 collision" (2017-02-23) - <a href="https://security.googleblog.com/2017/02/announcing-first-sha1-collision.html" target="_blank" rel="noopener">https://security.googleblog.com/2017/02/announcing-first-sha1-collision.html</a></li><li id="ref3">NIST CSRC, "Research results on SHA-1 collisions" (2017-02-24) - <a href="https://csrc.nist.gov/news/2017/research-results-on-sha-1-collisions" target="_blank" rel="noopener">https://csrc.nist.gov/news/2017/research-results-on-sha-1-collisions</a></li><li id="ref4">Unit 42, TGR-STA-0049 custom RATs targeting Southeast Asia governments (Nov 16, 2026) - <a href="https://unit42.paloaltonetworks.com/custom-rats-target-southeast-asia-governments/" target="_blank" rel="noopener">https://unit42.paloaltonetworks.com/custom-rats-target-southeast-asia-governments/</a></li><li id="ref5">Microsoft Learn, Sysinternals Sysmon - <a href="https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon" target="_blank" rel="noopener">https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon</a></li><li id="ref6">Mandiant, "Tracking Malware with Import Hashing" (2014) - <a href="https://cloud.google.com/blog/topics/threat-intelligence/tracking-malware-import-hashing/" target="_blank" rel="noopener">https://cloud.google.com/blog/topics/threat-intelligence/tracking-malware-import-hashing/</a></li><li id="ref7">VirusTotal blog, "VirusTotal imphash" (2014) - <a href="https://blog.virustotal.com/2014/02/virustotal-imphash.html" target="_blank" rel="noopener">https://blog.virustotal.com/2014/02/virustotal-imphash.html</a></li><li id="ref8">TLSH, papers and technical overview - <a href="https://tlsh.org/papers.html" target="_blank" rel="noopener">https://tlsh.org/papers.html</a></li><li id="ref9">Kaspersky Securelist, Operation ShadowCloud part 1 (Nov 17, 2026) - <a href="https://securelist.com/operation-shadowcloud-gitdoor/122004/" target="_blank" rel="noopener">https://securelist.com/operation-shadowcloud-gitdoor/122004/</a></li><li id="ref10">MISP data models - <a href="https://www.misp-project.org/datamodels/" target="_blank" rel="noopener">https://www.misp-project.org/datamodels/</a></li><li id="ref11">VirusTotal docs, VirusTotal Intelligence introduction - <a href="https://docs.virustotal.com/docs/virustotal-intelligence-introduction" target="_blank" rel="noopener">https://docs.virustotal.com/docs/virustotal-intelligence-introduction</a></li><li id="ref12">VirusTotal docs, Comments - <a href="https://docs.virustotal.com/docs/comments" target="_blank" rel="noopener">https://docs.virustotal.com/docs/comments</a></li><li id="ref13">VirusTotal docs, File search modifiers - <a href="https://docs.virustotal.com/docs/file-search-modifiers" target="_blank" rel="noopener">https://docs.virustotal.com/docs/file-search-modifiers</a></li><li id="ref14">abuse.ch, MalwareBazaar (GitHub) - <a href="https://github.com/abusech/MalwareBazaar/" target="_blank" rel="noopener">https://github.com/abusech/MalwareBazaar/</a></li><li id="ref15">SHAttered, the first SHA-1 collision files - <a href="https://shattered.io/" target="_blank" rel="noopener">https://shattered.io/</a></li><li id="ref16">PuTTY official site - <a href="https://www.chiark.greenend.org.uk/~sgtatham/putty/" target="_blank" rel="noopener">https://www.chiark.greenend.org.uk/~sgtatham/putty/</a></li><li id="ref17">NIST, National Software Reference Library (NSRL) - <a href="https://www.nist.gov/itl/csd/secure-systems-and-applications/national-software-reference-library-nsrl" target="_blank" rel="noopener">https://www.nist.gov/itl/csd/secure-systems-and-applications/national-software-reference-library-nsrl</a></li><li id="ref18">CIRCL hashlookup - <a href="https://circl.lu/services/hashlookup/" target="_blank" rel="noopener">https://circl.lu/services/hashlookup/</a></li><li id="ref19">sigma-cli (SigmaHQ) - <a href="https://github.com/SigmaHQ/sigma-cli" target="_blank" rel="noopener">https://github.com/SigmaHQ/sigma-cli</a></li><li id="ref20">MITRE ATT&amp;CK, Obfuscated Files or Information (T1027) - <a href="https://attack.mitre.org/techniques/T1027/" target="_blank" rel="noopener">https://attack.mitre.org/techniques/T1027/</a></li><li id="ref21">MITRE ATT&amp;CK, Masquerading (T1036) - <a href="https://attack.mitre.org/techniques/T1036/" target="_blank" rel="noopener">https://attack.mitre.org/techniques/T1036/</a></li><li id="ref22">NIST SP 800-86, Guide to Integrating Forensic Techniques into Incident Response - <a href="https://csrc.nist.gov/pubs/sp/800/86/final" target="_blank" rel="noopener">https://csrc.nist.gov/pubs/sp/800/86/final</a></li><li id="ref23">Microsoft Learn, robocopy - <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/robocopy" target="_blank" rel="noopener">https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/robocopy</a></li><li id="ref24">ssdeep, context-triggered piecewise hashing - <a href="https://ssdeep-project.github.io/ssdeep/index.html" target="_blank" rel="noopener">https://ssdeep-project.github.io/ssdeep/index.html</a></li><li id="ref25">Sigma specification - <a href="https://github.com/SigmaHQ/sigma-specification/" target="_blank" rel="noopener">https://github.com/SigmaHQ/sigma-specification/</a></li></ol>
-<h2 id="related">Related</h2><ul><li><a href="/knowledge/home-lab/splunk-registry-noise.html">Cutting Registry Noise in Splunk</a> - my other lab writeup: how one host flooded Splunk with registry events and how scoped collection cut it by 99.94% with every detection still firing.</li></ul>
+<h2 id="related">Related</h2><ul><li><a href="splunk-registry-noise.html">Cutting Registry Noise in Splunk</a> - my other lab writeup: how one host flooded Splunk with registry events and how scoped collection cut it by 99.94% with every detection still firing.</li></ul>
             </div>
         </article>
     </main>
@@ -610,14 +610,14 @@ EID 13  Updater -&gt; Run key  (persistence)</code></pre>
     <footer class="footer">
         <div class="container footer-main">
             <div class="footer-brand">
-                <a href="/" class="logo" aria-label="Motaw3 - home"><img src="/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <a href="https://khaledak74.github.io/" class="logo" aria-label="Motaw3 - home"><img src="../../assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
                 <p>Blue team work, documented end to end: labs, detections, research.</p>
             </div>
             <nav class="footer-nav" aria-label="Footer">
-                <a href="/">Home</a>
-                <a href="/knowledge/" class="active" aria-current="page">Knowledge</a>
-                <a href="/research.html">Research</a>
-                <a href="/about.html">About</a>
+                <a href="https://khaledak74.github.io/">Home</a>
+                <a href="../" class="active" aria-current="page">Knowledge</a>
+                <a href="https://khaledak74.github.io/research.html">Research</a>
+                <a href="https://khaledak74.github.io/about.html">About</a>
             </nav>
         </div>
         <div class="container footer-base">
@@ -646,7 +646,7 @@ EID 13  Updater -&gt; Run key  (persistence)</code></pre>
             <span class="footer-text">Built with caffeine &amp; curiosity</span>
         </div>
     </footer>
-    <script src="/main.js?v=21"></script>
-    <script src="/blog-toc.js?v=1"></script>
+    <script src="../../main.js?v=21"></script>
+    <script src="../../blog-toc.js?v=1"></script>
 </body>
         </html>

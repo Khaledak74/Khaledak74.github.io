@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Unrestricted File Upload: The File the Log Delivers but Cannot Name &gt; Motaw3</title>
     <meta name="description" content="A PHP file uploaded through DVWA's upload module: the access-log row that proves the delivery and never names the file, the audit body that does, and the request to the uploads folder that runs it, across the four levels and the extension that decides execution.">
-    <link rel="preload" href="/style.css?v=48" as="style">
-    <link rel="stylesheet" href="/style.css?v=48">
-    <link rel="icon" href="/assets/favicon.ico" sizes="any">
-    <link rel="icon" type="image/svg+xml" href="/assets/motaw3-logo.svg">
-    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
-    <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png">
-    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+    <link rel="preload" href="../../style.css?v=48" as="style">
+    <link rel="stylesheet" href="../../style.css?v=48">
+    <link rel="icon" href="../../assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="../../assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="../../assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
     <style>
 .post-content{max-width:820px;margin:0 auto}
 .post-content h3{font-family:var(--font-mono);color:var(--text-primary);margin:2rem 0 .75rem;font-size:1.15rem}
@@ -37,33 +37,33 @@
 }
 @media print{.figure,pre,.note{break-inside:avoid}tr,li{break-inside:avoid}h2,h3{break-after:avoid}.tbl{break-inside:auto}.post-content pre{overflow:visible!important}.post-content pre code{white-space:pre-wrap!important;word-break:break-all}.bt-toc,.bt-toggle{display:none!important}.bt-layout{display:block!important}.tbl{overflow:visible!important}.tbl table{width:100%!important;table-layout:fixed!important;font-size:.68rem!important}.tbl th,.tbl td{word-break:break-word!important;overflow-wrap:anywhere!important;white-space:normal!important}}
 </style>
-    <link rel="stylesheet" href="/blog-toc.css?v=2">
-    <link rel="stylesheet" href="/theme.css?v=3">
-    <script src="/theme.js?v=3"></script>
-    <script src="/goatcounter.js" async></script>
+    <link rel="stylesheet" href="../../blog-toc.css?v=2">
+    <link rel="stylesheet" href="../../theme.css?v=3">
+    <script src="../../theme.js?v=3"></script>
+    <script src="../../goatcounter.js" async></script>
 <noscript><style>.post-content .ex-body[hidden]{display:inline !important}.ex-body[hidden]::before{content:" ("}.ex-body[hidden]::after{content:")"}</style></noscript>
-    <link rel="stylesheet" href="/knowledge/knowledge.css">
+    <link rel="stylesheet" href="../knowledge.css">
     <link rel="canonical" href="https://khaledak74.github.io/knowledge/web-attacks/upload-to-webshell.html">
 </head>
 <body>
     <nav class="navbar" aria-label="Primary">
         <div class="container">
-            <a href="/" class="logo" aria-label="Motaw3 - home"><img src="/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <a href="https://khaledak74.github.io/" class="logo" aria-label="Motaw3 - home"><img src="../../assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
             <button type="button" class="hamburger" aria-label="Toggle navigation" aria-controls="site-navigation" aria-expanded="false">
                 <span></span><span></span><span></span>
             </button>
             <ul id="site-navigation" class="nav-links">
-                <li><a href="/">Home</a></li>
-                <li><a href="/knowledge/" class="active" aria-current="page">Knowledge</a></li>
-                <li><a href="/research.html">Research</a></li>
-                <li><a href="/about.html">About</a></li>
+                <li><a href="https://khaledak74.github.io/">Home</a></li>
+                <li><a href="../" class="active" aria-current="page">Knowledge</a></li>
+                <li><a href="https://khaledak74.github.io/research.html">Research</a></li>
+                <li><a href="https://khaledak74.github.io/about.html">About</a></li>
             </ul>
         </div>
     </nav>
 
     
     <div class="container knowledge-breadcrumb" aria-label="Breadcrumb">
-        <a href="/knowledge/">Knowledge</a><span aria-hidden="true">/</span><span>Web Attacks</span><span aria-hidden="true">/</span><span aria-current="page">Upload To Webshell</span>
+        <a href="../">Knowledge</a><span aria-hidden="true">/</span><span>Web Attacks</span><span aria-hidden="true">/</span><span aria-current="page">Upload To Webshell</span>
     </div>
     <main>
         <article class="container">
@@ -72,7 +72,7 @@
                 <p class="post-meta mono">2026-12-14 &middot; Motaw3 &middot; web / file upload / webshell / dvwa / modsecurity / splunk / detection</p>
             </header>
             <div class="post-content">
-                <figure class="figure"><img src="/assets/web-hero/upload-to-webshell.svg" width="1600" height="900" loading="eager" alt="How the upload travels: one multipart POST to DVWA's upload module carrying a file name and a type in the part headers, the file it leaves in the uploads folder under the site root, and the request to that file with a command in the query string, with what the access log and the audit log each keep of the two steps."></figure>
+                <figure class="figure"><img src="../../assets/web-hero/upload-to-webshell.svg" width="1600" height="900" loading="eager" alt="How the upload travels: one multipart POST to DVWA's upload module carrying a file name and a type in the part headers, the file it leaves in the uploads folder under the site root, and the request to that file with a command in the query string, with what the access log and the audit log each keep of the two steps."></figure>
                 <div class="note"><strong>TL;DR</strong><ul>
                     <li>An upload is two steps and only the second one is the attack. The POST delivers a file the server accepts, and a later request asks for that file and the server runs it. A report that stops at the upload describes a file sitting in a folder.</li>
                     <li>The access log records the delivery as a POST with a status and a size and no name at all: three rows on <code>/DVWA/vulnerabilities/upload/</code>, 200, 1790 bytes each. The name travelled in the body, and that file keeps no bodies.</li>
@@ -131,14 +131,14 @@
 <p>Twenty-four captures, in the order I took them. Each one is the whole frame as the tool gave it to me, and each one sits next to the sentence it supports.</p>
 <h3 id="s4a">The write, and the page that named the path</h3>
 <p>The first capture is the plainest one: the request, and the page that answered it. The body is a multipart form with three parts. The first carries a size limit, the second is the file, and its headers say <code>filename="shell.php"</code> and <code>Content-Type: application/x-php</code>, and the third is the button. The content of the file follows its own headers as plain text.</p>
-<figure class="figure"><img src="/assets/upload-to-webshell/01-upload-request-and-page.png" width="954" height="885" loading="lazy" alt="The full Burp frame of the upload: the request line and headers with the security cookie at low, the multipart body with the file part naming shell.php and its type, the file content below it, and the response reporting that the file was uploaded to the uploads folder."><figcaption>Figure 1. The write as Burp held it: the module, the three parts, the file part naming itself and its type, and the response reporting the path it wrote to.</figcaption></figure>
+<figure class="figure"><img src="../../assets/upload-to-webshell/01-upload-request-and-page.png" width="954" height="885" loading="lazy" alt="The full Burp frame of the upload: the request line and headers with the security cookie at low, the multipart body with the file part naming shell.php and its type, the file content below it, and the response reporting that the file was uploaded to the uploads folder."><figcaption>Figure 1. The write as Burp held it: the module, the three parts, the file part naming itself and its type, and the response reporting the path it wrote to.</figcaption></figure>
 <p>The status was 200, which says the request was answered. The response also carries a sentence from the application: <code>../hackable/uploads/shell.php succesfully uploaded!</code>. That sentence is the one place in the whole lab where the path is handed to me by the application rather than typed by me, so it is where I take it from. It is also the application's claim that something was stored, and a claim is not the same as the file being there. What settles that is the request in figure 4.</p>
 <h3 id="s4b">The same write in the access log</h3>
 <p>Same write, as <code>access.log</code> recorded it, across the fields that file writes.</p>
 <pre dir="ltr"><code>index=web sourcetype=apache:access uri="*upload*" method=POST earliest=-15m
 | table time, clientip, method, uri, status, bytes, referer, useragent</code></pre>
 <p>Three rows, all from 192.168.1.5, all on <code>/DVWA/vulnerabilities/upload/</code>, all 200, all 1790 bytes, sixteen seconds apart, with the module page as the referer and the same client string on every row.</p>
-<figure class="figure"><img src="/assets/upload-to-webshell/02-upload-row-access-log.png" width="1597" height="350" loading="lazy" alt="Splunk access-log search for POST requests to the upload module: three rows from 192.168.1.5 between 16:15:04 and 16:15:20, status 200 and 1790 bytes each, the module path as the URI and no file name in any field."><figcaption>Figure 2. The delivery in the access log: three rows, one path, status 200, 1790 bytes, and no file name in any of the eight columns.</figcaption></figure>
+<figure class="figure"><img src="../../assets/upload-to-webshell/02-upload-row-access-log.png" width="1597" height="350" loading="lazy" alt="Splunk access-log search for POST requests to the upload module: three rows from 192.168.1.5 between 16:15:04 and 16:15:20, status 200 and 1790 bytes each, the module path as the URI and no file name in any field."><figcaption>Figure 2. The delivery in the access log: three rows, one path, status 200, 1790 bytes, and no file name in any of the eight columns.</figcaption></figure>
 <p>Not one field is about what was in it. No name, no extension, no content, no length of the file itself. The 1790 bytes is the size of the whole request body, which is the envelope and not the letter: it moves with the boundaries and the headers as much as with the file.</p>
 <p>There are three rows because I sent the same request three times in that window while I was reading the body in Burp. One file, three deliveries. I am saying that rather than tidying it, because a count of upload rows is a count of requests, and the thing being counted in a real report is usually files.</p>
 <h3 id="s4c">Where the name actually is</h3>
@@ -148,7 +148,7 @@
 | where match(body, "(?i)(filename=|Content-Disposition)")
 | table transaction.remote_address request.request_line body</code></pre>
 <p>Four events. The body column holds the multipart body whole: the size part, then the part with <code>Content-Disposition: form-data; name="uploaded"; filename="shell.php"</code>, its type line, and the content of the file underneath as text.</p>
-<figure class="figure"><img src="/assets/upload-to-webshell/03-audit-body.png" width="1607" height="820" loading="lazy" alt="The Splunk audit search result: four events, each with the client address, the POST request line, and the whole multipart body in the request.body column, including the part headers that name shell.php and the file content below them."><figcaption>Figure 3. The body, in the file that keeps it: the name, the type and the content of the file, in <code>request.body</code>. The second transaction in the frame carries an empty file name and a generic type, which is a request that did not bring a named file.</figcaption></figure>
+<figure class="figure"><img src="../../assets/upload-to-webshell/03-audit-body.png" width="1607" height="820" loading="lazy" alt="The Splunk audit search result: four events, each with the client address, the POST request line, and the whole multipart body in the request.body column, including the part headers that name shell.php and the file content below them."><figcaption>Figure 3. The body, in the file that keeps it: the name, the type and the content of the file, in <code>request.body</code>. The second transaction in the frame carries an empty file name and a generic type, which is a request that did not bring a named file.</figcaption></figure>
 <p>I left the second transaction in the frame because it is the shape of a request that carried a file part with no name in it. A row like that is not an upload I can describe, and a report that counts it as one is counting a request again.</p>
 <p>The trade is worth saying plainly. The only file with the name in it needs the body switched on, and it only keeps what fits under the inspection limit. A body over that limit is not inspected and leaves no name behind, so the name can be missing exactly when the file is large.</p>
 <div class="soc-note"><span class="note-label">SOC analyst note</span>
@@ -163,38 +163,38 @@
 index=web sourcetype=apache:access uri="*shell.php*" earliest=-15m
 | table time, clientip, method, uri, status, bytes</code></pre>
 <p>The response is 200, 54 bytes of content, and the body is <code>uid=33(www-data) gid=33(www-data) groups=33(www-data)</code>. The command ran as the account the web server runs as.</p>
-<figure class="figure"><img src="/assets/upload-to-webshell/04-command-in-the-response.png" width="946" height="798" loading="lazy" alt="Burp frame: the GET on the uploaded file with a command in the query string, the request still carrying the multipart body from the upload, and a 200 response whose body is the output of the id command."><figcaption>Figure 4. The request that runs the file: the path, the command in the query string, and the account the server runs as in the response.</figcaption></figure>
+<figure class="figure"><img src="../../assets/upload-to-webshell/04-command-in-the-response.png" width="946" height="798" loading="lazy" alt="Burp frame: the GET on the uploaded file with a command in the query string, the request still carrying the multipart body from the upload, and a 200 response whose body is the output of the id command."><figcaption>Figure 4. The request that runs the file: the path, the command in the query string, and the account the server runs as in the response.</figcaption></figure>
 <p>One detail in this frame is mine and worth keeping. The request still carries the multipart body from the upload, because I changed the request line in Repeater and left the body where it was. So the GET that ran the shell was a request with a body, which is unusual, and it is also why the audit log later shows a file name on some GET rows.</p>
-<figure class="figure"><img src="/assets/upload-to-webshell/05-request-row-shell.png" width="1620" height="314" loading="lazy" alt="Splunk access-log search for the uploaded file: one row, a GET on the uploads path with the command in the URI, status 200 and 221 bytes."><figcaption>Figure 5. The execution in the access log: one row, and the URI carries the file and the command together.</figcaption></figure>
+<figure class="figure"><img src="../../assets/upload-to-webshell/05-request-row-shell.png" width="1620" height="314" loading="lazy" alt="Splunk access-log search for the uploaded file: one row, a GET on the uploads path with the command in the URI, status 200 and 221 bytes."><figcaption>Figure 5. The execution in the access log: one row, and the URI carries the file and the command together.</figcaption></figure>
 <p>The uri is <code>/DVWA/hackable/uploads/shell.php?cmd=id</code>, 200, 221 bytes. This is the exact inverse of figure 2. The delivery row had a path and no name. This row has the name, the extension, the command and the argument, all in one field, and the size of the response is the only thing that hints at what came back.</p>
 <h3 id="s4e">Medium: one line in the body</h3>
 <p>Above low the module starts checking, and the first thing it checks is the type header. I made a second copy of the file first, so that the file at each level has its own name and no level can be reading something an earlier one left behind.</p>
-<figure class="figure"><img src="/assets/upload-to-webshell/06-second-copy-of-the-shell.png" width="548" height="94" loading="lazy" alt="A Kali terminal: a copy command making a second copy of the shell file under a new name."><figcaption>Figure 6. The second copy, so the file at each level has its own name.</figcaption></figure>
+<figure class="figure"><img src="../../assets/upload-to-webshell/06-second-copy-of-the-shell.png" width="548" height="94" loading="lazy" alt="A Kali terminal: a copy command making a second copy of the shell file under a new name."><figcaption>Figure 6. The second copy, so the file at each level has its own name.</figcaption></figure>
 <p>The same file, sent with its own type, was refused: <code>Your image was not uploaded. We can only accept JPEG or PNG images.</code> Then I changed one line in the body, the type of the file part, and sent it again.</p>
-<figure class="figure"><img src="/assets/upload-to-webshell/07-medium-header-refused.png" width="941" height="782" loading="lazy" alt="Burp frame at the middle level: the file part carrying the shell with its PHP type, and a response refusing the upload because only JPEG or PNG images are accepted."><figcaption>Figure 7. The middle level, the file as it is: the module refuses it and names the two types it wants.</figcaption></figure>
-<figure class="figure"><img src="/assets/upload-to-webshell/08-medium-header-accepted.png" width="706" height="764" loading="lazy" alt="Burp frame at the middle level: the same file with its type changed to an image type, and a response reporting that it was uploaded to the uploads folder."><figcaption>Figure 8. Same file, same name, one line changed: the type now says an image and the module stores it.</figcaption></figure>
+<figure class="figure"><img src="../../assets/upload-to-webshell/07-medium-header-refused.png" width="941" height="782" loading="lazy" alt="Burp frame at the middle level: the file part carrying the shell with its PHP type, and a response refusing the upload because only JPEG or PNG images are accepted."><figcaption>Figure 7. The middle level, the file as it is: the module refuses it and names the two types it wants.</figcaption></figure>
+<figure class="figure"><img src="../../assets/upload-to-webshell/08-medium-header-accepted.png" width="706" height="764" loading="lazy" alt="Burp frame at the middle level: the same file with its type changed to an image type, and a response reporting that it was uploaded to the uploads folder."><figcaption>Figure 8. Same file, same name, one line changed: the type now says an image and the module stores it.</figcaption></figure>
 <p>Then the browser, on the file that had just been stored.</p>
-<figure class="figure"><img src="/assets/upload-to-webshell/09-medium-shell-runs.png" width="1119" height="185" loading="lazy" alt="A browser on the uploaded file with a command in the query string, and the account the server runs as printed on the page."><figcaption>Figure 9. The file the middle level accepted, running: the account the server runs as, printed on a page.</figcaption></figure>
+<figure class="figure"><img src="../../assets/upload-to-webshell/09-medium-shell-runs.png" width="1119" height="185" loading="lazy" alt="A browser on the uploaded file with a command in the query string, and the account the server runs as printed on the page."><figcaption>Figure 9. The file the middle level accepted, running: the account the server runs as, printed on a page.</figcaption></figure>
 <p>So the check at this level reads a header the client writes, and it is one line away from being satisfied. Nothing read the content, which is why a file that was never an image was stored as one, and the extension was never part of the decision at all.</p>
 <h3 id="s4f">High: the content check, and the extension</h3>
 <p>The next level up does read the content. I made a third copy and sent it with an image type, and it was refused, which is the first sign that the header is no longer what is being read.</p>
-<figure class="figure"><img src="/assets/upload-to-webshell/10-third-copy.png" width="464" height="94" loading="lazy" alt="A Kali terminal: a copy command making a third copy of the shell file under a new name."><figcaption>Figure 10. The third copy, for the higher level.</figcaption></figure>
-<figure class="figure"><img src="/assets/upload-to-webshell/11-high-header-refused.png" width="702" height="806" loading="lazy" alt="Burp frame at the higher level: the shell with an image type in its part headers, and a response refusing the upload with the same JPEG or PNG sentence."><figcaption>Figure 11. The higher level with the header alone: refused, so the type line is not what this level believes.</figcaption></figure>
+<figure class="figure"><img src="../../assets/upload-to-webshell/10-third-copy.png" width="464" height="94" loading="lazy" alt="A Kali terminal: a copy command making a third copy of the shell file under a new name."><figcaption>Figure 10. The third copy, for the higher level.</figcaption></figure>
+<figure class="figure"><img src="../../assets/upload-to-webshell/11-high-header-refused.png" width="702" height="806" loading="lazy" alt="Burp frame at the higher level: the shell with an image type in its part headers, and a response refusing the upload with the same JPEG or PNG sentence."><figcaption>Figure 11. The higher level with the header alone: refused, so the type line is not what this level believes.</figcaption></figure>
 <p>The file is what it always was.</p>
-<figure class="figure"><img src="/assets/upload-to-webshell/12-shell-source.png" width="628" height="145" loading="lazy" alt="A terminal text editor showing the shell file: a short PHP line that runs a command taken from the query string."><figcaption>Figure 12. The file, before anything was added to it.</figcaption></figure>
+<figure class="figure"><img src="../../assets/upload-to-webshell/12-shell-source.png" width="628" height="145" loading="lazy" alt="A terminal text editor showing the shell file: a short PHP line that runs a command taken from the query string."><figcaption>Figure 12. The file, before anything was added to it.</figcaption></figure>
 <p>What gets past a check that reads content is content that looks like the thing being checked for and looks like the thing being run at the same time. I put the eight bytes a PNG starts with in front of the file in a hex editor.</p>
-<figure class="figure"><img src="/assets/upload-to-webshell/13-signature-in-the-hex.png" width="935" height="182" loading="lazy" alt="A hex editor on the shell file: the eight bytes of a PNG signature at the start of the file, followed by the PHP line as text."><figcaption>Figure 13. The signature bytes in front of the file. The PHP line is unchanged underneath them.</figcaption></figure>
-<figure class="figure"><img src="/assets/upload-to-webshell/14-file-type-before-after.png" width="356" height="298" loading="lazy" alt="A terminal sequence: the file command reporting a PHP script, an editor, a hex editor, and the file command again reporting plain data after the signature was added."><figcaption>Figure 14. What the system calls the file before and after: a PHP script, then data. A signature changes that answer, and it does not make the file an image.</figcaption></figure>
+<figure class="figure"><img src="../../assets/upload-to-webshell/13-signature-in-the-hex.png" width="935" height="182" loading="lazy" alt="A hex editor on the shell file: the eight bytes of a PNG signature at the start of the file, followed by the PHP line as text."><figcaption>Figure 13. The signature bytes in front of the file. The PHP line is unchanged underneath them.</figcaption></figure>
+<figure class="figure"><img src="../../assets/upload-to-webshell/14-file-type-before-after.png" width="356" height="298" loading="lazy" alt="A terminal sequence: the file command reporting a PHP script, an editor, a hex editor, and the file command again reporting plain data after the signature was added."><figcaption>Figure 14. What the system calls the file before and after: a PHP script, then data. A signature changes that answer, and it does not make the file an image.</figcaption></figure>
 <p>Then the same file under an image name, with an image type, at the same level.</p>
-<figure class="figure"><img src="/assets/upload-to-webshell/15-high-polyglot-accepted.png" width="948" height="771" loading="lazy" alt="Burp frame at the higher level: the file named with an image extension and an image type, its body starting with the signature bytes and the PHP line below, and a response reporting that it was uploaded."><figcaption>Figure 15. The higher level, the file that is two things at once: accepted, under an image name, into the same uploads folder.</figcaption></figure>
+<figure class="figure"><img src="../../assets/upload-to-webshell/15-high-polyglot-accepted.png" width="948" height="771" loading="lazy" alt="Burp frame at the higher level: the file named with an image extension and an image type, its body starting with the signature bytes and the PHP line below, and a response reporting that it was uploaded."><figcaption>Figure 15. The higher level, the file that is two things at once: accepted, under an image name, into the same uploads folder.</figcaption></figure>
 <p>The request to that file, by the name it now has, is a 404.</p>
-<figure class="figure"><img src="/assets/upload-to-webshell/16-direct-request-404.png" width="951" height="314" loading="lazy" alt="A browser on the uploaded file with its image extension: a 404 page from the server saying the requested URL was not found."><figcaption>Figure 16. The file, requested directly: 404. The name ends in an image extension, and this server does not hand that extension to PHP.</figcaption></figure>
+<figure class="figure"><img src="../../assets/upload-to-webshell/16-direct-request-404.png" width="951" height="314" loading="lazy" alt="A browser on the uploaded file with its image extension: a 404 page from the server saying the requested URL was not found."><figcaption>Figure 16. The file, requested directly: 404. The name ends in an image extension, and this server does not hand that extension to PHP.</figcaption></figure>
 <p>So the extension is the thing that decides execution, and it decides it separately from every check the module made. The file was stored, and the folder does not run it by that name. To run it I used the module from the post before this one, which includes a file named in a parameter.</p>
-<figure class="figure"><img src="/assets/upload-to-webshell/17-included-and-run.png" width="1217" height="280" loading="lazy" alt="A browser on the file inclusion page with the uploaded file as its page parameter and a command in the query string: the response prints the signature bytes as text and then the account the server runs as."><figcaption>Figure 17. The file the higher level stored, run through an include: the signature bytes print as text, then the account the server runs as.</figcaption></figure>
+<figure class="figure"><img src="../../assets/upload-to-webshell/17-included-and-run.png" width="1217" height="280" loading="lazy" alt="A browser on the file inclusion page with the uploaded file as its page parameter and a command in the query string: the response prints the signature bytes as text and then the account the server runs as."><figcaption>Figure 17. The file the higher level stored, run through an include: the signature bytes print as text, then the account the server runs as.</figcaption></figure>
 <p>That is the honest shape of this level, and it is not the sentence I expected to write. The checks were passed and the file was stored; execution came from a different module. If the include had not been there, this level would have stored a file that does nothing, and I would have had a polyglot and no shell.</p>
 <h3 id="s4g">Impossible: the check that did not finish</h3>
 <p>At the level I would recommend, the same file came back as an error page rather than an upload result.</p>
-<figure class="figure"><img src="/assets/upload-to-webshell/18-impossible-error.png" width="1179" height="729" loading="lazy" alt="Burp frame at the recommended level: the file named with an image extension and an image type, and a response carrying a PHP warning that the temporary file is not a valid PNG and a fatal error from the image function on the next line."><figcaption>Figure 18. The recommended level, the same file: a warning that the temporary file is not a valid PNG, and a fatal error from the line that would have written the image.</figcaption></figure>
+<figure class="figure"><img src="../../assets/upload-to-webshell/18-impossible-error.png" width="1179" height="729" loading="lazy" alt="Burp frame at the recommended level: the file named with an image extension and an image type, and a response carrying a PHP warning that the temporary file is not a valid PNG and a fatal error from the image function on the next line."><figcaption>Figure 18. The recommended level, the same file: a warning that the temporary file is not a valid PNG, and a fatal error from the line that would have written the image.</figcaption></figure>
 <p>The warning names the temporary file and says it is not a valid PNG; the line after it is fatal, because the function that writes an image was given nothing. What stopped the file was the re-encode: this level reads the file as an image, and the file is not one.</p>
 <p>I expected this frame to show a stored image under a name the server chose, and it does not. Nothing was stored, and I have no capture of what this level writes when the image is real. The mechanism my frame shows is a refusal inside the re-encode, and that is what I can say. The fix is still the re-encode, and the part of it this frame cannot show is the half that matters when the file is a real image with something hidden inside it.</p>
 <p>One more thing about this level comes from the code rather than from the frame: the file it writes is renamed into the module's folder, which is still under the site root. Closing the polyglot is not the same change as moving storage out of the served tree, and the fix section keeps them apart.</p>
@@ -219,7 +219,7 @@ index=web sourcetype=apache:access uri="*shell.php*" earliest=-15m
 | stats count as requests, max(bytes) as biggest by clientip, uri, status
 | sort -requests</code></pre>
 <p>18 events in seven rows, every row 200, every row from 192.168.1.5. Twelve requests on <code>shell.php?cmd=id</code> with a biggest response of 221 bytes, one on the same file with <code>cmd=whoami</code> at 175, one on <code>shell.phar</code>, one on <code>shell.php5</code>, one on <code>shell.phtml</code>, and one on the second copy.</p>
-<figure class="figure"><img src="/assets/upload-to-webshell/19-search-uploads-folder.png" width="1598" height="484" loading="lazy" alt="Splunk statistics of requests on files in the uploads folder: seven rows from one address, each naming a file and an extension in the URI with its status and request count."><figcaption>Figure 19. Every request on a file in the uploads folder, grouped by address, URI and status: seven rows, and the URI is the field that names what was asked for.</figcaption></figure>
+<figure class="figure"><img src="../../assets/upload-to-webshell/19-search-uploads-folder.png" width="1598" height="484" loading="lazy" alt="Splunk statistics of requests on files in the uploads folder: seven rows from one address, each naming a file and an extension in the URI with its status and request count."><figcaption>Figure 19. Every request on a file in the uploads folder, grouped by address, URI and status: seven rows, and the URI is the field that names what was asked for.</figcaption></figure>
 <p>This is the strongest indicator in the whole chain, and it is one search. The field that makes it work is the one the delivery row does not have: the uri carries the file name, the extension and the command, so a row here describes an execution without any help from the audit log.</p>
 <p>The extension variants in this frame are me checking which extensions this server hands to PHP. I did not take a separate capture of that test, so these rows are the record of it: the four I tried all answered 200 and all returned the account name, which is the same answer a shell gives under any name.</p>
 <h3 id="s5b">Every upload, with its size</h3>
@@ -228,7 +228,7 @@ index=web sourcetype=apache:access uri="*shell.php*" earliest=-15m
         by clientip
 | sort -uploads</code></pre>
 <p>58 events in one row: one address, 58 uploads, an average body of 1623 bytes and a largest of 1879.</p>
-<figure class="figure"><img src="/assets/upload-to-webshell/20-search-upload-sizes.png" width="1620" height="365" loading="lazy" alt="Splunk statistics of upload requests: one row for one client address with 58 uploads, an average body size and a largest body size."><figcaption>Figure 20. Every upload in the window, counted and sized, by address. The size moves with the file, and it cannot say what the file was.</figcaption></figure>
+<figure class="figure"><img src="../../assets/upload-to-webshell/20-search-upload-sizes.png" width="1620" height="365" loading="lazy" alt="Splunk statistics of upload requests: one row for one client address with 58 uploads, an average body size and a largest body size."><figcaption>Figure 20. Every upload in the window, counted and sized, by address. The size moves with the file, and it cannot say what the file was.</figcaption></figure>
 <p>The count answers how many and the sizes hint at what kind. A photo, a document and a one-line script produce very different body sizes, and a single client whose uploads are all about the same size is worth a look. What this search cannot do is tell a profile picture from a shell, because a small file and a small file look the same here. It belongs beside the content search, not instead of it, and saying so in a report is worth more than presenting it as a detection.</p>
 <h3 id="s5c">Executable extensions in the uploads folder</h3>
 <pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h
@@ -236,7 +236,7 @@ index=web sourcetype=apache:access uri="*shell.php*" earliest=-15m
 | table time, clientip, uri, status, bytes
 | sort - time</code></pre>
 <p>24 events. The top rows are the four extension variants requested within a minute of each other, then the file inclusion request with the image-named file in its <code>page</code> parameter at 1496 bytes, then the 404s on that file, then the earlier runs of the first copy.</p>
-<figure class="figure"><img src="/assets/upload-to-webshell/21-search-executable-extensions.png" width="1602" height="775" loading="lazy" alt="Splunk search for requests on executable extensions in the uploads folder: 24 events, rows naming files with PHP and other executable extensions, the include request with the uploaded file in its parameter, and 404 responses on the image-named file."><figcaption>Figure 21. The same folder, narrowed to the extensions this server executes: 24 events, and the 404s are in the frame because the include request carries the image-named file in a parameter rather than in the path.</figcaption></figure>
+<figure class="figure"><img src="../../assets/upload-to-webshell/21-search-executable-extensions.png" width="1602" height="775" loading="lazy" alt="Splunk search for requests on executable extensions in the uploads folder: 24 events, rows naming files with PHP and other executable extensions, the include request with the uploaded file in its parameter, and 404 responses on the image-named file."><figcaption>Figure 21. The same folder, narrowed to the extensions this server executes: 24 events, and the 404s are in the frame because the include request carries the image-named file in a parameter rather than in the path.</figcaption></figure>
 <p>This is the search an alert would sit on, because a request for an ordinary image never matches it. The pattern stops at the query string on purpose: an extension matched after a <code>?</code> would be the extension of a parameter and not of the file being asked for, and a command in the uri can otherwise hide what the path really ends in.</p>
 <h3 id="s5d">One address, upload and fetch</h3>
 <pre dir="ltr"><code>index=web sourcetype=apache:access earliest=-24h
@@ -247,7 +247,7 @@ index=web sourcetype=apache:access uri="*shell.php*" earliest=-15m
 | eventstats max(eval(if(kind=="upload",1,0))) as uploaded by clientip
 | where uploaded==1 AND kind=="fetch"</code></pre>
 <p>162 events in one row: one address, 24 fetches, and the flag that says the same address uploaded something.</p>
-<figure class="figure"><img src="/assets/upload-to-webshell/22-search-one-address.png" width="1613" height="407" loading="lazy" alt="Splunk: one row for one client address with 24 fetch events and a column marking that the same address also uploaded."><figcaption>Figure 22. One address, 24 fetches, and one flag saying the same address uploaded. It is deliberately raw.</figcaption></figure>
+<figure class="figure"><img src="../../assets/upload-to-webshell/22-search-one-address.png" width="1613" height="407" loading="lazy" alt="Splunk: one row for one client address with 24 fetch events and a column marking that the same address also uploaded."><figcaption>Figure 22. One address, 24 fetches, and one flag saying the same address uploaded. It is deliberately raw.</figcaption></figure>
 <p>This one links by address and nothing else, and it is meant to. It does not prove the file that was fetched is the file that was uploaded, and a report has to say that in the sentence where it uses it: the join is the time, the address and the name in the second row, and behind a proxy the address may not be the client at all. What it buys is a short list of addresses out of a day of traffic, which is the first thing anyone actually reads.</p>
 <h2 id="s6">The rule I saved, and how far it reaches</h2>
 <p>The source is <code>access.log</code> for both steps, and <code>modsec_audit</code> for the name of the file. No single file describes this attack: one knows a delivery happened, the other knows what was delivered, and neither knows what the response held.</p>
@@ -257,7 +257,7 @@ index=web sourcetype=apache:access uri="*shell.php*" earliest=-15m
 | table time, clientip, uri, status, bytes
 | sort - time</code></pre>
 <p>The same 24 events as figure 21, saved as <code>web-webshell-access</code>. It returns rows and not an alert, and the name says which side it covers: access to a shell. The three pivots I keep on it are the same rows grouped three ways: by <code>clientip</code> for who, by <code>uri</code> for which file, and by <code>status</code> for whether the requests were answered.</p>
-<figure class="figure"><img src="/assets/upload-to-webshell/23-saved-search-rows.png" width="1569" height="732" loading="lazy" alt="Splunk search with the saved search's query and 24 result rows, listing time, client address, URI with the command, status and bytes for requests on executable files in the uploads folder."><figcaption>Figure 23. The search as it stands, returning the 24 rows it returns when saved.</figcaption></figure>
+<figure class="figure"><img src="../../assets/upload-to-webshell/23-saved-search-rows.png" width="1569" height="732" loading="lazy" alt="Splunk search with the saved search's query and 24 result rows, listing time, client address, URI with the command, status and bytes for requests on executable files in the uploads folder."><figcaption>Figure 23. The search as it stands, returning the 24 rows it returns when saved.</figcaption></figure>
 <p>The innocent explanation to rule out is an installer or a theme writing into a folder with a similar name and being requested by the application's own account: that shows up as a small set of known names requested on a schedule. I write those names down and exclude them explicitly rather than claiming the search is clean. The ticket line is one sentence: this many requests on executable files under the uploads folder from these addresses in this window, and the names were these, and the upload side needs the audit log for a name.</p>
 <p>The second search is the one that names the file, and it is the only one of the two that reads content.</p>
 <pre dir="ltr"><code>index=web sourcetype=modsec_audit earliest=-24h
@@ -267,7 +267,7 @@ index=web sourcetype=apache:access uri="*shell.php*" earliest=-15m
 | table _time transaction.remote_address request.request_line uploaded_filename
 | sort _time</code></pre>
 <p>59 events, and the last column is the name as it appeared in the body.</p>
-<figure class="figure"><img src="/assets/upload-to-webshell/24-audit-filename-column.png" width="1500" height="766" loading="lazy" alt="Splunk audit search with an extracted file name column: 59 events, each with a time, a client address, a request line and the file name taken from the request body, with some rows empty."><figcaption>Figure 24. The companion search over the audit log: the name taken out of the body, and the empty cells are the requests whose body carried no file name.</figcaption></figure>
+<figure class="figure"><img src="../../assets/upload-to-webshell/24-audit-filename-column.png" width="1500" height="766" loading="lazy" alt="Splunk audit search with an extracted file name column: 59 events, each with a time, a client address, a request line and the file name taken from the request body, with some rows empty."><figcaption>Figure 24. The companion search over the audit log: the name taken out of the body, and the empty cells are the requests whose body carried no file name.</figcaption></figure>
 <p>Two things in this frame are worth reading carefully. The empty cells are real: a request with no named file part has nothing to extract, and an empty cell is not a missing value. And the name column is filled on some GET rows, which is the body I left in those requests when I edited the request line in Repeater, not a GET that carried a file. A report that reads this column as a list of uploads would count reads as writes.</p>
 <p>How far a rule reaches is the part I would be careful about. The extension search sees names, so a file stored with an image name and handed to PHP by a handler passes it, and the audit search sees bodies under the limit and nothing above it. A match is a signal that something arrived that the rule was written for. A miss is not evidence that nothing arrived, and none of it moves the fix, which is in the application.</p>
 <h2 id="s7">The fix: read the content, name the file, store it where nothing runs</h2>
@@ -332,13 +332,13 @@ sudo systemctl reload apache2</code></pre>
 <p>What I still do not know: what else ran from that file, and whether other files were uploaded in the same window. Answering that needs telemetry from the host, which is the next thing I would go and get.</p>
 <h2 id="related">Related</h2>
 <ul>
-<li><a href="/knowledge/web-attacks/file-inclusion.html">File Inclusion: The Path in the Log</a> - the post before this one, and the module that ran the file the higher level stored. There the path was the payload and the log named it whole.</li>
-<li><a href="/knowledge/web-attacks/stored-xss.html">Stored XSS: The Payload That Lives in the Database</a> - the same shape of problem one step away: a write the log records without its content, and a later read that carries it.</li>
-<li><a href="/knowledge/web-attacks/command-injection.html">Command Injection: The Attack the Log Never Sees</a> - the command that ran inside a request, and the row that proved the request and not the command.</li>
-<li><a href="/knowledge/web-attacks/waf-json-and-access-fields.html">Reading the WAF: the JSON audit log, and the fields inside the access log</a> - the two sources this post reads side by side, and the field names the searches use.</li>
-<li><a href="/knowledge/web-attacks/modsecurity-crs-to-splunk.html">Getting the POST body into Splunk: ModSecurity, CRS and the audit log</a> - part C, and why the name of the file is in one file and not the other.</li>
+<li><a href="file-inclusion.html">File Inclusion: The Path in the Log</a> - the post before this one, and the module that ran the file the higher level stored. There the path was the payload and the log named it whole.</li>
+<li><a href="stored-xss.html">Stored XSS: The Payload That Lives in the Database</a> - the same shape of problem one step away: a write the log records without its content, and a later read that carries it.</li>
+<li><a href="command-injection.html">Command Injection: The Attack the Log Never Sees</a> - the command that ran inside a request, and the row that proved the request and not the command.</li>
+<li><a href="waf-json-and-access-fields.html">Reading the WAF: the JSON audit log, and the fields inside the access log</a> - the two sources this post reads side by side, and the field names the searches use.</li>
+<li><a href="modsecurity-crs-to-splunk.html">Getting the POST body into Splunk: ModSecurity, CRS and the audit log</a> - part C, and why the name of the file is in one file and not the other.</li>
 </ul>
-                <p class="refline">Previous: <a href="/knowledge/web-attacks/file-inclusion.html">File Inclusion: The Path in the Log</a></p>
+                <p class="refline">Previous: <a href="file-inclusion.html">File Inclusion: The Path in the Log</a></p>
             </div>
         </article>
 
@@ -346,14 +346,14 @@ sudo systemctl reload apache2</code></pre>
     <footer class="footer">
         <div class="container footer-main">
             <div class="footer-brand">
-                <a href="/" class="logo" aria-label="Motaw3 - home"><img src="/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <a href="https://khaledak74.github.io/" class="logo" aria-label="Motaw3 - home"><img src="../../assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
                 <p>Blue team work, documented end to end: labs, detections, research.</p>
             </div>
             <nav class="footer-nav" aria-label="Footer">
-                <a href="/">Home</a>
-                <a href="/knowledge/" class="active" aria-current="page">Knowledge</a>
-                <a href="/research.html">Research</a>
-                <a href="/about.html">About</a>
+                <a href="https://khaledak74.github.io/">Home</a>
+                <a href="../" class="active" aria-current="page">Knowledge</a>
+                <a href="https://khaledak74.github.io/research.html">Research</a>
+                <a href="https://khaledak74.github.io/about.html">About</a>
             </nav>
         </div>
         <div class="container footer-base">
@@ -382,7 +382,7 @@ sudo systemctl reload apache2</code></pre>
             <span class="footer-text">Built with caffeine &amp; curiosity</span>
         </div>
     </footer>
-    <script src="/main.js?v=21"></script>
-    <script src="/blog-toc.js?v=2"></script>
+    <script src="../../main.js?v=21"></script>
+    <script src="../../blog-toc.js?v=2"></script>
 </body>
 </html>

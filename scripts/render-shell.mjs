@@ -5,10 +5,10 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tabs = [
-  { label: 'Home', href: '/', active: 'home' },
-  { label: 'Knowledge', href: '/knowledge/', active: 'knowledge' },
-  { label: 'Research', href: '/research.html', active: 'research' },
-  { label: 'About', href: '/about.html', active: 'about' },
+  { label: 'Home', href: 'https://khaledak74.github.io/', active: 'home' },
+  { label: 'Knowledge', href: '/knowledge/', active: 'knowledge', local: true },
+  { label: 'Research', href: 'https://khaledak74.github.io/research.html', active: 'research' },
+  { label: 'About', href: 'https://khaledak74.github.io/about.html', active: 'about' },
 ];
 const categoryNames = {
   'platform-labs': 'Platform Labs',
@@ -20,14 +20,33 @@ const categoryNames = {
   'sdn-nfv': 'SDN / NFV',
 };
 
-function primaryNav(active) {
-  const links = tabs.map(({ label, href, active: key }) => {
-    const current = key === active;
-    return `                <li><a href="${href}"${current ? ' class="active" aria-current="page"' : ''}>${label}</a></li>`;
+function relativeToSiteRoot(rel, value) {
+  if (!value.startsWith('/') || value.startsWith('//')) return value;
+  const split = value.search(/[?#]/);
+  const pathPart = split < 0 ? value : value.slice(0, split);
+  const suffix = split < 0 ? '' : value.slice(split);
+  const trailingSlash = pathPart.endsWith('/');
+  let target = pathPart === '/' ? '.' : pathPart.slice(1);
+  if (trailingSlash && target !== '.') target = target.replace(/\/$/, '');
+  const fromDir = path.posix.dirname(rel);
+  let result = path.posix.relative(fromDir, target || '.');
+  if (trailingSlash || pathPart === '/') result = !result || result === '.' ? './' : `${result}/`;
+  else if (!result) result = './';
+  return result + suffix;
+}
+
+function linkFor(rel, tab) {
+  return tab.local ? relativeToSiteRoot(rel, tab.href) : tab.href;
+}
+
+function primaryNav(active, rel) {
+  const links = tabs.map(tab => {
+    const current = tab.active === active;
+    return `                <li><a href="${linkFor(rel, tab)}"${current ? ' class="active" aria-current="page"' : ''}>${tab.label}</a></li>`;
   }).join('\n');
   return `    <nav class="navbar" aria-label="Primary">
         <div class="container">
-            <a href="/" class="logo" aria-label="Motaw3 - home"><img src="/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <a href="https://khaledak74.github.io/" class="logo" aria-label="Motaw3 - home"><img src="${rel.startsWith('knowledge/') ? relativeToSiteRoot(rel, '/assets/motaw3-logo.svg') : '/assets/motaw3-logo.svg'}" alt="" class="logo-mark">Motaw3</a>
             <button type="button" class="hamburger" aria-label="Toggle navigation" aria-controls="site-navigation" aria-expanded="false">
                 <span></span><span></span><span></span>
             </button>
@@ -38,10 +57,10 @@ ${links}
     </nav>`;
 }
 
-function footerNav(active) {
-  const links = tabs.map(({ label, href, active: key }) => {
-    const current = key === active;
-    return `                <a href="${href}"${current ? ' class="active" aria-current="page"' : ''}>${label}</a>`;
+function footerNav(active, rel) {
+  const links = tabs.map(tab => {
+    const current = tab.active === active;
+    return `                <a href="${linkFor(rel, tab)}"${current ? ' class="active" aria-current="page"' : ''}>${tab.label}</a>`;
   }).join('\n');
   return `            <nav class="footer-nav" aria-label="Footer">
 ${links}
@@ -59,23 +78,35 @@ function breadcrumb(rel) {
   if (!rel.startsWith('knowledge/')) return '';
   const parts = rel.split('/');
   if (parts.length === 2 && parts[1] === 'index.html') return '';
-  const cat = categoryNames[parts[1]] || 'Knowledge';
+  const category = categoryNames[parts[1]] || 'Knowledge';
   const last = parts.at(-1);
-  let label = cat;
-  if (last !== 'index.html') {
-    label = path.basename(last, '.html').replaceAll('-', ' ').replace(/\b\w/g, x => x.toUpperCase());
-  }
+  let label = category;
+  if (last !== 'index.html') label = path.basename(last, '.html').replaceAll('-', ' ').replace(/\b\w/g, x => x.toUpperCase());
+  const knowledgeHref = relativeToSiteRoot(rel, '/knowledge/');
   return `    <div class="container knowledge-breadcrumb" aria-label="Breadcrumb">
-        <a href="/knowledge/">Knowledge</a><span aria-hidden="true">/</span><span>${cat}</span>${last === 'index.html' ? '' : `<span aria-hidden="true">/</span><span aria-current="page">${label}</span>`}
+        <a href="${knowledgeHref}">Knowledge</a><span aria-hidden="true">/</span><span>${category}</span>${last === 'index.html' ? '' : `<span aria-hidden="true">/</span><span aria-current="page">${label}</span>`}
     </div>`;
+}
+
+function localLinksFromRoot(rel, html) {
+  if (!rel.startsWith('knowledge/')) return html;
+  const re = /\b(href|src|poster|action)=("|')([^"']*)\2/gi;
+  return html.replace(re, (whole, key, quote, value) => {
+    if (!value.startsWith('/') || value.startsWith('//')) return whole;
+    const pathPart = value.split(/[?#]/, 1)[0];
+    if (key.toLowerCase() === 'href' && ['/', '/index.html', '/research.html', '/about.html'].includes(pathPart)) {
+      return `${key}=${quote}https://khaledak74.github.io${value === '/' ? '/' : value}${quote}`;
+    }
+    return `${key}=${quote}${relativeToSiteRoot(rel, value)}${quote}`;
+  });
 }
 
 function renderFile(file) {
   const rel = path.relative(root, file).split(path.sep).join('/');
   let html = fs.readFileSync(file, 'utf8');
   const active = pageActive(rel);
-  const nav = primaryNav(active);
-  const footer = footerNav(active);
+  const nav = primaryNav(active, rel);
+  const footer = footerNav(active, rel);
   const navRe = /^[ \t]*<nav\b[^>]*class=["'][^"']*\bnavbar\b[^"']*["'][\s\S]*?<\/nav>/im;
   if (navRe.test(html)) html = html.replace(navRe, nav);
   else html = html.replace(/^[ \t]*<!-- SITE_NAV -->/m, nav);
@@ -85,6 +116,7 @@ function renderFile(file) {
   const crumb = breadcrumb(rel);
   if (html.includes('<!-- KNOWLEDGE_BREADCRUMB -->')) html = html.replace('<!-- KNOWLEDGE_BREADCRUMB -->', crumb);
   else if (crumb && !html.includes('class="knowledge-breadcrumb"')) html = html.replace(/(<\/nav>\s*)<main\b/i, `$1\n${crumb}\n    <main`);
+  html = localLinksFromRoot(rel, html);
   fs.writeFileSync(file, html);
   return rel;
 }

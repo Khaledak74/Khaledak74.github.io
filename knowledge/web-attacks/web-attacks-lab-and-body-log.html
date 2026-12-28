@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Web Attacks: the lab, and the log that sees the body &gt; Motaw3</title>
     <meta name="description" content="The lab behind the Web Attacks series: the DVWA target on 192.168.1.11 checked from the target and from Kali, then R23: ModSecurity and CRS writing the POST body to an audit log that ships to Splunk.">
-    <link rel="preload" href="/style.css?v=48" as="style">
-    <link rel="stylesheet" href="/style.css?v=48">
-    <link rel="icon" href="/assets/favicon.ico" sizes="any">
-    <link rel="icon" type="image/svg+xml" href="/assets/motaw3-logo.svg">
-    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
-    <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png">
-    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+    <link rel="preload" href="../../style.css?v=48" as="style">
+    <link rel="stylesheet" href="../../style.css?v=48">
+    <link rel="icon" href="../../assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="../../assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="../../assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
     <style>
 .post-content{max-width:860px;margin:0 auto}
 .post-content h3{font-family:var(--font-mono);color:var(--text-primary);margin:2rem 0 .75rem;font-size:1.15rem}
@@ -89,32 +89,32 @@
   .post-content p,.post-content li{line-height:1.7}
 }
     </style>
-    <link rel="stylesheet" href="/blog-toc.css?v=1">
-    <link rel="stylesheet" href="/theme.css?v=3">
-    <script src="/theme.js?v=3"></script>
+    <link rel="stylesheet" href="../../blog-toc.css?v=1">
+    <link rel="stylesheet" href="../../theme.css?v=3">
+    <script src="../../theme.js?v=3"></script>
     <!-- GoatCounter: private per-page visit counts. Site code lives in goatcounter.js. -->
-    <script src="/goatcounter.js" async></script>
-    <link rel="stylesheet" href="/knowledge/knowledge.css">
+    <script src="../../goatcounter.js" async></script>
+    <link rel="stylesheet" href="../knowledge.css">
     <link rel="canonical" href="https://khaledak74.github.io/knowledge/web-attacks/web-attacks-lab-and-body-log.html">
 </head>
     <nav class="navbar" aria-label="Primary">
         <div class="container">
-            <a href="/" class="logo" aria-label="Motaw3 - home"><img src="/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <a href="https://khaledak74.github.io/" class="logo" aria-label="Motaw3 - home"><img src="../../assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
             <button type="button" class="hamburger" aria-label="Toggle navigation" aria-controls="site-navigation" aria-expanded="false">
                 <span></span><span></span><span></span>
             </button>
             <ul id="site-navigation" class="nav-links">
-                <li><a href="/">Home</a></li>
-                <li><a href="/knowledge/" class="active" aria-current="page">Knowledge</a></li>
-                <li><a href="/research.html">Research</a></li>
-                <li><a href="/about.html">About</a></li>
+                <li><a href="https://khaledak74.github.io/">Home</a></li>
+                <li><a href="../" class="active" aria-current="page">Knowledge</a></li>
+                <li><a href="https://khaledak74.github.io/research.html">Research</a></li>
+                <li><a href="https://khaledak74.github.io/about.html">About</a></li>
             </ul>
         </div>
     </nav>
 
     
     <div class="container knowledge-breadcrumb" aria-label="Breadcrumb">
-        <a href="/knowledge/">Knowledge</a><span aria-hidden="true">/</span><span>Web Attacks</span><span aria-hidden="true">/</span><span aria-current="page">Web Attacks Lab And Body Log</span>
+        <a href="../">Knowledge</a><span aria-hidden="true">/</span><span>Web Attacks</span><span aria-hidden="true">/</span><span aria-current="page">Web Attacks Lab And Body Log</span>
     </div>
     <main>
         <article class="container">
@@ -140,10 +140,10 @@
 <pre dir="ltr"><code>date -u
 hostnamectl 2&gt;/dev/null | head -3 || uname -a</code></pre>
 <p>The clock reads Wed Dec 9 15:37:18 UTC 2026, and the machine calls itself siftworkstation. The snapshot panel shows web-day0-start taken at 17:37 local time, the same minute, so the state I started from and the clock I started at agree.</p>
-<figure class="figure"><img src="/assets/web-day0/img01.webp" alt="" loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img01.webp" alt="" loading="lazy">
 <figcaption>Figure 1. The web-day0-start snapshot in the VirtualBox panel, taken 12/9/2026 5:37 PM.</figcaption></figure>
 <p class="explain"><b>What it shows:</b> VirtualBox Manager: the machine that is running is named vm with (web-day0-start) beside it and its state Running, and the list also holds kali (day0-dvwa-ready) running, winserver 2022, henry, EVE-COMM-VM and ryu-controller. The Snapshots panel on the right has a snapshot named web-day0-start taken 12/9/2026 5:37 PM, with Current State (changed) under it. So the state I started the day from is saved under a name, and anything I break afterwards can come back to it.</p>
-<figure class="figure"><img src="/assets/web-day0/img02.webp" alt="" loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img02.webp" alt="" loading="lazy">
 <figcaption>Figure 2. date -u and hostnamectl on the target: Wed Dec 9 15:37:18 UTC 2026, hostname siftworkstation.</figcaption></figure>
 <p class="explain"><b>What it shows:</b> The terminal is on the target itself, prompt sansforensics@siftworkstation in /var/www/html/DVWA. date -u returned Wed Dec 9 15:37:18 UTC 2026, and hostnamectl | head -3 returned Static hostname: siftworkstation, Icon name: computer-vm and Chassis: vm. So the time the whole report is built on has one source, and the hostname is confirmed. Note that the OS line is not in the frame: only the first three lines of hostnamectl are shown.</p>
 <h2>Step 2: the address</h2>
@@ -151,7 +151,7 @@ hostnamectl 2&gt;/dev/null | head -3 || uname -a</code></pre>
 <pre dir="ltr"><code>ip -br a
 ip route</code></pre>
 <p>enp0s17 carries 192.168.1.11/24, and the default route leaves through 192.168.1.1 on the same interface. The word proto static is the important one: the address was set by hand, and an address from DHCP would show proto dhcp in the same place. The second interface, docker0, is down on 172.17.0.1 and is not part of the lab.</p>
-<figure class="figure"><img src="/assets/web-day0/img03.webp" alt="" loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img03.webp" alt="" loading="lazy">
 <figcaption>Figure 3. ip -br a and ip route on the target: enp0s17 up with 192.168.1.11/24, default route via 192.168.1.1 marked proto static.</figcaption></figure>
 <p class="explain"><b>What it shows:</b> ip -br a and ip route on the target: enp0s17 is UP with 192.168.1.11/24 and fe80::/64, docker0 is DOWN with 172.17.0.1/16, and lo is loopback. In the route: default via 192.168.1.1 dev enp0s17 proto static, and 192.168.1.0/24 on enp0s17. The word that matters is proto static: the address was set by hand, and if it came from DHCP the same line would say proto dhcp.</p>
 <h2>Step 3: alive, and does it answer</h2>
@@ -159,86 +159,86 @@ ip route</code></pre>
 <pre dir="ltr"><code>ping -c 2 192.168.1.11
 curl -sI http://192.168.1.11/DVWA/login.php | head -n 1</code></pre>
 <p>On the target: zero percent packet loss, and the login page answers HTTP/1.1 200 OK, which means Apache and PHP are serving.</p>
-<figure class="figure"><img src="/assets/web-day0/img04.webp" alt="" loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img04.webp" alt="" loading="lazy">
 <figcaption>Figure 4. ping -c 2 192.168.1.11 on the target: 2 transmitted, 2 received, 0% packet loss.</figcaption></figure>
 <p class="explain"><b>What it shows:</b> ping -c 2 192.168.1.11 from the target itself: 2 packets transmitted, 2 received, 0% packet loss, rtt min/avg/max/mdev = 0.031/0.033/0.036/0.002 ms. So the address is alive and the machine answers itself at the same moment the snapshot was taken.</p>
-<figure class="figure"><img src="/assets/web-day0/img05.webp" alt="" loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img05.webp" alt="" loading="lazy">
 <figcaption>Figure 5. curl -sI against the login page answers HTTP/1.1 200 OK.</figcaption></figure>
 <p class="explain"><b>What it shows:</b> curl -sI against http://192.168.1.11/DVWA/login.php with head -n 1 returned HTTP/1.1 200 OK. That proves Apache and PHP are serving the login page on this address, not just that the address answers. The command uses -sI to ask for headers only, and head -n 1 because the first line carries the status code.</p>
 <p>Then the same two checks from Kali, in the second pass at 18:25:</p>
 <pre dir="ltr"><code>ping -c 4 192.168.1.11
 curl -I http://192.168.1.11/DVWA/login.php</code></pre>
 <p>All four packets came back, the round trip under half a millisecond, and the login page answered 200 to Kali with Server: Apache/2.4.58 (Ubuntu), the SIFT banner itself. Two headers deserve a second read: Set-Cookie: security=low is the application handing the browser the low level as a cookie, and step 7 depends on it, and Date puts this check at 18:25 local, 24 minutes after the core run. The path from the attacker machine is now proven from the attacker machine, and the same requests are in the target's log in step 8.</p>
-<figure class="figure"><img src="/assets/web-day0/img18.webp" alt="" loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img18.webp" alt="" loading="lazy">
 <figcaption>Figure 6. ping -c 4 192.168.1.11 from Kali: 4 transmitted, 4 received, 0% packet loss, 0.330 ms average.</figcaption></figure>
 <p class="explain"><b>What it shows:</b> From Kali (prompt mo@kali in ~/lab-evidence): ping -c 4 192.168.1.11 returned 4 packets transmitted, 4 received, 0% packet loss, with the four replies at 0.430, 0.316, 0.317 and 0.257 ms, and the summary rtt min/avg/max/mdev = 0.257/0.330/0.430/0.062 ms. That is the path from the attacker machine to the target, taken in the second pass after the first one ran on the target itself.</p>
-<figure class="figure"><img src="/assets/web-day0/img19.webp" alt="" loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img19.webp" alt="" loading="lazy">
 <figcaption>Figure 7. curl -I from Kali: HTTP/1.1 200 OK, Server: Apache/2.4.58 (Ubuntu), and Set-Cookie: security=low.</figcaption></figure>
 <p class="explain"><b>What it shows:</b> From Kali: curl -I http://192.168.1.11/DVWA/login.php returned HTTP/1.1 200 OK, Date: Wed, 09 Dec 2026 16:25:36 GMT, Server: Apache/2.4.58 (Ubuntu), and two cookies: Set-Cookie: security=low; path=/ with no expiry (a session cookie), and Set-Cookie: PHPSESSID=sk9bb4ndff93ulsnajv7ooaucd; expires=Thu, 10 Dec 2026 16:25:36 GMT; Max-Age=86400. The Date here is GMT and 16:25:36 is the same as 18:25 Cairo time, so the second pass happened at exactly that minute. The Expires showing 2009 is DVWA's old cache-defeating behaviour, not a fault.</p>
 <h2>Step 4: which ports are open</h2>
 <p>Three ports matter: 80 for the application, 3306 for the database, and 22 because it is the second service a Linux host usually runs. nmap was not installed on this machine, so the first attempt failed and I installed it mid-run. The scan the answer rests on was made from Kali.</p>
 <pre dir="ltr"><code>sudo nmap -sT -p 80,3306 192.168.1.11</code></pre>
 <p>Port 80 is open because the application has to run. Port 3306 is closed on that address, which is the right shape for a database that should only be read locally. Two limits have to be said plainly: the scan was run from the target against itself, so it is a local view and not an attacker's view, and 3306 being closed here does not mean MariaDB is not listening. Step 5 answers that from inside, and the Kali scan below answers it from outside.</p>
-<figure class="figure"><img src="/assets/web-day0/img06.webp" alt="" loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img06.webp" alt="" loading="lazy">
 <figcaption>Figure 8. nmap was not installed on the target: the first run returned nmap: command not found, and sudo apt install nmap pulled 7.94.</figcaption></figure>
 <p class="explain"><b>What it shows:</b> The screen shows the first attempt: sudo nmap -sT -p 80,3306 192.168.1.11 returned sudo: nmap: command not found, so nmap was not installed on the target. Then sudo apt install nmap pulled nmap 7.94 with liblinear4 and nmap-common: 3 new packages, 5928 kB downloaded, 26.3 MB of extra disk. That failed attempt is part of the record, not a hidden mistake.</p>
-<figure class="figure"><img src="/assets/web-day0/img07.webp" alt="" loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img07.webp" alt="" loading="lazy">
 <figcaption>Figure 9. sudo nmap -sT -p 80,3306 192.168.1.11: 80/tcp open http and 3306/tcp closed mysql, scan finished in 0.09 seconds.</figcaption></figure>
 <p class="explain"><b>What it shows:</b> The same screen after the install finished: sudo nmap -sT -p 80,3306 192.168.1.11 printed Starting Nmap 7.94SVN at 2026-12-09 15:42 UTC, Host is up (0.000068s latency), and the result 80/tcp open http and 3306/tcp closed mysql, finished in 0.09 seconds. The scan is from the target against itself: it says the application runs on 80 and that 3306 is closed on this address, but it does not say the database is not running, because it could be listening on loopback.</p>
 <p>Then the same question from the attacker machine, with service detection:</p>
 <pre dir="ltr"><code>nmap -sV -p 22,80,3306 192.168.1.11</code></pre>
 <p>This is the attacker's view, taken from another machine. 80 and 3306 match the local scan, so the two views agree and the answer holds from outside the machine. Two things are new: 22 is open, which the two-port check never saw at all, so the machine also offers SSH and everything later in the series has to count it; and the version names the two services, OpenSSH 9.6p1 and Apache 2.4.58, both Ubuntu packages. The MAC address is a VirtualBox virtual NIC, the expected shape for a VM. The scan took 6.81 seconds, and nmap on Kali is 7.95, one version ahead of the 7.94 on the target.</p>
-<figure class="figure"><img src="/assets/web-day0/img20.webp" alt="" loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img20.webp" alt="" loading="lazy">
 <figcaption>Figure 10. nmap -sV -p 22,80,3306 192.168.1.11 from Kali: 22 and 80 open, 3306 closed, OpenSSH 9.6p1 and Apache 2.4.58 identified.</figcaption></figure>
 <p class="explain"><b>What it shows:</b> From Kali: nmap -sV -p 22,80,3306 192.168.1.11 started Nmap 7.95 at 2026-12-09 18:25 EET, Host is up (0.00039s latency), and the result: 22/tcp open ssh OpenSSH 9.6p1 Ubuntu 3ubuntu13.20, 80/tcp open http Apache httpd 2.4.58 ((Ubuntu)), 3306/tcp closed mysql, MAC Address 08:00:27:AA:70:2B (Oracle VirtualBox virtual NIC), OS: Linux, finished in 6.81 seconds. Note the prompt here prints EET time while the target's terminal printed UTC, so the two describe the same day in different zones, which is what makes comparing clocks need care.</p>
 <h2>Step 5: who is listening, and on which address</h2>
 <p>nmap sees the target from one side. The socket table shows which address each service is bound to, and that is the fact that decides whether the database is reachable from the network.</p>
 <pre dir="ltr"><code>sudo ss -ltnp | grep -E ':80|:3306'</code></pre>
 <p>Read by column: MariaDB listens on 127.0.0.1:3306, the loopback address, so nothing outside the machine reaches the database. Apache listens on 192.168.1.11:80, the lab address only, not on every interface. The 0.0.0.0:* in the column before the process list is the peer address, not a second listener.</p>
-<figure class="figure"><img src="/assets/web-day0/img08.webp" alt="" loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img08.webp" alt="" loading="lazy">
 <figcaption>Figure 11. ss -ltnp: mariadbd on 127.0.0.1:3306 and apache2 on 192.168.1.11:80, each on its own address.</figcaption></figure>
 <p class="explain"><b>What it shows:</b> sudo ss -ltnp | grep -E ':80|:3306' shows who is listening and where: mariadbd on 127.0.0.1:3306 (pid 1557), and apache2 on 192.168.1.11:80 across several processes (20965, 20961, 20960, 20958, 20957 and 1582). So the database is on loopback only and nobody outside the machine can reach it, and Apache is on the lab address only, not on every interface. The 0.0.0.0:* in the column beside the process is the peer address, not another listener.</p>
 <h2>Step 6: what the application says about itself</h2>
 <p>DVWA has a check page, and it is the quickest way to see whether the stack is complete: the PHP version, the database, and the two folders it has to be able to write to.</p>
 <pre dir="ltr"><code>http://192.168.1.11/DVWA/setup.php</code></pre>
 <p>PHP 8.3.6, both writable folders Yes, SERVER_NAME 192.168.1.11, mod_rewrite working, gd, mysqli and pdo_mysql installed, the database on 127.0.0.1:3306, and DVWA git reference 502ac150ce37c20ca6e04cab7c5ca959f315f2d0. Two lines are red and neither is a fault in the lab: the reCAPTCHA key is missing, which disables that one module, and the API vendor files are an optional module installed separately.</p>
-<figure class="figure"><img src="/assets/web-day0/img09.webp" alt="" loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img09.webp" alt="" loading="lazy">
 <figcaption>Figure 12. The full Setup Check page from Kali: PHP 8.3.6, both folders Yes, SERVER_NAME 192.168.1.11, database on 127.0.0.1:3306.</figcaption></figure>
 <p class="explain"><b>What it shows:</b> The full DVWA Setup Check page, from the Kali browser at 192.168.1.11/DVWA/setup.php: operating system *nix, DVWA git reference 502ac150ce37c20ca6e04cab7c5ca959f315f2d0 (Robin Wood), reCAPTCHA key: Missing, both writable folders /var/www/html/DVWA/hackable/uploads/ and /var/www/html/DVWA/config showing Yes, SERVER_NAME: 192.168.1.11, mod_rewrite: Enabled, PHP 8.3.6, display_errors and allow_url_include Enabled, gd, mysqli and pdo_mysql Installed, the database MySQL/MariaDB with user dvwa on 127.0.0.1:3306, and API vendor files: Not installed. The red on reCAPTCHA and API is not a fault in the lab: the first disables one module, the second is an optional module.</p>
-<figure class="figure"><img src="/assets/web-day0/img10.webp" alt="" loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img10.webp" alt="" loading="lazy">
 <figcaption>Figure 13. A zoom on the top of the same page: the git reference, reCAPTCHA missing, both folders Yes, SERVER_NAME 192.168.1.11.</figcaption></figure>
 <p class="explain"><b>What it shows:</b> A zoom on the top of the same page: Operating system: *nix, Git reference 502ac150ce37c20ca6e04cab7c5ca959f315f2d0, Author: Robin Wood, reCAPTCHA key: Missing in red, the Writable folder lines for uploads and config with Yes in green, SERVER_NAME: 192.168.1.11, mod_rewrite: Enabled. The zoom is deliberate: the values the report cites (the git reference and the green state) are the ones in the frame.</p>
 <h2>Step 7: a real session, and the low level</h2>
 <p>Then a real login, with the security level on low. The level decides how much protection sits in front of each module, so it is the first thing to pin down before any session after this.</p>
 <pre dir="ltr"><code>http://192.168.1.11/DVWA/login.php</code></pre>
 <p>I logged in with the default account, then set DVWA Security to low. The main page came back with the full left menu: every module available, and a Logout link, which is what a working session looks like. The application is now running as an application and not as a page that answers: it has a session, a database behind it, and every module in the menu.</p>
-<figure class="figure"><img src="/assets/web-day0/img11.webp" alt="" loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img11.webp" alt="" loading="lazy">
 <figcaption>Figure 14. The main page after login, with the full left menu and the Logout link showing.</figcaption></figure>
 <p class="explain"><b>What it shows:</b> The DVWA main page (192.168.1.11/DVWA/index.php) from Firefox on Kali, with tabs open for Kali Linux, Kali Tools, Kali Docs, Kali Forums, Kali NetHunter, Exploit-DB, Google Hacking DB and OffSec. The left menu holds every module from Brute Force to API. This screen proves the application answered and opened, and the next step, choosing the security level, starts from here.</p>
-<figure class="figure"><img src="/assets/web-day0/img12.webp" alt="" loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img12.webp" alt="" loading="lazy">
 <figcaption>Figure 15. The DVWA Security page: Security Level is currently: low, with Low selected.</figcaption></figure>
 <p class="explain"><b>What it shows:</b> The DVWA Security page showing Security Level is currently: low, the dropdown on Low with Submit beside it, the explanation of the four levels (low, medium, high and impossible) underneath, and an Additional Tools section with View Broken Access Control Logs. The step needs the low level because the rest of the day works on the most exposed version, and this level is what every request after it gets recorded against.</p>
 <h2>Step 8: the log the whole series stands on</h2>
 <p>This line is what becomes detection later, so it gets read before anything is attacked, while the traffic is still mine and still boring.</p>
 <pre dir="ltr"><code>sudo tail -n 5 /var/log/apache2/access.log</code></pre>
 <p>Every request made one line: source, time, path, response code, size, client. The source is 192.168.1.5, which is Kali, so this is also proof that the browser side of the day came from the other machine. The login POST answered 302, a redirect back to the main page, and the lines after it answered 200. The log writes +0000, and the lines fall between 15:49 and 15:50 UTC, after the 15:37 snapshot.</p>
-<figure class="figure"><img src="/assets/web-day0/img13.webp" alt="" loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img13.webp" alt="" loading="lazy">
 <figcaption>Figure 16. tail -n 5 on access.log: Kali at 192.168.1.5, the POST to login.php answering 302, then index.php and security.php answering 200.</figcaption></figure>
 <p class="explain"><b>What it shows:</b> sudo tail -n 5 /var/log/apache2/access.log on SIFT (prompt sansforensics@siftworkstation:/var/www/html/DVWA) shows five lines from 192.168.1.5 (Kali) on 09/Dec/2026: 15:49:45 for login_logo.png, 15:49:53 POST /DVWA/login.php answering 302 with 449 bytes, 15:50:37 GET /DVWA/security.php answering 200 with 2252 bytes, and 15:50:38 GET lock.png answering 304. So the log records source address, path and status, which is what gets read later during the injection work. Every time is +0000, that is UTC and not Cairo time.</p>
 <p>The same log five minutes later, after the Kali checks in steps 3 and 4:</p>
 <pre dir="ltr"><code>sudo tail -5 /var/log/apache2/access.log</code></pre>
 <p>All five lines are stamped 16:26:18 UTC, the minute the Kali scan ran, and all five come from 192.168.1.5. The three 404s are the version probe guessing paths the machine does not have (/sdk, /evox/about and /HNAP1), and in those lines the client string names the Nmap Scripting Engine outright. The two GET / lines answered 200 with no client string: that is the probe fetching the main page to read the server banner. The scan is not silent. It writes its own record, and that record is the first thing a defender sees.</p>
-<figure class="figure"><img src="/assets/web-day0/img21.webp" alt="" loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img21.webp" alt="" loading="lazy">
 <figcaption>Figure 17. tail -5 on access.log after the Kali pass: NSE probes answering 404, the main page answering 200, all from 192.168.1.5 at 16:26:18 +0000.</figcaption></figure>
 <p class="explain"><b>What it shows:</b> The same log after the Kali pass: tail -5 /var/log/apache2/access.log on SIFT in ~/lab-evidence, with all five lines from 192.168.1.5 and stamped 09/Dec/2026:16:26:18 +0000. The first three, POST /sdk, GET /evox/about and GET /HNAP1, all answered 404 with 454 bytes, and their user agent says Mozilla/5.0 (compatible; Nmap Scripting Engine; https://nmap.org/book/nse.html) outright. After them GET / answered 200 with 10945 bytes over HTTP/1.0 and GET / answered 200 with 10926 bytes over HTTP/1.1, both with no user agent ("-" "-"). So the scan left its own record, the first thing a defender sees, and it also shows nmap sends POST requests, not only GET.</p>
 <h2>Step 9: closed from outside</h2>
 <p>The other half of "lab": proof that nobody outside reaches the target. The test is a Windows host sitting outside the lab network.</p>
 <pre dir="ltr"><code>curl.exe -sI --max-time 5 http://192.168.1.11/DVWA/</code></pre>
 <p>The command came back after five seconds with nothing printed: no headers, no status line, no connection. A machine on a NAT network with no port forwarding rule cannot reach the application, which is the intended result. The adapter confirms the reason: attached to NAT Network nat_1, promiscuous mode denied, cable connected. The settings window also carries VirtualBox's own "Invalid settings detected" at the bottom; nothing in the day's results depended on it and I did not chase it.</p>
-<figure class="figure"><img src="/assets/web-day0/img14.webp" alt="" loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img14.webp" alt="" loading="lazy">
 <figcaption>Figure 18. curl.exe on the Windows host returned to the prompt with no output: no connection to 192.168.1.11:80 from outside the lab network.</figcaption></figure>
 <p class="explain"><b>What it shows:</b> Windows PowerShell on a Windows machine: curl.exe -sI --max-time 5 http://192.168.1.11/DVWA/ was run, but the answer is not visible in the frame (the cursor came back to the prompt with no lines). The screen proves a third machine outside the two reached the application on the lab network, but the result of the request itself is not captured, so there is no evidence here of the status code.</p>
-<figure class="figure"><img src="/assets/web-day0/img15.webp" alt="" loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img15.webp" alt="" loading="lazy">
 <figcaption>Figure 19. The target's adapter in VirtualBox: attached to NAT Network nat_1, promiscuous mode Deny, cable connected.</figcaption></figure>
 <p class="explain"><b>What it shows:</b> VirtualBox on Windows: the VM named vm is running, with a snapshot named web-day0-start taken 12/9/2026 at 5:37 PM (17 minutes ago) and its state Current State (changed). The Settings window on Network, Adapter 1: Attached to NAT Network, name nat_1, type Intel PRO/1000 MT Server, Promiscuous Mode: Deny, MAC 080027AA702B, Virtual Cable Connected, and Invalid settings detected right at the bottom. This screen is the network map: every machine is on nat_1, and the snapshot is the point to return to if something breaks.</p>
 <h2>Step 10: closing the day, a snapshot and a line in the evidence file</h2>
@@ -252,10 +252,10 @@ snapshot: web-day0-verified
 EOF
 cat ~/lab-evidence/$(date +%F)-web/EVIDENCE.md</code></pre>
 <p>Both snapshots are now in the panel: web-day0-start at 5:37 PM and web-day0-verified at 6:01 PM, 24 minutes apart. Anyone reading this file, me included three weeks from now, knows where the day started, what was checked, and which state to come back to.</p>
-<figure class="figure"><img src="/assets/web-day0/img16.webp" alt="" loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img16.webp" alt="" loading="lazy">
 <figcaption>Figure 20. Both snapshots in the VirtualBox panel: web-day0-start at 5:37 PM and web-day0-verified at 6:01 PM.</figcaption></figure>
 <p class="explain"><b>What it shows:</b> The Snapshots panel after the end of the day: web-day0-start taken 12/9/2026 5:37 PM (24 minutes ago) and web-day0-verified taken 12/9/2026 6:01 PM (18 seconds ago), with Current State (changed) under them. The VM itself is now named vm (web-day0-verified) and its state is Running. So there are two return points: one before anything, and one after every check finished, and the gap between them is exactly 24 minutes.</p>
-<figure class="figure"><img src="/assets/web-day0/img17.webp" alt="" loading="lazy">
+<figure class="figure"><img src="../../assets/web-day0/img17.webp" alt="" loading="lazy">
 <figcaption>Figure 21. EVIDENCE.md written with the heredoc, then printed with cat.</figcaption></figure>
 <p class="explain"><b>What it shows:</b> The terminal in ~/lab-evidence: the command cat &gt;&gt; ~/lab-evidence/$(date +%F)-web/EVIDENCE.md &lt;&lt;'EOF' wrote the evidence file, and the cat after it printed the same content: # Web Attacks Day 0, target: 192.168.1.11 DVWA, security level low, checked: address, ping, 80 open, 3306 closed on 127.0.0.1, setup page all Yes, login ok, not exposed: no port forwarding, adapter NAT Network, host curl times out, snapshot: web-day0-verified. The last line of the file says the host curl times out, while the frame that holds the curl itself (figure 18) shows no message, so the timeout is written in the file, not captured. The frame also does not show the dated folder being created; it is already there.</p>
 <h2>What went differently from the plan</h2>
@@ -313,12 +313,12 @@ curl -I http://192.168.1.11/DVWA/login.php</code></pre>
 <p>What you should see: Ubuntu 24.04 LTS, Apache/2.4.58 (Ubuntu), active, and from Kali HTTP/1.1 200 OK.</p>
 <p>If you see something else: if it comes back 22.04 read the first trap in the traps section, the package changes. If 404, the path /DVWA is in capitals. If it timed out the problem is the network, not the configuration.</p>
 <figure class="figure">
-<img src="/assets/web-r23/r23-01.webp" alt="" loading="lazy">
+<img src="../../assets/web-r23/r23-01.webp" alt="" loading="lazy">
 <figcaption>Caption: the two lines on one screen, carrying the OS name and the Apache version.</figcaption>
 </figure>
 <p class="explain"><b>What it shows:</b> The screenshot is from the SIFT terminal itself. lsb_release -ds returned Ubuntu 24.04.5 LTS after a line saying No LSB modules are available, apache2 -v returned Server version: Apache/2.4.58 (Ubuntu), and systemctl is-active apache2 returned active. So the version the report is built on is the one actually on the machine, and Apache is running at that same moment. The screen holds three commands, not the two the caption claims: the status command is there too, and it is the one that proves the word active that the next line quotes.</p>
 <figure class="figure">
-<img src="/assets/web-r23/r23-02.webp" alt="" loading="lazy">
+<img src="../../assets/web-r23/r23-02.webp" alt="" loading="lazy">
 <figcaption>Caption: the answer from Kali, with 200 OK and the Apache name.</figcaption>
 </figure>
 <p class="explain"><b>What it shows:</b> The screenshot is from Kali, and the prompt (mo@kali) shows at the top. curl -I against http://192.168.1.11/DVWA/login.php returned HTTP/1.1 200 OK, Server: Apache/2.4.58 (Ubuntu), and Set-Cookie: security=low, which matters: the application hands the low level in the cookie from the login page itself, before any login, and that is what keeps the steps after it on low. The date in the header is Wed, 09 Dec 2026 21:35:20 GMT, so this screenshot was taken after the core run, which was around 15:xx UTC.</p>
@@ -338,12 +338,12 @@ curl -s -o /dev/null -w "%{http_code}\n" http://192.168.1.11/DVWA/login.php</cod
 <p>What you should see: the package line with 2.9.7, Enabling module security2, Syntax OK, and after the restart curl answers 200.</p>
 <p>If you see something else: if Unable to locate package, enable universe with sudo add-apt-repository universe. If configtest says Syntax error, the line above it is the mistake. If curl answers 500, run sudo mkdir -p /var/cache/modsecurity &amp;&amp; sudo chown www-data:www-data /var/cache/modsecurity</p>
 <figure class="figure">
-<img src="/assets/web-r23/r23-03.webp" alt="" loading="lazy">
+<img src="../../assets/web-r23/r23-03.webp" alt="" loading="lazy">
 <figcaption>Caption: the package line and its version number, which is what goes into the changelog at the end.</figcaption>
 </figure>
 <p class="explain"><b>What it shows:</b> The screenshot is from SIFT: dpkg -l | grep -i security2 printed the line ii libapache2-mod-security2 2.9.7-1build3 amd64 Tighten web applications security for Apache, which is the version that goes into the changelog at the end. After that the configuration file is copied from modsecurity.conf-recommended to modsecurity.conf, and ls -lah shows the evidence folder 2026-12-09-web dated Dec 9. The last part of the screen, sudo a2enmod security2, answered Module security2 already enabled, so the module was enabled before this command, and the screen does not show the first enabling moment the way the "what you should see" line claims.</p>
 <figure class="figure">
-<img src="/assets/web-r23/r23-04.webp" alt="" loading="lazy">
+<img src="../../assets/web-r23/r23-04.webp" alt="" loading="lazy">
 <figcaption>Caption: the words Syntax OK on their own, clear.</figcaption>
 </figure>
 <p class="explain"><b>What it shows:</b> The screenshot is from SIFT: sudo apachectl configtest returned an AH00558 warning that ServerName is not set, with Syntax OK underneath. That warning is not an error and does not stop Apache, and the proof the configuration is sound is the word Syntax OK alone on its line.</p>
@@ -371,7 +371,7 @@ sudo systemctl restart apache2</code></pre>
 <p>What you should see: rules, plugins and crs-setup.conf in the listing, and Syntax OK at the end.</p>
 <p>If you see something else: if wget fails the machine is not online. If configtest fails, an Include path does not exist. And if you ran the tee twice the lines are duplicated and every rule loads twice: delete the extra.</p>
 <figure class="figure">
-<img src="/assets/web-r23/r23-05.webp" alt="" loading="lazy">
+<img src="../../assets/web-r23/r23-05.webp" alt="" loading="lazy">
 <figcaption>Caption: the /etc/crs4 listing, with rules, plugins and crs-setup.conf in it.</figcaption>
 </figure>
 <p class="explain"><b>What it shows:</b> The screenshot is from inside /etc/crs4 after unpacking: ls shows crs-setup.conf (which was crs-setup.conf.example and was renamed), with rules, plugins, docs, util, tests and regex-assembly beside it. Having rules, plugins and crs-setup.conf in the same place is what lets the Include lines find their paths.</p>
@@ -391,12 +391,12 @@ sudo systemctl restart apache2</code></pre>
 <p>What you should see: five lines: DetectionOnly, On, ABCFHZ, /var/log/apache2/modsec_audit.log, and SecRequestBodyAccess On.</p>
 <p>If you see something else: if SecAuditLogParts is not there at all, add it with one line: echo 'SecAuditLogParts ABCFHZ' | sudo tee -a /etc/modsecurity/modsecurity.conf. And if C is not in the line, that letter is the difference between a useful log and an empty one.</p>
 <figure class="figure">
-<img src="/assets/web-r23/r23-06.webp" alt="" loading="lazy">
+<img src="../../assets/web-r23/r23-06.webp" alt="" loading="lazy">
 <figcaption>Caption: the lines before the change, with RelevantOnly and ABIJDEFHZ and no C.</figcaption>
 </figure>
 <p class="explain"><b>What it shows:</b> The screenshot is before the change: sudo grep -n "SecAudit" on modsecurity.conf printed 195:SecAuditEngine RelevantOnly, 196:SecAuditLogRelevantStatus, 199:SecAuditLogParts ABDEFHIJZ, 204:SecAuditLogType Serial and 205:SecAuditLog /var/log/apache2/modsec_audit.log. So the mode is RelevantOnly, which does not write every request, and the parts have no C. Note the letters in the screenshot are ABDEFHIJZ, not ABIJDEFHZ as the sentence in the idea section above says; what is on the screen is the correct one.</p>
 <figure class="figure">
-<img src="/assets/web-r23/r23-07.webp" alt="" loading="lazy">
+<img src="../../assets/web-r23/r23-07.webp" alt="" loading="lazy">
 <figcaption>Caption: the same lines after the change, and the difference between the two screenshots is the lesson.</figcaption>
 </figure>
 <p class="explain"><b>What it shows:</b> The screenshot is after the change: the same grep over five lines printed 7:SecRuleEngine DetectionOnly, 16:SecRequestBodyAccess On, 195:SecAuditEngine On, 199:SecAuditLogParts ABCFHZ and 205:SecAuditLog /var/log/apache2/modsec_audit.log. The difference between this screenshot and the one before it is the lesson: RelevantOnly became On, the letters now carry C, and the path is the one the forwarder will read. SecRequestBodyAccess On shows as well, and without it the engine would not read the body at all.</p>
@@ -411,7 +411,7 @@ sudo tail -n 45 /var/log/apache2/modsec_audit.log</code></pre>
 <p>What you should see: an entry from ---A-- to ---Z--, carrying ---B-- with the URL and the payload in it, and no ---C-- at all.</p>
 <p>If you see something else: if the file is empty the engine is not writing, go back to step 4. And if you find ---C-- on a GET request then it was not a GET, look at B.</p>
 <figure class="figure">
-<img src="/assets/web-r23/r23-08.webp" alt="" loading="lazy">
+<img src="../../assets/web-r23/r23-08.webp" alt="" loading="lazy">
 <figcaption>Caption: a whole entry from A to Z, with no C, and GET written in it.</figcaption>
 </figure>
 <p class="explain"><b>What it shows:</b> The screenshot is from SIFT after a GET request from Kali: tail -n 45 on modsec_audit.log shows an entry starting ---d8323315-A-- with the request time 09/Dec/2026:22:11:43 +0000 and the source 192.168.1.5, then ---d8323315-B-- holding GET /DVWA/?q=&lt;script&gt;alert(1)&lt;/script&gt; HTTP/1.1, Host: 192.168.1.11 and User-Agent: curl/8.0.1. The payload here is in the path, which is what keeps it in part B and not C. Then ---d8323315-F-- with HTTP/1.1 302 Found, Set-Cookie: security=low and Location: login.php, and the last thing visible is ---d8323315-H-- with the CRS messages: 920350 saying Host header is a numeric IP address, 941100 XSS Attack Detected via libinjection, and 941110 Script Tag Vector with [data "Matched Data: &lt;script&gt; found within ARGS:q"]. The frame stops at H, so part Z is not visible in this screenshot.</p>
@@ -421,7 +421,7 @@ sudo tail -n 45 /var/log/apache2/modsec_audit.log</code></pre>
 <p>Why: on low the page takes the payload as it is and stores it, so the attack is real and not an attempt. Every command runs in one session through a cookie file, so the attack lands on the page and not on login.</p>
 <p>I entered DVWA and signed in, went to XSS (Stored), wrote hack in the Name field and &lt;script&gt;alert(1)&lt;/script&gt; in the Message field, and the next screenshot came out.</p>
 <figure class="figure">
-<img src="/assets/web-r23/r23-09.webp" alt="" loading="lazy">
+<img src="../../assets/web-r23/r23-09.webp" alt="" loading="lazy">
 </figure>
 <p class="explain"><b>What it shows:</b> The screenshot is from the Kali browser at /DVWA/vulnerabilities/xss_s/, and the page title is Vulnerability: Stored Cross Site Scripting (XSS). What matters in it is that the message that appeared is the browser's own alert: a box reading 192.168.1.11 says 1 with an OK button, which means the script written in Message actually ran on the page, and that is what makes it real stored XSS rather than an attempt. Under the box the page shows older entries (Name: test and Message: This is a test comment), and the name and message fields above are empty because the page reloaded after the submit. The alert itself is the evidence, not the payload text, because the payload is not visible in the frame.</p>
 <p class="fill">What actually came back (or what you saw): &mdash;</p>
@@ -434,12 +434,12 @@ $ tail /var/log/apache2/access.log</code></pre>
 <p>What you should see: in the audit, ---C-- with txtName=%3Cscript%3Ealert%281%29%3C%2Fscript%3E under it. In the access log, a line with POST /DVWA/vulnerabilities/xss_s/ and 200, with no payload at all.</p>
 <p>If you see something else: if there is no C go back to step 4, that letter is what stops it. And if the payload shows in the access log then the request was a GET, go back to step 6.</p>
 <figure class="figure">
-<img src="/assets/web-r23/r23-10.webp" alt="" loading="lazy">
+<img src="../../assets/web-r23/r23-10.webp" alt="" loading="lazy">
 <figcaption>Caption: part C open, with the payload in front of it. This is the key screenshot in the report.</figcaption>
 </figure>
 <p class="explain"><b>What it shows:</b> The screenshot is part C of the same audit log: tail -n 45 shows ---d8323315-C-- with txtName=%3Cscript%3Ealert%281%29%3C%2Fscript%3E&amp;btnSign=Sign+Guestbook under it, and above it the request is visible as a POST to /DVWA/vulnerabilities/xss_s/ carrying Cookie: security=low and PHPSESSID. After C comes ---d8323315-F-- with HTTP/1.1 200 OK and Content-Type: text/html, then ---d8323315-H-- with 920350, 941100 and 941110 Script Tag Vector with Matched Data. The difference from the step 5 screenshot is that the payload here sits inside C, meaning it really was in the body, which is what access.log never shows.</p>
 <figure class="figure">
-<img src="/assets/web-r23/r23-11.webp" alt="" loading="lazy">
+<img src="../../assets/web-r23/r23-11.webp" alt="" loading="lazy">
 <figcaption>Caption: the access line with no payload, beside the audit screenshot.</figcaption>
 </figure>
 <p class="explain"><b>What it shows:</b> The matching screenshot from access.log on SIFT: tail on the file shows lines from 192.168.1.5 between 22:41:59 and 22:58:27 +0000, with GETs for page files (dvwaPage.js, logo.png, theme-light-dark.png, favicon.ico), a GET for xss_s/ and one for security.php, and at the end POST /DVWA/vulnerabilities/xss_s/ HTTP/1.1 answering 200 with 2059 and 2078 bytes. What is not in those lines is the payload itself: path, status and size only, no txtName and no script. Beside the audit screenshot, this is the comparison the whole report stands on.</p>
@@ -450,7 +450,7 @@ $ tail /var/log/apache2/access.log</code></pre>
 <pre dir="ltr"><code># run on Kali 192.168.1.5</code></pre>
 <p>I added the FoxyProxy add-on to Firefox, set Firefox so Burp intercepts the connections, opened Burp to edit the request, and the response came back after 5 seconds as expected.</p>
 <figure class="figure">
-<img src="/assets/web-r23/r23-12.webp" alt="" loading="lazy">
+<img src="../../assets/web-r23/r23-12.webp" alt="" loading="lazy">
 <figcaption>Caption: the command and the result of time under it, with real close to 5 seconds.</figcaption>
 </figure>
 <p class="explain"><b>What it shows:</b> The screenshot is from Burp Suite (Community, 2022.12.4), which is how the attack was actually made instead of a curl line: the request POST /DVWA/vulnerabilities/sqli_blind/ HTTP/1.1 to 192.168.1.11, carrying Cookie: security=medium and PHPSESSID, with the body id=1%20AND%20SLEEP%285%29&amp;Submit=Submit, and the response HTTP/1.1 200 OK with the Vulnerability: SQL Injection (Blind) page. The Burp status bar underneath shows 5.1 seconds for the request, which is what proves the five seconds ran. The Cookie shows security=medium, so the level was medium at the time of the attack, and that is the condition for the payload to be in the body. The caption under the screenshot talks about the result of a time command, and the screenshot itself holds neither the command nor its result: what it holds is Burp and the time counter.</p>
@@ -463,12 +463,12 @@ sudo tail -n 45 /var/log/apache2/modsec_audit.log</code></pre>
 <p>What you should see: in the audit, ---C-- with id=1%20AND%20SLEEP%285%29 and Submit=Submit under it. In the access log, the path and 200, with no trace of the five seconds.</p>
 <p>If you see something else: if the payload is in the URL the level went back to low. And if there is no new entry at all, check the entry's time: it has to be the time of the attack.</p>
 <figure class="figure">
-<img src="/assets/web-r23/r23-13.webp" alt="" loading="lazy">
+<img src="../../assets/web-r23/r23-13.webp" alt="" loading="lazy">
 <figcaption>Caption: part C, with SLEEP in it, encoded.</figcaption>
 </figure>
 <p class="explain"><b>What it shows:</b> The screenshot is from SIFT: tail -n 45 on modsec_audit.log shows ---f22e592b-C-- with id=1%20AND%20SLEEP%285%29&amp;Submit=Submit under it, and above it Accept, Content-Type: application/x-www-form-urlencoded, Content-Length: 35, Referer: /DVWA/vulnerabilities/sqli_blind/ and Cookie: security=medium. After C comes ---f22e592b-F-- with HTTP/1.1 200 OK, Content-Encoding: gzip and Content-Length: 1511, then ---f22e592b-H-- with the 920350 message saying Host header is a numeric IP address. The frame stops on the first line of H, so the SQLi rules that matched (942100 and 942160) are not visible here; they are what shows up in the Splunk search result below.</p>
 <figure class="figure">
-<img src="/assets/web-r23/r23-14.webp" alt="" loading="lazy">
+<img src="../../assets/web-r23/r23-14.webp" alt="" loading="lazy">
 <figcaption>Caption: the access line with no payload, exactly like the XSS one.</figcaption>
 </figure>
 <p class="explain"><b>What it shows:</b> The matching screenshot from access.log: lines from 192.168.1.5 between 23:39:01 and 23:43:12 +0000, with GET /DVWA/vulnerabilities/sqli_blind/?id=1&amp;Submit=Submit answering 200 with 1755 bytes (that is the low level, payload in the path), a GET for sqli/ and one for security.php, and at the end POST /DVWA/vulnerabilities/sqli_blind/ answering 200 with 1819 and 1826 bytes. Exactly like the XSS: path and status only, no SLEEP and no id in any line, and the five seconds do not show in the access log at all.</p>
@@ -484,13 +484,13 @@ sudo ss -ltnp | grep 9997</code></pre>
 <p>What you should see: the line web in the index list, and LISTEN on 0.0.0.0:9997.</p>
 <p>If you see something else: if add index says already exists, that is the wanted state. If it asks for a user and password, add -auth admin:the-password. And if it refuses over the license, that is expected on Free, use plan B in step 11.</p>
 <figure class="figure">
-<img src="/assets/web-r23/r23-15.webp" alt="" loading="lazy">
+<img src="../../assets/web-r23/r23-15.webp" alt="" loading="lazy">
 <figcaption>Caption: the web index showing in the list.</figcaption>
 </figure>
 <p class="explain"><b>What it shows:</b> The screenshot is from the Splunk machine (mo@mo-VirtualBox): sudo /opt/splunk/bin/splunk add index web answered Index "web" added, and before that it says splunkd was not running, stops the helpers and removes an old pid, which is what explains your note that the port only showed open after you started Splunk. Then list index | grep -w web printed web with its db, colddb and thaweddb paths, and enable listen 9997 answered Listening for Splunk data on TCP port 9997.</p>
 <p>Mind you, to see port 9997 open I had to start Splunk like you can see here.</p>
 <figure class="figure">
-<img src="/assets/web-r23/r23-16.webp" alt="" loading="lazy">
+<img src="../../assets/web-r23/r23-16.webp" alt="" loading="lazy">
 <figcaption>Caption: the LISTEN line on 9997. Without it no data arrives.</figcaption>
 </figure>
 <p class="explain"><b>What it shows:</b> The screenshot on the Splunk machine is the one that explains your note: the first two commands, sudo ss -ltnp | grep 9997 and grep 6666, came back empty, so nothing was listening on the port. Then sudo /opt/splunk/bin/splunk start --run-as-root started Splunk 10.4.0 and printed The Splunk web interface is at https://mo-VirtualBox:8000, and the same ss command then printed LISTEN 0 128 0.0.0.0:9997 with splunkd and its pid. So the port is open on condition that the server runs, which is what made you write the note above the screenshot.</p>
@@ -515,7 +515,7 @@ sudo /opt/splunkforwarder/bin/splunk list forward-server</code></pre>
 <p>What you should see: head prints the first two lines of the log with no Permission denied, and at the end Active forwards: 192.168.1.3:9997.</p>
 <p>If you see something else: if dpkg reports dependency problems run sudo apt -f install and repeat. If Connection refused the port is not open, go back to step 10. And if head is refused, look at the file's group with ls -l and put the user in it.</p>
 <figure class="figure">
-<img src="/assets/web-r23/r23-17.webp" alt="" loading="lazy">
+<img src="../../assets/web-r23/r23-17.webp" alt="" loading="lazy">
 <figcaption>Caption: the list forward-server output, with the address registered.</figcaption>
 </figure>
 <p class="explain"><b>What it shows:</b> The screenshot is from SIFT in ~/Downloads: sudo /opt/splunkforwarder/bin/splunk list forward-server printed Active forwards: 192.168.1.3:9997 and Configured but inactive forwards: None. So the forwarder is registered with the server and active, not merely written in the configuration. Above it are two warnings from chown on SPLUNK_HOME, and they do not affect the result.</p>
@@ -546,8 +546,8 @@ sudo /opt/splunkforwarder/bin/splunk list monitor</code></pre>
 <p>What you should see: both files in the monitor list, access.log and modsec_audit.log.</p>
 <p>If you see something else: if one of them is missing the inputs file is wrong. If the heredoc hangs, close it with EOF alone on an empty line. And if the events in Splunk come out broken, props was not read, look at splunkd.log.</p>
 <figure class="figure">
-<img src="/assets/web-r23/r23-18.webp" alt="" loading="lazy">
-<img src="/assets/web-r23/r23-19.webp" alt="" loading="lazy">
+<img src="../../assets/web-r23/r23-18.webp" alt="" loading="lazy">
+<img src="../../assets/web-r23/r23-19.webp" alt="" loading="lazy">
 <figcaption>Caption: the two files I wrote, with list monitor beside them.</figcaption>
 </figure>
 <p class="explain"><b>What it shows:</b> The screenshot shows both files being written on SIFT: a heredoc wrote inputs.conf with [monitor:///var/log/apache2/access.log] at index = web and sourcetype = apache:access, and [monitor:///var/log/apache2/modsec_audit.log] at sourcetype = modsec_audit; then a second heredoc wrote props.conf with [modsec_audit], SHOULD_LINEMERGE = false, LINE_BREAKER = ([\r\n]+)---[a-zA-Z0-9]+-A--, TRUNCATE = 1000000 and NO_BINARY_CHECK = true. The last part of the screen is splunk restart answering Splunk&gt; Australian for grep. So both files were written exactly as the command says, and the restart ran.</p>
@@ -562,8 +562,8 @@ index=web sourcetype=apache:access | head 5</code></pre>
 <p>What you should see: results in both searches, and every modsec event holding A, B, C and Z inside it, not six events.</p>
 <p>If you see something else: if there are no results wait 30 seconds and repeat, then check list forward-server on SIFT. And if access shows and modsec does not, the file is not readable, go back to step 11.</p>
 <figure class="figure">
-<img src="/assets/web-r23/r23-20.webp" alt="" loading="lazy">
-<img src="/assets/web-r23/r23-21.webp" alt="" loading="lazy">
+<img src="../../assets/web-r23/r23-20.webp" alt="" loading="lazy">
+<img src="../../assets/web-r23/r23-21.webp" alt="" loading="lazy">
 <figcaption>Caption: the results of the first search, holding one complete event.</figcaption>
 </figure>
 <p class="explain"><b>What it shows:</b> The screenshot is from Splunk Web: the search index=web sourcetype=modsec_audit | head 5 over Time range All time returned 5 events. What shows in them is that each event is a slice of an entry rather than a whole entry: one holds Expires, Cache-Control and Content-Length: 0, the next holds Set-Cookie: PHPSESSID, the third holds Location: /DVWA/security.php, Connection: close and Content-Type, and the fourth holds Expires and Cache-Control again. Each one carries Show all 10 lines or 12 lines underneath. So the data arrived, host=siftworkstation and the sourcetype are right, but the splitting that props is supposed to do (one entry, one event) is not what this frame shows, and head 5 does not show the total number of events.</p>
@@ -574,7 +574,7 @@ index=web sourcetype=apache:access | head 5</code></pre>
 <pre dir="ltr"><code>index=web sourcetype=modsec_audit "*%3Cscript%3E*"</code></pre>
 <p>What it should return: an event with ---C-- and txtName=%3Cscript%3Ealert%281%29%3C%2Fscript%3E under it. If the search returns nothing, try it without the encoding: index=web sourcetype=modsec_audit script</p>
 <figure class="figure">
-<img src="/assets/web-r23/r23-22.webp" alt="" loading="lazy">
+<img src="../../assets/web-r23/r23-22.webp" alt="" loading="lazy">
 <figcaption>Caption: the search result, with the payload inside the event.</figcaption>
 </figure>
 <p class="explain"><b>What it shows:</b> The result of the first search: index=web sourcetype=modsec_audit "*%3Cscript%3E*" returned 2 events, and one of them is expanded and shows a whole entry in one event: its time 12/10/26 3:13:34, the source 192.168.1.5, the request POST /DVWA/vulnerabilities/xss_s/, with Cookie: security=low and Content-Length: 86, and after part B comes part C highlighted, holding txtName=test&amp;mtxMessage=%3Cscript%3Ealert%281%29%3C%2Fscript%3E&amp;btnSign=Sign+Guestbook, then part F with HTTP/1.1 200 OK. So here all the parts sit in one event the way props is supposed to make them, and the payload shows inside C. Note the payload in this attempt is in mtxMessage with txtName=test, not in txtName as in the attempt in step 7.</p>
@@ -583,7 +583,7 @@ index=web sourcetype=apache:access | head 5</code></pre>
 <pre dir="ltr"><code>index=web sourcetype=modsec_audit "SLEEP"</code></pre>
 <p>What it should return: an event with ---C-- and id=1%20AND%20SLEEP%285%29 under it. If there is none, try index=web sourcetype=modsec_audit sqli_blind</p>
 <figure class="figure">
-<img src="/assets/web-r23/r23-23.webp" alt="" loading="lazy">
+<img src="../../assets/web-r23/r23-23.webp" alt="" loading="lazy">
 <figcaption>Caption: the search result, with SLEEP in the body.</figcaption>
 </figure>
 <p class="explain"><b>What it shows:</b> The result of the second search: index=web sourcetype=modsec_audit "SLEEP" returned 11 events, and the expanded one holds the full CRS messages: 942100 SQL Injection Attack Detected via libinjection with [data Matched Data: 1&amp;1 found within ARGS:id: 1 AND SLEEP(5)], 942160 Detects blind sqli tests using sleep() or benchmark() with [data SLEEP(5) found within ARGS:id], and 942460, all at severity CRITICAL with ver OWASP_CRS/4.25.0, plus an Apache-Error from util.c with client 192.168.1.5 and hostname 192.168.1.11. So the payload was not only recorded, it was named by the SQLi rules, which is what the tail frame in step 9 does not show.</p>
@@ -594,9 +594,9 @@ index=web sourcetype=apache:access sqli_blind
 index=web sourcetype=modsec_audit ("%3Cscript%3E" OR "SLEEP")</code></pre>
 <p>What it should return: the first and the second return the path only with no payload, and the third returns both attacks. The third is the one you save: Save As &gt; Report, with the name DVWA_ModSec_Body_Attacks</p>
 <figure class="figure">
-<img src="/assets/web-r23/r23-24.webp" alt="" loading="lazy">
-<img src="/assets/web-r23/r23-25.webp" alt="" loading="lazy">
-<img src="/assets/web-r23/r23-26.webp" alt="" loading="lazy">
+<img src="../../assets/web-r23/r23-24.webp" alt="" loading="lazy">
+<img src="../../assets/web-r23/r23-25.webp" alt="" loading="lazy">
+<img src="../../assets/web-r23/r23-26.webp" alt="" loading="lazy">
 <figcaption>Caption: the search saved under its name, showing in the report list.</figcaption>
 </figure>
 <p class="explain"><b>What it shows:</b> The first result of the third search: index=web sourcetype=apache:access xss_s returned 4 events, and the expanded one holds POST /DVWA/vulnerabilities/xss_s/ HTTP/1.1" 200 2046 with User-Agent Firefox/159.0. What this shows is that the search finds the request in the access log but finds no payload in it: path, status and size only. That is the difference the report keeps making between the two sources.</p>
@@ -687,14 +687,14 @@ $data-&gt;bindParam( ':id', $id, PDO::PARAM_INT );</code></pre>
     <footer class="footer">
         <div class="container footer-main">
             <div class="footer-brand">
-                <a href="/" class="logo" aria-label="Motaw3 - home"><img src="/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <a href="https://khaledak74.github.io/" class="logo" aria-label="Motaw3 - home"><img src="../../assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
                 <p>Blue team work, documented end to end: labs, detections, research.</p>
             </div>
             <nav class="footer-nav" aria-label="Footer">
-                <a href="/">Home</a>
-                <a href="/knowledge/" class="active" aria-current="page">Knowledge</a>
-                <a href="/research.html">Research</a>
-                <a href="/about.html">About</a>
+                <a href="https://khaledak74.github.io/">Home</a>
+                <a href="../" class="active" aria-current="page">Knowledge</a>
+                <a href="https://khaledak74.github.io/research.html">Research</a>
+                <a href="https://khaledak74.github.io/about.html">About</a>
             </nav>
         </div>
         <div class="container footer-base">
@@ -724,6 +724,6 @@ $data-&gt;bindParam( ':id', $id, PDO::PARAM_INT );</code></pre>
         </div>
     </footer>
 
-    <script src="/main.js?v=21"></script>
+    <script src="../../main.js?v=21"></script>
 </body>
 </html>

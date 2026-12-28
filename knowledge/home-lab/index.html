@@ -5,38 +5,38 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Defensive work end to end: hands-on labs and SOC home-lab projects, with the detection rules that came out of them on their own page.">
     <title>Home Lab | Knowledge | Motaw3</title>
-    <link rel="preload" href="/style.css?v=48" as="style">
-    <link rel="stylesheet" href="/style.css?v=48">
-    <link rel="icon" href="/assets/favicon.ico" sizes="any">
-    <link rel="icon" type="image/svg+xml" href="/assets/motaw3-logo.svg">
-    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
-    <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png">
-    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-    <link rel="stylesheet" href="/theme.css?v=3">
-    <script src="/theme.js?v=3"></script>
+    <link rel="preload" href="../../style.css?v=48" as="style">
+    <link rel="stylesheet" href="../../style.css?v=48">
+    <link rel="icon" href="../../assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="../../assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="../../assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+    <link rel="stylesheet" href="../../theme.css?v=3">
+    <script src="../../theme.js?v=3"></script>
     <!-- GoatCounter: private per-page visit counts. Site code lives in goatcounter.js. -->
-    <script src="/goatcounter.js" async></script>
-    <link rel="stylesheet" href="/knowledge/knowledge.css">
+    <script src="../../goatcounter.js" async></script>
+    <link rel="stylesheet" href="../knowledge.css">
     <link rel="canonical" href="https://khaledak74.github.io/knowledge/home-lab/index.html">
 </head>
 <body>
     <nav class="navbar" aria-label="Primary">
         <div class="container">
-            <a href="/" class="logo" aria-label="Motaw3 - home"><img src="/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <a href="https://khaledak74.github.io/" class="logo" aria-label="Motaw3 - home"><img src="../../assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
             <button type="button" class="hamburger" aria-label="Toggle navigation" aria-controls="site-navigation" aria-expanded="false">
                 <span></span><span></span><span></span>
             </button>
             <ul id="site-navigation" class="nav-links">
-                <li><a href="/">Home</a></li>
-                <li><a href="/knowledge/" class="active" aria-current="page">Knowledge</a></li>
-                <li><a href="/research.html">Research</a></li>
-                <li><a href="/about.html">About</a></li>
+                <li><a href="https://khaledak74.github.io/">Home</a></li>
+                <li><a href="../" class="active" aria-current="page">Knowledge</a></li>
+                <li><a href="https://khaledak74.github.io/research.html">Research</a></li>
+                <li><a href="https://khaledak74.github.io/about.html">About</a></li>
             </ul>
         </div>
     </nav>
 
     <div class="container knowledge-breadcrumb" aria-label="Breadcrumb">
-        <a href="/knowledge/">Knowledge</a><span aria-hidden="true">/</span><span>Home Lab</span>
+        <a href="../">Knowledge</a><span aria-hidden="true">/</span><span>Home Lab</span>
     </div>
     <main class="container knowledge-category-content">
     <section class="container">
@@ -47,7 +47,7 @@
         </div>
         <div class="card-grid">
 <div class="card bt-project" data-type="project">
-                        <img class="blog-card-img" src="/assets/logons/card-logons.jpg" alt="Cover of the repeated failed logons writeup: failed logon attempts, MITRE T1110.001 and T1110.003, with the Splunk, Win10 and Kali lab hosts" loading="lazy">
+                        <img class="blog-card-img" src="../../assets/logons/card-logons.jpg" alt="Cover of the repeated failed logons writeup: failed logon attempts, MITRE T1110.001 and T1110.003, with the Splunk, Win10 and Kali lab hosts" loading="lazy">
                         <div class="badge badge-completed">Completed</div>
                         <h3 class="mono">Repeated Failed Logons</h3>
                         <p>A full password-guessing scenario across a Splunk + Win10 + Kali home lab: simulated failures, sprays and lockouts, SOC detection and triage in Splunk, endpoint DFIR artifact review, and a NIST 800-61 IR mapping.</p>
@@ -60,10 +60,10 @@
                             <span class="tag">NIST 800-61</span>
                         </div>
                         <div class="lesson">A success after a burst of failures from the same source is the escalation trigger &mdash; the guessing may have worked, so throttle by host + source and never tune it away.</div>
-                        <a href="/knowledge/home-lab/repeated-failed-logons.html" class="read-more">read writeup &rarr;</a>
+                        <a href="repeated-failed-logons.html" class="read-more">read writeup &rarr;</a>
                     </div>
 <div class="card bt-project" data-type="project">
-                        <img class="blog-card-img" src="/assets/covers/soc-lsass.jpg" alt="A memory module breaking apart into glowing credential keys" loading="lazy">
+                        <img class="blog-card-img" src="../../assets/covers/soc-lsass.jpg" alt="A memory module breaking apart into glowing credential keys" loading="lazy">
                         <div class="badge badge-completed">Completed</div>
                         <h3 class="mono">SOC Analyst Lab: LSASS Credential Dumping Detection & Response</h3>
                         <p>Four LSASS dumping techniques run against a Windows Server 2022 domain controller across all seven kill chain phases: Task Manager, ProcDump, Mimikatz, and rundll32 with comsvcs.dll. All four were caught in Splunk from Sysmon event IDs 1, 7, 10 and 11.</p>
@@ -81,12 +81,12 @@
                         </div>
                         <div class="lesson">Stealthy LOLBins (rundll32+comsvcs.dll) require behavioral, not signature-based, detection; cross-host correlation is key to SOC investigation.</div>
                         <div style="display:flex;align-items:center;flex-wrap:wrap;gap:1.1rem">
-                            <a href="/knowledge/home-lab/lsass-credential-dumping.html" class="read-more">read writeup &rarr;</a>
+                            <a href="lsass-credential-dumping.html" class="read-more">read writeup &rarr;</a>
                             <a href="https://medium.com/@motaweak226/soc-analyst-lab-lsass-credential-dumping-detection-response-616f7ce34c35" target="_blank" rel="noopener" class="read-more" aria-label="Read this writeup on Medium (opens in a new tab)"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-2px;fill:currentColor;margin-right:.3rem"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75s-1.19-2.58-1.19-5.75.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg>Medium</a>
                         </div>
                     </div>
 <div class="card bt-project" data-type="project">
-                        <img class="blog-card-img" src="/assets/covers/soc-log-pipeline.jpg" alt="Event droplets flowing through a pipeline into an index cube" loading="lazy">
+                        <img class="blog-card-img" src="../../assets/covers/soc-log-pipeline.jpg" alt="Event droplets flowing through a pipeline into an index cube" loading="lazy">
                         <div class="badge badge-completed">Completed</div>
                         <h3 class="mono">Building a Windows Log Pipeline: Sysmon + Splunk Universal Forwarder + Splunk Enterprise</h3>
                         <p>Walkthrough of building an end-to-end Windows endpoint log pipeline for SOC lab visibility — from Sysmon installation to Splunk ingestion.</p>
@@ -100,7 +100,7 @@
                         <a href="https://medium.com/@motaweak226/building-a-windows-log-pipeline-sysmon-splunk-universal-forwarder-splunk-enterprise-8559460b3446" target="_blank" class="read-more">read writeup →</a>
                     </div>
 <div class="card bt-project" data-type="project">
-                        <img class="blog-card-img" src="/assets/covers/soc-bots.jpg" alt="An investigation board of evidence cards linked by cyan threads" loading="lazy">
+                        <img class="blog-card-img" src="../../assets/covers/soc-bots.jpg" alt="An investigation board of evidence cards linked by cyan threads" loading="lazy">
                         <div class="badge badge-completed">Completed</div>
                         <h3 class="mono">Splunk BOTS — Boss Of The Soc v3 Walkthrough Analysis</h3>
                         <p>Analysis walkthrough of the BOTS v3 dataset/CTF after it's loaded into Splunk, working through investigative questions with structured SPL queries.</p>
@@ -113,7 +113,7 @@
                         <a href="https://medium.com/@motaweak226/splunk-bots-boss-of-the-soc-v3-walkthrough-analysis-1b23b791f8e0" target="_blank" class="read-more">read writeup →</a>
                     </div>
 <div class="card bt-project" data-type="project">
-                        <img class="blog-card-img" src="/assets/covers/soc-bots-ingest.jpg" alt="A funnel pouring data packets into an index cube" loading="lazy">
+                        <img class="blog-card-img" src="../../assets/covers/soc-bots-ingest.jpg" alt="A funnel pouring data packets into an index cube" loading="lazy">
                         <div class="badge badge-completed">Completed</div>
                         <h3 class="mono">How To Add botsv3 Logs To SPLUNK SIEM Without Any Errors</h3>
                         <p>A setup guide for correctly importing the Boss of the SOC v3 dataset into Splunk without common onboarding and indexing errors.</p>
@@ -127,7 +127,7 @@
                         <a href="https://medium.com/@motaweak226/how-to-add-botsv3-logs-to-splunk-siem-without-any-errors-2585860557c9" target="_blank" class="read-more">read writeup →</a>
                     </div>
 <div class="card bt-project" data-type="project">
-                        <img class="blog-card-img" src="/assets/covers/soc-splunk-install.jpg" alt="A server tower with a terminal window and a checklist of light" loading="lazy">
+                        <img class="blog-card-img" src="../../assets/covers/soc-splunk-install.jpg" alt="A server tower with a terminal window and a checklist of light" loading="lazy">
                         <div class="badge badge-completed">Completed</div>
                         <h3 class="mono">How To Download, Install And Configure Splunk Enterprise 10.4.0</h3>
                         <p>Step-by-step install and configuration guide for Splunk Enterprise 10.4.0 on Ubuntu 22.04, including license setup and web UI access.</p>
@@ -140,7 +140,7 @@
                         <a href="https://medium.com/@motaweak226/how-to-download-install-and-configure-splunk-enterprise-10-4-0-5df66a48cd71" target="_blank" class="read-more">read writeup →</a>
                     </div>
 <div class="card bt-project" data-type="project">
-                        <img class="blog-card-img" src="/assets/covers/soc-t1082.jpg" alt="A holographic system-information slab scanned by cyan light" loading="lazy">
+                        <img class="blog-card-img" src="../../assets/covers/soc-t1082.jpg" alt="A holographic system-information slab scanned by cyan light" loading="lazy">
                         <div class="badge badge-completed">Completed</div>
                         <h3 class="mono">From Simulation to Detection: T1082 System Information Discovery</h3>
                         <p>Simulated MITRE ATT&CK T1082 using Atomic Red Team across 25 test variants, then built and validated a detection rule in Splunk from scratch — covering the full loop from attack simulation to alert firing to escalation runbook to Splunk dashboard.</p>
@@ -157,7 +157,7 @@
                         <a href="https://medium.com/@motaweak226/from-simulation-to-detection-building-and-validating-att-ck-based-rules-with-atomic-red-team-0dec5a9ea8d7?sharedUserId=motaweak226" target="_blank" class="read-more">read writeup →</a>
                     </div>
 <div class="card bt-project" data-type="project">
-                        <img class="blog-card-img" src="/assets/covers/soc-purple-chain.jpg" alt="A six-link arc of phase nodes between two machines" loading="lazy">
+                        <img class="blog-card-img" src="../../assets/covers/soc-purple-chain.jpg" alt="A six-link arc of phase nodes between two machines" loading="lazy">
                         <div class="badge badge-completed">Completed</div>
                         <h3 class="mono">How to Generate and Detect Attack Telemetry with Splunk: A Hands-On Lab</h3>
                         <p>A purple team lab covering a full attack chain from Kali to Windows 10 across 6 phases — reconnaissance, brute force, initial access via PSExec, privilege escalation, lateral movement, and data exfiltration — each phase simulated and then detected in Splunk with specific SPL queries and Event IDs.</p>
@@ -175,24 +175,24 @@
                         <div class="lesson">Sysmon Event ID 3 misses SYN scans entirely since it only logs completed TCP connections. Brute force over SMB with modern tooling fails against NTLMv2 and SMB signing — and Sysmon EID 13 caught registry persistence (T1547.001) when the PSExec technique didn't show up where expected.</div>
                         <a href="https://medium.com/@motaweak226/how-to-generate-and-detect-attack-telemetry-with-splunk-a-hands-on-lab-7c565f210bdc?sharedUserId=motaweak226" target="_blank" class="read-more">read writeup →</a>
                     </div>
-<article class="card home-lab-resource"><div class="card-content"><div class="badge badge-completed">Write-up</div><h3 class="mono">Repeated Failed Logons</h3><p>Repeated failed logons end to end: simulate password guessing from Kali against Win10, detect and triage it in Splunk, walk the endpoint DFIR artifacts, and map the scenario to NIST 800-61.</p><a class="read-more" href="/knowledge/home-lab/repeated-failed-logons.html">read write-up →</a></div></article>
-<article class="card home-lab-resource"><div class="card-content"><div class="badge badge-completed">Write-up</div><h3 class="mono">SOC Analyst Lab: LSASS Credential Dumping Detection &amp; Response</h3><p>A red-team-vs-blue-team home lab: four LSASS credential dumping techniques (Task Manager, ProcDump, Mimikatz, LOLBins), each mapped to ATT&amp;CK tactics, with the Sysmon and Security events that catch it and the access masks and call traces that separate a dump from legitimate LSASS access.</p><a class="read-more" href="/knowledge/home-lab/lsass-credential-dumping.html">read write-up →</a></div></article>
-<article class="card home-lab-resource"><div class="card-content"><div class="badge badge-completed">Write-up</div><h3 class="mono">Cutting Registry Noise in Splunk</h3><p>A measured lab writeup: how one Windows host flooded Splunk with 208,582 registry events in 4 hours, and how scoped collection cut it by 99.94% with every detection still firing.</p><a class="read-more" href="/knowledge/home-lab/splunk-registry-noise.html">read write-up →</a></div></article>
-<article class="card home-lab-resource"><div class="card-content"><div class="badge badge-completed">Write-up</div><h3 class="mono">Hashing in Blue Team Operations</h3><p>A practical research writeup on hashing in blue team operations: from first principles to production hunts, every claim paired with a proof.</p><a class="read-more" href="/knowledge/home-lab/hashing-in-security-en.html">read write-up →</a></div></article>
+<article class="card home-lab-resource"><div class="card-content"><div class="badge badge-completed">Write-up</div><h3 class="mono">Repeated Failed Logons</h3><p>Repeated failed logons end to end: simulate password guessing from Kali against Win10, detect and triage it in Splunk, walk the endpoint DFIR artifacts, and map the scenario to NIST 800-61.</p><a class="read-more" href="repeated-failed-logons.html">read write-up →</a></div></article>
+<article class="card home-lab-resource"><div class="card-content"><div class="badge badge-completed">Write-up</div><h3 class="mono">SOC Analyst Lab: LSASS Credential Dumping Detection &amp; Response</h3><p>A red-team-vs-blue-team home lab: four LSASS credential dumping techniques (Task Manager, ProcDump, Mimikatz, LOLBins), each mapped to ATT&amp;CK tactics, with the Sysmon and Security events that catch it and the access masks and call traces that separate a dump from legitimate LSASS access.</p><a class="read-more" href="lsass-credential-dumping.html">read write-up →</a></div></article>
+<article class="card home-lab-resource"><div class="card-content"><div class="badge badge-completed">Write-up</div><h3 class="mono">Cutting Registry Noise in Splunk</h3><p>A measured lab writeup: how one Windows host flooded Splunk with 208,582 registry events in 4 hours, and how scoped collection cut it by 99.94% with every detection still firing.</p><a class="read-more" href="splunk-registry-noise.html">read write-up →</a></div></article>
+<article class="card home-lab-resource"><div class="card-content"><div class="badge badge-completed">Write-up</div><h3 class="mono">Hashing in Blue Team Operations</h3><p>A practical research writeup on hashing in blue team operations: from first principles to production hunts, every claim paired with a proof.</p><a class="read-more" href="hashing-in-security-en.html">read write-up →</a></div></article>
         </div>
     </section>
 </main>
 <footer class="footer">
         <div class="container footer-main">
             <div class="footer-brand">
-                <a href="/" class="logo" aria-label="Motaw3 - home"><img src="/assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <a href="https://khaledak74.github.io/" class="logo" aria-label="Motaw3 - home"><img src="../../assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
                 <p>Blue team work, documented end to end: labs, detections, research.</p>
             </div>
             <nav class="footer-nav" aria-label="Footer">
-                <a href="/">Home</a>
-                <a href="/knowledge/" class="active" aria-current="page">Knowledge</a>
-                <a href="/research.html">Research</a>
-                <a href="/about.html">About</a>
+                <a href="https://khaledak74.github.io/">Home</a>
+                <a href="../" class="active" aria-current="page">Knowledge</a>
+                <a href="https://khaledak74.github.io/research.html">Research</a>
+                <a href="https://khaledak74.github.io/about.html">About</a>
             </nav>
         </div>
         <div class="container footer-base">
@@ -221,6 +221,6 @@
             <span class="footer-text">Built with caffeine &amp; curiosity</span>
         </div>
     </footer>
-<script src="/main.js?v=21"></script>
+<script src="../../main.js?v=21"></script>
 </body>
 </html>
