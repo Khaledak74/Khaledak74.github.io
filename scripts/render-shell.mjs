@@ -5,10 +5,10 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tabs = [
-  { label: 'Home', href: 'https://khaledak74.github.io/', active: 'home' },
+  { label: 'Home', href: '/', active: 'home', local: true },
   { label: 'Knowledge', href: '/knowledge/', active: 'knowledge', local: true },
-  { label: 'Research', href: 'https://khaledak74.github.io/research.html', active: 'research' },
-  { label: 'About', href: 'https://khaledak74.github.io/about.html', active: 'about' },
+  { label: 'Research', href: '/research.html', active: 'research', local: true },
+  { label: 'About', href: '/about.html', active: 'about', local: true },
 ];
 const categoryNames = {
   'platform-labs': 'Platform Labs',
@@ -46,7 +46,7 @@ function primaryNav(active, rel) {
   }).join('\n');
   return `    <nav class="navbar" aria-label="Primary">
         <div class="container">
-            <a href="https://khaledak74.github.io/" class="logo" aria-label="Motaw3 - home"><img src="${rel.startsWith('knowledge/') ? relativeToSiteRoot(rel, '/assets/motaw3-logo.svg') : '/assets/motaw3-logo.svg'}" alt="" class="logo-mark">Motaw3</a>
+            <a href="${relativeToSiteRoot(rel, '/')}" class="logo" aria-label="Motaw3 - home"><img src="${relativeToSiteRoot(rel, '/assets/motaw3-logo.svg')}" alt="" class="logo-mark">Motaw3</a>
             <button type="button" class="hamburger" aria-label="Toggle navigation" aria-controls="site-navigation" aria-expanded="false">
                 <span></span><span></span><span></span>
             </button>
@@ -92,11 +92,13 @@ function localLinksFromRoot(rel, html) {
   if (!rel.startsWith('knowledge/')) return html;
   const re = /\b(href|src|poster|action)=("|')([^"']*)\2/gi;
   return html.replace(re, (whole, key, quote, value) => {
-    if (!value.startsWith('/') || value.startsWith('//')) return whole;
-    const pathPart = value.split(/[?#]/, 1)[0];
-    if (key.toLowerCase() === 'href' && ['/', '/index.html', '/research.html', '/about.html'].includes(pathPart)) {
-      return `${key}=${quote}https://khaledak74.github.io${value === '/' ? '/' : value}${quote}`;
+    if (value.startsWith('https://khaledak74.github.io')) {
+      const sitePath = value.slice('https://khaledak74.github.io'.length);
+      if (['/', '/index.html', '/research.html', '/about.html'].includes(sitePath.split(/[?#]/, 1)[0])) {
+        return `${key}=${quote}${relativeToSiteRoot(rel, sitePath)}${quote}`;
+      }
     }
+    if (!value.startsWith('/') || value.startsWith('//')) return whole;
     return `${key}=${quote}${relativeToSiteRoot(rel, value)}${quote}`;
   });
 }

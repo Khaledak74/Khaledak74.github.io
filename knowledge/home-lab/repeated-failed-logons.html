@@ -42,15 +42,15 @@
 <body>
     <nav class="navbar" aria-label="Primary">
         <div class="container">
-            <a href="https://khaledak74.github.io/" class="logo" aria-label="Motaw3 - home"><img src="../../assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <a href="../../" class="logo" aria-label="Motaw3 - home"><img src="../../assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
             <button type="button" class="hamburger" aria-label="Toggle navigation" aria-controls="site-navigation" aria-expanded="false">
                 <span></span><span></span><span></span>
             </button>
             <ul id="site-navigation" class="nav-links">
-                <li><a href="https://khaledak74.github.io/">Home</a></li>
+                <li><a href="../../">Home</a></li>
                 <li><a href="../" class="active" aria-current="page">Knowledge</a></li>
-                <li><a href="https://khaledak74.github.io/research.html">Research</a></li>
-                <li><a href="https://khaledak74.github.io/about.html">About</a></li>
+                <li><a href="../../research.html">Research</a></li>
+                <li><a href="../../about.html">About</a></li>
             </ul>
         </div>
     </nav>
@@ -98,7 +98,7 @@ net localgroup Administrators lab_admin /add</code></pre>
 <pre dir="ltr"><code class="lang-plain text">HKLM\SAM\SAM\Domain\Account\Users\Names\&lt;username&gt;
 HKLM\SAM\SAM\Domain\Account\Users\&lt;RID&gt;</code></pre>
 <figure class="figure"><img src="../../assets/logons/img05.jpg" alt="SAM registry writes via lsass.exe confirm local user creation (lab_admin, lab_user) — a registry-based fallback to detecting 4720 when the Security Event Log isn’t available." loading="lazy"><figcaption>Figure 6. SAM registry writes via <code>lsass.exe</code> confirm local user creation (<code>lab_admin</code>, <code>lab_user</code>) — a registry-based fallback to detecting 4720 when the Security Event Log isn’t available.</figcaption></figure>
-<blockquote><strong>I have written a blog on how attackers stole credentials via the LSASS process and how you detect such activity as a SOC. In this </strong><a href="https://medium.com/@motaweak226/soc-analyst-lab-lsass-credential-dumping-detection-response-616f7ce34c35?sharedUserId=motaweak226" target="_blank" rel="noopener"><strong>blog</strong></a><strong>, you can also explore more labs, blogs, and write-ups in my portfolio </strong><a href="https://khaledak74.github.io/" target="_blank" rel="noopener"><strong>here</strong></a></blockquote>
+<blockquote><strong>I have written a blog on how attackers stole credentials via the LSASS process and how you detect such activity as a SOC. In this </strong><a href="https://medium.com/@motaweak226/soc-analyst-lab-lsass-credential-dumping-detection-response-616f7ce34c35?sharedUserId=motaweak226" target="_blank" rel="noopener"><strong>blog</strong></a><strong>, you can also explore more labs, blogs, and write-ups in my portfolio </strong><a href="../../" target="_blank" rel="noopener"><strong>here</strong></a></blockquote>
 <h5>C - WinNetMon: detecting remote/domain account creation via network activity, which is not available because we created these users through the host itself, not remotely.</h5>
 <div class="note"><p>Know that what we did here is called cross-correlation and data enrichment to cover the context of the ticket and determine whether it’s an incident.</p></div>
 <h4>2 - As a DFIR</h4>
@@ -444,14 +444,14 @@ Get-FileHash C:\IR\Security.evtx -Algorithm SHA256   # evidence integrity</code>
     <footer class="footer">
         <div class="container footer-main">
             <div class="footer-brand">
-                <a href="https://khaledak74.github.io/" class="logo" aria-label="Motaw3 - home"><img src="../../assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <a href="../../" class="logo" aria-label="Motaw3 - home"><img src="../../assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
                 <p>Blue team work, documented end to end: labs, detections, research.</p>
             </div>
             <nav class="footer-nav" aria-label="Footer">
-                <a href="https://khaledak74.github.io/">Home</a>
+                <a href="../../">Home</a>
                 <a href="../" class="active" aria-current="page">Knowledge</a>
-                <a href="https://khaledak74.github.io/research.html">Research</a>
-                <a href="https://khaledak74.github.io/about.html">About</a>
+                <a href="../../research.html">Research</a>
+                <a href="../../about.html">About</a>
             </nav>
         </div>
         <div class="container footer-base">
