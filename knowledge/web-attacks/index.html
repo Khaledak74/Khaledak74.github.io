@@ -56,148 +56,148 @@
                     <p class="tl-body">The foundations the rest of the series assumes. What a website actually is, how HTTP travels as text, what Apache does with a request from the socket to the log line, and what the access, error and ModSecurity logs can each prove. Then how a tester works a site and what every test leaves behind, how an artifact becomes a signal, and the same evidence read as SOC, pentest, DFIR, hunting and threat intelligence notes.</p>
                     <div class="tags"><span class="tag">Apache</span><span class="tag">HTTP</span><span class="tag">logs</span><span class="tag">detection</span><span class="tag">DFIR</span></div>
                 
-                    <a class="tl-thumb" href="know-your-system.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-01.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
+                    <a class="tl-thumb" href="know-your-system.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-01.webp?v=abeb289" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
                 <li class="tl-item">
                     <h3 class="tl-title"><a href="dvwa-target-on-sift.html">The DVWA target on SIFT: address, login, and the access log</a></h3>
                     <p class="tl-body">The target before the first payload. DVWA behind Apache 2.4.58 on 192.168.1.11, reachable from Kali, every service checked, the login proved, and the request found again in the target's own access log. What that log does and does not carry is the reason the next post exists.</p>
                     <div class="tags"><span class="tag">DVWA</span><span class="tag">SIFT</span><span class="tag">Apache</span><span class="tag">access log</span></div>
                 
-                    <a class="tl-thumb" href="dvwa-target-on-sift.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-02.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
+                    <a class="tl-thumb" href="dvwa-target-on-sift.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-02.webp?v=abeb289" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
                 <li class="tl-item">
                     <h3 class="tl-title"><a href="modsecurity-crs-to-splunk.html">Getting the POST body into Splunk: ModSecurity, CRS and the audit log</a></h3>
                     <p class="tl-body">The body made readable. ModSecurity 2.9.7 with CRS 4.25 in DetectionOnly, the audit log switched to JSON, part C carrying the body, the forwarder shipping one entry per transaction, and the searches that came back empty before the fix.</p>
                     <div class="tags"><span class="tag">ModSecurity</span><span class="tag">CRS</span><span class="tag">Splunk</span><span class="tag">audit log</span></div>
                 
-                    <a class="tl-thumb" href="modsecurity-crs-to-splunk.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-03.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
+                    <a class="tl-thumb" href="modsecurity-crs-to-splunk.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-03.webp?v=abeb289" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
                 <li class="tl-item">
                     <h3 class="tl-title"><a href="waf-json-and-access-fields.html">Reading the WAF: the JSON audit log, and the fields inside the access log</a></h3>
                     <p class="tl-body">The WAF's own record of the request. ModSecurity 2.9.7 writing its audit log as JSON, the two props changes that carry it to Splunk as one entry per transaction, KV_MODE on the search head, and the field extraction that gives the Apache access log a clientip, a status and a useragent.</p>
                     <div class="tags"><span class="tag">WAF</span><span class="tag">JSON audit log</span><span class="tag">access log</span><span class="tag">Splunk</span></div>
                 
-                    <a class="tl-thumb" href="waf-json-and-access-fields.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-04.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
+                    <a class="tl-thumb" href="waf-json-and-access-fields.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-04.webp?v=abeb289" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
                 <li class="tl-item">
                     <h3 class="tl-title"><a href="request-line-anatomy.html">Anatomy of the Request Line</a></h3>
                     <p class="tl-body">The request taken apart: the five parts it is made of, the nine fields Apache writes for it in one line, and the search that proves a payload carried in the body is in no access-log row at any size.</p>
                     <div class="tags"><span class="tag">Apache</span><span class="tag">Burp</span><span class="tag">Splunk</span><span class="tag">request line</span></div>
                 
-                    <a class="tl-thumb" href="request-line-anatomy.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-05.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
+                    <a class="tl-thumb" href="request-line-anatomy.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-05.webp?v=abeb289" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
                 <!-- post 3 points at its review copy until the published page lands; swap the href to the published filename then -->
                 <li class="tl-item">
                     <h3 class="tl-title"><a href="command-injection.html">Command Injection: The Attack the Log Never Sees</a></h3>
                     <p class="tl-body">The attack that runs and leaves no line: a second command inside the ip field on DVWA's ping form, the access-log row that proves the request and not the command, the body that only the audit log carries, and the four levels side by side, with what actually got through at high.</p>
                     <div class="tags"><span class="tag">command injection</span><span class="tag">DVWA</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
                 
-                    <a class="tl-thumb" href="command-injection.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-06.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
+                    <a class="tl-thumb" href="command-injection.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-06.webp?v=abeb289" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
                 <li class="tl-item">
                     <h3 class="tl-title"><a href="sql-injection.html">SQL Injection: The Payload That Leaves a Log Behind</a></h3>
                     <p class="tl-body">One union payload in the id parameter, sent at all four levels: the access-log line that quotes it on low, the body that only the audit log records from medium up, the high level where the request that runs the query never held it, and the detection that covers one level of four.</p>
                     <div class="tags"><span class="tag">SQL injection</span><span class="tag">DVWA</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
                 
-                    <a class="tl-thumb" href="sql-injection.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-07.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
+                    <a class="tl-thumb" href="sql-injection.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-07.webp?v=abeb289" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
                 <!-- add the next post here: copy this block and change the date, the title link and the one-line body -->
                 <li class="tl-item">
                     <h3 class="tl-title"><a href="reflected-xss.html">Reflected XSS: The Payload That Shows Up in the URL</a></h3>
                     <p class="tl-body">The value that never leaves the request. A name sent in the URL of DVWA's reflected module and printed back in the same response: the access-log row that already carries the payload, the audit entry that only has the request line, four shapes at four levels, and the search that decodes the field before it matches.</p>
                     <div class="tags"><span class="tag">reflected XSS</span><span class="tag">DVWA</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
                 
-                    <a class="tl-thumb" href="reflected-xss.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-08.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
+                    <a class="tl-thumb" href="reflected-xss.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-08.webp?v=abeb289" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
                 <li class="tl-item">
                     <h3 class="tl-title"><a href="stored-xss.html">Stored XSS: The Payload That Lives in the Database</a></h3>
                     <p class="tl-body">The value that leaves the request. A message written once into DVWA's guestbook and printed for every page load after it: the access-log row that shows a request without saying what it said, the audit entry that keeps the message, the page loads that came after the write, and the fix that encodes where the value is printed.</p>
                     <div class="tags"><span class="tag">stored XSS</span><span class="tag">DVWA</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
                 
-                    <a class="tl-thumb" href="stored-xss.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-09.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
+                    <a class="tl-thumb" href="stored-xss.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-09.webp?v=abeb289" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
                 <li class="tl-item">
                     <h3 class="tl-title"><a href="file-inclusion.html">File Inclusion: The Path in the Log</a></h3>
                     <p class="tl-body">The payload that is the path. A file read out of the site folder through the page parameter: the access-log row that carries the whole attack in one field, the four levels that reached nothing and the five that reached /etc/passwd, the wrapper that walked past the blacklist on medium, and the list of names that closes it on high and impossible.</p>
                     <div class="tags"><span class="tag">file inclusion</span><span class="tag">DVWA</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
                 
-                    <a class="tl-thumb" href="file-inclusion.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-10.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
+                    <a class="tl-thumb" href="file-inclusion.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-10.webp?v=abeb289" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
 <li class="tl-item">
                     <h3 class="tl-title"><a href="upload-to-webshell.html">Unrestricted File Upload: The File the Log Delivers but Cannot Name</a></h3>
                     <p class="tl-body">The attack that arrives in two requests. A shell posted to DVWA's upload module, the access-log row that records the POST with a status and a size and no file name at all, the request on the uploads folder that is the only line naming what was written, and the four levels that change what gets stored and nothing about what the log keeps.</p>
                     <div class="tags"><span class="tag">file upload</span><span class="tag">webshell</span><span class="tag">DVWA</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span></div>
                 
-                    <a class="tl-thumb" href="upload-to-webshell.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-11.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
+                    <a class="tl-thumb" href="upload-to-webshell.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-11.webp?v=abeb289" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
 <li class="tl-item">
                     <h3 class="tl-title"><a href="brute-force.html">Brute Force: The Password the Log Writes Down</a></h3>
                     <p class="tl-body">Twenty password attempts on DVWA's login form from one address inside a minute: the query string that carries the password into the access log as plain text, nineteen answers at 1760 bytes and the one that worked at 1784, the redirect that turned out to be a refusal rather than a login, and a threshold measured on a window that still held my own runs.</p>
                     <div class="tags"><span class="tag">brute force</span><span class="tag">DVWA</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
                 
-                    <a class="tl-thumb" href="brute-force.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-12.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
+                    <a class="tl-thumb" href="brute-force.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-12.webp?v=abeb289" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
 <li class="tl-item">
                     <h3 class="tl-title"><a href="detection-from-the-log.html">Detection From the Log Alone: Five Signals and a Quiet Day</a></h3>
                     <p class="tl-body">The first day in this series with no attack in it: five signals from the posts before it in one query with a label column, five requests in the shapes they watch for, four labelled rows out of five shapes, the upload signal that watches the folder instead of the door, and the false positive count that could not be measured on a log with my own traffic in every window.</p>
                     <div class="tags"><span class="tag">detection</span><span class="tag">Splunk</span><span class="tag">DVWA</span><span class="tag">ModSecurity</span><span class="tag">web</span></div>
                 
-                    <a class="tl-thumb" href="detection-from-the-log.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-13.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
+                    <a class="tl-thumb" href="detection-from-the-log.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-13.webp?v=abeb289" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
 <li class="tl-item">
                     <h3 class="tl-title"><a href="csrf-password-change.html">CSRF: The Request That Runs in Your Name</a></h3>
                     <p class="tl-body">The change nobody made. A logged-in browser sends a password change from a page the site itself served, the access log records it as an ordinary change, the referer is the only field that separates the two, and the four levels show the trade nobody writes down: the better the control, the worse the log.</p>
                     <div class="tags"><span class="tag">CSRF</span><span class="tag">DVWA</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
                 
-                    <a class="tl-thumb" href="csrf-password-change.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-14.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
+                    <a class="tl-thumb" href="csrf-password-change.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-14.webp?v=abeb289" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
                 <li class="tl-item">
                     <h3 class="tl-title"><a href="blind-sql-injection.html">Blind SQL Injection: When the Answer Is Only Yes or No</a></h3>
                     <p class="tl-body">The page that answers with a word instead of a row. DVWA's blind module prints one of two sentences and nothing else, the level that refused every condition, the five-second pause that answered instead, one saved request that read the whole users table with sqlmap, and a detection that has to count requests because the payload never reaches the log.</p>
                     <div class="tags"><span class="tag">blind SQL injection</span><span class="tag">DVWA</span><span class="tag">sqlmap</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
                 
-                    <a class="tl-thumb" href="blind-sql-injection.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-15.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
+                    <a class="tl-thumb" href="blind-sql-injection.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-15.webp?v=abeb289" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
 <li class="tl-item">
                     <h3 class="tl-title"><a href="weak-session-ids.html">Weak Session IDs: The Cookie That Can Be Guessed</a></h3>
                     <p class="tl-body">The value that decides which user a request belongs to, generated four ways. A counter that is the next number, the server clock in seconds, md5 of the counter that a public lookup returns as 14, and twenty random bytes that no table answers. Then the part I did not expect: a module that never checks the cookie it issued, a value it never handed out answered with 200, and an access log that never shows the value at all.</p>
                     <div class="tags"><span class="tag">weak session ids</span><span class="tag">DVWA</span><span class="tag">Burp Suite</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
                 
-                    <a class="tl-thumb" href="weak-session-ids.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-16.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
+                    <a class="tl-thumb" href="weak-session-ids.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-16.webp?v=abeb289" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
                 <li class="tl-item">
                     <h3 class="tl-title"><a href="dom-xss.html">DOM XSS: The Payload That Never Reaches the Server</a></h3>
                     <p class="tl-body">The payload that never leaves the browser. DVWA's DOM module reads the language out of the address bar and writes it into the page, so the response is clean for everyone and the log can only show the request. Four levels, three of them fired, the one that held did it by removing a decode and leaving the sink in place, and the fragment attempt left no row at all: 41 requests, 22 of them carrying an encoded payload, against a baseline of zero.</p>
                     <div class="tags"><span class="tag">dom xss</span><span class="tag">DVWA</span><span class="tag">Burp Suite</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
                 
-                    <a class="tl-thumb" href="dom-xss.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-17.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
+                    <a class="tl-thumb" href="dom-xss.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-17.webp?v=abeb289" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
 <li class="tl-item">
                     <h3 class="tl-title"><a href="csp-bypass.html">CSP Bypass: When the Policy Allows One Thing Too Many</a></h3>
                     <p class="tl-body">The policy that was there and did not hold. DVWA's CSP module sends a header on all four levels I tested and three of them ran my script: a file on a CDN the policy named, a nonce that never changed, and a JSONP endpoint that took its function name from the query string. 138 requests, 134 audit entries, 24 distinct bodies, and no log holding the policy that was in force.</p>
                     <div class="tags"><span class="tag">csp</span><span class="tag">DVWA</span><span class="tag">Burp Suite</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
                 
-                    <a class="tl-thumb" href="csp-bypass.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-18.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
+                    <a class="tl-thumb" href="csp-bypass.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-18.webp?v=abeb289" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
                 <li class="tl-item">
                     <h3 class="tl-title"><a href="javascript-attacks.html">JavaScript Attacks: When the Whole Check Lives in the Browser</a></h3>
                     <p class="tl-body">The check that runs on the machine being checked. DVWA's JavaScript Attacks page builds a token in the browser and the server accepts the change when the token matches what the same JavaScript would produce: the formula printed on the page at low, a constant written into an obfuscated file at medium, a hash chain at high, and no impossible level at all. 12 POSTs, every one answered 200, and the token only in the request body.</p>
                     <div class="tags"><span class="tag">javascript</span><span class="tag">DVWA</span><span class="tag">Burp Suite</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
                 
-                    <a class="tl-thumb" href="javascript-attacks.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-19.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
+                    <a class="tl-thumb" href="javascript-attacks.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-19.webp?v=abeb289" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
                 <li class="tl-item">
                     <h3 class="tl-title"><a href="authorisation-bypass.html">Authorisation Bypass: The Page Was Guarded and the Endpoint Was Not</a></h3>
                     <p class="tl-body">The guard that hides instead of refusing. Signed in as gordonb, a default non-admin, DVWA's Authorisation Bypass page printed every user's record, the read endpoint answered a direct call with the same JSON, and the write endpoint took a change to another user's row: four levels where the guard moves from the page to the read and never reaches the write, ten writes in 24 hours all answered 200, and refusals that arrive in the body instead of in the status.</p>
                     <div class="tags"><span class="tag">authorisation</span><span class="tag">DVWA</span><span class="tag">Burp Suite</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
                     
-                    <a class="tl-thumb" href="authorisation-bypass.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-20.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
+                    <a class="tl-thumb" href="authorisation-bypass.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-20.webp?v=abeb289" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
             
                             <li class="tl-item">
                     <h3 class="tl-title"><a href="open-redirect.html">Open Redirect: The Link That Lands Somewhere Else</a></h3>
                     <p class="tl-body">The destination that arrives in the query string and leaves in a header. DVWA's Open Redirect module answered 302 with a Location header at every level, and both text checks were satisfied without leaving the site: //info.php?id=1 walked past the protocol filter at medium and the file name condition at high. Four levels, one of which changes who picks the address, 29 requests to the module in the window, 18 of them answered 302, 24 on-site and 5 off-site, and the destination in the access log only while it travelled in the URL.</p>
                     <div class="tags"><span class="tag">open redirect</span><span class="tag">DVWA</span><span class="tag">Burp Suite</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
                     
-                    <a class="tl-thumb" href="open-redirect.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-21.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
+                    <a class="tl-thumb" href="open-redirect.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-21.webp?v=abeb289" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
                             <li class="tl-item">
                     <h3 class="tl-title"><a href="cryptography.html">Cryptography: The Token That Opens Without a Key</a></h3>
                     <p class="tl-body">The token that opens without the key it was sealed with. DVWA's Cryptography module builds a token carrying the user, the expiry and the level, and four levels build it four ways: XOR with the key in the file, aes-128-ecb with the key in the file, a chained mode with no tag, and authenticated encryption that still keeps its key in its source. The medium key was a phrase PHP cut to sixteen bytes, and a token I encrypted with it was answered as an admin; the same level gave up a second time to a token assembled from three other users' blocks, with no key at all. Eight POSTs to the module in the window, every one answered 200 including the refusals, and the token only in the audit log because it travels in the body.</p>
                     <div class="tags"><span class="tag">cryptography</span><span class="tag">DVWA</span><span class="tag">Burp Suite</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
                     
-                    <a class="tl-thumb" href="cryptography.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-22.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
+                    <a class="tl-thumb" href="cryptography.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-22.webp?v=abeb289" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
                             <li class="tl-item">
                     <h3 class="tl-title"><a href="insecure-captcha.html">Insecure CAPTCHA: The Check That Guards One Step</a></h3>
                     <p class="tl-body">The puzzle that was real and the check that was in the wrong place. DVWA's Insecure CAPTCHA module draws an actual reCAPTCHA challenge and then decides whether it was solved in three different wrong places: inside the first step's branch on low, behind a flag the browser sends on medium, and against two strings printed in the source on high, one of which the response echoes back in a comment. A password change went through with no answer in the request at all three levels, and the step number that chooses the branch travels in the body. Two hundred attempts through Intruder, every one answered 200 with the same length, 212 POSTs to the module in the window and not one 4xx, and the bypass visible in the access log only as a change with no page load before it.</p>
                     <div class="tags"><span class="tag">captcha</span><span class="tag">DVWA</span><span class="tag">Burp Suite</span><span class="tag">ModSecurity</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
                     
-                    <a class="tl-thumb" href="insecure-captcha.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-23.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
+                    <a class="tl-thumb" href="insecure-captcha.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-23.webp?v=abeb289" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
                 <li class="tl-item">
                     <h3 class="tl-title"><a href="api-security.html">API Security: The Data Without a Login</a></h3>
                     <p class="tl-body">A server answering with data instead of a page, so there is no page left to hide the route behind. The user list came back with no Authorization header at all, the number in the path was the only thing choosing the record, and version 1 of the same route was still running and returned the password column: three hashes, three cracked offline. Medium took the whole user object from the client, so a request set its own level to 0. High handed over its own OpenAPI document, and the connectivity endpoint in it passes a host to a shell: the target field ran curl through an ngrok tunnel and whoami came back as www-data, while every reply stayed 200 with the same two words. The payload lives in the audit log and the proof lives on the tunnel, which is the whole detection problem in one session.</p>
                     <div class="tags"><span class="tag">api</span><span class="tag">DVWA</span><span class="tag">Burp Suite</span><span class="tag">Swagger</span><span class="tag">ngrok</span><span class="tag">Splunk</span><span class="tag">detection</span></div>
                     
-                    <a class="tl-thumb" href="api-security.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-24.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
+                    <a class="tl-thumb" href="api-security.html" tabindex="-1" aria-hidden="true"><img src="../../assets/timeline/web-attacks-24.webp?v=abeb289" alt="" width="1280" height="720" loading="lazy" decoding="async"></a></li>
                 </ol>
 
         </section>
