@@ -153,6 +153,7 @@
     .home-person h1 { font-size: 1.85rem; }
     .home-role { font-size: .7rem; }
     .home-eyebrow { font-size: .66rem; }
+    .home-person .home-eyebrow { font-size: .62rem; letter-spacing: .06em; }
     .home-actions { gap: .55rem; }
     .home-actions .btn { padding: .7rem .85rem; font-size: .78rem; }
     .home-stats-heading { align-items: flex-start; flex-direction: column; gap: .15rem; }
@@ -162,6 +163,10 @@
     .home-areas-grid { grid-template-columns: 1fr; }
     .home-method-list li { padding: .95rem; }
     .home-hub-link { text-align: left; }
+}
+@media (max-width: 380px) {
+    .home-photo-frame { width: 104px; height: 104px; flex-basis: 104px; }
+    .home-person { gap: .9rem; }
 }
 @media (prefers-reduced-motion: reduce) {
     .home-proof-link span { transition: none; }
