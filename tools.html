@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Tools I build for my own blue team and network work, kept public: what each one does, what it is built with, and where the code is.">
+    <title>Tools > Motaw3</title>
+    <link rel="preload" href="style.css?v=48" as="style">
+    <link rel="stylesheet" href="style.css?v=48">
+    <link rel="icon" href="assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="assets/motaw3-logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <link rel="stylesheet" href="theme.css?v=4">
+    <link rel="stylesheet" href="tools.css">
+    <script src="theme.js?v=3"></script>
+    <!-- GoatCounter: private per-page visit counts. Site code lives in goatcounter.js. -->
+    <script src="goatcounter.js" async></script>
+</head>
+<body>
+    <nav class="navbar" aria-label="Primary">
+        <div class="container">
+            <a href="./" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+            <button type="button" class="hamburger" aria-label="Toggle navigation" aria-controls="site-navigation" aria-expanded="false">
+                <span></span><span></span><span></span>
+            </button>
+            <ul id="site-navigation" class="nav-links">
+                <li><a href="./">Home</a></li>
+                <li><a href="knowledge/">Knowledge</a></li>
+                <li><a href="research.html">Research</a></li>
+                <li><a href="tools.html" class="active" aria-current="page">Tools</a></li>
+                <li><a href="manazone.html">ManaZone</a></li>
+                <li><a href="about.html">About</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main>
+        <section class="container">
+            <div class="page-header">
+                <h1 class="section-title">Tools</h1>
+                <p>Software I wrote for my own work and kept public. Each one started as something I needed in my own lab while studying, and the code, the README and the limits are all on <a href="https://github.com/Khaledak74?tab=repositories" target="_blank" rel="noopener">GitHub</a>.</p>
+            </div>
+
+            <article class="tool-card">
+                <figure class="tool-shot">
+                    <img src="assets/tools/sdn-topology-visualizer.jpg" alt="The SDN Topology Visualizer dashboard: a KPI row of switches, hosts, packets and bandwidth, a protocol mix panel, an alert frequency histogram and a live alert list, running at localhost:3000" width="1200" height="525">
+                </figure>
+
+                <div class="tool-body">
+                    <div class="tool-head">
+                        <h2 class="tool-title">SDN Topology Visualizer</h2>
+                        <span class="tool-badge">Open source &middot; MIT</span>
+                    </div>
+
+                    <p class="tool-lede">A live dashboard for a software-defined network: it captures what moves across a Mininet topology, draws the graph of switches and hosts, scores each host, and raises SIEM-style alerts tagged with MITRE ATT&amp;CK techniques. The controller is POX, the interface is React, and the whole thing runs on one Ubuntu VM.</p>
+
+                    <dl class="tool-facts">
+                        <div><dt>Built with</dt><dd>POX 0.3.0 controller, Mininet 2.x, React 18, OpenFlow 1.0</dd></div>
+                        <div><dt>Runs on</dt><dd>Ubuntu 22.04 VM, 2 GB RAM, Python 2.7 for POX and Node for the dashboard</dd></div>
+                        <div><dt>Between the two</dt><dd>About 30 REST endpoints on port 8000, polled every 1 to 5 seconds</dd></div>
+                        <div><dt>Detection</dt><dd>10 rules over TCP, UDP, ICMP and ARP, with 15 protocols recognised and colour-coded</dd></div>
+                        <div><dt>Version</dt><dd>v1.1.0, MIT licence</dd></div>
+                    </dl>
+
+                    <h3 class="tool-subtitle">What it does</h3>
+                    <ul class="tool-list">
+                        <li><strong>Live counters.</strong> Switches, hosts, packets, bandwidth, alerts, threats, sessions and uptime, all read from the controller and the capture buffer.</li>
+                        <li><strong>Topology map.</strong> An interactive SVG of the network: zoom, pan, drag nodes, trace a path. Hosts appear once they actually send traffic.</li>
+                        <li><strong>Alerts with a response.</strong> Grouped by severity, each one carrying its threshold and its technique. A host can be blocked from the alert itself, and a false positive can be dismissed into a timestamped audit trail instead of deleted.</li>
+                        <li><strong>Packet and session views.</strong> A Wireshark-style table of the last 10,000 packets with protocol and IP filters and a CSV export, plus the live TCP and UDP sessions with state, bytes and duration.</li>
+                        <li><strong>Host intel and flows.</strong> Per-host risk scores from 0 to 100 that decay on their own, searchable by IP, MAC or protocol; the OpenFlow flow tables can be read, extended and pruned from the browser.</li>
+                        <li><strong>QoS and playbooks.</strong> Bandwidth limits and DSCP marking per flow, and the four SOC playbooks built into it: isolate host, flush flows, force relearn, baseline capture.</li>
+                        <li><strong>Test harness.</strong> 30 Mininet test types and 7 attack scenarios, each with the command to run and what to watch for in the dashboard, so a detection can be proven rather than assumed.</li>
+                    </ul>
+
+                    <h3 class="tool-subtitle">The rules it ships with</h3>
+                    <div class="tool-table-wrap">
+                        <table class="tool-table">
+                            <thead>
+                                <tr><th>Rule</th><th>Threshold</th><th>Severity</th><th>ATT&amp;CK</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>SYN flood</td><td data-label="Threshold">&gt;200 SYN / 5s from one source</td><td data-label="Severity">Critical</td><td data-label="ATT&amp;CK">T1498</td></tr>
+                                <tr><td>Port scan</td><td data-label="Threshold">&gt;20 distinct ports / 5s</td><td data-label="Severity">High</td><td data-label="ATT&amp;CK">T1046</td></tr>
+                                <tr><td>SSH brute force</td><td data-label="Threshold">&gt;5 connections to port 22 / 5s</td><td data-label="Severity">High</td><td data-label="ATT&amp;CK">T1110</td></tr>
+                                <tr><td>ARP flood</td><td data-label="Threshold">&gt;150 ARP / 5s</td><td data-label="Severity">Medium</td><td data-label="ATT&amp;CK">T1557</td></tr>
+                                <tr><td>MAC spoofing</td><td data-label="Threshold">same IP on two MACs</td><td data-label="Severity">Critical</td><td data-label="ATT&amp;CK">T1557.002</td></tr>
+                                <tr><td>DNS amplification</td><td data-label="Threshold">UDP &gt;512 bytes on port 53</td><td data-label="Severity">Medium</td><td data-label="ATT&amp;CK">T1071.004</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <p class="tool-note">Those thresholds are the starting point the project shipped with, not numbers measured against a real traffic mix: the repository has no false-positive measurement behind them yet, so they are a first pass to tune against the network it runs on.</p>
+
+                    <h3 class="tool-subtitle">Before it runs</h3>
+                    <ul class="tool-list tool-list-plain">
+                        <li>There is no hosted demo. It needs Mininet, Open vSwitch and POX on the same machine, started in three terminals in the right order: controller first, then the topology, then the dashboard.</li>
+                        <li>POX runs on Python 2.7, so the controller side is pinned to it even though the dashboard is modern React.</li>
+                        <li>The alerts are the point of the project: every one carries the technique it maps to, so the detection is the thing being demonstrated, not the chart.</li>
+                    </ul>
+
+                    <div class="tool-tags">
+                        <span>POX</span>
+                        <span>Mininet</span>
+                        <span>OpenFlow</span>
+                        <span>React 18</span>
+                        <span>Python 2.7</span>
+                        <span>Packet Capture</span>
+                        <span>SIEM</span>
+                        <span>MITRE ATT&amp;CK</span>
+                    </div>
+
+                    <div class="tool-links">
+                        <a class="tool-link" href="https://github.com/Khaledak74/SDN_Topology_Visualizer" target="_blank" rel="noopener">source on GitHub &rarr;</a>
+                        <a class="tool-link" href="knowledge/sdn-nfv/live-dashboard.html">the writeup &rarr;</a>
+                        <a class="tool-link" href="https://medium.com/@motaweak226/i-built-a-live-sdn-network-dashboard-with-pox-mininet-and-react-and-it-detects-cyberattacks-in-091e2ba58c75" target="_blank" rel="noopener">Medium article &rarr;</a>
+                        <a class="tool-link" href="https://youtu.be/1UuCGPNN7gw" target="_blank" rel="noopener">build walkthrough (36:48) &rarr;</a>
+                    </div>
+                </div>
+            </article>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-main">
+            <div class="footer-brand">
+                <a href="index.html" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
+                <p>Blue team work, documented end to end: labs, detections, research.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Footer">
+                <a href="./">Home</a>
+                <a href="knowledge/">Knowledge</a>
+                <a href="research.html">Research</a>
+                <a href="tools.html" class="active" aria-current="page">Tools</a>
+                <a href="manazone.html">ManaZone</a>
+                <a href="about.html">About</a>
+            </nav>
+        </div>
+        <div class="container footer-base">
+            <span class="footer-text">&copy; 2026 Motaw3</span>
+            <a class="footer-text footer-mail" href="mailto:motaweak226@gmail.com">motaweak226@gmail.com</a>
+            <div class="social-links">
+                <a href="mailto:motaweak226@gmail.com" aria-label="Email">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </a>
+                <a href="https://github.com/Khaledak74" target="_blank" rel="noopener" aria-label="GitHub">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                </a>
+                <a href="https://www.linkedin.com/in/khaled-motawea-0861b1265/" target="_blank" rel="noopener" aria-label="LinkedIn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                </a>
+                <a href="https://www.youtube.com/@Kmotawea" target="_blank" rel="noopener" aria-label="YouTube">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                </a>
+                <a href="https://medium.com/@motaweak226" target="_blank" rel="noopener" aria-label="Medium">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75s-1.19-2.58-1.19-5.75.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg>
+                </a>
+                <a href="https://www.instagram.com/kmotawea16" target="_blank" rel="noopener" aria-label="Instagram">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.17.054 1.805.249 2.227.412.56.216.96.474 1.38.894.42.42.678.82.894 1.38.163.422.358 1.057.412 2.227.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.054 1.17-.249 1.805-.412 2.227-.216.56-.474.96-.894 1.38-.42.42-.82.678-1.38.894-.422.163-1.057.358-2.227.412-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.17-.054-1.805-.249-2.227-.412-.56-.216-.96-.474-1.38-.894-.42-.42-.678-.82-.894-1.38-.163-.422-.358-1.057-.412-2.227-.058-1.266-.07-1.646-.07-4.85s.012-3.584.07-4.85c.054-1.17.249-1.805.412-2.227.216-.56.474-.96.894-1.38.42-.42.82-.678 1.38-.894.422-.163 1.057-.358 2.227-.412 1.266-.058 1.646-.07 4.85-.07zM12 0C8.741 0 8.333.014 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.132 5.775.072 7.053.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126s1.384 1.078 2.126 1.384c.766.296 1.636.499 2.913.558C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.717 2.126-1.384s1.078-1.384 1.384-2.126c.296-.765.499-1.636.558-2.913.058-1.28.072-1.687.072-4.947s-.014-3.667-.072-4.947c-.06-1.277-.262-2.148-.558-2.913-.306-.788-.717-1.459-1.384-2.126s-1.384-1.078-2.126-1.384c-.765-.296-1.636-.499-2.913-.558C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
+            </div>
+            <span class="footer-text">Built with caffeine &amp; curiosity</span>
+        </div>
+    </footer>
+
+    <script src="main.js?v=21"></script>
+
+</body>
+</html>
