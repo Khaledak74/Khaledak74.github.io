@@ -23066,14 +23066,31 @@ function attackEnded(){
   if(UI.rst){UI.rst.classList.add('attn');UI.rst.title='Restart: play '+S4.atk.id+' again from step 1'}
   if(UI.next){UI.next.classList.add('attn');UI.next.title=last?'Next attack: move to the next scenario in the list':'Next trace'}
   const msg='Attack '+S4.atk.id+' finished - '+S4.atk.steps.length+' traces played. Restart plays it again; Next attack moves on.';
-  /* THE END IS RECORDED, NOT ONLY SHOWN. The notice is a line in #stage that a later pass may overwrite and a probe can
-     miss between two samples; the fact that a run ended, and which run, belongs somewhere that survives both. */
+  /* THE END IS RECORDED, NOT ONLY SHOWN. A probe can miss a line between two samples, and the fact that a run ended, and
+     which run, belongs somewhere that survives that. */
   try{window.__END={at:Date.now(),attack:String(S4.atk.id),traces:S4.atk.steps.length,msg:msg}}catch(_){}
-  if(typeof Fs==='function')Fs(msg);
-  try{const st=document.getElementById('stage');if(st){st.textContent=msg;st.style.display='block'}}catch(e){}
+  /* AND IT IS SAID WHERE THE READER IS LOOKING. The notice was written to #stage, which the stylesheet hides while the
+     replay is open (body.replay #stage{display:none}); the inline display it set made it answer "visible" to a probe while
+     the reader saw nothing at all - measured on a full 4x run: the sentence was in #stage, the screenshot at the end of
+     the run showed no line anywhere. The line now goes into the replay panel itself, directly under the transport row,
+     which is on screen at every width the panel opens at. One carrier, so it cannot print twice. */
+  try{
+    let el=document.getElementById('endNote');
+    if(!el){
+      /* THE CLASS IS LOAD-BEARING. #rp.on:not(.dr)>*:not(.brow){display:none!important} hides every child of the panel that is
+         not a brow row, which is why the first version of this line was in the DOM with the right text and a computed display
+         of none - a line the probe could read and the reader could not. It is a brow row, styled as a banner. */
+      el=mk('div','brow',null,q('rp'));el.id='endNote';
+      el.style.cssText='display:flex;justify-content:center;padding:7px 10px;margin:6px 0 2px;border:1px solid #ffc83d;border-radius:5px;background:#20293a;color:#ffd76a;font-weight:600;text-align:center;line-height:1.35';
+      if(UI.chips&&UI.chips.parentNode)UI.chips.parentNode.insertBefore(el,UI.chips);
+      else q('rp').appendChild(el);
+    }
+    el.textContent=msg;el.style.display='block';
+  }catch(e){}
 }
 window.attackEnded=attackEnded;   // playback.js runs in the same bundle but not the same scope, so the end notice is published
 function clearEnd(){
+  try{const el=document.getElementById('endNote');if(el){el.style.display='none';el.textContent=''}}catch(e){}
   if(UI.rst)UI.rst.classList.remove('attn');
   if(UI.next)UI.next.classList.remove('attn');
 }
