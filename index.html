@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Motaw3 > SOC Analyst</title>
-    <meta name="description" content="SOC Analyst portfolio - Blue team labs, red team projects, SOC home labs, SDN/NFV research, and cybersecurity writeups.">
+    <title>Khaled Motaw3 | SOC, DFIR &amp; Blue Team</title>
+    <meta name="description" content="Hands-on blue-team work from controlled labs: telemetry collection, detection testing, DFIR, web attack analysis, and SDN/NFV research. Measured results and evidence-led write-ups.">
     <link rel="preload" href="style.css?v=48" as="style">
     <link rel="stylesheet" href="style.css?v=48">
     <link rel="icon" href="assets/favicon.ico" sizes="any">
@@ -13,11 +13,12 @@
     <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
     <link rel="stylesheet" href="theme.css?v=3">
+    <link rel="stylesheet" href="home.css?v=1">
     <script src="theme.js?v=3"></script>
     <!-- GoatCounter: private per-page visit counts. Site code lives in goatcounter.js. -->
     <script src="goatcounter.js" async></script>
 </head>
-<body>
+<body class="home-page">
     <nav class="navbar" aria-label="Primary">
         <div class="container">
             <a href="./" class="logo" aria-label="Motaw3 - home"><img src="assets/motaw3-logo.svg" alt="" class="logo-mark">Motaw3</a>
@@ -34,166 +35,192 @@
         </div>
     </nav>
 
-    <main>
-        <section class="hero">
-            <div class="container">
-                <figure class="hero-clip">
-                    <img class="hero-photo" src="assets/khaled-photo-home.webp" alt="Khaled Motawea" width="200" height="200" fetchpriority="high">
-                </figure>
-                <h1 class="mono hero-name">Khaled Motaw3</h1>
-                <p class="subtitle mono">SOC <span class="sep">|</span> DFIR <span class="sep">|</span> BLUE TEAM</p>
-                <p class="tagline">Blue team operations, end to end: I build the lab, ship the detections, hunt through the telemetry, and write up what the evidence actually showed. Real labs, real telemetry, real analyst thinking &mdash; everything here is something I ran myself.</p>
-                <p class="tagline tagline-close">Away from the keyboard the rule stays the same: stay humble, stay curious, keep learning &mdash; mastery is a direction, not a destination.</p>
-                <div class="hero-cta">
-                    <a href="knowledge/home-lab/" class="btn btn-primary-soft">View Projects &rarr;</a>
-                    <a href="research.html#blog" class="btn btn-outline">Read the Blog</a>
+    <main class="home-main">
+    <section class="home-hero" aria-labelledby="home-title">
+        <div class="container home-container home-hero-grid">
+            <div class="home-intro">
+                <div class="home-person">
+                    <img class="home-photo" src="assets/khaled-photo-home.webp" alt="Khaled Motawea" width="144" height="144" fetchpriority="high">
+                    <div class="home-person-copy">
+                        <p class="home-eyebrow">Hands-on blue team portfolio</p>
+                        <p class="home-role mono">SOC <span>|</span> DFIR <span>|</span> BLUE TEAM</p>
+                        <h1 id="home-title">Khaled <span>Motaw3</span></h1>
+                    </div>
+                </div>
+                <p class="home-lead">I build security scenarios in controlled labs, follow the activity through the available telemetry, test what a detection can see, and document the evidence and its limits.</p>
+                <p class="home-intro-note">My portfolio is built around work I have run and written up myself, from SIEM collection and web attack analysis to forensic investigation.</p>
+                <div class="home-actions">
+                    <a href="knowledge/home-lab/#projects" class="btn btn-primary-soft">Explore projects</a>
+                    <a href="knowledge/web-attacks/" class="btn btn-outline">Browse Web Attacks</a>
                     <a href="https://www.linkedin.com/in/khaled-motawea-0861b1265/" target="_blank" rel="noopener" class="btn btn-linkedin">LinkedIn &#8599;</a>
                 </div>
-                <div class="hero-stats">
-                    <a href="knowledge/platform-labs/" class="stat stat-link" title="View the labs"><span class="stat-num st-cyan">8</span><span class="stat-label">hands-on labs</span></a>
-                    <a href="knowledge/home-lab/#projects" class="stat stat-link" title="View the SOC projects"><span class="stat-num st-purple">8</span><span class="stat-label">SOC projects</span></a>
-                    <a href="knowledge/detections/" class="stat stat-link" title="View the detection rules"><span class="stat-num st-green">22</span><span class="stat-label">detection rules</span></a>
-                    <a href="research.html#blog" class="stat stat-link" title="Read the writeup"><span class="stat-num st-gold">4</span><span class="stat-label">deep-dive writeups</span></a>
-                    <a href="knowledge/web-attacks/" class="stat stat-link" title="Browse the Web Attacks series"><span class="stat-num st-red">24</span><span class="stat-label">Web Attacks posts</span></a>
-                    <a href="knowledge/sdn-nfv/" class="stat stat-link" title="Browse SDN / NFV projects"><span class="stat-num st-green">5</span><span class="stat-label">SDN / NFV projects</span></a>
-                </div>
             </div>
-        </section>
 
-        <div class="divider"></div>
-
-        <section style="padding: 2rem 0;">
-            <div class="container featured-wrap">
-                <div class="featured-writeup" style="margin-top:1.5rem">
-                    <img src="assets/registry/blog-hero-registry.jpg" alt="Cover artwork of the Splunk registry noise writeup: noisy registry event streams filtered down to one clean stream into a SIEM dashboard" loading="lazy" style="aspect-ratio:16/9">
-                    <div class="featured-body">
-                        <span class="featured-kicker">Featured writeup</span><span class="badge-new" data-added="2026-11-30">New</span>
-                        <h3>Cutting Registry Noise in Splunk: 99.94% Less License Burn, Detections Intact</h3>
-                        <p>My registry monitor was the noisiest source in my Splunk lab: 208,582 events in 4 hours from one host. The full fix, measured end to end: catch-all WinRegMon off, scoped stanzas, Sysmon as the registry source, an indexer drop rule, and 8 attack tests that still fire.</p>
-                        <div class="featured-links">
-                            <a href="splunk-registry-noise.html">read writeup (EN) &rarr;</a>
-                        </div>
+            <aside class="home-proof" aria-labelledby="home-proof-title">
+                <div class="home-proof-top">
+                    <span class="home-proof-mark" aria-hidden="true">01</span>
+                    <div>
+                        <p class="home-eyebrow">Measured lab result</p>
+                        <h2 id="home-proof-title">Cutting registry noise in Splunk</h2>
                     </div>
                 </div>
-                <div class="featured-writeup">
-                    <img src="assets/hashing/blog-hero-hashing.jpg" alt="Cover artwork of the hashing in blue team operations writeup" loading="lazy">
-                    <div class="featured-body">
-                        <span class="featured-kicker">Featured writeup</span><span class="badge-new" data-added="2026-11-28">New</span>
-                        <h3>Hashing in Blue Team Operations: Research with Runnable Proofs</h3>
-                        <p>From first principles and measured avalanche benchmarks to Sysmon telemetry, IOC quality, imphash and TLSH family tracking, and Splunk retro-hunts. Every claim is paired with a proof you can run.</p>
-                        <div class="featured-links">
-                            <a href="hashing-in-security-en.html">read writeup (EN) &rarr;</a>
-                        </div>
+                <p class="home-proof-context">One Windows host, four hours of telemetry. The write-up tracks the collection change and retests the detections.</p>
+                <div class="home-proof-total">
+                    <strong>208,582</strong>
+                    <span>registry events recorded before the fix</span>
+                </div>
+                <div class="home-proof-pair">
+                    <div>
+                        <strong>99.94%</strong>
+                        <span>less license burn after the fix</span>
+                    </div>
+                    <div>
+                        <strong>8 / 8</strong>
+                        <span>attack tests still left evidence in Splunk</span>
                     </div>
                 </div>
-                <div class="featured-writeup" style="margin-top:1.5rem">
-                    <img src="assets/logons/card-logons.jpg" alt="Cover of the repeated failed logons writeup: failed logon attempts, MITRE T1110.001 and T1110.003, with the Splunk, Win10 and Kali lab hosts" loading="lazy" style="aspect-ratio:16/9">
+                <a class="home-proof-link" href="knowledge/home-lab/splunk-registry-noise.html">Read the case study <span aria-hidden="true">&#8594;</span></a>
+            </aside>
+        </div>
+
+        <div class="container home-container home-stats-wrap">
+            <div class="home-stats-heading">
+                <p class="home-eyebrow">Work at a glance</p>
+                <p class="home-stats-note">Counts link to the work behind them.</p>
+            </div>
+            <div class="home-stats" aria-label="Portfolio counts">
+                <a href="knowledge/platform-labs/" class="stat stat-link" title="View the labs"><span class="stat-num st-cyan">8</span><span class="stat-label">hands-on labs</span></a>
+                <a href="knowledge/home-lab/#projects" class="stat stat-link" title="View the SOC projects"><span class="stat-num st-purple">8</span><span class="stat-label">SOC projects</span></a>
+                <a href="knowledge/detections/" class="stat stat-link" title="View the detection rules"><span class="stat-num st-green">22</span><span class="stat-label">detection rules</span></a>
+                <a href="research.html#blog" class="stat stat-link" title="Read the writeups"><span class="stat-num st-gold">4</span><span class="stat-label">deep-dive writeups</span></a>
+                <a href="knowledge/web-attacks/" class="stat stat-link" title="Browse the Web Attacks series"><span class="stat-num st-red">24</span><span class="stat-label">Web Attacks posts</span></a>
+                <a href="knowledge/sdn-nfv/" class="stat stat-link" title="Browse SDN / NFV projects"><span class="stat-num st-green">5</span><span class="stat-label">SDN / NFV projects</span></a>
+            </div>
+        </div>
+    </section>
+
+    <section class="home-section" aria-labelledby="home-selected-title">
+        <div class="container home-container">
+            <div class="home-section-heading">
+                <p class="home-eyebrow">Selected work</p>
+                <h2 id="home-selected-title">A result you can inspect</h2>
+                <p>Start with a measured case study, then follow the related projects and technical notes.</p>
+            </div>
+            <div class="home-featured-grid">
+                <article class="featured-writeup home-feature-card">
+                    <img src="assets/registry/blog-hero-registry.jpg" alt="Illustration for the Splunk registry noise case study" loading="lazy">
                     <div class="featured-body">
-                        <span class="featured-kicker">Featured writeup</span><span class="badge-new" data-added="2026-11-28">New</span>
+                        <span class="featured-kicker">Measured case study</span>
+                        <h3>Cutting Registry Noise in Splunk</h3>
+                        <p>208,582 registry events in four hours from one host. A collection fix cut license burn by 99.94%, and all eight attack tests still left evidence in Splunk.</p>
+                        <div class="featured-links"><a href="knowledge/home-lab/splunk-registry-noise.html">Read the case study &#8594;</a></div>
+                    </div>
+                </article>
+                <article class="featured-writeup home-feature-card">
+                    <img src="assets/hashing/blog-hero-hashing.jpg" alt="Illustration for Hashing in Blue Team Operations" loading="lazy">
+                    <div class="featured-body">
+                        <span class="featured-kicker">Research with runnable proof</span>
+                        <h3>Hashing in Blue Team Operations</h3>
+                        <p>Follow hashing from measured avalanche tests to Sysmon telemetry, IOC quality, imphash and TLSH, then into Splunk retro-hunts.</p>
+                        <div class="featured-links"><a href="knowledge/home-lab/hashing-in-security-en.html">Read the write-up &#8594;</a></div>
+                    </div>
+                </article>
+                <article class="featured-writeup home-feature-card">
+                    <img src="assets/logons/card-logons.jpg" alt="Illustration for the repeated failed logons investigation" loading="lazy">
+                    <div class="featured-body">
+                        <span class="featured-kicker">End-to-end investigation</span>
                         <h3>Repeated Failed Logons</h3>
-                        <p>Repeated failed logons end to end in my home lab: simulate the guessing from Kali against Win10, detect and triage it in Splunk, walk the endpoint DFIR artifacts, and map the whole scenario to NIST 800-61.</p>
-                        <div class="featured-links">
-                            <a href="repeated-failed-logons.html">read writeup &rarr;</a>
-                        </div>
+                        <p>Simulate password guessing from Kali against Win10, investigate the activity in Splunk, review endpoint artifacts, and map the work to NIST 800-61.</p>
+                        <div class="featured-links"><a href="knowledge/home-lab/repeated-failed-logons.html">Read the write-up &#8594;</a></div>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <section class="home-section home-method-section" aria-labelledby="home-method-title">
+        <div class="container home-container">
+            <div class="home-section-heading">
+                <p class="home-eyebrow">How the work is tested</p>
+                <h2 id="home-method-title">Follow the activity to the evidence</h2>
+                <p>Each project is organized so a reader can see the setup, the test, and what the records do or do not support.</p>
+            </div>
+            <ol class="home-method-list">
+                <li><span class="home-method-number">01</span><h3>Set the scenario</h3><p>Choose activity that can be named and repeated in a lab.</p></li>
+                <li><span class="home-method-number">02</span><h3>Collect telemetry</h3><p>Trace which host, application, or network records capture it.</p></li>
+                <li><span class="home-method-number">03</span><h3>Test detection</h3><p>Compare the rule with the activity it is meant to find.</p></li>
+                <li><span class="home-method-number">04</span><h3>State the limits</h3><p>Separate what was observed from what the evidence cannot prove.</p></li>
+            </ol>
+        </div>
+    </section>
+
+    <section class="home-section" aria-labelledby="home-areas-title">
+        <div class="container home-container">
+            <div class="home-section-heading">
+                <p class="home-eyebrow">Explore the portfolio</p>
+                <h2 id="home-areas-title">Work areas</h2>
+                <p>Open a collection to see its labs, projects, detections, and write-ups.</p>
+            </div>
+            <div class="home-areas-grid">
+                <article class="card card-blue">
+                    <img class="blog-card-img" src="assets/covers/hl-blue-team.jpg" alt="A shield, magnifier, and evidence cards" loading="lazy">
+                    <h3 class="mono">Blue Team Labs</h3>
+                    <p>Defensive labs and investigations, with the setup and findings documented.</p>
+                    <a href="knowledge/platform-labs/" class="read-more">Explore labs &#8594;</a>
+                </article>
+                <article class="card card-purple">
+                    <img class="blog-card-img" src="assets/covers/hl-soc-projects.jpg" alt="A home-lab rack with a monitor and network cables" loading="lazy">
+                    <h3 class="mono">SOC Projects and Home Labs</h3>
+                    <p>SIEM workflows, log collection, detection tests, and investigations from the home lab.</p>
+                    <a href="knowledge/home-lab/#projects" class="read-more">Explore projects &#8594;</a>
+                </article>
+                <article class="card card-red">
+                    <img class="blog-card-img" src="assets/knowledge-categories/web-attacks.webp" alt="A browser window crossed by an attack path and shield" loading="lazy">
+                    <h3 class="mono">Web Attacks</h3>
+                    <p>Twenty-four posts trace web activity through requests, logs, controls, and detection.</p>
+                    <a href="knowledge/web-attacks/" class="read-more">Browse the series &#8594;</a>
+                </article>
+                <article class="card card-green">
+                    <img class="blog-card-img" src="assets/knowledge-categories/detections.webp" alt="A detection rule view in the Knowledge Hub" loading="lazy">
+                    <h3 class="mono">Detection Rules</h3>
+                    <p>Rules and notes for security monitoring, organized in the Knowledge Hub.</p>
+                    <a href="knowledge/detections/" class="read-more">Browse detections &#8594;</a>
+                </article>
+            </div>
+            <p class="home-hub-link"><a href="knowledge/">Open all seven Knowledge Hub categories &#8594;</a></p>
+        </div>
+    </section>
+
+    <section class="home-section home-toolkit" aria-labelledby="home-toolkit-title">
+        <div class="container home-container">
+            <div class="home-section-heading">
+                <p class="home-eyebrow">Technical toolkit</p>
+                <h2 id="home-toolkit-title">Tools shown across the projects</h2>
+                <p>These names appear in the labs, detections, and write-ups linked above.</p>
+            </div>
+            <div class="skills-groups">
+                <div class="skill-group sg-cyan">
+                    <h3 class="mono">SIEM and detection</h3>
+                    <div class="skills">
+                        <span class="skill-badge">Splunk</span><span class="skill-badge">SPL</span><span class="skill-badge">Sigma</span><span class="skill-badge">Elastic ES|QL</span><span class="skill-badge">Sysmon</span><span class="skill-badge">Windows Event Logs</span>
+                    </div>
+                </div>
+                <div class="skill-group sg-purple">
+                    <h3 class="mono">Web and network telemetry</h3>
+                    <div class="skills">
+                        <span class="skill-badge">Apache access logs</span><span class="skill-badge">ModSecurity CRS</span><span class="skill-badge">Zeek</span><span class="skill-badge">Suricata</span><span class="skill-badge">YARA</span>
+                    </div>
+                </div>
+                <div class="skill-group sg-green">
+                    <h3 class="mono">Lab and investigation</h3>
+                    <div class="skills">
+                        <span class="skill-badge">Windows</span><span class="skill-badge">Kali Linux</span><span class="skill-badge">SIFT</span><span class="skill-badge">DVWA</span><span class="skill-badge">Python</span><span class="skill-badge">PowerShell</span><span class="skill-badge">Bash</span><span class="skill-badge">TLSH</span>
                     </div>
                 </div>
             </div>
-
-            <div class="container" style="padding-top: 2.5rem;">
-                <h2 class="section-title">Highlights</h2>
-                <div class="card-grid">
-                    <div class="card card-blue">
-                        <img class="blog-card-img" src="assets/covers/hl-blue-team.jpg" alt="A silver shield with a magnifier and orbiting evidence cards" loading="lazy">
-                        <h3 class="mono">Blue Team Labs</h3>
-                        <p>Hands-on defensive security labs. Real forensic challenges, malware analysis, and network investigations.</p>
-                        <a href="knowledge/platform-labs/" class="read-more">explore labs →</a>
-                    </div>
-                    <div class="card card-red">
-                        <img class="blog-card-img" src="assets/covers/hl-red-team.jpg" alt="An attack path of arrows striking a target, keypad and door" loading="lazy">
-                        <h3 class="mono">Red Team Labs</h3>
-                        <p>Offensive security simulations and attack methodology labs mapped to the Cyber Kill Chain.</p>
-                        <a href="knowledge/red-team-labs/" class="read-more">explore red team →</a>
-                    </div>
-                    <div class="card card-purple">
-                        <img class="blog-card-img" src="assets/covers/hl-soc-projects.jpg" alt="A home-lab rack with a monitor and glowing cables" loading="lazy">
-                        <h3 class="mono">SOC Projects / Home Labs</h3>
-                        <p>End-to-end SOC infrastructure builds, SIEM deployments, log pipelines, and detection engineering.</p>
-                        <a href="knowledge/home-lab/#projects" class="read-more">explore projects →</a>
-                    </div>
-                    <div class="card card-green">
-                        <img class="blog-card-img" src="assets/knowledge-categories/web-attacks.webp" alt="A browser frame crossed by a red path and shield, representing the Knowledge Hub" loading="lazy">
-                        <h3 class="mono">Knowledge Hub</h3>
-                        <p>Browse all seven categories:</p>
-                        <div class="knowledge-hub-links">
-                            <a href="knowledge/web-attacks/">Web Attacks</a>
-                            <a href="knowledge/detections/">Detections</a>
-                            <a href="knowledge/home-lab/">Home Lab</a>
-                            <a href="knowledge/platform-labs/">Platform Labs</a>
-                            <a href="knowledge/red-team-labs/">Red Teaming Labs</a>
-                            <a href="knowledge/book-summaries/">Book Summaries</a>
-                            <a href="knowledge/sdn-nfv/">SDN / NFV</a>
-                        </div>
-                        <a href="knowledge/" class="read-more">open Knowledge Hub →</a>
-                    </div>
-                </div>
-            </div>
-
-            <div class="container skills-section">
-                <h2 class="section-title">Skills</h2>
-                <div class="skills-groups">
-                    <div class="skill-group sg-cyan">
-                        <h3 class="mono">Detection Engineering &amp; SIEM</h3>
-                        <div class="skills">
-                            <span class="skill-badge">Splunk</span>
-                            <span class="skill-badge">SPL</span>
-                            <span class="skill-badge">Sigma</span>
-                            <span class="skill-badge">Microsoft Sentinel</span>
-                            <span class="skill-badge">Elastic</span>
-                            <span class="skill-badge">Sysmon</span>
-                            <span class="skill-badge">Windows Event Logs</span>
-                            <span class="skill-badge">EDR</span>
-                            <span class="skill-badge">Next-Gen Firewall</span>
-                            <span class="skill-badge">Proxy</span>
-                            <span class="skill-badge">WAF</span>
-                            <span class="skill-badge">Email Gateway</span>
-                            <span class="skill-badge">IdP</span>
-                            <span class="skill-badge">AWS CloudTrail</span>
-                            <span class="skill-badge">Zeek</span>
-                            <span class="skill-badge">Snort</span>
-                            <span class="skill-badge">Suricata</span>
-                        </div>
-                    </div>
-                    <div class="skill-group sg-purple">
-                        <h3 class="mono">DFIR &amp; Threat Intelligence</h3>
-                        <div class="skills">
-                            <span class="skill-badge">DFIR</span>
-                            <span class="skill-badge">Incident Response</span>
-                            <span class="skill-badge">Windows Forensics (Disk &amp; Memory)</span>
-                            <span class="skill-badge">Memory Analysis (Volatility)</span>
-                            <span class="skill-badge">Mobile Forensics</span>
-                            <span class="skill-badge">Linux Forensics</span>
-                            <span class="skill-badge">Active Directory</span>
-                            <span class="skill-badge">Malware Analysis</span>
-                            <span class="skill-badge">Network Forensics</span>
-                            <span class="skill-badge">MITRE ATT&amp;CK</span>
-                            <span class="skill-badge">Threat Intel</span>
-                            <span class="skill-badge">Hashing / TLSH</span>
-                        </div>
-                    </div>
-                    <div class="skill-group sg-green">
-                        <h3 class="mono">Scripting &amp; Automation</h3>
-                        <div class="skills">
-                            <span class="skill-badge">Python</span>
-                            <span class="skill-badge">PowerShell</span>
-                            <span class="skill-badge">Bash</span>
-                            <span class="skill-badge">SDN/NFV</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-    </main>
+        </div>
+    </section>
+</main>
 
     <footer class="footer">
         <div class="container footer-main">
