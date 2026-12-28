@@ -122,3 +122,14 @@
 .sdn-project-list a::after { content: '→'; color: var(--accent-cyan); }
 .sdn-project-list a:hover { color: var(--accent-cyan); padding-left: .7rem; }
 .knowledge-card[hidden] { display: none !important; }
+
+.knowledge-card-cover {
+  width: calc(100% + 2.5rem);
+  max-width: none;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: center;
+  margin: -1.25rem -1.25rem 1.1rem;
+  border-bottom: 1px solid var(--border-light);
+  background: var(--bg-primary);
+}

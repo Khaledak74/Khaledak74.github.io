@@ -28,6 +28,7 @@
                 <li><a href="./" class="active" aria-current="page">Home</a></li>
                 <li><a href="knowledge/">Knowledge</a></li>
                 <li><a href="research.html">Research</a></li>
+                <li><a href="manazone.html">ManaZone</a></li>
                 <li><a href="about.html">About</a></li>
             </ul>
         </div>
@@ -36,24 +37,25 @@
     <main>
         <section class="hero">
             <div class="container">
-                <figure class="hero-clip" id="hero-clip" title="hover / tap">
-                    <img class="hero-photo" src="assets/khaled-photo-portrait.jpg" alt="Khaled Motawea" width="200" height="200">
-                    <video class="hero-luffy" src="assets/onepiece.mp4" poster="assets/luffy-poster.jpg" muted loop playsinline preload="none" aria-hidden="true"></video>
+                <figure class="hero-clip">
+                    <img class="hero-photo" src="assets/khaled-photo-home.webp" alt="Khaled Motawea" width="200" height="200" fetchpriority="high">
                 </figure>
                 <h1 class="mono hero-name">Khaled Motaw3</h1>
                 <p class="subtitle mono">SOC <span class="sep">|</span> DFIR <span class="sep">|</span> BLUE TEAM</p>
                 <p class="tagline">Blue team operations, end to end: I build the lab, ship the detections, hunt through the telemetry, and write up what the evidence actually showed. Real labs, real telemetry, real analyst thinking &mdash; everything here is something I ran myself.</p>
                 <p class="tagline tagline-close">Away from the keyboard the rule stays the same: stay humble, stay curious, keep learning &mdash; mastery is a direction, not a destination.</p>
                 <div class="hero-cta">
-                    <a href="blue-team.html#projects" class="btn btn-primary-soft">View Projects &rarr;</a>
+                    <a href="knowledge/home-lab/" class="btn btn-primary-soft">View Projects &rarr;</a>
                     <a href="research.html#blog" class="btn btn-outline">Read the Blog</a>
                     <a href="https://www.linkedin.com/in/khaled-motawea-0861b1265/" target="_blank" rel="noopener" class="btn btn-linkedin">LinkedIn &#8599;</a>
                 </div>
                 <div class="hero-stats">
-                    <a href="blue-team.html#labs" class="stat stat-link" title="View the labs"><span class="stat-num st-cyan">8</span><span class="stat-label">hands-on labs</span></a>
-                    <a href="blue-team.html#projects" class="stat stat-link" title="View the SOC projects"><span class="stat-num st-purple">8</span><span class="stat-label">SOC projects</span></a>
-                    <a href="detections.html" class="stat stat-link" title="View the detection rules"><span class="stat-num st-green">22</span><span class="stat-label">detection rules</span></a>
+                    <a href="knowledge/platform-labs/" class="stat stat-link" title="View the labs"><span class="stat-num st-cyan">8</span><span class="stat-label">hands-on labs</span></a>
+                    <a href="knowledge/home-lab/#projects" class="stat stat-link" title="View the SOC projects"><span class="stat-num st-purple">8</span><span class="stat-label">SOC projects</span></a>
+                    <a href="knowledge/detections/" class="stat stat-link" title="View the detection rules"><span class="stat-num st-green">22</span><span class="stat-label">detection rules</span></a>
                     <a href="research.html#blog" class="stat stat-link" title="Read the writeup"><span class="stat-num st-gold">4</span><span class="stat-label">deep-dive writeups</span></a>
+                    <a href="knowledge/web-attacks/" class="stat stat-link" title="Browse the Web Attacks series"><span class="stat-num st-red">24</span><span class="stat-label">Web Attacks posts</span></a>
+                    <a href="knowledge/sdn-nfv/" class="stat stat-link" title="Browse SDN / NFV projects"><span class="stat-num st-green">5</span><span class="stat-label">SDN / NFV projects</span></a>
                 </div>
             </div>
         </section>
@@ -104,25 +106,34 @@
                         <img class="blog-card-img" src="assets/covers/hl-blue-team.jpg" alt="A silver shield with a magnifier and orbiting evidence cards" loading="lazy">
                         <h3 class="mono">Blue Team Labs</h3>
                         <p>Hands-on defensive security labs. Real forensic challenges, malware analysis, and network investigations.</p>
-                        <a href="blue-team.html" class="read-more">explore labs →</a>
+                        <a href="knowledge/platform-labs/" class="read-more">explore labs →</a>
                     </div>
                     <div class="card card-red">
                         <img class="blog-card-img" src="assets/covers/hl-red-team.jpg" alt="An attack path of arrows striking a target, keypad and door" loading="lazy">
                         <h3 class="mono">Red Team Labs</h3>
                         <p>Offensive security simulations and attack methodology labs mapped to the Cyber Kill Chain.</p>
-                        <a href="red-team.html" class="read-more">explore red team →</a>
+                        <a href="knowledge/red-team-labs/" class="read-more">explore red team →</a>
                     </div>
                     <div class="card card-purple">
                         <img class="blog-card-img" src="assets/covers/hl-soc-projects.jpg" alt="A home-lab rack with a monitor and glowing cables" loading="lazy">
                         <h3 class="mono">SOC Projects / Home Labs</h3>
                         <p>End-to-end SOC infrastructure builds, SIEM deployments, log pipelines, and detection engineering.</p>
-                        <a href="blue-team.html#projects" class="read-more">explore projects →</a>
+                        <a href="knowledge/home-lab/#projects" class="read-more">explore projects →</a>
                     </div>
                     <div class="card card-green">
-                        <img class="blog-card-img" src="assets/covers/hl-blog.jpg" alt="An open notebook with light rising into a terminal window" loading="lazy">
-                        <h3 class="mono">Blog & Writeups</h3>
-                        <p>Detailed walkthroughs, threat analysis, and lessons learned from hands-on labs and research.</p>
-                        <a href="research.html#blog" class="read-more">read blog →</a>
+                        <img class="blog-card-img" src="assets/knowledge-categories/web-attacks.webp" alt="A browser frame crossed by a red path and shield, representing the Knowledge Hub" loading="lazy">
+                        <h3 class="mono">Knowledge Hub</h3>
+                        <p>Browse all seven categories:</p>
+                        <div class="knowledge-hub-links">
+                            <a href="knowledge/web-attacks/">Web Attacks</a>
+                            <a href="knowledge/detections/">Detections</a>
+                            <a href="knowledge/home-lab/">Home Lab</a>
+                            <a href="knowledge/platform-labs/">Platform Labs</a>
+                            <a href="knowledge/red-team-labs/">Red Teaming Labs</a>
+                            <a href="knowledge/book-summaries/">Book Summaries</a>
+                            <a href="knowledge/sdn-nfv/">SDN / NFV</a>
+                        </div>
+                        <a href="knowledge/" class="read-more">open Knowledge Hub →</a>
                     </div>
                 </div>
             </div>
@@ -194,6 +205,7 @@
                 <a href="./" class="active" aria-current="page">Home</a>
                 <a href="knowledge/">Knowledge</a>
                 <a href="research.html">Research</a>
+                <a href="manazone.html">ManaZone</a>
                 <a href="about.html">About</a>
             </nav>
         </div>

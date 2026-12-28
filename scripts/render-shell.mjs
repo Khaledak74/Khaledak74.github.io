@@ -8,6 +8,7 @@ const tabs = [
   { label: 'Home', href: '/', active: 'home', local: true },
   { label: 'Knowledge', href: '/knowledge/', active: 'knowledge', local: true },
   { label: 'Research', href: '/research.html', active: 'research', local: true },
+  { label: 'ManaZone', href: '/manazone.html', active: 'manazone', local: true },
   { label: 'About', href: '/about.html', active: 'about', local: true },
 ];
 const categoryNames = {
@@ -70,6 +71,7 @@ ${links}
 function pageActive(rel) {
   if (rel === 'index.html' || rel === '') return 'home';
   if (rel === 'research.html') return 'research';
+  if (rel === 'manazone.html') return 'manazone';
   if (rel === 'about.html') return 'about';
   return 'knowledge';
 }
@@ -126,6 +128,7 @@ function renderFile(file) {
 const files = [
   path.join(root, 'index.html'),
   path.join(root, 'research.html'),
+  path.join(root, 'manazone.html'),
   path.join(root, 'about.html'),
   path.join(root, 'preview-know-your-system.html'),
   path.join(root, 'preview-timeline.html'),
