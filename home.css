@@ -13,15 +13,26 @@
     align-items: center;
     gap: clamp(2rem, 5vw, 4.5rem);
 }
-.home-person { display: flex; align-items: center; gap: 1.25rem; }
-.home-photo {
-    width: 116px;
-    height: 116px;
-    flex: 0 0 116px;
+.home-person { display: flex; align-items: center; gap: 1.35rem; }
+.home-photo-frame {
+    display: block;
+    width: 168px;
+    height: 168px;
+    flex: 0 0 168px;
     border-radius: 50%;
     border: 3px solid var(--border-color);
-    object-fit: cover;
+    overflow: hidden;
+    background: var(--bg-secondary);
     box-shadow: 0 0 0 6px rgba(57, 208, 216, .08), var(--shadow);
+}
+.home-photo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 50%;
+    transform: scale(1.67);
+    transform-origin: 50% 43%;
 }
 .home-eyebrow {
     margin: 0 0 .55rem;
@@ -124,7 +135,7 @@
 @media (max-width: 700px) {
     .home-hero { padding-top: 2.2rem; }
     .home-hero-grid { grid-template-columns: 1fr; }
-    .home-photo { width: 88px; height: 88px; flex-basis: 88px; }
+    .home-photo-frame { width: 120px; height: 120px; flex-basis: 120px; }
     .home-person { gap: .9rem; }
     .home-person h1 { font-size: clamp(1.95rem, 8vw, 2.65rem); }
     .home-lead { margin-top: 1.35rem; }
@@ -140,7 +151,7 @@
 @media (max-width: 460px) {
     .home-container { padding-left: 1rem; padding-right: 1rem; }
     .home-person { align-items: flex-start; }
-    .home-photo { width: 76px; height: 76px; flex-basis: 76px; }
+    .home-photo-frame { width: 104px; height: 104px; flex-basis: 104px; }
     .home-person h1 { font-size: 1.85rem; }
     .home-role { font-size: .7rem; }
     .home-eyebrow { font-size: .66rem; }

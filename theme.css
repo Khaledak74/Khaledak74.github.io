@@ -82,6 +82,20 @@ html[data-theme="light"] .bt-toc nav::before {
     background: var(--border-color);
 }
 
+/* Home: the "Work at a glance" counters were a hard-coded dark slab, so in light
+   mode the boxes read as grey blocks on a light page and the labels sank into them. */
+html[data-theme="light"] .home-stats .stat {
+    background: var(--bg-card);
+    border-color: var(--border-color);
+}
+html[data-theme="light"] .home-stats .stat:hover {
+    background: var(--bg-hover);
+    border-color: var(--accent-cyan);
+}
+html[data-theme="light"] .home-stats .stat-label {
+    color: var(--text-secondary);
+}
+
 /* Book cover cards and figures keep their artwork; only frames adapt */
 html[data-theme="light"] .book-cover,
 html[data-theme="light"] .figure img,
