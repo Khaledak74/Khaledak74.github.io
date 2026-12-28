@@ -13,7 +13,7 @@
     align-items: center;
     gap: clamp(2rem, 5vw, 4.5rem);
 }
-.home-person { display: flex; align-items: center; gap: 1.35rem; }
+.home-person { display: flex; align-items: center; gap: 1.6rem; }
 .home-photo-frame {
     display: block;
     width: 168px;
@@ -136,7 +136,7 @@
     .home-hero { padding-top: 2.2rem; }
     .home-hero-grid { grid-template-columns: 1fr; }
     .home-photo-frame { width: 120px; height: 120px; flex-basis: 120px; }
-    .home-person { gap: .9rem; }
+    .home-person { gap: 1.05rem; }
     .home-person h1 { font-size: clamp(1.95rem, 8vw, 2.65rem); }
     .home-lead { margin-top: 1.35rem; }
     .home-proof { max-width: none; }
