@@ -1,0 +1,33 @@
+.research-page { padding-top: 0; }
+.research-page .research-header { padding: clamp(2rem, 4vw, 3.25rem) 0 1.1rem; }
+.research-page .research-header p { max-width: 760px; }
+.research-page .research-filters { margin-bottom: 2.25rem; }
+.research-sections { display: grid; gap: 2.75rem; padding-bottom: 2.5rem; }
+.research-section { min-width: 0; transition: opacity .18s ease, transform .18s ease; }
+.research-section-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; max-width: 880px; margin: 0 auto 1rem; padding-bottom: .7rem; border-bottom: 1px solid var(--border-color); }
+.research-section-heading .knowledge-kicker { margin-bottom: .35rem; font-size: .65rem; }
+.research-section-heading h2 { margin: 0; font: 700 1.15rem var(--font-mono); line-height: 1.4; }
+.research-section-count { color: var(--text-muted); font: .68rem var(--font-mono); white-space: nowrap; }
+.research-card-grid { max-width: 880px; margin: 0 auto; }
+.research-card { min-height: 230px; }
+.research-card h3 { font-size: 1rem; }
+.research-card p { margin-bottom: 1rem; }
+.research-card .knowledge-card-footer { align-items: end; flex-wrap: wrap; }
+.research-card .knowledge-card-link { margin-left: auto; }
+.research-section-intro { max-width: 880px; margin: 0 auto .7rem; color: var(--text-secondary); font-size: .86rem; line-height: 1.6; }
+.research-sdn-list { max-width: 880px; margin: 0 auto; }
+.research-sdn-list a { padding: .8rem .35rem; }
+.research-sdn-list a:hover { padding-left: .7rem; }
+@media (max-width: 900px) {
+  .research-sections { gap: 2.25rem; }
+  .research-card { min-height: 205px; }
+}
+@media (max-width: 600px) {
+  .research-page .research-header { padding-top: 2rem; }
+  .research-section-heading { align-items: start; }
+  .research-section-heading h2 { font-size: 1rem; }
+  .research-card-grid { grid-template-columns: 1fr; }
+  .research-card { min-height: unset; }
+  .research-card .knowledge-card-footer { align-items: start; }
+  .research-card .knowledge-card-link { margin-left: 0; }
+}
