@@ -176,15 +176,7 @@ ip route</code></pre>
 <figure class="figure"><img src="../../assets/web-day0/img03.webp" alt="ip -br a and ip route on the target: enp0s17 up with 192.168.1.11/24, default route via 192.168.1.1 marked proto static, docker0 down." loading="lazy">
 <figcaption>ip -br a and ip route: enp0s17 UP with 192.168.1.11/24, default via 192.168.1.1 proto static, docker0 DOWN on 172.17.0.1/16.</figcaption></figure>
 <h2 id="s3">It answers, and Kali can reach it</h2>
-<p>Two different questions: is the address alive, and does the server answer on it. I asked both on the target first and then from Kali, because the target proves the services run and Kali proves the path between the machines.</p>
-<pre dir="ltr"><code>ping -c 2 192.168.1.11
-curl -sI http://192.168.1.11/DVWA/login.php | head -n 1</code></pre>
-<p>On the target: 2 packets transmitted, 2 received, 0% packet loss, and the login page answered HTTP/1.1 200 OK. That's Apache and PHP serving a page, not just a machine answering pings.</p>
-<figure class="figure"><img src="../../assets/web-day0/img04.webp" alt="ping -c 2 192.168.1.11 on the target: 2 transmitted, 2 received, 0% packet loss." loading="lazy">
-<figcaption>ping from the target to itself: 2 packets, 0% loss, rtt 0.031/0.033/0.036 ms.</figcaption></figure>
-<figure class="figure"><img src="../../assets/web-day0/img05.webp" alt="curl -sI against the DVWA login page returning HTTP/1.1 200 OK." loading="lazy">
-<figcaption>curl -sI against the login page answers HTTP/1.1 200 OK, so the application is serving on that address.</figcaption></figure>
-<p>Then the same two checks from Kali. All four packets came back, average 0.330 ms, and the login page answered 200 to Kali with Server: Apache/2.4.58 (Ubuntu), the SIFT banner itself. Two headers in that response matter later: Set-Cookie: security=low is the application handing the browser the low level as a cookie, and the Date header carries the moment of the check in GMT, which is how I line the two machines' clocks up.</p>
+<p>Both questions are asked from Kali, the attacker's machine: is the address reachable from there, and does the server answer on it. All four packets came back, average 0.330 ms, and the login page answered 200 with Server: Apache/2.4.58 (Ubuntu), the SIFT banner itself. That is Apache and PHP serving a page, which is a different claim from a host that answers a ping. Two headers in that response matter later: Set-Cookie: security=low is the application handing the browser the low level as a cookie, and the Date header carries the moment of the check in GMT, which is how I line the two machines' clocks up.</p>
 <figure class="figure"><img src="../../assets/web-day0/img18.webp" alt="ping -c 4 192.168.1.11 from Kali: 4 transmitted, 4 received, 0% packet loss, 0.330 ms average." loading="lazy">
 <figcaption>ping from Kali: 4 packets, 0% loss, 0.257/0.330/0.430 ms. The path from the attacker machine works.</figcaption></figure>
 <figure class="figure"><img src="../../assets/web-day0/img19.webp" alt="curl -I from Kali: HTTP/1.1 200 OK, Server Apache/2.4.58 (Ubuntu), Set-Cookie security=low and PHPSESSID, Date 09 Dec 2026 16:25:36 GMT." loading="lazy">
