@@ -19363,10 +19363,26 @@ try{
   }catch(_){}
   try{(window.__dcExp||[]).forEach(function(id){var _n=+String(id).slice(2),_d=me.devices[_n];_pushAll(id);
     _pushE(id,_d?(_d.hostname+"  domain controller"):"")})}catch(_){}
-  try{(window.__tagExp||[]).forEach(function(id){_pushAll(id);_pushE(id,String(id).slice(2))})}catch(_){}
+  /* DEVICE TAGS ARE BEST-EFFORT BY DESIGN, SO THEY ARE NOT PART OF THE REQUIRED POPULATION (30 Dec).
+     The tag pass drops a hostname when none of its four sides clears the plates, the markers and the tags already
+     placed, and it forces only the subject's own tag. Counting every candidate as a name the frame owes made the
+     completeness proof unsatisfiable at EVERY pose, not just the far one: measured at 1440x900 the misses were 19 of
+     20 candidates at dist 422, 19 at 300, 15 at 200, 8 at 140, 3 at 100, 6 at 70 and 9 at 50, so __popOK stayed 0
+     and the fixed-point proof never fired at any distance. At the far pose the obstacle is the pose's own content:
+     18 name plates on the frame, 2760 of 4320 side-failures against plates and 1380 against neighbouring markers, and
+     a 77x20 tag has nowhere to sit on a pad that is 200 px wide and already carries its zone chip and building name.
+     A drawn tag is still recorded (as _all, so it is never "extra"), and every drop is counted with its reason, so the
+     population stays auditable without the proof depending on names the layer is entitled to drop. */
+  try{(window.__tagExp||[]).forEach(function(id){_pushAll(id)})}catch(_){}
   var _drawn={};
   try{[].slice.call(document.querySelectorAll('#labels [data-pick]')).forEach(function(e){var _p=e.getAttribute('data-pick');if(!_p)return;
     if(e.style.display==='none'||getComputedStyle(e).visibility==='hidden')return;if(e.getBoundingClientRect().width<=0)return;_drawn[_p]=1})}catch(_){}
+  /* The tag population, counted against the tags actually on the frame, published next to the required population so a
+     probe can tell an optional tag that was dropped from a name the frame owes and did not draw. */
+  try{var _tc=(window.__tagExp||[]).length,_td=0,_tm=[];
+    (window.__tagExp||[]).forEach(function(id){if(_drawn[id])_td++;else _tm.push(String(id).slice(2))});
+    window.__tagPop={candidates:_tc,drawn:_td,dropped:_tm.length,droppedNames:_tm.slice(0,40),drops:(window.__tagDrops||[]).length};
+  }catch(_){}
   /* Every recorded reason a name is not on the frame, as text, because the drop records are written where the plate was
      refused and they carry the plate's text, not its id. */
   var _why=[];
@@ -24086,6 +24102,7 @@ try{window.__icoAllPose=window.__icoPose;window.__icoAllAt=performance.now();try
   // in a dense cage. Near, the OS comes back. Widths and heights are measured from the element itself, so a
   // tag can never be placed on top of another one, whatever its text.
   const shortTag=be.dist>45;
+  try{window.__tagDist=be.dist}catch(_){}
   const bx=[];
   /* the plates already on the frame, so a tag is not painted over a name */
   /* TOLD, NOT QUERIED. This read the label layer to find the plates its tags must avoid, which made the tag pass a function
@@ -24159,11 +24176,14 @@ let _plates=[];try{_plates=(window.__lbPlates||[]).slice()}catch(_){}
       const xx=_cx+cd[0],yy=_cy+cd[1];
       // the same edge test the zone labels use: a tag that would run off the side is not drawn at all
       if(!(yy>70&&yy<h-70&&xx>0&&xx+wd<=w))continue;
-      let cl=1;
-      for(let j=0;cl&&j<bx.length;j+=4){if(xx<bx[j]+bx[j+2]+6&&xx+wd+6>bx[j]&&yy<bx[j+1]+bx[j+3]+3&&yy+hh+3>bx[j+1])cl=0}
-      for(let j=0;cl&&j<_ico.length;j++){const O=_ico[j];if(xx<O[0]+O[2]&&xx+wd>O[0]&&yy<O[1]+O[3]&&yy+hh>O[1])cl=0}
-      for(let j=0;cl&&j<_plates.length;j++){const O=_plates[j];if(xx<O[0]+O[2]+_RULE&&xx+wd+_RULE>O[0]&&yy<O[1]+O[3]+_RULE&&yy+hh+_RULE>O[1])cl=0}
-      for(let j=0;cl&&j<_tags.length;j++){const O=_tags[j];if(xx<O[0]+O[2]+_RULE&&xx+wd+_RULE>O[0]&&yy<O[1]+O[3]+_RULE&&yy+hh+_RULE>O[1])cl=0}
+      let cl=1,_wy=null;
+      for(let j=0;cl&&j<bx.length;j+=4){if(xx<bx[j]+bx[j+2]+6&&xx+wd+6>bx[j]&&yy<bx[j+1]+bx[j+3]+3&&yy+hh+3>bx[j+1]){cl=0;_wy='bx'}}
+      for(let j=0;cl&&j<_ico.length;j++){const O=_ico[j];if(xx<O[0]+O[2]&&xx+wd>O[0]&&yy<O[1]+O[3]&&yy+hh>O[1]){cl=0;_wy='ico'}}
+      for(let j=0;cl&&j<_plates.length;j++){const O=_plates[j];if(xx<O[0]+O[2]+_RULE&&xx+wd+_RULE>O[0]&&yy<O[1]+O[3]+_RULE&&yy+hh+_RULE>O[1]){cl=0;_wy='plate'}}
+      for(let j=0;cl&&j<_tags.length;j++){const O=_tags[j];if(xx<O[0]+O[2]+_RULE&&xx+wd+_RULE>O[0]&&yy<O[1]+O[3]+_RULE&&yy+hh+_RULE>O[1]){cl=0;_wy='tag'}}
+      /* TRACE, OFF UNLESS ASKED: which side failed against which obstacle, so a dropped name has a reason a probe can read
+         instead of a silent hole in the population. */
+      if(window.__tagTraceAll){try{(window.__tagWhy=window.__tagWhy||[]).push({t:txt,side:cd[0]+','+cd[1],xy:[Math.round(xx),Math.round(yy)],wh:[wd,hh],why:cl?'ok':(_wy||(yy>70&&yy<h-70&&xx>0&&xx+wd<=w?'?':'edge')),pass:window.__labelPasses})}catch(_){}}
       if(_trk){try{(window.__tagCands=window.__tagCands||[]).push({t:txt,pass:window.__labelPasses,cd:cd,xy:[Math.round(xx),Math.round(yy)],cl:cl,cy:[Math.round(_cy),Math.round(_cx)]})}catch(_){}}
       if(cl){x=xx;y=yy;ok=1;break}
       {const _ov=_ovl(xx,yy);if(_ov<bestOv){bestOv=_ov;bestX=xx;bestY=yy;bestOK=1}}
