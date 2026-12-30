@@ -18703,10 +18703,17 @@ if(!sepOK(h,d)){/* Shadow evaluation of the whole horizontal ladder, recorded: w
    down, and the shortest move won, which put the chip 30 px below its own pad and cost the zone its name. Try the ladder
    twice, on-pad spots only first, then the old behaviour as a fallback; the pad gate at the end still culls a chip that
    ends up off its pad. */
+  /* A ZONE CHIP NEVER TAKES THE OFF-PAD FALLBACK (30 Dec). The second pass through this ladder lets a plate with nowhere
+     clear still take a spot, which is right for a component or a building, but for a zone chip it is the last thing that
+     can walk it off the ground it names - the pad gate at the end of the placement only fires when myZ is set, and myZ is
+     not set for every zone. At 390x844 Z8 External ended 14 px above its pad and Z2 App tier 7 px below it through this
+     path. The zone comes from the plate's own text, so the test cannot depend on myZ, and a chip with no on-pad spot keeps
+     the on-pad position it already had rather than trading its pad for a tidier column. */
+  var _zl=/^Z(\d)/.exec(String(r||''));
   var _sb=null,_sm=1e9,_mv,_pass=0;
   for(_pass=0;_pass<2&&!_sb;_pass++){let _onPadOnly=(_pass===0);
-    for(let _k of [26,-26,30,-30,34,-34,40,-40,48,-48,56,-56,64,-64]){let _d2=d+_k;if(_d2<66||_d2>bot-22)continue;if(padHit(h,_d2))continue;if(!sepOK(h,_d2))continue;if(_onPadOnly&&!onPad(myZ,h,_d2,u,i,e))continue;_mv=Math.abs(_k);if(_mv<_sm){_sm=_mv;_sb=[h,_d2]}}
-    if(!_sb)for(let _k of [2,-2,4,-4,6,-6,10,-10,14,-14,20,-20,28,-28,36,-36]){let _h2=h+_k;if(_h2<0||_h2+u>i)continue;if(padHit(_h2,d))continue;if(!sepOK(_h2,d))continue;if(_onPadOnly&&!onPad(myZ,_h2,d,u,i,e))continue;_sb=[_h2,d]}}
+    for(let _k of [26,-26,30,-30,34,-34,40,-40,48,-48,56,-56,64,-64]){let _d2=d+_k;if(_d2<66||_d2>bot-22)continue;if(padHit(h,_d2))continue;if(!sepOK(h,_d2))continue;if(_zl){if(!onPad('Z'+_zl[1],h,_d2,u,i,e))continue}else if(_onPadOnly&&!onPad(myZ,h,_d2,u,i,e))continue;_mv=Math.abs(_k);if(_mv<_sm){_sm=_mv;_sb=[h,_d2]}}
+    if(!_sb)for(let _k of [2,-2,4,-4,6,-6,10,-10,14,-14,20,-20,28,-28,36,-36]){let _h2=h+_k;if(_h2<0||_h2+u>i)continue;if(padHit(_h2,d))continue;if(!sepOK(_h2,d))continue;if(_zl){if(!onPad('Z'+_zl[1],_h2,d,u,i,e))continue}else if(_onPadOnly&&!onPad(myZ,_h2,d,u,i,e))continue;_sb=[_h2,d]}}
   if(_sb){h=_sb[0];d=_sb[1]}else{/* the ladder found no spot that clears the 24 px rule, and the chip used to keep the position it collided at with no record of it. Recorded now, in its own list: __drops means a label that was hidden, and a chip shown in the wrong place is a different fault. */try{(window.__noSpot=window.__noSpot||[]).push({t:r,at:[h,d],gap:gap})}catch(_){}}}
 /* last, after every other move, or the placer walks the chip back under the panel. The right panel and the header
    strip hide a label the same way the left rail does, and the move itself can land the chip on another label - which
@@ -18724,7 +18731,13 @@ if(!panelFree(h,d)){let pid="panel",moved=0;
     pid=q3;try{window.__staggerN=(window.__staggerN||0)+1}catch(_){}/* directional, because the drawn plate is integer: floor for the push left of a card so its right edge cannot creep back
        under the 8 px, ceil for the push below one. Rounding either way let a 94.3 px wide chip sit 7.7 px from the card. */if(q3==="info"){h=Math.floor(r3.left-u-PG);if(h<0)h=0}else{d=Math.ceil(r3.bottom+PG)}moved=1;break}
   if(moved&&(!clearAt(h,d)||!panelFree(h,d))){let fixed=0;
+    /* THE PANEL PUSH IS A ZONE CHIP'S LAST CHANCE TO LEAVE ITS PAD, SO IT IS NOT ONE (30 Dec). This ladder steps a plate
+       clear of the rail, the header and the right panel in 26 px rungs and had no pad test; at 390x844 Z8 External was
+       placed at 397 on its pad, pushed to 371 by this loop, and drawn 14 px above its ground. A chip that cannot clear a
+       panel on its own pad stays where it is: the panel wins the overlap, the pad keeps the name attached to the ground
+       it names, and a chip under a panel edge is a known trade the placement comment already states. */
     for(let k of [26,-26,52,-52,78,-78,104,-104,130,-130,156,-156,182,-182,208,-208]){let d2=d+k;
+      if(_zl&&!onPad('Z'+_zl[1],h,d2,u,i,e))continue;
       /* the same acceptance the first placement uses, not a weaker one: the row stagger moved a plate in 26 px steps while testing only the 6 px clearance, so it could settle 13 px from another plate and call that placed. */if(d2<66||d2+18>bot-4)continue;if(!clearAt(h,d2)||!panelFree(h,d2)||!sepOK(h,d2))continue;d=d2;fixed=1;break}
     if(!fixed)for(let k of [20,-20,40,-40,80,-80]){let h2=h+k;
       if(h2<0||h2+u>i)continue;if(!clearAt(h2,d)||!panelFree(h2,d)||!sepOK(h2,d))continue;h=h2;fixed=1;break}
@@ -18977,9 +18990,16 @@ for(let g=0;g<t;g++){let M=g*4,gu=Mi[M+2],ghh=Mi[M+3]||18,keep=1;
          depend on the previous arrangement: at z1 390 the same nineteen names came out 26 px apart when the pose was reached via
          z4 instead of cold, with an identical camera, because every plate began its search where the last commit had left it. */
       let _bx=(f2.px0!==undefined?f2.px0:Mi[M]),_by=(f2.py0!==undefined?f2.py0:Mi[M+1]);
+      /* A ZONE CHIP'S MOVE STAYS ON ITS PAD. This ladder is the one that moved Z6 sixty pixels above its ground: it runs
+         to 156 px and contains the -78 rung, it starts from the planned spot, and it had no pad test at all - so a chip the
+         placer had put at 710,309 on a pad spanning 291..381 was moved to 740,231 here, then written into px0, and every
+         later pass started from the moved position and kept it. The pad comes from the plate's own text ("Z6 ..."), which
+         is the one field a chip always carries. */
+      const _zt=/^Z(\d)/.exec(String(f2.txt||''));
       for(let dyy of [-26,26,-52,52,-78,78,-104,104,-130,130,-156,156]){for(let dxx of [0,-30,30,-60,60,-90,90]){
         let x2=Math.round(_bx+dxx),y2=Math.round(_by+dyy);
         if(x2<VR.x0||x2+gu>VR.x1||y2<66||y2+ghh>bot-4)continue;
+        if(_zt&&!onPad('Z'+_zt[1],x2,y2,gu,ghh,innerWidth,VH())){try{(window.__chipOnMarkerBlocked=window.__chipOnMarkerBlocked||[]).push({t:f2.txt,to:[x2,y2]})}catch(_){};continue}
         if(!blocked(x2,y2)){nx=x2;ny=y2;break}}if(nx!==null)break}
       if(nx!==null){
         Mi[M]=nx;Mi[M+1]=ny;
@@ -19231,7 +19251,18 @@ try{window.__excRuns=(window.__excRuns||0)+1;window.__excT=t;for(var _ga=0;_ga<0
           if(_done)break}}}catch(_){}
       /* the committed positions, so a later pass can re-apply them instead of recomputing */
       try{var F2={};for(var g4=0;g4<t;g4++){if(!qc[g4]||!qc[g4].shown)continue;
-        F2[String(qc[g4].el.getAttribute('data-pick')||'')||('t:'+String(qc[g4].txt||''))]=[Math.round(Mi[g4*4]),Math.round(Mi[g4*4+1])]}
+        /* THE COMMITTED POSITION OF A ZONE CHIP IS CLAMPED INTO ITS PAD, HERE, WHERE THE ARRANGEMENT IS FINALISED (30 Dec).
+           Four different passes can move a chip and three of them have been given pad guards tonight; this is the one place
+           every committed position passes through, so the pad rule is enforced on the answer rather than on each writer.
+           At 390x844 Z2 App tier was committed 7 px below its pad and Z8 External 14 px above it while 1440 was already
+           clean, and a rule enforced per-writer is a rule that keeps finding a writer nobody has guarded yet. */
+        var _pk4=String(qc[g4].el.getAttribute('data-pick')||'')||('t:'+String(qc[g4].txt||''));
+        var _px4=Math.round(Mi[g4*4]),_py4=Math.round(Mi[g4*4+1]);
+        var _z4=/^z:(\d)/.exec(_pk4);
+        if(_z4){var _pb4=padBoxPx('Z'+_z4[1],innerWidth,VH());
+          if(_pb4){var _cy4=Math.max(_pb4[1]+4,Math.min(_py4,_pb4[3]-18-2));
+            if(_cy4!==_py4){try{(window.__chipCommitClamped=window.__chipCommitClamped||[]).push({t:qc[g4].txt,from:_py4,to:_cy4})}catch(_){}_py4=_cy4;Mi[g4*4+1]=_cy4}}}
+        F2[_pk4]=[_px4,_py4]}
         window.__spFinal=F2;window.__spPose=camSig();window.__spJustCommitted=(window.__labelPasses||0);
         try{window.__pathC=window.__pathC||{};window.__pathC.commit=(window.__pathC.commit||0)+1}catch(_){}
         try{var _sh=0;for(var _si=0;_si<t;_si++){if(qc[_si]&&qc[_si].shown)_sh++}
@@ -28950,6 +28981,12 @@ function bmStart(zoneIds, opts) {
        the visitor has already started again (press Skip, then Build mode, and the second run used to freeze) */
     BM.runId = (BM.runId || 0) + 1;
     BM.plan = plan; BM.zoneIds = zoneIds || null;
+    /* THE POSE THE RUN STARTED FROM, KEPT SO SKIP CAN PUT IT BACK (30 Dec). Skip used to send the camera to the
+       sequence's finish pose - a hard-coded {tx:25,ty:0,tz:70,dist:335} - so a reader who pressed Skip was moved 87
+       units closer on a different target without asking, and then explored an estate that is not the one they were
+       looking at before they pressed it. Measured before the fix: cold pose (59.3,0,40.5) at 422.4, after Skip
+       (25,0,70) at 335.0. A skip means "I do not want to watch this", so it restores rather than advances. */
+    try{if(typeof be!=="undefined"&&be)BM.pose0={tx:be.tx,ty:be.ty,tz:be.tz,yaw:be.yaw,pitch:be.pitch,dist:be.dist}}catch(_){}
     BM.phase = "run"; BM.on = true; BM.t = 0; BM.step = -1; BM.ended = false;
     /* the per-thing cue counters belong to one run: a second run starts its own count, or the rate limit
        carries the last run's clock and the first cues of the new run are dropped */
@@ -29425,7 +29462,12 @@ function bmEnd(skipped, quiet) {
   if (E.skip) E.skip.style.display = "none";
   if (E.snd) E.snd.style.display = "none";
   if (typeof cpCutOff === "function") cpCutOff();
-  if (typeof Dr === "function") Dr({ tx: 25, ty: 0, tz: 70, yaw: 0, pitch: 0.88, dist: 335 }, 1.4);
+  /* Skip returns the camera to the pose the run started from; a completed run keeps the sequence's own finish pose, which
+     is a designed frame and not a restore. Both are named here so neither is a literal in the middle of a function. */
+  if (typeof Dr === "function") {
+    if (skipped && BM.pose0) Dr(BM.pose0, 1.4);
+    else Dr({ tx: 25, ty: 0, tz: 70, yaw: 0, pitch: 0.88, dist: 335 }, 1.4);
+  }
   bmAudioBed(false);
   if (quiet) {
     /* reduced motion: say so instead of animating */
