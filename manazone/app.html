@@ -414,6 +414,7 @@ body.replay #perf{bottom:calc(var(--rph,0px) + 12px)}
 #rp .bc .rspw pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;color:var(--text);background:rgba(127,106,224,.07);border-left:2px solid #7f6ae0;padding:4px 8px;margin:0}
 #rp .bc .rspcopy{position:absolute;top:3px;right:3px;font:10px/1.2 inherit;padding:1px 6px;border:1px solid var(--line);border-radius:3px;background:var(--bg);color:var(--dim);cursor:pointer}
 #rp .bc .rspcopy:hover{color:var(--text);border-color:var(--text)}
+#rp .arts .r .src{display:block;margin-top:1px;color:var(--muted);font-size:11px;letter-spacing:.01em}
 
 @media (max-width:1000px){#hud{top:70px;left:12px;transform:none;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis;font-size:10px}#brand span{display:none}#rp{overflow-x:hidden}}
 #siemT{display:none}
@@ -17412,6 +17413,28 @@ function logPathEstate(a) {
   if (/(linux|rhel|red hat|ubuntu|debian|centos|alma|rocky|suse)/i.test(String(a.os || '')) && !/auditd/i.test(String((comp && comp.primary_logs) || ''))) {
     out.push(["The Linux host under it (from the OS, not the component)", "auditd: EXECVE process execution with command lines, SYSCALL, USER_AUTH privilege and logon events, file watches. True of every Linux host in the estate, so it is stated here once from the OS."]);
   }
+  /* WHICH TECHNIQUES TOUCH THIS HOST, FROM THE HOST'S SIDE. The card said what the host emits and how that reaches the
+     SIEM, and the Sources panel says which techniques a source carries, but nothing answered the question Khaled asked
+     from the device end: which techniques leave logs and artifacts on this box. Read from the attack data at open time, so
+     it cannot drift from the traces; when the attack data has not been loaded yet the row says exactly that instead of
+     showing an empty list. */
+  try {
+    var hh = a.hostname || a.h || '';
+    var tmap = (window.__techByHost && window.__techByHost[hh]) || null;
+    if (tmap) {
+      var keys = Object.keys(tmap);
+      /* THE TECHNIQUE IS NAMED, NOT JUST NUMBERED. A bare T1078 teaches a first-time reader nothing; the library's own name
+         for it is what makes the row say what was done to this box. */
+      out.push(["Techniques that touch this host (" + keys.length + ")",
+        keys.length ? keys.map(function (k) {
+            var ent = tmap[k] || {}, refs = ent.refs || [], nm = ent.nm ? ' ' + ent.nm : '';
+            return k + nm + ' (' + refs.slice(0, 3).join(', ') + (refs.length > 3 ? ', +' + (refs.length - 3) : '') + ')';
+          }).slice(0, 6).join('; ') + (keys.length > 6 ? '; and ' + (keys.length - 6) + ' more' : '')
+          : 'none of the 61 attacks names this host as attacker, victim or target']);
+    } else {
+      out.push(["Techniques that touch this host", 'not computed yet: the attack data loads the first time Replay is opened, and this row fills in then. Until it does, this card is not claiming the host is untouched.']);
+    }
+  } catch (_) {}
   out.push(["What this kind of device cannot show", blind]);
   out.push(["Source of this card", rows.length + ' declared source' + (rows.length === 1 ? '' : 's') + ' in campus_source.json (siem_sources) for component ' + cid + (comp && comp.primary_logs ? ', plus that component record\'s own primary_logs (quoted above)' : '') + (osLs.length ? ', plus ' + osLs.length + ' source' + (osLs.length === 1 ? '' : 's') + ' log_sources.json assigns to this host by its OS' : '') + ' - read from the estate, not written into the page']);
   return out;
@@ -17617,7 +17640,7 @@ window.__cardText=function(kind,idx){try{z_(typeof ft!=="undefined"?ft[kind]:kin
 var ii=Ve("infoBody");function z_(i,e){/* the phone sheet is a share of the window, measured here rather than in vh: the phone emulation
    reports a layout viewport taller than innerHeight, so 60vh came out at 77% of the screen. */
 if(innerWidth<=760)document.documentElement.style.setProperty("--sheetH",Math.round(innerHeight*0.45)+"px");for(;ii.firstChild;)ii.removeChild(ii.firstChild);document.body.classList.toggle("hasSel",i>=0);if(i<0){ii.className="k",ii.textContent="Hover or click a zone, component, building, room, rack, device or person.";/* a cleared card has no subject: without this the record keeps the last card and a cleared panel would read as if it
-   still named something */window.__cardSubject=null;return}ii.className="";let t=kd(i,e),n=document.createElement("div");n.className="t",n.textContent=t.title,ii.appendChild(n);let idw=document.createElement("div");idw.className="ids";ii.appendChild(idw);for(let[r,a]of t.rows){let o=document.createElement("div");o.className=(r==="What it does"||r==="What this kind is"||r==="Why it is here")?"r pr":"r";if(a&&a.nodeType&&a.classList&&a.classList.contains("wide"))o.classList.add("wide");let l=document.createElement("span");l.className="k",l.textContent=r;let c=document.createElement("span");a&&a.nodeType?c.appendChild(a):c.textContent=a,o.append(l,c),(o.className.indexOf("pr")>=0?ii:idw).appendChild(o)}let s=document.createElement("div");s.className="ev",s.textContent="Evidence: "+t.ev,ii.appendChild(s);/* fault injector for proving the card check can fail */if(window.__faultCard)ii.textContent="Evidence: undefined"/* What the card is actually about, recorded where it is drawn: a check can then assert that the card's subject is the
+   still named something */window.__cardSubject=null;return}ii.className="";let t=kd(i,e),n=document.createElement("div");n.className="t",n.textContent=t.title,ii.appendChild(n);let idw=document.createElement("div");idw.className="ids";ii.appendChild(idw);for(let[r,a]of t.rows){let o=document.createElement("div");/* a section row breaks the column with a rule and its own top margin; the technique row is one, and without it the row sat flush against the next label (the two-line label above it made the missing gap read as one block). */o.className=(r==="What it does"||r==="What this kind is"||r==="Why it is here"||/^Techniques that touch this host/.test(r))?"r pr":"r";if(a&&a.nodeType&&a.classList&&a.classList.contains("wide"))o.classList.add("wide");let l=document.createElement("span");l.className="k",l.textContent=r;let c=document.createElement("span");a&&a.nodeType?c.appendChild(a):c.textContent=a,o.append(l,c),(o.className.indexOf("pr")>=0?ii:idw).appendChild(o)}let s=document.createElement("div");s.className="ev",s.textContent="Evidence: "+t.ev,ii.appendChild(s);/* fault injector for proving the card check can fail */if(window.__faultCard)ii.textContent="Evidence: undefined"/* What the card is actually about, recorded where it is drawn: a check can then assert that the card's subject is the
    entity the pick returned at the same pose, instead of comparing a card read at one pose with a pick asked at another. */
 try{window.__cardSubject={kind:i,idx:e,title:t.title,rows:t.rows.map(r=>String(r[0]))}}catch(_){}}function nl(i,e,t){P_=i,L_=e,z_(i,e),Wo&&(i<0?Wo.visible=!1:t!==void 0&&Bd(Wo,t),Nt())}var Xc=null,Wo=null;function vd(i){let e=[];Kc(e,0,0,0,1,1,1);let t=Ir(e,i,1);return t.visible=!1,t.frustumCulled=!1,Dt.add(t),t}/* ROUTE 2: close the gaps between the pads without shrinking anything that stands on them. Each zone is moved as one
    rigid body - its pad rect and every building, room, rack and device in it - so nothing can end up floating off its
@@ -23287,7 +23310,50 @@ function refresh(force){
     mk("h5","","KILL CHAIN AND MITRE ATT&CK (bright = this trace, outlined = reached earlier in this attack)",UI.kc);
     chipRow(UI.kc,"Cyber Kill Chain",LM,lmC,lmR);chipRow(UI.kc,"ATT&CK tactic",TAC,tcC,reached);
     mk("h5","","DFIR ARTIFACTS this trace leaves ("+(s.arts||[]).length+"), amber markers on the hosts when the defense phase starts",UI.ar);
-    (s.arts||[]).forEach(a=>{const d=mk("div","r",null,UI.ar);mk("span","k",a[1],d);mk("span","",a[0]+"  |  "+a[2],d)});
+    /* WHICH SOURCE CARRIES THE ARTIFACT, ON THE ROW ITSELF. The list named the host and the artifact and left the reader
+       to open each device card to find the log source that would carry it - and this list is read by the person the
+       product is for. The carrier is read from the estate, the same siem_sources rows the device card prints, and when a
+       host has more than one the row names the one the step's own rule fired on, because that is the one this trace is
+       about. Language is the card's: ls -> index=.. sourcetype=... */
+    /* WHICH SOURCE CARRIES THE ARTIFACT, AND WHEN THE RULE'S OWN SOURCE IS NOT ON THIS HOST, SAY SO. The first version
+       printed the host's first declared source in the rule's place, and a sweep of all 495 artifact rows showed how often
+       that would have been a fact-like sentence built from a fallback: 292 of 495 rows sit on a host that does not declare
+       the source the step's rule fires on (the rule fires on the proxy component, the artifact sits on the web server, the
+       sensor or the firewall). So a matched row reads "carried by <source> -> index=.. sourcetype=.. (also ...)", and an
+       unmatched row states the disagreement instead of hiding it: what the rule fires on, and what this host declares. */
+    const _carrier=function(host,st){
+      try{
+        const ss=(typeof We!=="undefined"&&We&&We.siem_sources)||[];
+        const as=(typeof We!=="undefined"&&We&&We.assets)||[];
+        const a=as.find(x=>x&&x.hostname===host);if(!a)return "";
+        const cid=a.c||a.component_id||"";
+        let rows=ss.filter(r=>r&&cid&&(r.c===cid||r.component===cid));
+        (a.os_sources||[]).forEach(ls=>{const r=ss.find(x=>x&&x.ls===ls);if(r&&rows.indexOf(r)<0)rows.push(r)});
+        if(!rows.length)return "no source is declared for this host";
+        const rules=(st.rules||[]).map(r=>String(r.ls||"")).filter(Boolean);
+        const fired=rules.map(x=>x.split("@")[0]).filter(Boolean);
+        let pick=null;
+        for(const ls of fired){const m=rows.find(r=>r.ls===ls||r.ls.indexOf(ls)===0||r.family===ls);if(m){pick=m;break}}
+        if(!pick){
+          const comps=rules.map(x=>x.split("@")[1]).filter(Boolean);
+          for(const c of comps){const m=rows.find(r=>(r.c||r.component||"")===c);if(m){pick=m;break}}
+        }
+        if(pick){
+          const others=rows.filter(r=>r!==pick).map(r=>r.ls).filter((v,i,a2)=>a2.indexOf(v)===i).slice(0,3);
+          return "carried by "+pick.ls+"  ->  index="+(pick.index||"no index")+"  sourcetype="+(pick.sourcetype||"no sourcetype")+
+            (others.length?"  (also "+others.join(", ")+")":"");
+        }
+        /* SHORTER ON A PHONE, SAME DISAGREEMENT. At 390 the long form wrapped the row to 130 px; the clause that carries the
+           meaning is "not declared here", so it stays and the rest loses words. */
+        const declared=rows.map(r=>r.ls).filter((v,i,a2)=>a2.indexOf(v)===i).slice(0,3).join(", ");
+        return (rules.length
+          ? "rule fires on "+rules.join(", ")+", not declared here"
+          : "no rule on this step names a source")
+          +"; this host declares "+declared;
+      }catch(_){return ""}
+    };
+    (s.arts||[]).forEach(a=>{const d=mk("div","r",null,UI.ar);mk("span","k",a[1],d);mk("span","",a[0]+"  |  "+a[2],d);
+      const car=_carrier(a[1],s);if(car)mk("span","src",car,d)});
     if(!(s.arts||[]).length)mk("div","k","none listed for this trace",UI.ar);
     /* THE TOOLS THE ATTACKER ACTUALLY HAS IN HAND. Every step carries a canonical toolset for its technique, resolved against the target
        host's platform, with the basis stated on the row - so the panel can say what the action is done with rather than only what it does. */
@@ -23443,6 +23509,18 @@ async function load(){
   S4.hostIdx={};We.assets.forEach((a,i)=>{S4.hostIdx[a.hostname]=i});
   const miss=[];S4.data.attacks.forEach(a=>a.steps.forEach(s=>{[s.at,s.vic.h,s.tg].concat(s.hp.map(x=>x[1]),s.np.map(x=>x[1])).forEach(h=>{if(!EXT[h]&&S4.hostIdx[h]==null&&miss.indexOf(h)<0)miss.push(h)})}));
   S4.missing=miss;
+  /* THE HOST-SIDE INDEX OF THE ATTACK DATA, published once for the device card. The card is built in the UI bundle, which
+     does not see S4, so the reverse index (host -> technique -> the steps that name it) is computed here where the attack
+     data lives and handed over as a plain object. The card shows "not computed yet" until this exists, so the row can
+     never claim a host is untouched before the data has been read. */
+  try{
+    const idx={};
+    S4.data.attacks.forEach(at=>at.steps.forEach((st,si)=>{
+      [st.tg,st.at,(st.vic||{}).h].forEach(h=>{
+        if(!h)return;const e=idx[h]||(idx[h]={});const ref=at.id+" step "+(si+1);const ent=e[st.t]=e[st.t]||{nm:st.nm||"",refs:[]};if(ent.refs.indexOf(ref)<0)ent.refs.push(ref);});
+    }));
+    window.__techByHost=idx;
+  }catch(_){}
   initMesh();
   S4.ai=S4.data.attacks.findIndex(a=>a.id==="A05");if(S4.ai<0)S4.ai=0;
   buildUI();stBuildPresent();S4.ready=true;S4.loading=false;setAttack(S4.ai);
@@ -25634,7 +25712,14 @@ function entryParents(){
   if(typeof LV==="undefined"||!LV.data)return null;
   // only the parents that carry detection content: ATLAS is not ATT&CK and has none, so counting it here said
   // "442 ATT&CK parent techniques" about a library that holds 305 of them.
-  return (LV.data.techniques||[]).filter(t=>!t.is_sub&&!t.nodet).length;
+  /* AND NOT WHILE THE FLAG IS STILL UNWRITTEN. The nodet flag is set by the library view's own coverage pass
+     (library/view.js: t.nodet=!c), so between the payload arriving and that pass running every ATLAS technique still
+     reads as a plain parent. The entry copy is painted on the campus-ready event and again when the featured attack
+     lands, both of which can beat the coverage pass, and the first paint then said "520 ATT&CK techniques" - the
+     raw library, 137 ATLAS parents included - on a public page. A screenshot caught it at 520 on one load while three
+     timed loads read 383. The domain is in the payload, so the count no longer depends on who ran first: 520 top-level
+     techniques, 137 of them ATLAS, 383 ATT&CK parents either way. */
+  return (LV.data.techniques||[]).filter(t=>!t.is_sub&&!t.nodet&&t.domain!=="AI/ML").length;
 }
 var ENTRY_A=null;
 function entryAttack(){
@@ -25875,11 +25960,26 @@ function ebBar(){
             var cid=function(x){return x&&(x.c||x.component_id||x.componentId||x.component)||''};
             var byc={};(We&&We.assets||[]).forEach(function(a){var k=cid(a);if(k)byc[k]=(byc[k]||0)+1});
             var nlLive=(We&&We.siem_sources?We.siem_sources.filter(function(x){var k=cid(x);return k&&byc[k]>0}).length:0);
+            /* WHAT THE COUNT LEAVES OUT, SAID WHERE THE COUNT IS. Two numbers sit behind "94 live log sources":
+               144 declared, of which 94 belong to a class that has a device behind it. The other 50 are classes with
+               no device in this estate. Separately, the source catalogue assigns two more sources to Windows hosts by
+               their operating system - windows/dns-server and windows/msexchange-management - and the estate declares
+               no index for either, so they are on no host's live list and on 71 hosts' cards as a declaration gap.
+               A buyer asks why 94 and not 144; the tooltip answers that, and now names the other gap rather than
+               leaving it to be found one device card at a time. */
+            var osGap={},osGapHosts=0;
+            try{
+              var declared={};(We&&We.siem_sources||[]).forEach(function(x){declared[x.ls]=1});
+              (We&&We.assets||[]).forEach(function(a){var miss=(a.os_sources||[]).filter(function(ls){return !declared[ls]});
+                if(miss.length)osGapHosts++;miss.forEach(function(ls){osGap[ls]=(osGap[ls]||0)+1})});
+            }catch(e){}
+            var osGapNames=Object.keys(osGap).sort();
+            var osGapTxt=osGapNames.length?(osGapHosts+' hosts carry '+osGapNames.length+(osGapNames.length===1?' source':' sources')+' their OS assigns and the estate declares no index for ('+osGapNames.join(', ')+'), so those are not counted as live'):'';
             /* short on purpose: the label placer measures the free area above this panel, and a tall resting state
                pushed one zone chip out of the frame at 1440. Three short lines, same information. */
             body.innerHTML='<div class="home">'
               +'<p class="hlead">One fictional payment company, drawn as the campus it runs on.</p>'
-              +'<p class="hnum"'+(nl?' title="'+nl+' log sources are declared across the estate; '+nlLive+' of them belong to a class that has at least one device, so only those are shipped by a real host"':'')
+              +'<p class="hnum"'+(nl?' title="'+nl+' log sources are declared across the estate; '+nlLive+' of them belong to a class that has at least one device, so only those are shipped by a real host'+(osGapTxt?'. '+osGapTxt:'')+'"':'')
               +'>'+nz+' zones &middot; '+nb+' buildings &middot; '+nc+' components &middot; '+na+' devices'+(nl?' &middot; '+nlLive+' live log sources':'')+'</p>'
               /* the three actions name real objects from the estate instead of describing a class of object: a reader
                  who has never seen a device card learns more from "hover FW-EDGE-01" than from "click a device" */
@@ -27676,6 +27776,57 @@ window.__nextWalk={
       out.push({id:a.id,steps:a.steps.length,hops:hops,endedOn:S4.idx,skipped:skipped,repeated:repeated,backwards:backwards,phaseWrong:phaseWrong,stepJumps:stepJumps});
     }
     window.__nextWalkResult=JSON.stringify(out);return out.length;
+  }
+};
+/* ARTIFACT CARRIER SWEEP. Walks every step of every attack and applies the same carrier selection the artifact row uses
+   (rule source first, then the host's declared sources in order), and counts where that selection could not honour the
+   rule: a rule whose source is not among the host's declared sources, or a host that declares none at all. Those are the
+   rows where the line on screen is a fallback, and the sweep names them so the wording can be decided rather than assumed. */
+window.__artCarriers={
+  run:async()=>{
+    if(window.__artCarriersUsed)return -1;
+    window.__artCarriersUsed=true;
+    const ss=(typeof We!=="undefined"&&We&&We.siem_sources)||[];
+    const as=(typeof We!=="undefined"&&We&&We.assets)||[];
+    const byHost={};as.forEach(a=>{if(a&&a.hostname)byHost[a.hostname]=a});
+    const rowsFor=function(host){
+      const a=byHost[host];if(!a)return [];
+      const cid=a.c||a.component_id||"";
+      let rows=ss.filter(r=>r&&cid&&(r.c===cid||r.component===cid));
+      (a.os_sources||[]).forEach(ls=>{const r=ss.find(x=>x&&x.ls===ls);if(r&&rows.indexOf(r)<0)rows.push(r)});
+      return rows;
+    };
+    const out={steps:0,rows:0,matched:0,fallback:0,noSources:0,examples:[],noRule:0};
+    for(let i=0;i<S4.data.attacks.length;i++){
+      const a=S4.data.attacks[i];
+      setAttack(i);S4.idx=0;S4.t=0;S4.ended=false;stepChanged();
+      for(let j=0;j<a.steps.length;j++){
+        S4.idx=j;S4.t=0;stepChanged();
+        const st=a.steps[j];out.steps++;
+        /* A rule's log source is written as "<name>@<component>": the name is a source or a source family (proxy,
+           database/audit, windows/security) and the component is the box that produces it. Matching only against the
+           host's declared source names made 300 of 495 rows look like fallbacks when most of them were a family name
+           that the host's own source belongs to, so the match now accepts the family too. */
+        const fired=((st.rules||[]).map(r=>String(r.ls||"").split("@")[0]).filter(Boolean));
+        const firedComp=((st.rules||[]).map(r=>{const m=String(r.ls||"").split("@")[1];return m?m.trim():""}).filter(Boolean));
+        if(!fired.length)out.noRule++;
+        (st.arts||[]).forEach(art=>{
+          out.rows++;
+          const host=art[1],rows=rowsFor(host);
+          if(!rows.length){out.noSources++;out.examples.push({id:a.id,step:j+1,host:host,kind:"no sources declared",fired:fired.join(",")});return}
+          let pick=rows[0],why="first declared";
+          for(const ls of fired){
+            const m=rows.find(r=>r.ls===ls||r.ls.indexOf(ls)===0||r.family===ls);
+            if(m){pick=m;why="rule";break}}
+          if(why!=="rule"&&firedComp.length){
+            const m=rows.find(r=>firedComp.indexOf(r.c||r.component||"")>=0);
+            if(m){pick=m;why="rule-component"}}
+          if(why!=="first declared")out.matched++;
+          else {out.fallback++;if(out.examples.length<40)out.examples.push({id:a.id,step:j+1,host:host,kind:"fallback",fired:fired.join(","),picked:pick.ls,declared:rows.map(r=>r.ls).slice(0,6)})}
+        });
+      }
+    }
+    window.__artCarriersResult=JSON.stringify(out);return out.rows;
   }
 };
 window.__pathAudit={
