@@ -24750,7 +24750,11 @@ function lvTargetLines(){
   // the label is derived, not typed: it names the matrices that actually appear among the entries carrying
   // detection data, so it cannot claim to cover a matrix that is absent or one that ships none.
   const mats=Array.from(new Set(LV.data.techniques.filter(t=>t.det).map(t=>t.matrix))).sort();
-  LV.allEl.textContent="Techniques carrying detection data ("+mats.join(", ")+"): "+ac+" covered, "+at+" tentative, "+ab+" blind of "+all.length;
+  /* TWO COVERED COUNTS ON ONE SCREEN, AND NOTHING SAYING WHY THEY DIFFER. This line counts every entry that carries
+     detection data, sub-techniques included; the "Showing" line under the filters counts the level the reader has selected,
+     which is parents by default. A reader who meets 96 and 47 four lines apart assumes one is wrong, so each line now names
+     its own scope in the line itself. */
+  LV.allEl.textContent="Techniques carrying detection data ("+mats.join(", ")+"), parents and sub-techniques: "+ac+" covered, "+at+" tentative, "+ab+" blind of "+all.length;
   LV.allEl.title="Every technique in the library that carries detection data, from the matrices named in the line. ATLAS is outside this count: the library carries its techniques, and this build measures no coverage for them. The target set above is a chosen subset of this.";
   if(LV.covEl){
     var _cm=(LV.cov&&LV.cov._meta)||{},_sc=_cm.scenarios_in_dataset||0,_sp=_cm.steps_in_dataset||0;
@@ -24774,13 +24778,14 @@ function lvRender(){
   const pct=univ?(cov/univ*100).toFixed(1):null;
   // On a phone the four numbers do not fit one line at 390 or 360, so the break is placed where it reads
   // rather than left to the browser: coverage on the first line, the blind and no-detection states on the second.
-  const covTxt="Showing: "+cov+" of "+univ+" covered ("+pct+"%), "+ten+" tentative";
+  const lvlTxt=LV.level==="all"?"parents and sub-techniques":"parent techniques only";
+  const covTxt="Showing, "+lvlTxt+": "+cov+" of "+univ+" covered ("+pct+"%), "+ten+" tentative";
   const atlasAll=LV.data.techniques.filter(t=>t.matrix==="atlas").length;
   const stTxt=bl+" blind"+(nd?", "+nd+" with no coverage status (ATLAS)":"");
   // When the pool holds nothing that can be covered, the line has to say what it counted: the filter is part of
   // the number (parents only, one matrix), and the library's ATLAS total is a different figure.
   LV.num.textContent=pct===null
-    ?("Showing: "+nd+" of "+atlasAll+" ATLAS entries in this library ("+lvPoolName()+"). None carries a coverage status: this build does not measure ATLAS.")
+    ?("Showing, "+lvlTxt+": "+nd+" of "+atlasAll+" ATLAS entries in this library ("+lvPoolName()+"). None carries a coverage status: this build does not measure ATLAS.")
     :(lvPhone()?(covTxt+"\n"+stTxt):(covTxt+", "+stTxt));
   LV.num.title="Counts what the filters currently show - "+lvPoolName()+" - not the whole matrix. The full matrix figure is in the header. This is the whole library that carries detection content, not the chosen target set above.";
   // rows: only domains that hold techniques in this pool; columns: only phases that hold techniques in it
