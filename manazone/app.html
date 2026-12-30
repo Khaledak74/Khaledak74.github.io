@@ -28062,9 +28062,14 @@ function estBuild() {
   const attacks = new Set(keys.map(k => k.split(':')[0])).size;
   estLine(root, 'estscope', 'Scope: the whole estate. Every number on this screen counts all ' + keys.length + ' steps of the ' + attacks
     + ' attacks in this build. The closing report\'s pillar line counts one attack at a time, and the replay bar counts one step; their numbers are smaller and are not these.');
+  /* TWO DIFFERENT 142s ON ONE SCREEN. "That is 142 of 263 steps carried by one pillar or none" was true and misleading: that
+     142 is 141 steps carried by exactly one pillar plus 1 carried by none, while elsewhere the same screen means 142 steps with a
+     pillar where a rule fires. The reconciliation between this screen and the technique walk came down to that collision, and a
+     reader would hit it the same way. The sentence now names its own two parts and says what the other count is not. */
   estLine(root, 'estnum', 'Pillars carrying a signal on a step: none ' + c.by[0] + ', one ' + c.by[1] + ', two ' + c.by[2] + ', three '
-    + c.by[3] + ', four ' + c.by[4] + ', all five ' + (c.by[5] || 0) + '. That is ' + (c.by[0] + c.by[1]) + ' of ' + keys.length
-    + ' steps carried by one pillar or none, and ' + (c.by[4] + (c.by[5] || 0)) + ' carried by four or five.');
+    + c.by[3] + ', four ' + c.by[4] + ', all five ' + (c.by[5] || 0) + '. That is ' + c.by[1] + ' steps carried by exactly one pillar and '
+    + c.by[0] + ' carried by none, against ' + (c.by[4] + (c.by[5] || 0)) + ' carried by four or five. This counts how many pillars are on a step, '
+    + 'not how many steps a rule could fire on: that figure is the seen slot count in the next line.');
   estLine(root, 'estnum', 'Pillar-slots across the estate: ' + c.seen + ' seen (a rule fires on a log a component record produces), '
     + c.logged + ' logged with no rule written, ' + c.theory + ' carried by a rule on a log family no component produces. '
     + 'Seen is ' + Math.round(100 * c.seen / (c.seen + c.logged + c.theory)) + ' percent of the '
