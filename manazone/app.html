@@ -459,6 +459,9 @@ body:not(.dbg) #perfBtn,body:not(.dbg) #chkBtn{display:none}
 #lib .lvnum{font-size:12px;color:var(--muted);white-space:pre-line}
 #lib .lvtgt{flex:1 1 100%;font-size:13px;color:var(--text);font-weight:600;letter-spacing:.01em}
 #lib .lvall{flex:1 1 100%;font-size:11px;color:var(--muted);margin-top:-4px}
+/* the positive half of the same fact, one line under the blind count: same size as the line above it, a shade brighter so
+   it reads as the answer rather than as another footnote */
+#lib .lvcov{flex:1 1 100%;font-size:11px;color:var(--fg);opacity:.85;margin-top:2px;line-height:1.45}
 #lib .lvcav{flex:1 1 100%;font-size:11px;color:var(--muted);max-width:110ch}
 #lib .lvbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:4px 0}
 #lib .lvbar .k{font-size:11px;color:var(--muted)}
@@ -24656,6 +24659,12 @@ function lvBuild(){
   // buyer will test, so the full matrix stays on screen beside it - never one without the other.
   LV.tgtEl=document.createElement("div");LV.tgtEl.className="lvtgt";hd.appendChild(LV.tgtEl);
   LV.allEl=document.createElement("div");LV.allEl.className="lvall";hd.appendChild(LV.allEl);
+  /* WHAT THE RANGE DOES COVER, ON THE SAME LINE AS WHAT IT DOES NOT. The header said "96 covered, 2 tentative, 837 blind of
+     935" and nothing else, so the only number a reader carried away was the blind one: 837 techniques this range cannot
+     teach, with no statement of what it can. A count of what is missing is only persuasive beside a count of what is
+     there, and the pitch leans on both. The figures are read from the payload: the covered and blind counts from the same
+     pass that fills the line above, the attack and step counts from the coverage run's own metadata. */
+  LV.covEl=document.createElement("div");LV.covEl.className="lvcov";hd.appendChild(LV.covEl);
 
   const close=document.createElement("button");close.textContent="Close";close.addEventListener("click",()=>lvOpen(false));hd.appendChild(close);
   LV.caveat=document.createElement("div");LV.caveat.className="lvcav";
@@ -24743,6 +24752,13 @@ function lvTargetLines(){
   const mats=Array.from(new Set(LV.data.techniques.filter(t=>t.det).map(t=>t.matrix))).sort();
   LV.allEl.textContent="Techniques carrying detection data ("+mats.join(", ")+"): "+ac+" covered, "+at+" tentative, "+ab+" blind of "+all.length;
   LV.allEl.title="Every technique in the library that carries detection data, from the matrices named in the line. ATLAS is outside this count: the library carries its techniques, and this build measures no coverage for them. The target set above is a chosen subset of this.";
+  if(LV.covEl){
+    var _cm=(LV.cov&&LV.cov._meta)||{},_sc=_cm.scenarios_in_dataset||0,_sp=_cm.steps_in_dataset||0;
+    LV.covEl.textContent="What this range does cover: "+ac+" techniques, each with a scenario trace that maps to it"
+      +(_sc&&_sp?", across "+_sc+" attacks and "+_sp+" steps":"")
+      +". The "+ab+" blind are named here so the edge is visible rather than found later.";
+    LV.covEl.title="Covered means at least one scenario trace in this build maps to the technique, as the note below says: it does not mean a detection rule fires. The attack and step counts are the coverage run's own metadata ("+(_cm.dataset_file||"attacks.json")+").";
+  }
 }
 function lvRender(){
   if(!LV.built)return;
