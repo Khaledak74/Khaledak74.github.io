@@ -49,6 +49,11 @@ body.txtMode #rail,body.txtMode #stage{display:none}
 #info{top:64px;right:12px;width:290px;max-height:calc(100% - 200px);overflow:auto;padding:10px 14px}
 #info .t{font-size:14px;font-weight:600;margin-bottom:2px}#info .k{color:var(--muted)}#info .r{display:flex;gap:8px;margin:2px 0}#info .r .k{min-width:74px;flex:none;max-width:40%;overflow-wrap:anywhere}#info .r>span:last-child{min-width:0;overflow-wrap:break-word}
 #info .r.wide{flex-wrap:wrap}#info .r.wide>span:last-child{flex-basis:100%}
+/* A vendor path is one token: at 390 the value column is about 140 px, and a path broken as "vendors/proofpo
+   int/mail-policy.json:19" cannot be read, which is the only place a phone reader sees where a configuration came from.
+   These rows put the value on its own line below the label while the card is narrow, and keep the two-column layout
+   at desktop widths where the column is wide enough for the path to survive. */
+@media (max-width:720px){#info .r.surf{flex-wrap:wrap}#info .r.surf>span:last-child{flex-basis:100%}}
 #info .osmore{font:inherit;color:var(--muted);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
 #info .osmore:hover,#info .osmore:focus-visible{color:inherit}
 #info .osfull{display:block;margin-top:4px}#info .osfull[hidden]{display:none}
@@ -801,6 +806,10 @@ body.replay #info{max-height:calc(100vh - var(--rph,0px) - 90px)}
   #info .ids{display:flex;flex-wrap:wrap;gap:0 14px;margin-bottom:2px}
   #info .ids .r{margin:0;gap:5px}
   #info .ids .r .k{min-width:0;font-size:11px}
+  /* the configuration rows put their value under the label here: this block lays rows out as a two-column grid, so
+     flex-wrap and flex-basis do nothing at this width and a vendor path was broken as "vendors/proofpo int/...". */
+  #info .ids .r.surf{grid-template-columns:minmax(0,1fr);row-gap:1px}
+  #info .ids .r.surf .k{white-space:normal;max-width:100%}
   #info .ids .r>span:last-child{font-size:11px}
   #info .r.pr{margin-top:5px;padding-top:4px}
   #info .ev{font-size:10.5px;margin-top:5px}
@@ -17432,13 +17441,13 @@ function logPathEstate(a) {
         if (sites.length) {
           out.push(['What its own configuration says it serves (' + sites.length + ')',
             sites.slice(0, 6).map(function (x) { return x.name + ' - ' + x.service + '  (' + x.evidence + ')'; }).join('; ')
-            + (sites.length > 6 ? '; and ' + (sites.length - 6) + ' more' : '')]);
+            + (sites.length > 6 ? '; and ' + (sites.length - 6) + ' more' : ''), 'surf']);
         }
         if (ports.length) {
           out.push(['Ports its configuration opens (' + ports.length + ')',
-            ports.slice(0, 8).map(function (x) { return x.port + '/' + (x.proto || 'tcp') + ' ' + (x.service || '') + '  (' + (x.evidence || '') + ')'; }).join('; ')]);
+            ports.slice(0, 8).map(function (x) { return x.port + '/' + (x.proto || 'tcp') + ' ' + (x.service || '') + '  (' + (x.evidence || '') + ')'; }).join('; '), 'surf']);
         }
-        out.push(['Read from', files.length ? files.join(', ') : 'the configuration projection names no file for this device']);
+        out.push(['Read from', files.length ? files.join(', ') : 'the configuration projection names no file for this device', 'surf']);
       } else {
         out.push(['What its own configuration says it serves',
           'No configuration file in the pack covers this device, so this card cannot say what it answers on. That is a gap in the reference, not a device that serves nothing.']);
@@ -17680,7 +17689,7 @@ window.__cardText=function(kind,idx){try{z_(typeof ft!=="undefined"?ft[kind]:kin
 var ii=Ve("infoBody");function z_(i,e){/* the phone sheet is a share of the window, measured here rather than in vh: the phone emulation
    reports a layout viewport taller than innerHeight, so 60vh came out at 77% of the screen. */
 if(innerWidth<=760)document.documentElement.style.setProperty("--sheetH",Math.round(innerHeight*0.45)+"px");for(;ii.firstChild;)ii.removeChild(ii.firstChild);document.body.classList.toggle("hasSel",i>=0);if(i<0){ii.className="k",ii.textContent="Hover or click a zone, component, building, room, rack, device or person.";/* a cleared card has no subject: without this the record keeps the last card and a cleared panel would read as if it
-   still named something */window.__cardSubject=null;return}ii.className="";let t=kd(i,e),n=document.createElement("div");n.className="t",n.textContent=t.title,ii.appendChild(n);let idw=document.createElement("div");idw.className="ids";ii.appendChild(idw);for(let[r,a]of t.rows){let o=document.createElement("div");/* a section row breaks the column with a rule and its own top margin; the technique row is one, and without it the row sat flush against the next label (the two-line label above it made the missing gap read as one block). */o.className=(r==="What it does"||r==="What this kind is"||r==="Why it is here"||/^Techniques that touch this host/.test(r))?"r pr":"r";if(a&&a.nodeType&&a.classList&&a.classList.contains("wide"))o.classList.add("wide");let l=document.createElement("span");l.className="k",l.textContent=r;let c=document.createElement("span");a&&a.nodeType?c.appendChild(a):c.textContent=a,o.append(l,c),(o.className.indexOf("pr")>=0?ii:idw).appendChild(o)}let s=document.createElement("div");s.className="ev",s.textContent="Evidence: "+t.ev,ii.appendChild(s);/* fault injector for proving the card check can fail */if(window.__faultCard)ii.textContent="Evidence: undefined"/* What the card is actually about, recorded where it is drawn: a check can then assert that the card's subject is the
+   still named something */window.__cardSubject=null;return}ii.className="";let t=kd(i,e),n=document.createElement("div");n.className="t",n.textContent=t.title,ii.appendChild(n);let idw=document.createElement("div");idw.className="ids";ii.appendChild(idw);for(let[r,a,xc]of t.rows){let o=document.createElement("div");/* a section row breaks the column with a rule and its own top margin; the technique row is one, and without it the row sat flush against the next label (the two-line label above it made the missing gap read as one block). */o.className=(r==="What it does"||r==="What this kind is"||r==="Why it is here"||/^Techniques that touch this host/.test(r))?"r pr":"r";if(a&&a.nodeType&&a.classList&&a.classList.contains("wide"))o.classList.add("wide");/* a row can name an extra class as its third element: the configuration rows ask for a narrow-width layout that puts the value on its own line, where a vendor path is not broken mid-token. */if(xc)o.classList.add(xc);let l=document.createElement("span");l.className="k",l.textContent=r;let c=document.createElement("span");a&&a.nodeType?c.appendChild(a):c.textContent=a,o.append(l,c),(o.className.indexOf("pr")>=0?ii:idw).appendChild(o)}let s=document.createElement("div");s.className="ev",s.textContent="Evidence: "+t.ev,ii.appendChild(s);/* fault injector for proving the card check can fail */if(window.__faultCard)ii.textContent="Evidence: undefined"/* What the card is actually about, recorded where it is drawn: a check can then assert that the card's subject is the
    entity the pick returned at the same pose, instead of comparing a card read at one pose with a pick asked at another. */
 try{window.__cardSubject={kind:i,idx:e,title:t.title,rows:t.rows.map(r=>String(r[0]))}}catch(_){}}function nl(i,e,t){P_=i,L_=e,z_(i,e),Wo&&(i<0?Wo.visible=!1:t!==void 0&&Bd(Wo,t),Nt())}var Xc=null,Wo=null;function vd(i){let e=[];Kc(e,0,0,0,1,1,1);let t=Ir(e,i,1);return t.visible=!1,t.frustumCulled=!1,Dt.add(t),t}/* ROUTE 2: close the gaps between the pads without shrinking anything that stands on them. Each zone is moved as one
    rigid body - its pad rect and every building, room, rack and device in it - so nothing can end up floating off its
