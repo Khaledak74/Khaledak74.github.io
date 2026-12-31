@@ -65,6 +65,10 @@ body.txtMode #rail,body.txtMode #stage{display:none}
 /* the rail owns the left column down to the bottom of the stage, so a centred hint ran underneath it and
    came out cut mid-word. The hint starts where the rail ends and wraps inside the rest of the width. */
 #stage{bottom:12px;left:246px;right:14px;transform:none;color:var(--muted);font-size:12px;text-align:center;max-width:900px;margin:0 auto}
+/* the search panel is a 760 px column on the right: the bar is inset to its edge rather than resized, and on a frame the
+   panel fills, the bar goes the way of the other dialogs */
+@media (min-width:901px){body.srchOpen #stage{right:calc(min(760px,100vw) + 14px)}}
+@media (max-width:900px){body.srchOpen #stage{display:none}}
 #perf{bottom:12px;right:12px;width:300px;font:11px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre;display:none}
 #tip{position:fixed;pointer-events:none;display:none;background:#17212c;border:1px solid var(--blue);border-radius:4px;padding:5px 8px;font-size:12px;max-width:320px;z-index:5}
 #notice{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);max-width:min(680px,calc(100vw - 40px));text-align:center;background:#17212c;border:1px solid var(--line);border-radius:4px;padding:5px 10px;display:none;z-index:6;color:var(--text)}
@@ -18553,6 +18557,16 @@ try{kt.updateMatrixWorld()}catch(_){}zn.set(o,l,c).project(kt);/* The projection
    text is the honest fix rather than widening the pad allowance, which would let a label sit mostly off its pad and
    hollow the rule out; the rail already says "Z1 Edge / DMZ" in full, so the word costs a phone reader nothing. */
 if(narrow&&/^Z1(\s|$)/.test(r))r="Z1";
+/* TWO LABELS ARE SHORTER AT DESKTOP WIDTHS, BY NAME (30 Dec). The publisher measured Z3 Cardholder Data Environment
+   (CDE) running 35.8 px past its pad's right edge and Z6 Security / management starting 8 px left of its own. A general
+   rule - shorten any zone label wider than its pad - was tried and measured worse: it changes every label's measured
+   width, the arrangement re-solves around nine new widths, and four chips ended up off their pads against the two that
+   were the problem. So the shortening is by name, two labels, and every other plate keeps the width it had. The rail
+   carries both zones in full. */
+if(!narrow){
+  if(/^Z3\s/.test(r))r="Z3 CDE";
+  else if(/^Z6\s/.test(r))r="Z6 Security";
+}
 let f=qc[t],cls=a+(narrow?" nw":"");if(f.txt!==r||f.cls!==cls||!f.el.textContent){(f.el.textContent!==r)&&(f.el.textContent=r,f.txt=r);f.cls!==cls&&(f.el.className="lb "+cls,f.cls=cls);f.shown||(f.el.style.display="block",f.shown=!0);f.uw=labelW(r,cls)}let u=f.uw||labelW(r,cls);/* A device plate used to be placed 4 px right of its subject's projected point, and the device's icon is
    painted into the canvas underneath this layer, so the plate landed inside the icon: C38 sat on the ext-customer-phone
    marker at 1440x900 Z0 and read as "38" with no way for a DOM test to see it. The icon is drawn at a fixed screen size,
@@ -19669,7 +19683,7 @@ function Fs(i){Yc.textContent=i,Yc.style.display="block",document.body.classList
 // the toolbar select and the replay status line read the same resolved tier: "Auto (Low)" rather than
 // "Auto" beside "Quality: Low". Auto is the choice; the bracket is what it resolved to on this machine.
 function tierSync(){const ts=Ve("tierSel");if(!ts)return;const ao=ts.querySelector('option[value="auto"]');
-  if(ao)ao.textContent=(Ji==="auto")?"Auto ("+Rt.name.charAt(0).toUpperCase()+Rt.name.slice(1)+")":"Auto"}function j_(i){if(!wi.adapt||Ji!=="auto"||Ls<Tn||i-ll<8e3||wn)return;let e=Vo(Cs,Math.min(Ls,Tn),.95),t=Rt.fpsMin===30?40:22;e>t?(Er||(Er=i),Ts=0,i-Er>2e3&&(Er=0,ex())):(Er=0,e<12?(Ts||(Ts=i),i-Ts>8e3&&(Ts=0,tx())):Ts=0)}function ex(){if(ll=performance.now(),Qt<4){Qt++,Qt===3&&(Ds=.85),Qt===4&&(Ds=.7),Nr(),Fs("Degraded to keep frame rate: "+["","people markers thinned","label count halved","render resolution 85%","resolution 70% and shadows off"][Qt]);return}let i=Jo.indexOf(Rt.name);i>0&&Pr(Jo[i-1],"frame time high")}function tx(){if(ll=performance.now(),Qt>0){Qt--,Ds=Qt>=4?.7:Qt===3?.85:1,Nr(),Fs("Quality restored one step");return}let i=Jo.indexOf(Rt.name);i<2&&Pr(Jo[i+1],"headroom")}var Tr=0,bd=0,zo=!1,wd=0;var nx=Ve("perf");function ix(){let i=0;for(let n of Id){for(let s in n.attributes)i+=n.attributes[s].array?n.attributes[s].array.byteLength:0;n.index&&(i+=n.index.array.byteLength)}let e=0;Dt.traverse(n=>{n.isInstancedMesh&&(e+=n.instanceMatrix.array.byteLength+(n.instanceColor?n.instanceColor.array.byteLength:0))});let t=St.shadowMap.enabled&&Rt.shadow?Rt.shadow*Rt.shadow*4:0;return{geometryMB:+((i+e)/1048576).toFixed(2),textureMB:+(t/1048576).toFixed(2)}}function Xd(){let i=Math.min(Ls,Tn),e=Math.min($o,Tn),t=St.info,n=i?Array.prototype.reduce.call(Cs.subarray(0,i),(o,l)=>o+l,0)/i:0,s=ix(),r=performance.memory?performance.memory.usedJSHeapSize:null,a=R_[Rt.name];return{stage:5,tier:Rt.name,degradeLevel:Qt,resScale:Ds,pixelRatio:St.getPixelRatio(),canvas:jt.width+"x"+jt.height,fpsAvg:n?+(1e3/n).toFixed(1):null,fpsMin:Te.minFps===999?null:+Te.minFps.toFixed(1),frameMsAvg:+n.toFixed(2),frameMsP95:+Vo(Cs,i,.95).toFixed(2),frameMsP99:+Vo(Cs,i,.99).toFixed(2),frameMsMax:i?+Math.max.apply(null,Cs.subarray(0,i)).toFixed(2):null,cpuMsAvg:e?+(Array.prototype.reduce.call(Oc.subarray(0,e),(o,l)=>o+l,0)/e).toFixed(2):null,cpuMsP95:+Vo(Oc,e,.95).toFixed(2),gpuMs:Te.gpuOk?+Te.gpuMs.toFixed(2):"n/a (EXT_disjoint_timer_query_webgl2 missing)",drawCalls:t.render.calls,triangles:t.render.triangles,geometriesInMemory:t.memory.geometries,texturesInMemory:t.memory.textures,geometryMB_estimate:s.geometryMB,textureMB_estimate:s.textureMB,materialsCreated:Pd.n,budget:a,firstPaintMs:Te.firstPaintMs,shellRenderMs:Te.shellRenderMs,interactiveMs:Te.interactiveMs,longTasks:Te.longTasks,longTaskMaxMs:+Te.longMax.toFixed(1),jsHeapMB:r?+(r/1048576).toFixed(2):null,heapGrowthMB:r&&Te.heap0?+((r-Te.heap0)/1048576).toFixed(2):null,framesRendered:Te.frames,detect:Bc,pickProxies:kn,dataWorkerMs:Te.dataMs,buildZonesMs:Te.buildZonesMs,buildBusinessMs:Te.buildBusinessMs}}window.__perf={report:Xd,orbit:i=>{Zc=!!i,Nt()},resetStats:()=>{Ls=0,ko=0,$o=0,Go=0,Te.minFps=999,Te.longTasks=0,Te.longMax=0,Te.frames=0,Te.heap0=performance.memory?performance.memory.usedJSHeapSize:null},jump:i=>{Object.assign(be,i),Object.assign($e,i),wn=null,kt.userData.init=0,$i=!0,il=!0,Nt()},flyHome:()=>(window.__goHome?window.__goHome():Dr(Ko,1.6)),flyZone:i=>jc(i),/* a headless probe cannot rely on a tween: --dump-dom does not drive requestAnimationFrame, so a camera that moves over 1.6 s never arrives and the probe measures the landing pose. snapZone sets the same target instantly. */snapZone:i=>{jc(i);try{Object.assign(be,Rr),Object.assign($e,Rr),kt.userData.init=0,$i=!0,il=!0,Nt()}catch(_){}},focusBuilding:i=>{ol(i),Vd(i)},
+  if(ao)ao.textContent=(Ji==="auto")?"Auto ("+Rt.name.charAt(0).toUpperCase()+Rt.name.slice(1)+")":"Auto"}function j_(i){if(!wi.adapt||Ji!=="auto"||Ls<Tn||i-ll<8e3||wn)return;let e=Vo(Cs,Math.min(Ls,Tn),.95),t=Rt.fpsMin===30?40:22;e>t?(Er||(Er=i),Ts=0,i-Er>2e3&&(Er=0,ex())):(Er=0,e<12?(Ts||(Ts=i),i-Ts>8e3&&(Ts=0,tx())):Ts=0)}function ex(){if(ll=performance.now(),Qt<4){Qt++,Qt===3&&(Ds=.85),Qt===4&&(Ds=.7),Nr(),Fs("Degraded to keep frame rate: "+["","people markers thinned","label count halved","render resolution 85%","resolution 70% and shadows off"][Qt]);return}let i=Jo.indexOf(Rt.name);i>0&&Pr(Jo[i-1],"frame time high")}function tx(){if(ll=performance.now(),Qt>0){Qt--,Ds=Qt>=4?.7:Qt===3?.85:1,Nr(),Fs("Quality restored one step");return}let i=Jo.indexOf(Rt.name);i<2&&Pr(Jo[i+1],"headroom")}var Tr=0,bd=0,zo=!1,wd=0;var nx=Ve("perf");function ix(){let i=0;for(let n of Id){for(let s in n.attributes)i+=n.attributes[s].array?n.attributes[s].array.byteLength:0;n.index&&(i+=n.index.array.byteLength)}let e=0;Dt.traverse(n=>{n.isInstancedMesh&&(e+=n.instanceMatrix.array.byteLength+(n.instanceColor?n.instanceColor.array.byteLength:0))});let t=St.shadowMap.enabled&&Rt.shadow?Rt.shadow*Rt.shadow*4:0;return{geometryMB:+((i+e)/1048576).toFixed(2),textureMB:+(t/1048576).toFixed(2)}}function Xd(){let i=Math.min(Ls,Tn),e=Math.min($o,Tn),t=St.info,n=i?Array.prototype.reduce.call(Cs.subarray(0,i),(o,l)=>o+l,0)/i:0,s=ix(),r=performance.memory?performance.memory.usedJSHeapSize:null,a=R_[Rt.name];return{stage:5,tier:Rt.name,degradeLevel:Qt,resScale:Ds,pixelRatio:St.getPixelRatio(),canvas:jt.width+"x"+jt.height,fpsAvg:n?+(1e3/n).toFixed(1):null,fpsMin:Te.minFps===999?null:+Te.minFps.toFixed(1),frameMsAvg:+n.toFixed(2),frameMsP95:+Vo(Cs,i,.95).toFixed(2),frameMsP99:+Vo(Cs,i,.99).toFixed(2),frameMsMax:i?+Math.max.apply(null,Cs.subarray(0,i)).toFixed(2):null,cpuMsAvg:e?+(Array.prototype.reduce.call(Oc.subarray(0,e),(o,l)=>o+l,0)/e).toFixed(2):null,cpuMsP95:+Vo(Oc,e,.95).toFixed(2),gpuMs:Te.gpuOk?+Te.gpuMs.toFixed(2):"n/a (EXT_disjoint_timer_query_webgl2 missing)",drawCalls:t.render.calls,triangles:t.render.triangles,geometriesInMemory:t.memory.geometries,texturesInMemory:t.memory.textures,geometryMB_estimate:s.geometryMB,textureMB_estimate:s.textureMB,materialsCreated:Pd.n,budget:a,firstPaintMs:Te.firstPaintMs,shellRenderMs:Te.shellRenderMs,interactiveMs:Te.interactiveMs,longTasks:Te.longTasks,longTaskMaxMs:+Te.longMax.toFixed(1),jsHeapMB:r?+(r/1048576).toFixed(2):null,heapGrowthMB:r&&Te.heap0?+((r-Te.heap0)/1048576).toFixed(2):null,framesRendered:Te.frames,detect:Bc,pickProxies:kn,dataWorkerMs:Te.dataMs,buildZonesMs:Te.buildZonesMs,buildBusinessMs:Te.buildBusinessMs}}window.__perf={report:Xd,orbit:i=>{Zc=!!i,Nt()},resetStats:()=>{Ls=0,ko=0,$o=0,Go=0,Te.minFps=999,Te.longTasks=0,Te.longMax=0,Te.frames=0,Te.heap0=performance.memory?performance.memory.usedJSHeapSize:null},jump:i=>{Object.assign(be,i),Object.assign($e,i),wn=null,kt.userData.init=0,$i=!0,il=!0,Nt()},flyHome:()=>(window.__goHome?window.__goHome():Dr(Ko,1.6)),flyZone:i=>{zoneAt(i);return jc(i)},/* a headless probe cannot rely on a tween: --dump-dom does not drive requestAnimationFrame, so a camera that moves over 1.6 s never arrives and the probe measures the landing pose. snapZone sets the same target instantly. */snapZone:i=>{zoneAt(i);jc(i);try{Object.assign(be,Rr),Object.assign($e,Rr),kt.userData.init=0,$i=!0,il=!0,Nt()}catch(_){}},focusBuilding:i=>{bldAt(i);ol(i),Vd(i)},
 /* TEST HOOK, inert unless called: an exact camera reset. flyHome tweens and lands about 1.2 world units off the opening pose, and jump
    assigns a state the frame loop overwrites, so neither can put the camera back on the landing pose for a measurement that compares a pose
    reached by two routes. This asks the landing solver for the home target and then snaps to it, the way snapZone snaps to a zone. */
@@ -27341,6 +27355,12 @@ function srchOpen(on){
       // saw 127 records with no index at all and index= queries matched nothing.
       if(typeof lvLoad==="function"&&(!LV||!LV.camp)){try{lvLoad().then(again)}catch(e){}}}
   root.classList.toggle("on",!!on);
+  /* THE HINT BAR IS CAMPUS FURNITURE AND THE SEARCH PANEL IS NOT (31 Dec). #stage is a centred 900 px bar at the bottom
+     of the screen; the search panel is a fixed 760 px column on the right, so with the panel open the bar ran under it and
+     ended mid-sentence at the panel's left edge. The estate, sources and gaps panels already hide the bar for the same
+     reason; this one insets it to the panel's edge instead, because the campus is still visible beside a search and the
+     hint is still true. Narrow frames, where the panel is the whole screen, hide it like the others. */
+  try{document.body.classList.toggle("srchOpen",!!on)}catch(_){}
   const b=document.getElementById("srchBtn");if(b)b.setAttribute("aria-pressed",on?"true":"false");
 }
 (function srchWire(){
@@ -27742,6 +27762,27 @@ window.__perf.s4={
 
 
 // Focus proof: what the toggle did to the device mesh, and a real frame-rate read from the render counter
+/* ONE PLACE THAT VALIDATES AN INDEX (30 Dec). Six hooks - flyZone, snapZone, focusBuilding, fo.zone, fo.bld, dt.goto -
+   each did `me.zones[i]` or `me.bld[i]` and then read a property off the result, so a string argument produced
+   "Cannot read properties of undefined (reading 'cx')" and told the caller nothing about which argument was wrong. This
+   is the same lesson as the zone chip: enforce the rule where the argument enters, once, rather than guarding six
+   writers. The wording follows the hooks that already fail well - "no such device: x", "no such component: x" - because
+   a message that names the argument and the expectation is worth more than a stack trace. */
+function zoneAt(i){
+  var n=(me&&me.zones)?me.zones.length:0;
+  if(typeof i!=='number'||!isFinite(i))throw new Error('no such zone: '+String(i)+' - a zone is an index 0-'+(n-1)+', not '+typeof i);
+  var z=(me&&me.zones)?me.zones[i]:null;
+  if(!z)throw new Error('no such zone: '+i+' - this estate has '+n+' zones, 0-'+(n-1));
+  return z;
+}
+function bldAt(i){
+  var n=(me&&me.bld)?me.bld.length:0;
+  if(typeof i!=='number'||!isFinite(i))throw new Error('no such building: '+String(i)+' - a building is an index 0-'+(n-1)+', not '+typeof i);
+  var b=(me&&me.bld)?me.bld[i]:null;
+  if(!b)throw new Error('no such building: '+i+' - this estate has '+n+' buildings, 0-'+(n-1));
+  return b;
+}
+try{window.__zoneAt=zoneAt;window.__bldAt=bldAt}catch(_){}
 window.__perf.fo={
   on:()=>FO.on,
   toggle:(v)=>{foToggle(v==null?null:!!v);return FO.on},
@@ -27759,8 +27800,8 @@ window.__perf.fo={
       out.push({h:h,x:x,y:y});if(out.length>=(n||3))break}
     return JSON.stringify(out)},
   pick:(h)=>{const i=me.devices.findIndex(a=>a.hostname===h);if(i<0)return JSON.stringify({h:h,missing:true});const r=window.__perf.cut.pickHost(i);return JSON.stringify({h:h,hitSelf:r.hitSelf,type:r.type,screen:r.screen})},
-  zone:(i)=>{jc(i);return me.zones[i]?me.zones[i].id:'?'},
-  bld:(i)=>{Vd(i);return me.bld[i]?me.bld[i].name:'?'},
+  zone:(i)=>{zoneAt(i);jc(i);return me.zones[i].id},
+  bld:(i)=>{bldAt(i);Vd(i);return me.bld[i].name},
   fade:(i)=>Ns.devices.mesh.geometry.getAttribute('aFade').array[i],
   camFree:()=>{S4.cam=false;S4.director=false;return true},
   fps:(ms)=>new Promise(r=>{const t0=Te.frames,c0=performance.now();const f=()=>{const dt=performance.now()-c0;if(dt<ms)requestAnimationFrame(f);else r(+(((Te.frames-t0)/(dt/1000))).toFixed(1))};requestAnimationFrame(f)})
@@ -28054,7 +28095,7 @@ window.__perf.dt={
   state:()=>JSON.stringify({built:DT.built,furn:DT.nf,glow:DT.ng,vis:DT.furn?DT.furn.visible:null,tier:Rt?Rt.name:null,drawn:DT.furn?DT.furn.count:0}),
   blds:()=>JSON.stringify(me.bld.map((b,i)=>[i,b.name,b.zid,b.nDev,b.nPeople])),
   find:(re)=>{const r=new RegExp(re,'i');const i=me.bld.findIndex(b=>r.test(b.name));if(i<0)return -1;Vd(i);return i},
-  goto:(i)=>{Vd(i);return me.bld[i]?me.bld[i].name:'?'},
+  goto:(i)=>{bldAt(i);Vd(i);return me.bld[i].name},
   tier:(n)=>{if(!sl[n])return 'unknown:'+n;Pr(n,'manual');return Rt.name},
   tiers:()=>JSON.stringify({names:Jo,cur:Rt.name,people:Rt.people}),
   cam:(i,dist,pitch)=>{const b=me.bld[i];if(!b)return null;S4.cam=false;S4.director=false;Dr({tx:b.cx,ty:dt+b.h*.35,tz:b.cz,yaw:.45,pitch:pitch||.62,dist:dist||30},0);return b.name},
