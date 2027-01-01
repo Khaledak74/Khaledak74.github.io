@@ -133,3 +133,81 @@
   border-bottom: 1px solid var(--border-light);
   background: var(--bg-primary);
 }
+
+
+/* Web Attacks article tags and Medium link, isolated from pages with legacy .terms rules. */
+.wa-medium-meta .terms {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin: 0 0 1.1rem;
+}
+
+.wa-medium-meta .term {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    padding: 0.26rem 0.65rem;
+    background: var(--bg-secondary);
+}
+
+.wa-medium-meta .term a {
+    color: inherit;
+}
+
+.wa-medium-meta .term a:hover {
+    color: var(--accent-cyan);
+}
+
+.wa-medium-meta .medium-hover {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.42rem 0.9rem;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    line-height: 1;
+    transition: border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.wa-medium-meta .medium-hover svg {
+    width: 17px;
+    height: 17px;
+    flex: none;
+    fill: currentColor;
+}
+
+.wa-medium-meta .medium-hover span {
+    max-width: 0;
+    opacity: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    transition: max-width 0.3s ease, opacity 0.3s ease;
+}
+
+.wa-medium-meta .medium-hover:hover,
+.wa-medium-meta .medium-hover:focus-visible {
+    border-color: rgba(57, 208, 216, 0.55);
+    color: var(--accent-cyan);
+    box-shadow: 0 0 0 1px rgba(57, 208, 216, 0.14), 0 0 20px rgba(57, 208, 216, 0.18);
+}
+
+.wa-medium-meta .medium-hover:hover span,
+.wa-medium-meta .medium-hover:focus-visible span {
+    max-width: 12rem;
+    opacity: 1;
+}
+
+@media (hover: none), (max-width: 600px) {
+    .wa-medium-meta .medium-hover span {
+        max-width: 12rem;
+        opacity: 1;
+    }
+}
