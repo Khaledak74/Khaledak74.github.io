@@ -156,6 +156,15 @@
                 <p class="post-meta mono">Motaw3 &middot; web security / red team / detection</p>
                 <p class="post-taxonomy mono"><a href="https://attack.mitre.org/datasources/DS0015/">ATT&amp;CK data source DS0015 (Application Log)</a> &middot; 20 min read</p>
             </header>
+            <div class="wa-medium-meta">
+                <div class="terms">
+                    <span class="term">ModSecurity</span>
+                    <span class="term">CRS</span>
+                    <span class="term">Splunk</span>
+                    <span class="term">audit log</span>
+                </div>
+                <a class="medium-hover" href="https://medium.com/@motaweak226/getting-the-post-body-into-splunk-modsecurity-crs-and-the-audit-log-9fdfc72622de" target="_blank" rel="noopener" aria-label="Read this article on Medium"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75S21.62 14.17 21.62 12s.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg><span>Read on Medium</span></a>
+            </div>
             <div class="post-content">
 <p dir="ltr"><strong>Lab:</strong> Kali 192.168.1.5 (Burp Suite Community, Firefox) &middot; SIFT 192.168.1.11 (Ubuntu 24.04.5, Apache 2.4.58, DVWA, ModSecurity 2.9.7, CRS 4.25) &middot; Splunk 10.4.0 on 192.168.1.3, index <code>web</code></p>
 <figure class="figure"><img src="../../assets/web-hero/modsec-to-splunk.svg" width="1600" height="900" loading="eager" alt="Diagram of one request: a POST to DVWA with a body reaches the WAF, where mod_security2 with CRS 4.25 matches it; the audit log writes part C, which carries the body; the Universal Forwarder ships the log to Splunk, where index=web sourcetype=modsec_audit makes the body readable. A note says DetectionOnly writes every request and blocks nothing."></figure>
