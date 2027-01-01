@@ -149,6 +149,15 @@
                 <p class="post-meta mono">Motaw3 &middot; web security / red team / detection</p>
                 <p class="post-taxonomy mono"><a href="https://attack.mitre.org/datasources/DS0015/">ATT&amp;CK data source DS0015 (Application Log)</a> &middot; 15 min read</p>
             </header>
+            <div class="wa-medium-meta">
+                <div class="terms">
+                    <span class="term">DVWA</span>
+                    <span class="term">SIFT</span>
+                    <span class="term">Apache</span>
+                    <span class="term">access log</span>
+                </div>
+                <a class="medium-hover" href="https://medium.com/@motaweak226/the-dvwa-target-on-sift-address-login-and-the-access-log-113d07ba531c" target="_blank" rel="noopener" aria-label="Read this article on Medium"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75S21.62 14.17 21.62 12s.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg><span>Read on Medium</span></a>
+            </div>
             <div class="post-content">
 <p dir="ltr"><strong>Lab:</strong> Kali 192.168.1.5 &middot; SIFT 192.168.1.11 (Ubuntu 24.04.5, Apache 2.4.58, DVWA) &middot; Splunk 192.168.1.3 &middot; all on the nat_1 network in VirtualBox</p>
 <figure class="figure"><img src="../../assets/web-hero/dvwa-target.svg" width="1600" height="900" loading="eager" alt="Diagram of the lab: Kali at 192.168.1.5 sends HTTP to the DVWA target on SIFT at 192.168.1.11 inside the VirtualBox nat_1 network, the target writes access.log, and the log goes on to Splunk at 192.168.1.3. A line under the diagram says there is no route to the target from outside the lab."></figure>
