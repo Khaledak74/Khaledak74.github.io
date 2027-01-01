@@ -166,6 +166,15 @@ html.lb-open, html.lb-open body { overflow: hidden; }
                 <p class="post-meta mono">Motaw3 &middot; web security / splunk / detection</p>
                 <p class="post-taxonomy mono"><a href="https://attack.mitre.org/datasources/DS0015/">ATT&amp;CK data source DS0015 (Application Log)</a> &middot; 37 min read</p>
             </header>
+            <div class="wa-medium-meta">
+                <div class="terms">
+                    <span class="term">WAF</span>
+                    <span class="term">JSON audit log</span>
+                    <span class="term">access log</span>
+                    <span class="term">Splunk</span>
+                </div>
+                <a class="medium-hover" href="https://medium.com/@motaweak226/reading-the-waf-the-json-audit-log-and-the-fields-inside-the-access-log-708d9cf02a7f" target="_blank" rel="noopener" aria-label="Read this article on Medium"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zM20.96 12c0 3.54-1.51 6.42-3.38 6.42s-3.38-2.88-3.38-6.42 1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42zM24 12c0 3.17-.53 5.75-1.19 5.75S21.62 14.17 21.62 12s.53-5.75 1.19-5.75S24 8.83 24 12z"/></svg><span>Read on Medium</span></a>
+            </div>
             <div class="post-content">
 <p dir="ltr"><strong>Lab:</strong> SIFT 192.168.1.11 (DVWA behind Apache 2.4.58, ModSecurity 2.9.7-1build3 with CRS, Universal Forwarder) &middot; Splunk Enterprise on 192.168.1.3, index <code>web</code>, sourcetypes <code>modsec_audit</code> and <code>apache:access</code> &middot; Kali 192.168.1.5 sending the requests</p>
 <p class="lead">Two logs, one lab, and an evening that went wrong in the middle. The audit log can tell me what the access log can't, but only once it stops writing itself in its native shape. The access log answers nothing at all until someone defines what a field is on it. This post is both of those changes, with the searches that came back empty before them.</p>
